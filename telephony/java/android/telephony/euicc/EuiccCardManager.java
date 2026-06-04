@@ -16,6 +16,7 @@
 package android.telephony.euicc;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -163,7 +164,7 @@ public class EuiccCardManager {
 
     private final Context mContext;
 
-    /** @hide */
+    @Hide
     public EuiccCardManager(Context context) {
         mContext = context;
     }

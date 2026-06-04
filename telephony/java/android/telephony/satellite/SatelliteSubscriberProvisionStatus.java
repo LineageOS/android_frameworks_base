@@ -17,6 +17,7 @@
 package android.telephony.satellite;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -38,9 +39,7 @@ public final class SatelliteSubscriberProvisionStatus implements Parcelable {
     /** {@code true} mean the satellite subscriber is provisioned, {@code false} otherwise. */
     private boolean mProvisioned;
 
-    /**
-     * @hide
-     */
+    @Hide
     public SatelliteSubscriberProvisionStatus(@NonNull Builder builder) {
         mSubscriberInfo = builder.mSubscriberInfo;
         mProvisioned = builder.mProvisioned;

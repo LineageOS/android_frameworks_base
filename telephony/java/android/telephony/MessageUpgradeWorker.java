@@ -20,6 +20,7 @@ import static android.os.Process.BLUETOOTH_UID;
 import static android.service.messaging.AlternativeMessageTransportService.UPGRADE_STATUS_REJECTED;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Activity;
@@ -59,8 +60,8 @@ import java.util.function.Consumer;
  * A worker class to place a message upgrade request with the default SMS app for user. This class
  * is also responsible for caching the default SMS data i.e. package and message upgrade support
  * status.
- * @hide
  */
+@Hide
 // TODO(b/474304887): Make this class thread-safe
 public class MessageUpgradeWorker {
     private static final String TAG = MessageUpgradeWorker.class.getSimpleName();
@@ -98,7 +99,7 @@ public class MessageUpgradeWorker {
     @GuardedBy("mMessageUpgradeLock")
     private boolean mCachedIsUpgradeSupported = false;
 
-    /** @hide */
+    @Hide
     public MessageUpgradeWorker(@NonNull Context context) {
         mContext = Objects.requireNonNull(context);
         mServiceWrapper = new AlternativeMessageTransportServiceWrapper(context, mScheduler);

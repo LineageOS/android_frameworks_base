@@ -17,6 +17,7 @@
 package android.telephony.satellite;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -56,7 +57,8 @@ public final class SatelliteSubscriberInfo implements Parcelable {
 
     /** Type of subscriber id */
     @SubscriberIdType private int mSubscriberIdType;
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = "SUBSCRIBER_ID_TYPE_", value = {
             SUBSCRIBER_ID_TYPE_ICCID,
             SUBSCRIBER_ID_TYPE_IMSI_MSISDN
@@ -68,9 +70,7 @@ public final class SatelliteSubscriberInfo implements Parcelable {
         readFromParcel(in);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public SatelliteSubscriberInfo(@NonNull Builder builder) {
         this.mSubscriberId = builder.mSubscriberId;
         this.mCarrierId = builder.mCarrierId;

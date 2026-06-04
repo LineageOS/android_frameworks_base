@@ -25,6 +25,7 @@ import static android.telephony.satellite.SatelliteManager.NT_RADIO_TECHNOLOGY_P
 import static android.telephony.satellite.SatelliteManager.NT_RADIO_TECHNOLOGY_UNKNOWN;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -60,16 +61,16 @@ public final class NetworkRegistrationInfo implements Parcelable {
     /**
      * A new registration state, REGISTRATION_STATE_EMERGENCY, is added to
      * {@link NetworkRegistrationInfo}. This change will affect the result of getRegistration().
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     public static final long RETURN_REGISTRATION_STATE_EMERGENCY = 255938466L;
 
     /**
      * Network domain
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "DOMAIN_", value = {DOMAIN_UNKNOWN, DOMAIN_CS, DOMAIN_PS, DOMAIN_CS_PS})
     public @interface Domain {}
@@ -85,8 +86,8 @@ public final class NetworkRegistrationInfo implements Parcelable {
 
     /**
      * Network registration state
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "REGISTRATION_STATE_",
             value = {REGISTRATION_STATE_NOT_REGISTERED_OR_SEARCHING, REGISTRATION_STATE_HOME,
@@ -143,7 +144,7 @@ public final class NetworkRegistrationInfo implements Parcelable {
     @SystemApi
     public static final int REGISTRATION_STATE_EMERGENCY = 6;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "NR_STATE_",
             value = {NR_STATE_NONE, NR_STATE_RESTRICTED, NR_STATE_NOT_RESTRICTED,
@@ -178,8 +179,8 @@ public final class NetworkRegistrationInfo implements Parcelable {
 
     /**
      * Supported service type
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "SERVICE_TYPE_",
             value = {SERVICE_TYPE_UNKNOWN, SERVICE_TYPE_VOICE, SERVICE_TYPE_DATA, SERVICE_TYPE_SMS,
@@ -228,10 +229,10 @@ public final class NetworkRegistrationInfo implements Parcelable {
     @FlaggedApi(Flags.FLAG_SATELLITE_26Q2_APIS)
     public static final int SERVICE_TYPE_EMERGENCY_SMS = 7;
 
-    /** @hide  */
+    @Hide
     public static final int FIRST_SERVICE_TYPE = SERVICE_TYPE_VOICE;
 
-    /** @hide  */
+    @Hide
     public static final int LAST_SERVICE_TYPE = SERVICE_TYPE_EMERGENCY_SMS;
 
     @Domain
@@ -353,8 +354,8 @@ public final class NetworkRegistrationInfo implements Parcelable {
 
     /**
      * Constructor for voice network registration info.
-     * @hide
      */
+    @Hide
     public NetworkRegistrationInfo(int domain, @TransportType int transportType,
                                    int registrationState, int accessNetworkTechnology,
                                    int rejectCause, boolean emergencyOnly,
@@ -371,8 +372,8 @@ public final class NetworkRegistrationInfo implements Parcelable {
 
     /**
      * Constructor for data network registration info.
-     * @hide
      */
+    @Hide
     public NetworkRegistrationInfo(int domain, @TransportType int transportType,
                                    int registrationState, int accessNetworkTechnology,
                                    int rejectCause, boolean emergencyOnly,
@@ -418,8 +419,8 @@ public final class NetworkRegistrationInfo implements Parcelable {
      * Constructor from another network registration info
      *
      * @param nri Another network registration info
-     * @hide
      */
+    @Hide
     public NetworkRegistrationInfo(NetworkRegistrationInfo nri) {
         mDomain = nri.mDomain;
         mTransportType = nri.mTransportType;
@@ -467,13 +468,13 @@ public final class NetworkRegistrationInfo implements Parcelable {
      * Get the 5G NR connection state.
      *
      * @return the 5G NR connection state.
-     * @hide
      */
+    @Hide
     public @NRState int getNrState() {
         return mNrState;
     }
 
-    /** @hide */
+    @Hide
     public void setNrState(@NRState int nrState) {
         mNrState = nrState;
     }
@@ -586,9 +587,9 @@ public final class NetworkRegistrationInfo implements Parcelable {
     }
 
     /**
-     * @hide
      * @return {@code true} if in service.
      */
+    @Hide
     public boolean isInService() {
         return mRegistrationState == REGISTRATION_STATE_HOME
                 || mRegistrationState == REGISTRATION_STATE_ROAMING;
@@ -597,8 +598,8 @@ public final class NetworkRegistrationInfo implements Parcelable {
     /**
      * Set {@link ServiceState.RoamingType roaming type}. This could override
      * roaming type based on resource overlay or carrier config.
-     * @hide
      */
+    @Hide
     public void setRoamingType(@ServiceState.RoamingType int roamingType) {
         mRoamingType = roamingType;
 
@@ -642,8 +643,8 @@ public final class NetworkRegistrationInfo implements Parcelable {
      * Set available service types.
      *
      * @param availableServices The list of available services for this network.
-     * @hide
      */
+    @Hide
     public void setAvailableServices(@NonNull @ServiceType List<Integer> availableServices) {
         mAvailableServices = new ArrayList<>(availableServices);
     }
@@ -657,8 +658,8 @@ public final class NetworkRegistrationInfo implements Parcelable {
 
     /**
      * override the access network technology {@link NetworkType} e.g, rat ratchet.
-     * @hide
      */
+    @Hide
     public void setAccessNetworkTechnology(@NetworkType int tech) {
         if (tech == TelephonyManager.NETWORK_TYPE_LTE_CA) {
             // For old device backward compatibility support
@@ -700,9 +701,8 @@ public final class NetworkRegistrationInfo implements Parcelable {
      * Set whether network has configured carrier aggregation or not.
      *
      * @param isUsingCarrierAggregation set whether or not carrier aggregation is used.
-     *
-     * @hide
      */
+    @Hide
     public void setIsUsingCarrierAggregation(boolean isUsingCarrierAggregation) {
         mIsUsingCarrierAggregation = isUsingCarrierAggregation;
     }
@@ -711,8 +711,8 @@ public final class NetworkRegistrationInfo implements Parcelable {
      * Get whether network has configured carrier aggregation or not.
      *
      * @return {@code true} if using carrier aggregation.
-     * @hide
      */
+    @Hide
     public boolean isUsingCarrierAggregation() {
         return mIsUsingCarrierAggregation;
     }
@@ -722,8 +722,8 @@ public final class NetworkRegistrationInfo implements Parcelable {
      *
      * @param isNonTerrestrialNetwork {@code true} if network is a non-terrestrial network
      *                                            else {@code false}.
-     * @hide
      */
+    @Hide
     public void setIsNonTerrestrialNetwork(boolean isNonTerrestrialNetwork) {
         mIsNonTerrestrialNetwork = isNonTerrestrialNetwork;
     }
@@ -732,8 +732,8 @@ public final class NetworkRegistrationInfo implements Parcelable {
      * Set satellite technology type
      *
      * @param satelliteTechnology {@link NTRadioTechnology} satellite technology type
-     * @hide
      */
+    @Hide
     public void setSatelliteTechnology(@NTRadioTechnology int satelliteTechnology) {
         mSatelliteTech = satelliteTechnology;
     }
@@ -763,9 +763,7 @@ public final class NetworkRegistrationInfo implements Parcelable {
         return mSatelliteTech;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Nullable
     public VoiceSpecificRegistrationInfo getVoiceSpecificInfo() {
         return mVoiceSpecificInfo;
@@ -788,11 +786,10 @@ public final class NetworkRegistrationInfo implements Parcelable {
     /**
      * Convert service type to string
      *
-     * @hide
-     *
      * @param serviceType The service type
      * @return The service type in string format
      */
+    @Hide
     public static String serviceTypeToString(@ServiceType int serviceType) {
         switch (serviceType) {
             case SERVICE_TYPE_VOICE: return "VOICE";
@@ -808,11 +805,10 @@ public final class NetworkRegistrationInfo implements Parcelable {
     /**
      * Convert registration state to string
      *
-     * @hide
-     *
      * @param registrationState The registration state
      * @return The reg state in string
      */
+    @Hide
     public static String registrationStateToString(@RegistrationState int registrationState) {
         switch (registrationState) {
             case REGISTRATION_STATE_NOT_REGISTERED_OR_SEARCHING: return "NOT_REG_OR_SEARCHING";
@@ -826,7 +822,7 @@ public final class NetworkRegistrationInfo implements Parcelable {
         return "Unknown reg state " + registrationState;
     }
 
-    /** @hide */
+    @Hide
     public static String nrStateToString(@NRState int nrState) {
         switch (nrState) {
             case NR_STATE_RESTRICTED:
@@ -840,7 +836,7 @@ public final class NetworkRegistrationInfo implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     static @NonNull String domainToString(@Domain int domain) {
         switch (domain) {
             case DOMAIN_CS: return "CS";
@@ -856,8 +852,8 @@ public final class NetworkRegistrationInfo implements Parcelable {
      * @param isNonTerrestrialNetwork boolean indicating whether network is a non-terrestrial
      *                                network
      * @return string format of isNonTerrestrialNetwork.
-     * @hide
      */
+    @Hide
     public static String isNonTerrestrialNetworkToString(boolean isNonTerrestrialNetwork) {
         return isNonTerrestrialNetwork ? "NON-TERRESTRIAL" : "TERRESTRIAL";
     }
@@ -868,8 +864,8 @@ public final class NetworkRegistrationInfo implements Parcelable {
      * @param satelliteTechnology boolean indicating whether network is a non-terrestrial
      *                                network
      * @return string format of isNonTerrestrialNetwork.
-     * @hide
      */
+    @Hide
     public static String satelliteTechnologyToString(@NTRadioTechnology int satelliteTechnology) {
         switch(satelliteTechnology) {
             case NT_RADIO_TECHNOLOGY_NB_IOT_NTN: return "NT_RADIO_TECHNOLOGY_NB_IOT_NTN";
@@ -987,9 +983,8 @@ public final class NetworkRegistrationInfo implements Parcelable {
      * The use of NR 5G is not restricted If the network has 5G NR capability and both the use of
      * DCNR is not restricted and NR is supported by the selected PLMN. Otherwise the use of 5G
      * NR is restricted.
-     *
-     * @hide
      */
+    @Hide
     public void updateNrState() {
         mNrState = NR_STATE_NONE;
         if (mDataSpecificInfo != null && mDataSpecificInfo.isEnDcAvailable) {
@@ -1014,9 +1009,7 @@ public final class NetworkRegistrationInfo implements Parcelable {
                 }
             };
 
-    /**
-     * @hide
-     */
+    @Hide
     public NetworkRegistrationInfo sanitizeLocationInfo() {
         NetworkRegistrationInfo result = copy();
         if (mCellIdentity != null) result.mCellIdentity = mCellIdentity.sanitizeLocationInfo();
@@ -1093,8 +1086,8 @@ public final class NetworkRegistrationInfo implements Parcelable {
          * Builder from the existing {@link NetworkRegistrationInfo}.
          *
          * @param nri The network registration info object.
-         * @hide
          */
+        @Hide
         public Builder(@NonNull NetworkRegistrationInfo nri) {
             mDomain = nri.mDomain;
             mTransportType = nri.mTransportType;
@@ -1238,8 +1231,8 @@ public final class NetworkRegistrationInfo implements Parcelable {
          *
          * @param info The voice specific registration information.
          * @return The builder.
-         * @hide
          */
+        @Hide
         public @NonNull Builder setVoiceSpecificInfo(@NonNull VoiceSpecificRegistrationInfo info) {
             mVoiceSpecificRegistrationInfo = info;
             return this;
@@ -1250,8 +1243,8 @@ public final class NetworkRegistrationInfo implements Parcelable {
          *
          * @param info The data specific registration information.
          * @return The builder.
-         * @hide
          */
+        @Hide
         public @NonNull Builder setDataSpecificInfo(@NonNull DataSpecificRegistrationInfo info) {
             mDataSpecificRegistrationInfo = info;
             return this;
@@ -1274,8 +1267,8 @@ public final class NetworkRegistrationInfo implements Parcelable {
          *
          * @param satelliteTech satellite technology type
          * @return The builder.
-         * @hide
          */
+        @Hide
         public @NonNull Builder setSatelliteTechnology(@NTRadioTechnology int satelliteTech) {
             mSatelliteTech = satelliteTech;
             return this;

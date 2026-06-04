@@ -16,6 +16,7 @@
 
 package android.telephony.satellite.stub;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.hardware.radio.network.IRadioNetwork;
 import android.os.Binder;
@@ -38,8 +39,8 @@ import java.util.concurrent.Executor;
  * Base implementation of satellite service.
  * Any service wishing to provide satellite services should extend this class and implement all
  * methods that the service supports.
- * @hide
  */
+@Hide
 public class SatelliteImplBase extends SatelliteService {
     private static final String TAG = "SatelliteImplBase";
 
@@ -51,8 +52,8 @@ public class SatelliteImplBase extends SatelliteService {
      * framework.
      * @param executor The executor for the framework to use when executing the methods overridden
      * by the implementation of Satellite.
-     * @hide
      */
+    @Hide
     public SatelliteImplBase(@NonNull Executor executor) {
         super();
         mExecutor = executor;
@@ -60,8 +61,8 @@ public class SatelliteImplBase extends SatelliteService {
 
     /**
      * @return The binder for the Satellite implementation.
-     * @hide
      */
+    @Hide
     public final IBinder getBinder() {
         return mBinder;
     }

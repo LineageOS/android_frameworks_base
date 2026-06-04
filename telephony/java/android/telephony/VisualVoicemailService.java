@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.SdkConstant;
 import android.annotation.SystemApi;
@@ -68,34 +69,25 @@ public abstract class VisualVoicemailService extends Service {
     @SdkConstant(SdkConstant.SdkConstantType.SERVICE_ACTION)
     public static final String SERVICE_INTERFACE = "android.telephony.VisualVoicemailService";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int MSG_ON_CELL_SERVICE_CONNECTED = 1;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int MSG_ON_SMS_RECEIVED = 2;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int MSG_ON_SIM_REMOVED = 3;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int MSG_TASK_ENDED = 4;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int MSG_TASK_STOPPED = 5;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String DATA_PHONE_ACCOUNT_HANDLE = "data_phone_account_handle";
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final String DATA_SMS = "data_sms";
 
     /**

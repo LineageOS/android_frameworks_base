@@ -16,15 +16,14 @@
 
 package android.telephony.mbms;
 
+import android.annotation.Hide;
 import android.os.Binder;
 import android.os.RemoteException;
 import android.telephony.MbmsDownloadSession;
 
 import java.util.concurrent.Executor;
 
-/**
- * @hide
- */
+@Hide
 public class InternalDownloadStatusListener extends IDownloadStatusListener.Stub {
     private final Executor mExecutor;
     private final DownloadStatusListener mAppListener;

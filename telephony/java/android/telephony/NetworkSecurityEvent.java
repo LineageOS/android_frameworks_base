@@ -17,6 +17,7 @@
 package android.telephony;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -80,7 +81,7 @@ public final class NetworkSecurityEvent implements Parcelable {
     /** Unauthenticated emergency message. */
     public static final int ALERT_CATEGORY_UNAUTH_EMERGENCY_MSG = 12;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"ALERT_CATEGORY_"},
@@ -119,7 +120,7 @@ public final class NetworkSecurityEvent implements Parcelable {
     /** Modem detected and took unspecified action. */
     public static final int ALERT_STATUS_MITIGATED_UNSPECIFIED = 5;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"ALERT_STATUS_"},
@@ -250,7 +251,7 @@ public final class NetworkSecurityEvent implements Parcelable {
      */
     public static final int REASON_CODE_UNAUTH_EMERGENCY_SOURCE_CELL_NOT_AUTHENTICATED = 27;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"REASON_CODE_"},
@@ -288,9 +289,8 @@ public final class NetworkSecurityEvent implements Parcelable {
 
     /**
      * RIL Radio Annotation
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"RIL_RADIO_TECHNOLOGY_"},

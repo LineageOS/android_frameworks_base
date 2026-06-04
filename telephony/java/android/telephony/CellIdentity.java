@@ -17,6 +17,7 @@
 package android.telephony;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -35,46 +36,54 @@ import java.util.UUID;
  */
 public abstract class CellIdentity implements Parcelable {
 
-    /** @hide */
+    @Hide
     public static final int INVALID_CHANNEL_NUMBER = Integer.MAX_VALUE;
 
     /**
      * parameters for validation
-     * @hide
      */
+    @Hide
     public static final int MCC_LENGTH = 3;
 
-    /** @hide */
+    @Hide
     public static final int MNC_MIN_LENGTH = 2;
-    /** @hide */
+
+    @Hide
     public static final int MNC_MAX_LENGTH = 3;
 
     // Log tag
-    /** @hide */
+
+    @Hide
     protected final String mTag;
     // Cell identity type
-    /** @hide */
+
+    @Hide
     protected final int mType;
     // 3-digit Mobile Country Code in string format. Null for CDMA cell identity.
-    /** @hide */
+
+    @Hide
     protected final String mMccStr;
     // 2 or 3-digit Mobile Network Code in string format. Null for CDMA cell identity.
-    /** @hide */
+
+    @Hide
     protected final String mMncStr;
 
     // long alpha Operator Name String or Enhanced Operator Name String
-    /** @hide */
+
+    @Hide
     protected String mAlphaLong;
     // short alpha Operator Name String or Enhanced Operator Name String
-    /** @hide */
+
+    @Hide
     protected String mAlphaShort;
 
     // Cell Global, 3GPP TS 23.003
-    /** @hide */
+
+    @Hide
     protected String mGlobalCellId;
 
 
-    /** @hide */
+    @Hide
     protected CellIdentity(@Nullable String tag, int type, @Nullable String mcc,
             @Nullable String mnc, @Nullable String alphal, @Nullable String alphas) {
         mTag = tag;
@@ -122,35 +131,34 @@ public abstract class CellIdentity implements Parcelable {
     }
 
     /**
-     * @hide
      * @return The type of the cell identity
      */
+    @Hide
     public @CellInfo.Type int getType() {
         return mType;
     }
 
     /**
      * @return MCC or null for CDMA
-     * @hide
      */
+    @Hide
     public String getMccString() {
         return mMccStr;
     }
 
     /**
      * @return MNC or null for CDMA
-     * @hide
      */
+    @Hide
     public String getMncString() {
         return mMncStr;
     }
 
     /**
      * Returns the channel number of the cell identity.
-     *
-     * @hide
      * @return The channel number, or {@link #INVALID_CHANNEL_NUMBER} if not implemented
      */
+    @Hide
     public int getChannelNumber() {
         return INVALID_CHANNEL_NUMBER;
     }
@@ -164,9 +172,7 @@ public abstract class CellIdentity implements Parcelable {
         return mAlphaLong;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setOperatorAlphaLong(String alphaLong) {
         mAlphaLong = alphaLong;
     }
@@ -180,17 +186,15 @@ public abstract class CellIdentity implements Parcelable {
         return mAlphaShort;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setOperatorAlphaShort(String alphaShort) {
         mAlphaShort = alphaShort;
     }
 
     /**
      * @return Global Cell ID
-     * @hide
      */
+    @Hide
     @Nullable
     public String getGlobalCellId() {
         return mGlobalCellId;
@@ -199,21 +203,21 @@ public abstract class CellIdentity implements Parcelable {
     /**
      * @param ci a CellIdentity to compare to the current CellIdentity.
      * @return true if ci has the same technology and Global Cell ID; false, otherwise.
-     * @hide
      */
+    @Hide
     public boolean isSameCell(@Nullable CellIdentity ci) {
         if (ci == null) return false;
         if (this.getClass() != ci.getClass()) return false;
         return TextUtils.equals(this.getGlobalCellId(), ci.getGlobalCellId());
     }
 
-    /** @hide */
+    @Hide
     public @Nullable String getPlmn() {
         if (mMccStr == null || mMncStr == null) return null;
         return mMccStr + mMncStr;
     }
 
-    /** @hide */
+    @Hide
     protected abstract void updateGlobalCellId();
 
     /**
@@ -266,9 +270,8 @@ public abstract class CellIdentity implements Parcelable {
 
     /**
      * Used by child classes for parceling.
-     *
-     * @hide
      */
+    @Hide
     @CallSuper
     public void writeToParcel(Parcel dest, int type) {
         dest.writeInt(type);
@@ -278,9 +281,10 @@ public abstract class CellIdentity implements Parcelable {
         dest.writeString(mAlphaShort);
     }
 
-    /** Used by phone interface manager to verify if a given string is valid MccMnc
-     * @hide
+    /**
+     * Used by phone interface manager to verify if a given string is valid MccMnc
      */
+    @Hide
     public static boolean isValidPlmn(@NonNull String plmn) {
         if (plmn.length() < MCC_LENGTH + MNC_MIN_LENGTH
                 || plmn.length() > MCC_LENGTH + MNC_MAX_LENGTH) {
@@ -291,8 +295,8 @@ public abstract class CellIdentity implements Parcelable {
 
     /**
      * Construct from Parcel
-     * @hide
      */
+    @Hide
     protected CellIdentity(String tag, int type, Parcel source) {
         this(tag, type, source.readString(), source.readString(),
                 source.readString(), source.readString());
@@ -322,31 +326,31 @@ public abstract class CellIdentity implements Parcelable {
                 }
             };
 
-    /** @hide */
+    @Hide
     protected void log(String s) {
         Rlog.w(mTag, s);
     }
 
-    /** @hide */
+    @Hide
     protected static final int inRangeOrUnavailable(int value, int rangeMin, int rangeMax) {
         if (value < rangeMin || value > rangeMax) return CellInfo.UNAVAILABLE;
         return value;
     }
 
-    /** @hide */
+    @Hide
     protected static final long inRangeOrUnavailable(long value, long rangeMin, long rangeMax) {
         if (value < rangeMin || value > rangeMax) return CellInfo.UNAVAILABLE_LONG;
         return value;
     }
 
-    /** @hide */
+    @Hide
     protected static final int inRangeOrUnavailable(
             int value, int rangeMin, int rangeMax, int special) {
         if ((value < rangeMin || value > rangeMax) && value != special) return CellInfo.UNAVAILABLE;
         return value;
     }
 
-    /** @hide */
+    @Hide
     private static boolean isMcc(@NonNull String mcc) {
         // ensure no out of bounds indexing
         if (mcc.length() != MCC_LENGTH) return false;
@@ -359,7 +363,7 @@ public abstract class CellIdentity implements Parcelable {
         return true;
     }
 
-    /** @hide */
+    @Hide
     private static boolean isMnc(@NonNull String mnc) {
         // ensure no out of bounds indexing
         if (mnc.length() < MNC_MIN_LENGTH || mnc.length() > MNC_MAX_LENGTH) return false;

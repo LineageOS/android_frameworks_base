@@ -19,6 +19,7 @@ package android.telephony;
 import static android.annotation.SystemApi.Client.MODULE_LIBRARIES;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -76,9 +77,8 @@ public class TelephonyFrameworkInitializer {
      *
      * @param telephonyServiceManager instance of {@link TelephonyServiceManager} that allows
      * the telephony mainline module to register/obtain telephony binder services.
-     *
-     * @hide
      */
+    @Hide
     public static void setTelephonyServiceManager(
             @NonNull TelephonyServiceManager telephonyServiceManager) {
         Preconditions.checkState(sTelephonyServiceManager == null,
@@ -126,9 +126,8 @@ public class TelephonyFrameworkInitializer {
      *
      * @throws IllegalStateException if this is called from anywhere besides
      * {@link SystemServiceRegistry}
-     *
-     * @hide
      */
+    @Hide
     public static void registerServiceWrappers() {
         SystemServiceRegistry.registerContextAwareService(
                 Context.TELEPHONY_SERVICE,

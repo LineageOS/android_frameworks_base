@@ -16,6 +16,7 @@
 
 package android.telephony.satellite;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -35,9 +36,7 @@ public final class AntennaPosition implements Parcelable {
     /** Enum corresponding to device hold position to be used by the end user. */
     @SatelliteManager.DeviceHoldPosition private int mSuggestedHoldPosition;
 
-    /**
-     * @hide
-     */
+    @Hide
     public AntennaPosition(@NonNull AntennaDirection antennaDirection, int suggestedHoldPosition) {
         mAntennaDirection = antennaDirection;
         mSuggestedHoldPosition = suggestedHoldPosition;

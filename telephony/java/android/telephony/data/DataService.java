@@ -18,6 +18,7 @@ package android.telephony.data;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -75,7 +76,7 @@ public abstract class DataService extends Service {
     @SdkConstant(SdkConstant.SdkConstantType.SERVICE_ACTION)
     public static final String SERVICE_INTERFACE = "android.telephony.data.DataService";
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "REQUEST_REASON_", value = {
             REQUEST_REASON_UNKNOWN,
             REQUEST_REASON_NORMAL,
@@ -84,7 +85,7 @@ public abstract class DataService extends Service {
     @Retention(RetentionPolicy.SOURCE)
     public @interface SetupDataReason {}
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "REQUEST_REASON_", value = {
             REQUEST_REASON_UNKNOWN,
             REQUEST_REASON_NORMAL,
@@ -137,7 +138,7 @@ public abstract class DataService extends Service {
 
     private final SparseArray<DataServiceProvider> mServiceMap = new SparseArray<>();
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public final IDataServiceWrapper mBinder = new IDataServiceWrapper();
 
@@ -320,9 +321,8 @@ public abstract class DataService extends Service {
          *
          * @param cid The identifier of the data call which is provided in {@link DataCallResponse}
          * @param callback The result callback for this request.
-         *
-         * @hide
          */
+        @Hide
         public void startHandover(int cid, @NonNull DataServiceCallback callback) {
             Objects.requireNonNull(callback, "callback cannot be null");
             // The default implementation is to return unsupported.
@@ -351,9 +351,8 @@ public abstract class DataService extends Service {
          *
          * @param cid The identifier of the data call which is provided in {@link DataCallResponse}
          * @param callback The result callback for this request.
-         *
-         * @hide
          */
+        @Hide
         public void cancelHandover(int cid, @NonNull DataServiceCallback callback) {
             Objects.requireNonNull(callback, "callback cannot be null");
             // The default implementation is to return unsupported.
@@ -501,9 +500,8 @@ public abstract class DataService extends Service {
          * removal from the list as a disconnect, but wait for LinkStatus.INACTIVE.
          *
          * @param dataCallList List of the current active data call.
-         *
-         * @hide
          */
+        @Hide
         public final void notifyDataCallListUpdated(List<DataCallResponse> dataCallList) {
             synchronized (mDataCallListChangedCallbacks) {
                 for (IDataServiceCallback callback : mDataCallListChangedCallbacks) {

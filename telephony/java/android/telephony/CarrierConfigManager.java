@@ -22,6 +22,7 @@ import static android.net.platform.flags.Flags.avoidBadWifiFromCarrierConfig;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -153,9 +154,7 @@ public class CarrierConfigManager {
 
     private final Context mContext;
 
-    /**
-     * @hide
-     */
+    @Hide
     public CarrierConfigManager(Context context) {
         mContext = context;
     }
@@ -210,8 +209,8 @@ public class CarrierConfigManager {
     /**
      * Boolean indicating if the "Call forwarding" item is visible in the Call Settings menu.
      * true means visible. false means gone.
-     * @hide
      */
+    @Hide
     public static final String KEY_CALL_FORWARDING_VISIBILITY_BOOL =
             "call_forwarding_visibility_bool";
 
@@ -223,8 +222,8 @@ public class CarrierConfigManager {
      * removed in the UI.
      *
      * By default this value is true.
-     * @hide
      */
+    @Hide
     public static final String KEY_CALL_FORWARDING_WHEN_UNREACHABLE_SUPPORTED_BOOL =
             "call_forwarding_when_unreachable_supported_bool";
 
@@ -236,8 +235,8 @@ public class CarrierConfigManager {
      * removed in the UI.
      *
      * By default this value is true.
-     * @hide
      */
+    @Hide
     public static final String KEY_CALL_FORWARDING_WHEN_UNANSWERED_SUPPORTED_BOOL =
             "call_forwarding_when_unanswered_supported_bool";
 
@@ -249,8 +248,8 @@ public class CarrierConfigManager {
      * removed in the UI.
      *
      * By default this value is true.
-     * @hide
      */
+    @Hide
     public static final String KEY_CALL_FORWARDING_WHEN_BUSY_SUPPORTED_BOOL =
             "call_forwarding_when_busy_supported_bool";
 
@@ -307,9 +306,8 @@ public class CarrierConfigManager {
      * If false, the user will not be prompted for a password.
      *
      * Enabled by default.
-     *
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_ALLOW_SKIP_PASSWORD_VALIDATION_FOR_CALL_BARRING)
     public static final String KEY_CALL_BARRING_REQUIRES_PASSWORD_BOOL =
             "call_barring_requires_password_bool";
@@ -338,8 +336,8 @@ public class CarrierConfigManager {
      * will be enabled and disabled based on the availability of supplementary services over UT. See
      * {@link #KEY_CARRIER_SUPPORTS_SS_OVER_UT_BOOL}.
      * @deprecated Legacy CDMA is unsupported.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final String KEY_SUPPORT_SS_OVER_CDMA_BOOL = "support_ss_over_cdma_bool";
 
@@ -445,8 +443,8 @@ public class CarrierConfigManager {
      * Note: This requires the Telephony config_supports_telephony_audio_device overlay to be true
      * in order to work.
      * @deprecated this functionality was never used and is no longer supported.
-     * @hide
      */
+    @Hide
     public static final String KEY_PLAY_CALL_RECORDING_TONE_BOOL = "play_call_recording_tone_bool";
 
     /**
@@ -522,8 +520,8 @@ public class CarrierConfigManager {
      * If {@code true}, default value, merge the duplicate networks which with the same plmn, keep
      * the one that with the higher signal strength level.
      * If {@code false}, show all operators without merging.
-     * @hide
      */
+    @Hide
     public static final String KEY_SHOW_SINGLE_OPERATOR_ROW_IN_CHOOSE_NETWORK_SETTING_BOOL =
             "show_single_operator_row_in_choose_network_setting_bool";
 
@@ -533,8 +531,8 @@ public class CarrierConfigManager {
      *
      * If {@code true}, display SPN as network name in choose network setting.
      * If {@code false}, display PLMN in choose network setting.
-     * @hide
      */
+    @Hide
     public static final String KEY_SHOW_SPN_FOR_HOME_IN_CHOOSE_NETWORK_SETTING_BOOL =
             "show_spn_for_home_in_choose_network_setting_bool";
 
@@ -572,8 +570,8 @@ public class CarrierConfigManager {
 
     /**
      * Used in Cellular Network Settings for preferred network type to show 4G only mode.
-     * @hide
      */
+    @Hide
     public static final String KEY_4G_ONLY_BOOL = "4g_only_bool";
 
     /** Show cdma network mode choices 1x, 3G, global etc.
@@ -631,8 +629,8 @@ public class CarrierConfigManager {
 
     /**
      * Determine whether the voicemail number in Settings is hidden.
-     * @hide
      */
+    @Hide
     public static final String KEY_HIDE_VOICEMAIL_NUMBER_SETTING_BOOL =
             "hide_voicemail_number_setting_bool";
 
@@ -787,9 +785,8 @@ public class CarrierConfigManager {
     /**
      * Flag specifying whether to show an alert dialog for 5G disable when the user disables VoLTE.
      * By default this value is {@code false}.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_VOLTE_5G_LIMITED_ALERT_DIALOG_BOOL =
             "volte_5g_limited_alert_dialog_bool";
 
@@ -803,16 +800,16 @@ public class CarrierConfigManager {
      * should use to trigger the display of a user-facing message.
      * <p>
      * The Connection event is sent to the InCallService only once, the first time it occurs.
-     * @hide
      */
+    @Hide
     public static final String KEY_NOTIFY_HANDOVER_VIDEO_FROM_WIFI_TO_LTE_BOOL =
             "notify_handover_video_from_wifi_to_lte_bool";
 
     /**
      * Flag specifying whether the carrier supports merging a RTT call with a voice call,
      * downgrading the call in the process.
-     * @hide
      */
+    @Hide
     public static final String KEY_ALLOW_MERGING_RTT_CALLS_BOOL = "allow_merging_rtt_calls_bool";
 
     /**
@@ -823,16 +820,16 @@ public class CarrierConfigManager {
      * {@link TelephonyManager#EVENT_HANDOVER_VIDEO_FROM_LTE_TO_WIFI}
      * {@link android.telecom.Connection} event, which an {@link android.telecom.InCallService}
      * should use to trigger the display of a user-facing message.
-     * @hide
      */
+    @Hide
     public static final String KEY_NOTIFY_HANDOVER_VIDEO_FROM_LTE_TO_WIFI_BOOL =
             "notify_handover_video_from_lte_to_wifi_bool";
 
     /**
      * Flag specifying whether the carrier supports downgrading a video call (tx, rx or tx/rx)
      * directly to an audio call.
-     * @hide
      */
+    @Hide
     public static final String KEY_SUPPORT_DOWNGRADE_VT_TO_AUDIO_BOOL =
             "support_downgrade_vt_to_audio_bool";
 
@@ -847,8 +844,8 @@ public class CarrierConfigManager {
      * Where there is no preloaded voicemail number on a SIM card, specifies the carrier's default
      * voicemail number for roaming network.
      * When empty string, no default voicemail number is specified for roaming network.
-     * @hide
      */
+    @Hide
     public static final String KEY_DEFAULT_VM_NUMBER_ROAMING_STRING =
             "default_vm_number_roaming_string";
 
@@ -887,9 +884,8 @@ public class CarrierConfigManager {
      * When {@code true}, if the device hits the data limit or data is disabled during a ViLTE call,
      * the call will be downgraded to audio-only (or paused if
      * {@link #KEY_SUPPORT_PAUSE_IMS_VIDEO_CALLS_BOOL} is {@code true}).
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_VILTE_DATA_IS_METERED_BOOL = "vilte_data_is_metered_bool";
 
     /**
@@ -932,8 +928,8 @@ public class CarrierConfigManager {
      * <p>
      * Individual entries have the format:
      * [dialstring to replace]:[replacement]
-     * @hide
      */
+    @Hide
     public static final String KEY_INTERNATIONAL_ROAMING_DIAL_STRING_REPLACE_STRING_ARRAY =
             "international_roaming_dial_string_replace_string_array";
 
@@ -975,8 +971,8 @@ public class CarrierConfigManager {
     /**
      * Default WFC_IMS_roaming_enabled: true VoWiFi roaming by default is on
      *                                  false VoWiFi roaming by default is off
-     * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_DEFAULT_WFC_IMS_ROAMING_ENABLED_BOOL =
             "carrier_default_wfc_ims_roaming_enabled_bool";
 
@@ -985,8 +981,8 @@ public class CarrierConfigManager {
      * WIFI calling. When {@code true}, if the user attempts to establish a call when there is no
      * service available, they are connected to WIFI, and WIFI calling is disabled, a different
      * call failure message will be used to encourage the user to enable WIFI calling.
-     * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_PROMOTE_WFC_ON_CALL_FAIL_BOOL =
             "carrier_promote_wfc_on_call_fail_bool";
 
@@ -1057,31 +1053,31 @@ public class CarrierConfigManager {
 
     /**
      * Override the device's configuration for the cellular data service to use for this SIM card.
-     * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_DATA_SERVICE_WWAN_PACKAGE_OVERRIDE_STRING =
             "carrier_data_service_wwan_package_override_string";
 
     /**
      * Override the device's configuration for the IWLAN data service to use for this SIM card.
-     * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_DATA_SERVICE_WLAN_PACKAGE_OVERRIDE_STRING =
             "carrier_data_service_wlan_package_override_string";
 
     /**
      * Override the device's configuration for the cellular data service class to use
      * for this SIM card.
-     * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_DATA_SERVICE_WWAN_CLASS_OVERRIDE_STRING =
             "carrier_data_service_wwan_class_override_string";
 
     /**
      * Override the device's configuration for the IWLAN data service class to use
      * for this SIM card.
-     * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_DATA_SERVICE_WLAN_CLASS_OVERRIDE_STRING =
             "carrier_data_service_wlan_class_override_string";
 
@@ -1089,9 +1085,10 @@ public class CarrierConfigManager {
     public static final String KEY_CARRIER_VOLTE_TTY_SUPPORTED_BOOL =
             "carrier_volte_tty_supported_bool";
 
-    /** Flag specifying whether VoWIFI TTY is supported.
-     * @hide
+    /**
+     * Flag specifying whether VoWIFI TTY is supported.
      */
+    @Hide
     public static final String KEY_CARRIER_VOWIFI_TTY_SUPPORTED_BOOL =
             "carrier_vowifi_tty_supported_bool";
 
@@ -1125,8 +1122,8 @@ public class CarrierConfigManager {
     /**
      * When {@code true}, this carrier will preferentially dial normal routed emergency calls over
      * an in-service SIM if one is available.
-     * @hide
      */
+    @Hide
     public static final String KEY_PREFER_IN_SERVICE_SIM_FOR_NORMAL_ROUTED_EMERGENCY_CALLS_BOOL =
             "prefer_in_service_sim_for_normal_routed_emergency_calls_bool";
 
@@ -1140,8 +1137,8 @@ public class CarrierConfigManager {
      * regardless of which SIM the call is being placed on. If Sim A has the emergency numbers
      * 123, 456 and Sim B has the emergency numbers 789, and the user places a call on SIM A to 789,
      * the call will be dialed as an emergency number, but with an unspecified routing.
-     * @hide
      */
+    @Hide
     public static final String KEY_USE_ONLY_DIALED_SIM_ECC_LIST_BOOL =
             "use_only_dialed_sim_ecc_list_bool";
 
@@ -1225,14 +1222,14 @@ public class CarrierConfigManager {
 
     /**
      * Default mobile network MTU value, in bytes.
-     * @hide
      */
+    @Hide
     public static final String KEY_DEFAULT_MTU_INT = "default_mtu_int";
 
     /**
      * Delay in milliseconds for retrying APN after disconnect
-     * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_DATA_CALL_APN_RETRY_AFTER_DISCONNECT_LONG =
             "carrier_data_call_apn_retry_after_disconnect_long";
 
@@ -1305,8 +1302,8 @@ public class CarrierConfigManager {
      *
      * The default value is {@code {"PRIORITIZE_BANDWIDTH", "PRIORITIZE_LATENCY",
      * "PRIORITIZE_UNIFIED_COMMUNICATIONS"}}.
-     * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_METERED_NETWORK_CAPABILITIES_STRINGS =
             "carrier_metered_network_capabilities_strings";
 
@@ -1315,16 +1312,16 @@ public class CarrierConfigManager {
      *
      * The default value is {@code {"PRIORITIZE_BANDWIDTH", "PRIORITIZE_LATENCY",
      * "PRIORITIZE_UNIFIED_COMMUNICATIONS"}}.
-     * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_METERED_ROAMING_NETWORK_CAPABILITIES_STRINGS =
             "carrier_metered_roaming_network_capabilities_strings";
 
     /**
      * CDMA carrier ERI (Enhanced Roaming Indicator) file name
      * @deprecated Legacy CDMA is unsupported.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final String KEY_CARRIER_ERI_FILE_NAME_STRING = "carrier_eri_file_name_string";
 
@@ -1421,8 +1418,8 @@ public class CarrierConfigManager {
      * Status screen. The default value is false.
      * This setting is used by the Settings application and its visibility may be controlled by
      * a feature flag within Settings.
-     * @hide
      */
+    @Hide
     public static final String KEY_SHOW_GID1_IN_SIM_STATUS_BOOL =
             "show_gid1_in_sim_status_bool";
 
@@ -1431,8 +1428,8 @@ public class CarrierConfigManager {
      * Status screen. The default value is false.
      * This setting is used by the Settings application and its visibility may be controlled by
      * a feature flag within Settings.
-     * @hide
      */
+    @Hide
     public static final String KEY_SHOW_CARRIER_ID_IN_SIM_STATUS_BOOL =
             "show_carrier_id_in_sim_status_bool";
 
@@ -1440,8 +1437,8 @@ public class CarrierConfigManager {
      * Flag specifying if we should interpret all signal strength as one bar higher
      * This is a replacement for the former resource config_inflateSignalStrength
      * The default value is false.
-     * @hide
      */
+    @Hide
     public static final String KEY_INFLATE_SIGNAL_STRENGTH_BOOL =
             "inflate_signal_strength_bool";
 
@@ -1499,8 +1496,8 @@ public class CarrierConfigManager {
      * characters instead of a number.
      *
      * If true, we will detect the non-numerical characters and replace them with "Voicemail".
-     * @hide
      */
+    @Hide
     public static final String KEY_CALL_FORWARDING_MAP_NON_NUMBER_TO_VOICEMAIL_BOOL =
             "call_forwarding_map_non_number_to_voicemail_bool";
 
@@ -1571,8 +1568,8 @@ public class CarrierConfigManager {
     /**
      * Determines whether manage IMS conference calls is supported by a carrier. When {@code true},
      * manage IMS conference call is supported, {@code false otherwise}.
-     * @hide
      */
+    @Hide
     public static final String KEY_SUPPORT_MANAGE_IMS_CONFERENCE_CALL_BOOL =
             "support_manage_ims_conference_call_bool";
 
@@ -1594,8 +1591,8 @@ public class CarrierConfigManager {
      * When {@code true}, the conference peer will display the conference state if it receives
      * conference event package data from the network. When {@code false}, the conference peer will
      * ignore conference event package data received from the network.
-     * @hide
      */
+    @Hide
     public static final String KEY_SUPPORT_IMS_CONFERENCE_EVENT_PACKAGE_ON_PEER_BOOL =
             "support_ims_conference_event_package_on_peer_bool";
 
@@ -1642,8 +1639,8 @@ public class CarrierConfigManager {
     /**
      * Determines whether IMS conference calls are supported by a carrier. When {@code true},
      * IMS conference calling is supported, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public static final String KEY_SUPPORT_IMS_CONFERENCE_CALL_BOOL =
             "support_ims_conference_call_bool";
 
@@ -1661,8 +1658,8 @@ public class CarrierConfigManager {
      * <p>
      * Defaults to {@code false}, meaning the carrier network is responsible for disconnecting an
      * empty IMS conference.
-     * @hide
      */
+    @Hide
     public static final String KEY_LOCAL_DISCONNECT_EMPTY_IMS_CONFERENCE_BOOL =
             "local_disconnect_empty_ims_conference_bool";
 
@@ -1672,8 +1669,8 @@ public class CarrierConfigManager {
      * <p>
      * Note: even if video conference calls are not supported, audio calls may be merged into a
      * conference if {@link #KEY_SUPPORT_CONFERENCE_CALL_BOOL} is {@code true}.
-     * @hide
      */
+    @Hide
     public static final String KEY_SUPPORT_VIDEO_CONFERENCE_CALL_BOOL =
             "support_video_conference_call_bool";
 
@@ -1710,9 +1707,8 @@ public class CarrierConfigManager {
      * handle IMS APN completely on its own and likely should not be used elsewhere.
      * It's also possible that Telephony should no longer be bringing up a default
      * IMS APN at all.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_USE_DEFAULT_IMS_APN_WHEN_ABSENT_BOOL =
             "use_default_ims_apn_when_absent_bool";
 
@@ -1727,9 +1723,8 @@ public class CarrierConfigManager {
      * If user has explicitly disabled some packages in the list, won't re-enable.
      * Other carrier specific apps which are not in this list may be disabled for current carrier,
      * and only be re-enabled when this config for another carrier includes it.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_ENABLE_APPS_STRING_ARRAY = "enable_apps_string_array";
 
     /**
@@ -1753,9 +1748,8 @@ public class CarrierConfigManager {
      * Example: "REG09|0" specifies error code "REG09" and index "0". This index will be
      * used to find alert and notification messages in wfcOperatorErrorAlertMessages and
      * wfcOperatorErrorNotificationMessages.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_WFC_OPERATOR_ERROR_CODES_STRING_ARRAY =
             "wfc_operator_error_codes_string_array";
 
@@ -1777,16 +1771,16 @@ public class CarrierConfigManager {
      * <li> 10: VoWifi</li>
      * <li> 11: %s WiFi Calling</li>
      * <li> 12: WiFi Call</li>
-     * @hide
      */
+    @Hide
     public static final String KEY_WFC_SPN_FORMAT_IDX_INT = "wfc_spn_format_idx_int";
 
     /**
      * Indexes of data SPN format strings in wfcSpnFormats.
      *
      * @see KEY_WFC_SPN_FORMAT_IDX_INT for available options.
-     * @hide
      */
+    @Hide
     public static final String KEY_WFC_DATA_SPN_FORMAT_IDX_INT = "wfc_data_spn_format_idx_int";
 
     /**
@@ -1794,8 +1788,8 @@ public class CarrierConfigManager {
      *
      * Set to -1 to use the value from KEY_WFC_SPN_FORMAT_IDX_INT also in this case.
      * @see KEY_WFC_SPN_FORMAT_IDX_INT for other available options.
-     * @hide
      */
+    @Hide
     public static final String KEY_WFC_FLIGHT_MODE_SPN_FORMAT_IDX_INT =
             "wfc_flight_mode_spn_format_idx_int";
 
@@ -1804,8 +1798,8 @@ public class CarrierConfigManager {
      *
      * If true, then the root locale will always be used when reading wfcSpnFormats. This means the
      * non localized version of wfcSpnFormats will be used.
-     * @hide
      */
+    @Hide
     public static final String KEY_WFC_SPN_USE_ROOT_LOCALE = "wfc_spn_use_root_locale";
 
     /**
@@ -1837,9 +1831,8 @@ public class CarrierConfigManager {
 
     /**
      * To override wifi calling's carrier name string using ef_pnn from sim card when SPN in empty.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_WFC_CARRIER_NAME_OVERRIDE_BY_PNN_BOOL =
             "wfc_carrier_name_override_by_pnn_bool";
 
@@ -1882,8 +1875,8 @@ public class CarrierConfigManager {
      * HPLMN nor a PLMN in the service provider PLMN list(see EF_SPDI).
      *
      * Reference: 3GPP TS 31.102 v15.2.0 Section 4.2.12 EF_SPN.
-     * @hide
      */
+    @Hide
     public static final String KEY_SPN_DISPLAY_CONDITION_OVERRIDE_INT =
             "spn_display_condition_override_int";
 
@@ -1891,8 +1884,8 @@ public class CarrierConfigManager {
      * Override the SPDI - an array of PLMN(MCC + MNC) strings.
      *
      * Reference: 3GPP TS 31.102 v15.2.0 Section 4.2.66 EF_SPDI.
-     * @hide
      */
+    @Hide
     public static final String KEY_SPDI_OVERRIDE_STRING_ARRAY = "spdi_override_string_array";
 
     /**
@@ -1903,8 +1896,8 @@ public class CarrierConfigManager {
      *
      * Reference: 3GPP TS 31.102 v15.2.0 Section 4.2.84 EF_EHPLMN
      * Reference: 3GPP TS 23.122 v15.6.0 Section 1.2 Equivalent HPLMN list
-     * @hide
      */
+    @Hide
     public static final String KEY_EHPLMN_OVERRIDE_STRING_ARRAY = "ehplmn_override_string_array";
 
     /**
@@ -1912,8 +1905,8 @@ public class CarrierConfigManager {
      * "alpha_long1,alpha_short1".
      *
      * Reference: 3GPP TS 31.102 v15.2.0 Section 4.2.58 EF_PNN.
-     * @hide
      */
+    @Hide
     public static final String KEY_PNN_OVERRIDE_STRING_ARRAY = "pnn_override_string_array";
 
     /**
@@ -1921,8 +1914,8 @@ public class CarrierConfigManager {
      * "plmn1,lactac_start,lactac_end,index".
      *
      * Reference: 3GPP TS 31.102 v15.2.0 Section 4.2.59 EF_OPL.
-     * @hide
      */
+    @Hide
     public static final String KEY_OPL_OVERRIDE_STRING_ARRAY = "opl_override_opl_string_array";
 
     /**
@@ -1931,16 +1924,15 @@ public class CarrierConfigManager {
      * display name resolver which doesn't apply the ERI rules.
      *
      * @deprecated Legacy CDMA is unsupported.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final String KEY_ALLOW_ERI_BOOL = "allow_cdma_eri_bool";
 
     /**
      * If true, use the carrier display name(SPN and PLMN) from the carrier display name resolver.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_ENABLE_CARRIER_DISPLAY_NAME_RESOLVER_BOOL =
             "enable_carrier_display_name_resolver_bool";
 
@@ -1978,8 +1970,8 @@ public class CarrierConfigManager {
      * will be #KEY_CDMA_HOME_REGISTERED_PLMN_NAME_STRING. If false, or if phone type is not
      * CDMA/CDMA-LTE or if roaming, then #KEY_CDMA_HOME_REGISTERED_PLMN_NAME_STRING will be ignored.
      * @deprecated Legacy CDMA is unsupported.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final String KEY_CDMA_HOME_REGISTERED_PLMN_NAME_OVERRIDE_BOOL =
             "cdma_home_registered_plmn_name_override_bool";
@@ -1989,8 +1981,8 @@ public class CarrierConfigManager {
      * registered PLMN name if #KEY_CDMA_HOME_REGISTERED_PLMN_NAME_OVERRIDE_BOOL is true, phone type
      * is CDMA/CDMA-LTE and device is not in roaming state; otherwise, it will be ignored.
      * @deprecated Legacy CDMA is unsupported.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final String KEY_CDMA_HOME_REGISTERED_PLMN_NAME_STRING =
             "cdma_home_registered_plmn_name_string";
@@ -2087,8 +2079,8 @@ public class CarrierConfigManager {
 
     /**
      * Boolean indicating if intent for emergency call state changes should be broadcast
-     * @hide
      */
+    @Hide
     public static final String KEY_BROADCAST_EMERGENCY_CALL_STATE_CHANGES_BOOL =
             "broadcast_emergency_call_state_changes_bool";
 
@@ -2096,8 +2088,8 @@ public class CarrierConfigManager {
      * Indicates whether STK LAUNCH_BROWSER command is disabled.
      * If {@code true}, then the browser will not be launched
      * on UI for the LAUNCH_BROWSER STK command.
-     * @hide
      */
+    @Hide
     public static final String KEY_STK_DISABLE_LAUNCH_BROWSER_BOOL =
             "stk_disable_launch_browser_bool";
 
@@ -2105,8 +2097,8 @@ public class CarrierConfigManager {
      * Boolean indicating if the helper text for STK GET INKEY/INPUT commands with the digit only
      * mode is displayed on the input screen.
      * The helper text is displayed regardless of the input mode, if {@code false}.
-     * @hide
      */
+    @Hide
     public static final String KEY_HIDE_DIGITS_HELPER_TEXT_ON_STK_INPUT_SCREEN_BOOL =
             "hide_digits_helper_text_on_stk_input_screen_bool";
 
@@ -2120,9 +2112,8 @@ public class CarrierConfigManager {
      * Boolean indicating if default data account should always show LTE plus when in LTE. If both
      * this key and {@link #KEY_HIDE_LTE_PLUS_DATA_ICON_BOOL} are set to true, this key takes
      * precedence and the LTE+ icon will be shown.
-     *
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_CUSTOMIZE_LTE_PLUS_ICON)
     public static final String KEY_ALWAYS_SHOW_LTE_PLUS_FOR_LTE_DATA_ICON_BOOL =
             "always_show_lte_plus_for_lte_data_icon_bool";
@@ -2135,8 +2126,8 @@ public class CarrierConfigManager {
 
     /**
      * Boolean indicating if default data account should show 4G LTE or 4G icon.
-     * @hide
      */
+    @Hide
     public static final String KEY_SHOW_4GLTE_FOR_LTE_DATA_ICON_BOOL =
             "show_4glte_for_lte_data_icon_bool";
 
@@ -2153,16 +2144,16 @@ public class CarrierConfigManager {
 
     /**
      * Boolean indicting if the 5G slice icon should be shown if available.
-     * @hide
      */
+    @Hide
     public static final String KEY_SHOW_5G_SLICE_ICON_BOOL = "show_5g_slice_icon_bool";
 
     /**
      * The combined channel bandwidth threshold (non-inclusive) in KHz required to display the
      * LTE+ data icon. It is 20000 by default, meaning the LTE+ icon will be shown if the device is
      * using carrier aggregation and the combined channel bandwidth is strictly greater than 20 MHz.
-     * @hide
      */
+    @Hide
     public static final String KEY_LTE_PLUS_THRESHOLD_BANDWIDTH_KHZ_INT =
             "lte_plus_threshold_bandwidth_khz_int";
 
@@ -2174,9 +2165,8 @@ public class CarrierConfigManager {
      *
      * @see #KEY_ADDITIONAL_NR_ADVANCED_BANDS_INT_ARRAY
      * @see #KEY_NR_ADVANCED_CAPABLE_PCO_ID_INT
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_NR_ADVANCED_THRESHOLD_BANDWIDTH_KHZ_INT =
             "nr_advanced_threshold_bandwidth_khz_int";
 
@@ -2190,9 +2180,8 @@ public class CarrierConfigManager {
      * <p>The default value is {@code false}.
      *
      * @see #KEY_NR_ADVANCED_THRESHOLD_BANDWIDTH_KHZ_INT
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_NR_ADVANCED_REQUIRES_SINGLE_CC_ABOVE_BANDWIDTH_THRESHOLD_BOOL =
             "nr_advanced_requires_single_cc_above_bandwidth_threshold";
 
@@ -2233,40 +2222,38 @@ public class CarrierConfigManager {
      * </p>
      *
      * <p>Default value is {@code false}.</p>
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_USE_MODEM_DISPLAY_NETWORK_TYPE_BOOL =
             "use_modem_display_network_type_bool";
 
     /**
      * Boolean indicating if operator name should be shown in the status bar
-     * @hide
      */
+    @Hide
     public static final String KEY_SHOW_OPERATOR_NAME_IN_STATUSBAR_BOOL =
             "show_operator_name_in_statusbar_bool";
 
     /**
      * The string is used to filter redundant string from PLMN Network Name that's supplied by
      * specific carrier.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_OPERATOR_NAME_FILTER_PATTERN_STRING =
             "operator_name_filter_pattern_string";
 
     /**
      * The string is used to compare with operator name.
      * If it matches the pattern then show specific data icon.
-     * @hide
      */
+    @Hide
     public static final String KEY_SHOW_CARRIER_DATA_ICON_PATTERN_STRING =
             "show_carrier_data_icon_pattern_string";
 
     /**
      * Boolean to decide whether to show precise call failed cause to user
-     * @hide
      */
+    @Hide
     public static final String KEY_SHOW_PRECISE_FAILED_CAUSE_BOOL =
             "show_precise_failed_cause_bool";
 
@@ -2481,8 +2468,8 @@ public class CarrierConfigManager {
      * <item>com.google.android.carrierAPK/.CarrierSignalReceiverB:
      * com.android.internal.telephony.CARRIER_SIGNAL_PCO_VALUE
      * </item>
-     * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_APP_WAKE_SIGNAL_CONFIG_STRING_ARRAY =
             "carrier_app_wake_signal_config";
 
@@ -2500,8 +2487,8 @@ public class CarrierConfigManager {
      * <item>com.google.android.carrierAPK/.CarrierSignalReceiverB:
      * com.android.internal.telephony.CARRIER_SIGNAL_REQUEST_NETWORK_FAILED
      * </item>
-     * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_APP_NO_WAKE_SIGNAL_CONFIG_STRING_ARRAY =
             "carrier_app_no_wake_signal_config";
 
@@ -2514,8 +2501,8 @@ public class CarrierConfigManager {
 
     /**
      * Default value for {@link Settings.Global#DATA_ROAMING}
-     * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_DEFAULT_DATA_ROAMING_ENABLED_BOOL =
             "carrier_default_data_roaming_enabled_bool";
 
@@ -2536,9 +2523,8 @@ public class CarrierConfigManager {
      *
      * The default is 0, which means that this feature is disabled. The maximum value for this timer
      * is 300000 mS (5 minutes).
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_EMERGENCY_SMS_MODE_TIMER_MS_INT =
             "emergency_sms_mode_timer_ms_int";
 
@@ -2673,23 +2659,23 @@ public class CarrierConfigManager {
     /**
      * Boolean indicating if support is provided for directly dialing FDN number from FDN list.
      * If false, this feature is not supported.
-     * @hide
      */
+    @Hide
     public static final String KEY_SUPPORT_DIRECT_FDN_DIALING_BOOL =
             "support_direct_fdn_dialing_bool";
 
     /**
      * Int indicating the max number length for FDN
-     * @hide
      */
+    @Hide
     public static final String KEY_FDN_NUMBER_LENGTH_LIMIT_INT = "fdn_number_length_limit_int";
 
     /**
      * Report IMEI as device id even if it's a CDMA/LTE phone.
      *
      * @deprecated Legacy CDMA is unsupported.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final String KEY_FORCE_IMEI_BOOL = "force_imei_bool";
 
@@ -2698,8 +2684,8 @@ public class CarrierConfigManager {
      * ie, we will report transitions up within the family, but not down until we change
      * cells. This prevents flapping between base technologies and higher techs that are
      * granted on demand within the cell.
-     * @hide
      */
+    @Hide
     public static final String KEY_RATCHET_RAT_FAMILIES = "ratchet_rat_families";
 
     /**
@@ -2740,9 +2726,9 @@ public class CarrierConfigManager {
      * controls whether this carrier configuration option is used.
      * Where {@code config_device_respects_hold_carrier_config} is false, the value of
      * this carrier configuration is ignored.
-     * @hide
      * @deprecated All carriers should support holding.
      */
+    @Hide
     @Deprecated
     public static final String KEY_ALLOW_HOLD_IN_IMS_CALL_BOOL = "allow_hold_in_ims_call";
 
@@ -2757,8 +2743,8 @@ public class CarrierConfigManager {
     /**
      * Flag to indicate whether to show a warning when answering an incoming VoWiFi call on one
      * subscription will drop an ongoing VoLTE call on another subscription in a DSDS device.
-     * @hide
      */
+    @Hide
     public static final String KEY_SHOW_VOWIFI_DROP_DIALOG_ON_DSDS_BOOL =
             "show_vowifi_drop_dialog_on_dsds_bool";
 
@@ -2770,8 +2756,8 @@ public class CarrierConfigManager {
 
     /**
      * Flag indicating whether the carrier supports explicit call transfer for an IMS call.
-     * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_ALLOW_TRANSFER_IMS_CALL_BOOL =
             "carrier_allow_transfer_ims_call_bool";
 
@@ -2782,8 +2768,8 @@ public class CarrierConfigManager {
      * When {@code true}, if the IMS stack indicates that the call session has been held, a signal
      * will be sent from Telephony to play an audible "on-hold" tone played to the user.
      * When {@code false}, a hold tone will only be played if the audio session becomes inactive.
-     * @hide
      */
+    @Hide
     public static final String KEY_ALWAYS_PLAY_REMOTE_HOLD_TONE_BOOL =
             "always_play_remote_hold_tone_bool";
 
@@ -2791,8 +2777,8 @@ public class CarrierConfigManager {
      * When true, the Telephony stack will automatically turn off airplane mode and retry a wifi
      * emergency call over the cell network if the initial attempt at dialing was met with a SIP 308
      * error.
-     * @hide
      */
+    @Hide
     public static final String KEY_AUTO_RETRY_FAILED_WIFI_EMERGENCY_CALL =
             "auto_retry_failed_wifi_emergency_call";
 
@@ -2818,22 +2804,22 @@ public class CarrierConfigManager {
     /**
      * When true, indicates that the HD audio icon in the in-call screen should not be shown for
      * VoWifi calls.
-     * @hide
      */
+    @Hide
     public static final String KEY_WIFI_CALLS_CAN_BE_HD_AUDIO = "wifi_calls_can_be_hd_audio";
 
     /**
      * When true, indicates that the HD audio icon in the in-call screen should not be shown for
      * video calls.
-     * @hide
      */
+    @Hide
     public static final String KEY_VIDEO_CALLS_CAN_BE_HD_AUDIO = "video_calls_can_be_hd_audio";
 
     /**
      * When true, indicates that the HD audio icon in the in-call screen should be shown for
      * GSM/CDMA calls.
-     * @hide
      */
+    @Hide
     public static final String KEY_GSM_CDMA_CALLS_CAN_BE_HD_AUDIO =
             "gsm_cdma_calls_can_be_hd_audio";
 
@@ -2865,17 +2851,17 @@ public class CarrierConfigManager {
      * the {@link ImsReasonInfo#getExtraMessage()} is {@code "call completion elsewhere"},
      * {@link ImsReasonInfo#CODE_ANSWERED_ELSEWHERE} shall be used as the {@link ImsReasonInfo}
      * code instead.
-     * @hide
      */
+    @Hide
     public static final String KEY_IMS_REASONINFO_MAPPING_STRING_ARRAY =
             "ims_reasoninfo_mapping_string_array";
 
     /**
      * When {@code false}, use default title for Enhanced 4G LTE Mode settings.
      * When {@code true}, use the variant.
-     * @hide
      * @deprecated use {@link #KEY_ENHANCED_4G_LTE_TITLE_VARIANT_INT}.
      */
+    @Hide
     @Deprecated
     public static final String KEY_ENHANCED_4G_LTE_TITLE_VARIANT_BOOL =
             "enhanced_4g_lte_title_variant_bool";
@@ -2895,8 +2881,8 @@ public class CarrierConfigManager {
      * the call to WIFI or if no handover success is reported within 60 seconds of call initiation,
      * the {@link android.telephony.TelephonyManager#EVENT_HANDOVER_TO_WIFI_FAILED} event is raised
      * on the connection.
-     * @hide
      */
+    @Hide
     public static final String KEY_NOTIFY_VT_HANDOVER_TO_WIFI_FAILURE_BOOL =
             "notify_vt_handover_to_wifi_failure_bool";
 
@@ -2905,8 +2891,8 @@ public class CarrierConfigManager {
      * should be filtered out of the CNAP information. This includes CNAP names such as "WIRELESS
      * CALLER" or "UNKNOWN NAME". By default, if there are no filtered names for this carrier, null
      * is returned.
-     * @hide
      */
+    @Hide
     public static final String KEY_FILTERED_CNAP_NAMES_STRING_ARRAY =
             "filtered_cnap_names_string_array";
 
@@ -2952,17 +2938,16 @@ public class CarrierConfigManager {
      * Flag specifying whether the carrier is allowed to use metered network to download a
      * certificate of Carrier-WiFi.
      * {@code false} - default value.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_ALLOW_METERED_NETWORK_FOR_CERT_DOWNLOAD_BOOL =
             "allow_metered_network_for_cert_download_bool";
 
     /**
      * Time delay (in ms) after which we show the notification to switch the preferred
      * network.
-     * @hide
      */
+    @Hide
     public static final String KEY_PREF_NETWORK_NOTIFICATION_DELAY_INT =
             "network_notification_delay_int";
 
@@ -2979,8 +2964,8 @@ public class CarrierConfigManager {
      * When {@code true}, the carrier allows the user of the {@link
      * TelephonyManager#sendUssdRequest(String, TelephonyManager.UssdResponseCallback, Handler)}
      * API to perform USSD requests. {@code True} by default.
-     * @hide
      */
+    @Hide
     public static final String KEY_ALLOW_USSD_REQUESTS_VIA_TELEPHONY_MANAGER_BOOL =
             "allow_ussd_requests_via_telephony_manager_bool";
 
@@ -2998,16 +2983,16 @@ public class CarrierConfigManager {
      * If true, display vm number when cf number is null.
      * If false, display the cf number from network.
      * By default this value is false.
-     * @hide
      */
+    @Hide
     public static final String KEY_DISPLAY_VOICEMAIL_NUMBER_AS_DEFAULT_CALL_FORWARDING_NUMBER_BOOL =
             "display_voicemail_number_as_default_call_forwarding_number";
 
     /**
      * When {@code true}, the user will be notified when they attempt to place an international call
      * when the call is placed using wifi calling.
-     * @hide
      */
+    @Hide
     public static final String KEY_NOTIFY_INTERNATIONAL_CALL_ON_WFC_BOOL =
             "notify_international_call_on_wfc_bool";
 
@@ -3042,8 +3027,8 @@ public class CarrierConfigManager {
      * #KEY_CALL_FORWARDING_BLOCKS_WHILE_ROAMING_STRING_ARRAY} which will be allowed while the
      * device is reporting that it is roaming and IMS is registered over LTE or Wi-Fi.
      * By default this value is {@code true}.
-     * @hide
      */
+    @Hide
     public static final String KEY_SUPPORT_IMS_CALL_FORWARDING_WHILE_ROAMING_BOOL =
             "support_ims_call_forwarding_while_roaming_bool";
 
@@ -3104,8 +3089,8 @@ public class CarrierConfigManager {
      * Controls if the device should automatically warn the user that sim voice & data function
      * might be limited due to dual sim scenario. When set to {@code true} display the notification,
      * {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public static final String KEY_LIMITED_SIM_FUNCTION_NOTIFICATION_FOR_DSDS_BOOL =
             "limited_sim_function_notification_for_dsds_bool";
 
@@ -3139,8 +3124,8 @@ public class CarrierConfigManager {
 
     /**
      * Offset to be reduced from rsrp threshold while calculating signal strength level.
-     * @hide
      */
+    @Hide
     public static final String KEY_LTE_EARFCNS_RSRP_BOOST_INT = "lte_earfcns_rsrp_boost_int";
 
     /**
@@ -3148,15 +3133,15 @@ public class CarrierConfigManager {
      * Reference: 3GPP TS 36.104 5.4.3) inclusive ranges on which lte_earfcns_rsrp_boost_int
      * will be applied. Format of the String array is expected to be {"earfcn1_start-earfcn1_end",
      * "earfcn2_start-earfcn2_end" ... }
-     * @hide
      */
+    @Hide
     public static final String KEY_BOOSTED_LTE_EARFCNS_STRING_ARRAY =
             "boosted_lte_earfcns_string_array";
 
     /**
      * Offset to be reduced from rsrp threshold while calculating signal strength level.
-     * @hide
      */
+    @Hide
     public static final String KEY_NRARFCNS_RSRP_BOOST_INT_ARRAY = "nrarfcns_rsrp_boost_int_array";
 
     /**
@@ -3166,16 +3151,16 @@ public class CarrierConfigManager {
      * nrarfcns_rsrp_boost_int_array must be the same.
      * Format of the String array is expected to be {"nrarfcn1_start-nrarfcn1_end",
      * "nrarfcn2_start-nrarfcn2_end" ... }
-     * @hide
      */
+    @Hide
     public static final String KEY_BOOSTED_NRARFCNS_STRING_ARRAY = "boosted_nrarfcns_string_array";
 
     /**
      * Determine whether to use only RSRP for the number of LTE signal bars.
-     * @hide
      *
      * @deprecated use {@link #KEY_PARAMETERS_USED_FOR_LTE_SIGNAL_BAR_INT}.
      */
+    @Hide
     // FIXME: this key and related keys must not be exposed without a consistent philosophy for
     // all RATs.
     @Deprecated
@@ -3200,9 +3185,8 @@ public class CarrierConfigManager {
      *
      * <p> For example, if both RSRP and RSRQ are used, the value of key is 3 (1 << 0 | 1 << 1).
      * If the key is invalid or not configured, a default value (RSRP = 1 << 0) will apply.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_PARAMETERS_USED_FOR_LTE_SIGNAL_BAR_INT =
             "parameters_used_for_lte_signal_bar_int";
 
@@ -3255,9 +3239,8 @@ public class CarrierConfigManager {
      * 4 threshold integers must be within the boundaries [-140 dBm, -44 dBm] and ordered from
      * lowest to highest. Default is {@code null} (no dynamic boosted thresholds, uses standard
      * thresholds even when boost is active).
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_5G_NR_SSRSRP_BOOSTED_THRESHOLDS_INT_ARRAY =
             "5g_nr_ssrsrp_boosted_thresholds_int_array";
 
@@ -3308,8 +3291,8 @@ public class CarrierConfigManager {
      *
      * <p>The default value is 2 and the minimum allowed value is 0. If no value or negative value
      * is set, the default value 2 is used.
-     * @hide
      */
+    @Hide
     public static final String KEY_NGRAN_SSRSRP_HYSTERESIS_DB_INT =
             "ngran_ssrsrp_hysteresis_db_int";
 
@@ -3319,8 +3302,8 @@ public class CarrierConfigManager {
      *
      * <p>The default value is 2 and the minimum allowed value is 0. If no value or negative value
      * is set, the default value 2 is used.
-     * @hide
      */
+    @Hide
     public static final String KEY_NGRAN_SSRSRQ_HYSTERESIS_DB_INT =
             "ngran_ssrsrq_hysteresis_db_int";
 
@@ -3330,8 +3313,8 @@ public class CarrierConfigManager {
      *
      * <p>The default value is 2 and the minimum allowed value is 0. If no value or negative value
      * is set, the default value 2 is used.
-     * @hide
      */
+    @Hide
     public static final String KEY_NGRAN_SSSINR_HYSTERESIS_DB_INT =
             "ngran_sssinr_hysteresis_db_int";
 
@@ -3356,9 +3339,8 @@ public class CarrierConfigManager {
      *
      * <p> Reference: 3GPP TS 38.215,
      *                3GPP TS 38.133 10.1.16.1
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_PARAMETERS_USE_FOR_5G_NR_SIGNAL_BAR_INT =
             "parameters_use_for_5g_nr_signal_bar_int";
 
@@ -3366,9 +3348,8 @@ public class CarrierConfigManager {
      * There are two signal strengths, NR and LTE signal strength, during NR (non-standalone).
      * Boolean indicating whether to use LTE signal strength as primary during NR (non-standalone).
      * By default this value is true.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_SIGNAL_STRENGTH_NR_NSA_USE_LTE_AS_PRIMARY_BOOL =
             "signal_strength_nr_nsa_use_lte_as_primary_bool";
 
@@ -3380,22 +3361,22 @@ public class CarrierConfigManager {
      * - NR_NSA_MMWAVE: NR NSA, mmwave frequencies
      * - NR_SA: NR SA, sub-6 frequencies
      * - NR_SA_MMWAVE: NR SA, mmwave frequencies
-     * @hide
      */
+    @Hide
     public static final String KEY_BANDWIDTH_STRING_ARRAY = "bandwidth_string_array";
 
     /**
      * For NR (non-standalone), whether to use the LTE value instead of NR value as the default for
      * uplink bandwidth. Downlink bandwidth will still use the NR value as the default.
-     * @hide
      */
+    @Hide
     public static final String KEY_BANDWIDTH_NR_NSA_USE_LTE_VALUE_FOR_UPLINK_BOOL =
             "bandwidth_nr_nsa_use_lte_value_for_uplink_bool";
 
     /**
      * Key identifying if voice call barring notification is required to be shown to the user.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final String KEY_DISABLE_VOICE_BARRING_NOTIFICATION_BOOL =
             "disable_voice_barring_notification_bool";
@@ -3406,8 +3387,8 @@ public class CarrierConfigManager {
      * Can use mcc or mcc+mnc as item. For example, 302 or 21407.
      * If operators, 21404 and 21407, make roaming agreements, users of 21404 should not see
      * the roaming icon as using 21407 network.
-     * @hide
      */
+    @Hide
     public static final String KEY_NON_ROAMING_OPERATOR_STRING_ARRAY =
             "non_roaming_operator_string_array";
 
@@ -3419,8 +3400,8 @@ public class CarrierConfigManager {
      * the roaming icon as using 21407 network.
      * <p>
      * A match on this supersedes a match on {@link #KEY_NON_ROAMING_OPERATOR_STRING_ARRAY}.
-     * @hide
      */
+    @Hide
     public static final String KEY_ROAMING_OPERATOR_STRING_ARRAY = "roaming_operator_string_array";
 
     /**
@@ -3433,8 +3414,8 @@ public class CarrierConfigManager {
     /**
      * URL from which the proto containing the public key of the Carrier used for
      * IMSI encryption will be downloaded.
-     * @hide
      */
+    @Hide
     public static final String IMSI_KEY_DOWNLOAD_URL_STRING = "imsi_key_download_url_string";
 
     /**
@@ -3444,8 +3425,8 @@ public class CarrierConfigManager {
      * Example string:
      *         "-----BEGIN CERTIFICATE-----\nabcde12345abcde12345abcde12345abcde1234
      * 5abcde12345abcde12345\nabcde12345abcde12345abcde12345abcde12345a\n-----END CERTIFICATE-----"
-     * @hide
      */
+    @Hide
     public static final String IMSI_CARRIER_PUBLIC_KEY_EPDG_STRING =
             "imsi_carrier_public_key_epdg_string";
 
@@ -3456,8 +3437,8 @@ public class CarrierConfigManager {
      * Example string:
      *         "-----BEGIN CERTIFICATE-----\nabcde12345abcde12345abcde12345abcde1234
      * 5abcde12345abcde12345\nabcde12345abcde12345abcde12345abcde12345a\n-----END CERTIFICATE-----"
-     * @hide
      */
+    @Hide
     public static final String IMSI_CARRIER_PUBLIC_KEY_WLAN_STRING =
             "imsi_carrier_public_key_wlan_string";
 
@@ -3477,8 +3458,8 @@ public class CarrierConfigManager {
      * *82<number> will be converted to *31#<number> before dialing a call when this key is
      * set TRUE and device is roaming on a 3GPP network.
      * @deprecated Legacy CDMA is unsupported.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final String KEY_CONVERT_CDMA_CALLER_ID_MMI_CODES_WHILE_ROAMING_ON_3GPP_BOOL =
             "convert_cdma_caller_id_mmi_codes_while_roaming_on_3gpp_bool";
@@ -3558,9 +3539,8 @@ public class CarrierConfigManager {
      * so the dialog may not always be accurate.
      * {@code false} - show CF fail-to-disable dialog.
      * {@code true}  - skip showing CF fail-to-disable dialog.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_SKIP_CF_FAIL_TO_DISABLE_DIALOG_BOOL =
             "skip_cf_fail_to_disable_dialog_bool";
 
@@ -3569,9 +3549,8 @@ public class CarrierConfigManager {
      * CFNRy (3GPP TS 24.082 3: Call Forwarding on No Reply) in the call forwarding settings UI.
      * {@code true}  - include no reply condition timer option on CFNRy
      * {@code false} - don't include no reply condition timer option on CFNRy
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_SUPPORT_NO_REPLY_TIMER_FOR_CFNRY_BOOL =
             "support_no_reply_timer_for_cfnry_bool";
 
@@ -3581,23 +3560,22 @@ public class CarrierConfigManager {
      * Controls time in seconds for the no reply condition on in the call forwarding
      * settings UI.
      * This is available when {@link #KEY_SUPPORT_NO_REPLY_TIMER_FOR_CFNRY_BOOL} is true.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_NO_REPLY_TIMER_FOR_CFNRY_SEC_INT =
             "no_reply_timer_for_cfnry_sec_int";
 
     /**
      * List of the FAC (feature access codes) to dial as a normal call.
-     * @hide
      */
+    @Hide
     public static final String KEY_FEATURE_ACCESS_CODES_STRING_ARRAY =
             "feature_access_codes_string_array";
 
     /**
      * Determines if the carrier wants to identify high definition calls in the call log.
-     * @hide
      */
+    @Hide
     public static final String KEY_IDENTIFY_HIGH_DEFINITION_CALLS_IN_CALL_LOG_BOOL =
             "identify_high_definition_calls_in_call_log_bool";
 
@@ -3615,9 +3593,8 @@ public class CarrierConfigManager {
      * @see #KEY_NON_ROAMING_OPERATOR_STRING_ARRAY
      * @see #KEY_ROAMING_OPERATOR_STRING_ARRAY
      * @see #KEY_FORCE_HOME_NETWORK_BOOL
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_SPN_DISPLAY_RULE_USE_ROAMING_FROM_SERVICE_STATE_BOOL =
             "spn_display_rule_use_roaming_from_service_state_bool";
 
@@ -3641,8 +3618,8 @@ public class CarrierConfigManager {
      *
      * @see #KEY_DATA_CONNECTED_ROAMING_NOTIFICATION_EXCLUDED_MCCS_STRING_ARRAY
      * @see #KEY_DATA_CONNECTED_ROAMING_NOTIFICATION_INCLUDED_MCC_MNCS_STRING_ARRAY
-     * @hide
      */
+    @Hide
     public static final String KEY_SHOW_DATA_CONNECTED_ROAMING_NOTIFICATION_BOOL =
             "show_data_connected_roaming_notification";
 
@@ -3653,8 +3630,8 @@ public class CarrierConfigManager {
      *
      * @see #KEY_SHOW_DATA_CONNECTED_ROAMING_NOTIFICATION_BOOL
      * @see #KEY_DATA_CONNECTED_ROAMING_NOTIFICATION_INCLUDED_MCC_MNCS_STRING_ARRAY
-     * @hide
      */
+    @Hide
     public static final String
             KEY_DATA_CONNECTED_ROAMING_NOTIFICATION_EXCLUDED_MCCS_STRING_ARRAY =
             "data_connected_roaming_notification_excluded_mccs_string_array";
@@ -3667,8 +3644,8 @@ public class CarrierConfigManager {
      *
      * @see #KEY_SHOW_DATA_CONNECTED_ROAMING_NOTIFICATION_BOOL
      * @see #KEY_DATA_CONNECTED_ROAMING_NOTIFICATION_EXCLUDED_MCCS_STRING_ARRAY
-     * @hide
      */
+    @Hide
     public static final String
             KEY_DATA_CONNECTED_ROAMING_NOTIFICATION_INCLUDED_MCC_MNCS_STRING_ARRAY =
             "data_connected_roaming_notification_included_mcc_mncs_string_array";
@@ -3682,8 +3659,8 @@ public class CarrierConfigManager {
      * <p>
      * See SignalStrength#MAX_LTE_RSRP and SignalStrength#MIN_LTE_RSRP. Any signal level outside
      * these boundaries is considered invalid.
-     * @hide
      */
+    @Hide
     public static final String KEY_LTE_RSRP_THRESHOLDS_INT_ARRAY = "lte_rsrp_thresholds_int_array";
 
     /**
@@ -3725,8 +3702,8 @@ public class CarrierConfigManager {
      *
      * <p>The default value is 2 and the minimum allowed value is 0. If no value or negative value
      * is set, the default value 2 is used.
-     * @hide
      */
+    @Hide
     public static final String KEY_EUTRAN_RSRP_HYSTERESIS_DB_INT = "eutran_rsrp_hysteresis_db_int";
 
     /**
@@ -3735,8 +3712,8 @@ public class CarrierConfigManager {
      *
      * <p>The default value is 2 and the minimum allowed value is 0. If no value or negative value
      * is set, the default value 2 is used.
-     * @hide
      */
+    @Hide
     public static final String KEY_EUTRAN_RSRQ_HYSTERESIS_DB_INT = "eutran_rsrq_hysteresis_db_int";
 
     /**
@@ -3745,56 +3722,54 @@ public class CarrierConfigManager {
      *
      * <p>The default value is 2 and the minimum allowed value is 0. If no value or negative value
      * is set, the default value 2 is used.
-     * @hide
      */
+    @Hide
     public static final String KEY_EUTRAN_RSSNR_HYSTERESIS_DB_INT =
             "eutran_rssnr_hysteresis_db_int";
 
     /**
      * Decides when clients try to bind to iwlan network service, which package name will
      * the binding intent go to.
-     * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_NETWORK_SERVICE_WLAN_PACKAGE_OVERRIDE_STRING =
             "carrier_network_service_wlan_package_override_string";
 
     /**
      * Decides when clients try to bind to iwlan network service, which class name will
      * the binding intent go to.
-     * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_NETWORK_SERVICE_WLAN_CLASS_OVERRIDE_STRING =
             "carrier_network_service_wlan_class_override_string";
 
     /**
      * Decides when clients try to bind to wwan (cellular) network service, which package name will
      * the binding intent go to.
-     * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_NETWORK_SERVICE_WWAN_PACKAGE_OVERRIDE_STRING =
             "carrier_network_service_wwan_package_override_string";
 
     /**
      * Decides when clients try to bind to wwan (cellular) network service, which class name will
      * the binding intent go to.
-     * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_NETWORK_SERVICE_WWAN_CLASS_OVERRIDE_STRING =
             "carrier_network_service_wwan_class_override_string";
 
     /**
      * The package name of qualified networks service that telephony binds to.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_QUALIFIED_NETWORKS_SERVICE_PACKAGE_OVERRIDE_STRING =
             "carrier_qualified_networks_service_package_override_string";
 
     /**
      * The class name of qualified networks service that telephony binds to.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_QUALIFIED_NETWORKS_SERVICE_CLASS_OVERRIDE_STRING =
             "carrier_qualified_networks_service_class_override_string";
 
@@ -3807,8 +3782,8 @@ public class CarrierConfigManager {
      * <p>
      * See CellSignalStrengthWcdma#WCDMA_RSCP_MAX and CellSignalStrengthWcdma#WCDMA_RSCP_MIN.
      * Any signal level outside these boundaries is considered invalid.
-     * @hide
      */
+    @Hide
     public static final String KEY_WCDMA_RSCP_THRESHOLDS_INT_ARRAY =
             "wcdma_rscp_thresholds_int_array";
 
@@ -3822,8 +3797,8 @@ public class CarrierConfigManager {
      * <p>
      *
      * The default value is {@code {-24, -14, -6, 1}}.
-     * @hide
      */
+    @Hide
     public static final String KEY_WCDMA_ECNO_THRESHOLDS_INT_ARRAY =
             "wcdma_ecno_thresholds_int_array";
 
@@ -3833,8 +3808,8 @@ public class CarrierConfigManager {
      *
      * <p>The default value is 2 and the minimum allowed value is 0. If no value or negative value
      * is set, the default value 2 is used.
-     * @hide
      */
+    @Hide
     public static final String KEY_UTRAN_RSCP_HYSTERESIS_DB_INT = "utran_rscp_hysteresis_db_int";
 
     /**
@@ -3843,8 +3818,8 @@ public class CarrierConfigManager {
      *
      * <p>The default value is 2 and the minimum allowed value is 0. If no value or negative value
      * is set, the default value 2 is used.
-     * @hide
      */
+    @Hide
     public static final String KEY_UTRAN_ECNO_HYSTERESIS_DB_INT = "utran_ecno_hysteresis_db_int";
 
     /**
@@ -3855,8 +3830,8 @@ public class CarrierConfigManager {
      * then be determined by #KEY_WCDMA_RSCP_THRESHOLDS_INT_ARRAY
      * <p>
      * Currently this supports the value "rscp","rssi" and "ecno".
-     * @hide
      */
+    @Hide
     // FIXME: this key and related keys must not be exposed without a consistent philosophy for
     // all RATs.
     public static final String KEY_WCDMA_DEFAULT_SIGNAL_STRENGTH_MEASUREMENT_STRING =
@@ -3866,8 +3841,8 @@ public class CarrierConfigManager {
      * When a partial sms / mms message stay in raw table for too long without being completed,
      * we expire them and delete them from the raw table. This carrier config defines the
      * expiration time. The default value is milliseconds in 7 days.
-     * @hide
      */
+    @Hide
     public static final String KEY_UNDELIVERED_SMS_MESSAGE_EXPIRATION_TIME =
             "undelivered_sms_message_expiration_time";
 
@@ -3884,8 +3859,8 @@ public class CarrierConfigManager {
      * By default, it is disabled.
      *
      * @deprecated Legacy CDMA is unsupported.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final String KEY_CONFIG_SHOW_ORIG_DIAL_STRING_FOR_CDMA_BOOL =
             "config_show_orig_dial_string_for_cdma";
@@ -3905,8 +3880,8 @@ public class CarrierConfigManager {
      * When mobile data is OFF or data roaming OFF during roaming,
      * UI should block the call forwarding operation and notify the user
      * that the function only works if data is available.
-     * @hide
      */
+    @Hide
     public static final String KEY_CALL_FORWARDING_OVER_UT_WARNING_BOOL =
             "call_forwarding_over_ut_warning_bool";
 
@@ -3915,8 +3890,8 @@ public class CarrierConfigManager {
      * When mobile data is OFF or data roaming OFF during roaming,
      * UI should block the call barring operation and notify the user
      * that the function only works if data is available.
-     * @hide
      */
+    @Hide
     public static final String KEY_CALL_BARRING_OVER_UT_WARNING_BOOL =
             "call_barring_over_ut_warning_bool";
 
@@ -3925,8 +3900,8 @@ public class CarrierConfigManager {
      * When mobile data is OFF or data roaming OFF during roaming,
      * UI should block the caller id operation and notify the user
      * that the function only works if data is available.
-     * @hide
      */
+    @Hide
     public static final String KEY_CALLER_ID_OVER_UT_WARNING_BOOL =
             "caller_id_over_ut_warning_bool";
 
@@ -3935,8 +3910,8 @@ public class CarrierConfigManager {
      * When mobile data is OFF or data roaming OFF during roaming,
      * UI should block the call waiting operation and notify the user
      * that the function only works if data is available.
-     * @hide
      */
+    @Hide
     public static final String KEY_CALL_WAITING_OVER_UT_WARNING_BOOL =
             "call_waiting_over_ut_warning_bool";
 
@@ -3949,8 +3924,8 @@ public class CarrierConfigManager {
 
     /**
      * Determines whether the carrier want to support emergency dialer shortcut.
-     * @hide
      */
+    @Hide
     public static final String KEY_SUPPORT_EMERGENCY_DIALER_SHORTCUT_BOOL =
             "support_emergency_dialer_shortcut_bool";
 
@@ -3959,24 +3934,24 @@ public class CarrierConfigManager {
      * When {@code true}, the call forwarding query/set by ussd command and UI only display Call
      * Forwarding when unanswered.
      * When {@code false}, don't use USSD to query/set call forwarding.
-     * @hide
      */
+    @Hide
     public static final String KEY_USE_CALL_FORWARDING_USSD_BOOL = "use_call_forwarding_ussd_bool";
 
     /**
      * This flag specifies whether to support for the caller id set command by ussd.
      * When {@code true}, device shall sync caller id ussd result to ss command.
      * When {@code false}, caller id don't support ussd command.
-     * @hide
      */
+    @Hide
     public static final String KEY_USE_CALLER_ID_USSD_BOOL = "use_caller_id_ussd_bool";
 
     /**
      * Call waiting uses USSD command without SS command.
      * When {@code true}, the call waiting query/set by ussd command.
      * When {@code false}, doesn't use USSD to query/set call waiting.
-     * @hide
      */
+    @Hide
     public static final String KEY_USE_CALL_WAITING_USSD_BOOL = "use_call_waiting_ussd_bool";
 
     /**
@@ -3996,8 +3971,8 @@ public class CarrierConfigManager {
      * {@link com.android.internal.telephony.CommandsInterface#SERVICE_CLASS_PACKET}
      * {@link com.android.internal.telephony.CommandsInterface#SERVICE_CLASS_PAD}
      * {@link com.android.internal.telephony.CommandsInterface#SERVICE_CLASS_MAX}
-     * @hide
      */
+    @Hide
     public static final String KEY_CALL_WAITING_SERVICE_CLASS_INT =
             "call_waiting_service_class_int";
 
@@ -4030,8 +4005,8 @@ public class CarrierConfigManager {
      * UE wants to display 5G_Plus icon for scenario#1, and 5G icon for scenario#2; otherwise not
      * define.
      * The configuration is: "connected_mmwave:5G_Plus,connected:5G"
-     * @hide
      */
+    @Hide
     public static final String KEY_5G_ICON_CONFIGURATION_STRING = "5g_icon_configuration_string";
 
     /**
@@ -4074,9 +4049,8 @@ public class CarrierConfigManager {
      *    'connected_mmwave' for 10 seconds.
      * 3. When UE goes from 'connected' to any other state, system UI will continue to display the
      *    5G icon for 'connected' for 10 seconds.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_5G_ICON_DISPLAY_GRACE_PERIOD_STRING =
             "5g_icon_display_grace_period_string";
 
@@ -4121,8 +4095,8 @@ public class CarrierConfigManager {
      * will change to reflect the true state.
      *
      * The value can be overridden by {@link #KEY_NR_ADVANCED_BANDS_SECONDARY_TIMER_SECONDS_INT}
-     * @hide
      */
+    @Hide
     public static final String KEY_5G_ICON_DISPLAY_SECONDARY_GRACE_PERIOD_STRING =
             "5g_icon_display_secondary_grace_period_string";
 
@@ -4135,9 +4109,8 @@ public class CarrierConfigManager {
      * switching to a nearby cell tower to quickly restore the NR advanced connection. Displaying
      * an intermediate network icon (like 4G/LTE) might be misleading if the 5G connection is
      * restored shortly after. This value sets the delay in seconds; 0 disables the feature.</p>
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_NR_ADVANCED_PCI_CHANGE_SECONDARY_TIMER_SECONDS_INT =
             "nr_advanced_pci_change_secondary_timer_seconds_int";
 
@@ -4149,9 +4122,8 @@ public class CarrierConfigManager {
      * The default value is 0, meaning the original value in
      * {@link #KEY_5G_ICON_DISPLAY_SECONDARY_GRACE_PERIOD_STRING} is used. Otherwise, it overrides
      * the value in {@link #KEY_5G_ICON_DISPLAY_SECONDARY_GRACE_PERIOD_STRING}.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_NR_ADVANCED_BANDS_SECONDARY_TIMER_SECONDS_INT =
             "nr_advanced_bands_secondary_timer_seconds_int";
 
@@ -4160,9 +4132,8 @@ public class CarrierConfigManager {
      * capability and RRC currently in IDLE state.
      *
      * The default value is false;
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_NR_TIMERS_RESET_IF_NON_ENDC_AND_RRC_IDLE_BOOL =
             "nr_timers_reset_if_non_endc_and_rrc_idle_bool";
 
@@ -4174,8 +4145,8 @@ public class CarrierConfigManager {
      *
      * @see #KEY_5G_ICON_DISPLAY_GRACE_PERIOD_STRING
      * @see #KEY_5G_ICON_DISPLAY_SECONDARY_GRACE_PERIOD_STRING
-     * @hide
      */
+    @Hide
     public static final String KEY_NR_TIMERS_RESET_IF_NR_ADVANCED_AND_RRC_IDLE_BOOL =
             "nr_timers_reset_if_nr_advanced_and_rrc_idle_bool";
 
@@ -4185,9 +4156,8 @@ public class CarrierConfigManager {
      *
      * @see #KEY_5G_ICON_DISPLAY_GRACE_PERIOD_STRING
      * @see #KEY_5G_ICON_DISPLAY_SECONDARY_GRACE_PERIOD_STRING
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_NR_TIMERS_RESET_ON_VOICE_QOS_BOOL =
             "nr_timers_reset_on_voice_qos_bool";
 
@@ -4197,18 +4167,16 @@ public class CarrierConfigManager {
      *
      * @see #KEY_5G_ICON_DISPLAY_GRACE_PERIOD_STRING
      * @see #KEY_5G_ICON_DISPLAY_SECONDARY_GRACE_PERIOD_STRING
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_NR_TIMERS_RESET_ON_PLMN_CHANGE_BOOL =
             "nr_timers_reset_on_plmn_change_bool";
 
     /**
      * Whether device resets all of NR timers when device transits from ENDC to NR SA.
      * The default value is false;
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_NR_TIMERS_RESET_ON_ENDC_TO_SA_TRANSIT_BOOL =
             "nr_timers_reset_on_endc_to_sa_transit_bool";
 
@@ -4216,9 +4184,8 @@ public class CarrierConfigManager {
      * A list of additional NR advanced band would map to
      * {@link TelephonyDisplayInfo#OVERRIDE_NETWORK_TYPE_NR_ADVANCED} when the device is on that
      * band.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_ADDITIONAL_NR_ADVANCED_BANDS_INT_ARRAY =
             "additional_nr_advanced_bands_int_array";
 
@@ -4231,9 +4198,8 @@ public class CarrierConfigManager {
      * advanced capable is enabled.
      * If this config is not 0 and PCO container with this config's address is 0, then the nr
      * advanced capable is disabled.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_NR_ADVANCED_CAPABLE_PCO_ID_INT =
             "nr_advanced_capable_pco_id_int";
 
@@ -4242,9 +4208,8 @@ public class CarrierConfigManager {
      * the same NR advanced logic used for home network will be used for roaming network as well.
      * Set this to {@code false} will disable NR advanced icon while the device is roaming,
      * regardless meeting NR advanced criteria or not.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_ENABLE_NR_ADVANCED_WHILE_ROAMING_BOOL =
             "enable_nr_advanced_for_roaming_bool";
 
@@ -4274,15 +4239,15 @@ public class CarrierConfigManager {
      * For case#1, the condition#1 is true and the condition#2 is false.
      * For case#2, the condition#1 is false and the condition#2 is false.
      * For case#3, the condition#2 is true.
-     * @hide
      */
+    @Hide
     public static final String KEY_LTE_ENDC_USING_USER_DATA_FOR_RRC_DETECTION_BOOL =
             "lte_endc_using_user_data_for_rrc_detection_bool";
 
     /**
      * Controls time in milliseconds until DcTracker reevaluates 5G connection state.
-     * @hide
      */
+    @Hide
     public static final String KEY_5G_WATCHDOG_TIME_MS_LONG = "5g_watchdog_time_ms_long";
 
     /**
@@ -4299,8 +4264,8 @@ public class CarrierConfigManager {
      * or {@link SubscriptionManager#setSubscriptionOverrideUnmetered(int, boolean, long)}.
      * If neither SubscriptionPlans nor an override are set, then no network types can be unmetered
      * regardless of the value of this config.
-     * @hide
      */
+    @Hide
     public static final String KEY_UNMETERED_NETWORK_TYPES_STRING_ARRAY =
             "unmetered_network_types_string_array";
 
@@ -4319,23 +4284,23 @@ public class CarrierConfigManager {
      * or {@link SubscriptionManager#setSubscriptionOverrideUnmetered(int, boolean, long)}.
      * If neither SubscriptionPlans nor an override are set, then no network types can be unmetered
      * when roaming regardless of the value of this config.
-     * @hide
      */
+    @Hide
     public static final String KEY_ROAMING_UNMETERED_NETWORK_TYPES_STRING_ARRAY =
             "roaming_unmetered_network_types_string_array";
 
     /**
      * Support ASCII 7-BIT encoding for long SMS. This carrier config is used to enable
      * this feature.
-     * @hide
      */
+    @Hide
     public static final String KEY_ASCII_7_BIT_SUPPORT_FOR_LONG_MESSAGE_BOOL =
             "ascii_7_bit_support_for_long_message_bool";
 
     /**
      * Controls whether to show wifi calling icon in statusbar when wifi calling is available.
-     * @hide
      */
+    @Hide
     public static final String KEY_SHOW_WIFI_CALLING_ICON_IN_STATUS_BAR_BOOL =
             "show_wifi_calling_icon_in_status_bar_bool";
 
@@ -4386,9 +4351,8 @@ public class CarrierConfigManager {
      * inserted, opportunistic eSIM is download and this configuration is used for grouping pSIM
      * and opportunistic eSIM. Also when a new CBRS pSIM is inserted, old opportunistic eSIMs are
      * deleted using the carrier-ids in this configuration.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_OPPORTUNISTIC_CARRIER_IDS_INT_ARRAY =
             "opportunistic_carrier_ids_int_array";
 
@@ -4397,9 +4361,8 @@ public class CarrierConfigManager {
      * OpportunisticNetworkService using only WiFi or both WiFi/Data.
      * True will download esim only via WiFi.
      * False will use both WiFi and Data connection.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_OPPORTUNISTIC_ESIM_DOWNLOAD_VIA_WIFI_ONLY_BOOL =
             "opportunistic_esim_download_via_wifi_only_bool";
 
@@ -4523,13 +4486,13 @@ public class CarrierConfigManager {
     public static final String KEY_OPPORTUNISTIC_NETWORK_MAX_BACKOFF_TIME_LONG =
             "opportunistic_network_max_backoff_time_long";
 
-    /** @hide */
+    @Hide
     public static class OpportunisticNetwork {
+
         /**
          * Prefix of all {@code OpportunisticNetwork.KEY_*} constants.
-         *
-         * @hide
          */
+        @Hide
         public static final String PREFIX = "opportunistic.";
 
         /**
@@ -4539,9 +4502,8 @@ public class CarrierConfigManager {
          *
          * <p>The value of {@link CellSignalStrengthNr#getSsRsrp()} will be compared with this
          * threshold.
-         *
-         * @hide
          */
+        @Hide
         public static final String KEY_ENTRY_THRESHOLD_SS_RSRP_INT =
                 PREFIX + "entry_threshold_ss_rsrp_int";
 
@@ -4553,9 +4515,8 @@ public class CarrierConfigManager {
          * <p>For each key-value in the bundle: the key is the band number in string, which
          * shall be a decimal integer as defined in {@code NgranBands.BAND_*} constants;
          * the value is the threshold in int.
-         *
-         * @hide
          */
+        @Hide
         public static final String KEY_ENTRY_THRESHOLD_SS_RSRP_INT_BUNDLE =
                 PREFIX + "entry_threshold_ss_rsrp_int_bundle";
 
@@ -4566,9 +4527,8 @@ public class CarrierConfigManager {
          *
          * <p>The value of {@link CellSignalStrengthNr#getSsRsrq()} will be compared with this
          * threshold.
-         *
-         * @hide
          */
+        @Hide
         public static final String KEY_ENTRY_THRESHOLD_SS_RSRQ_DOUBLE =
                 PREFIX + "entry_threshold_ss_rsrq_double";
 
@@ -4580,9 +4540,8 @@ public class CarrierConfigManager {
          * <p>For each key-value in the bundle: the key is the band number in string, which
          * shall be a decimal integer as defined in {@code NgranBands.BAND_*} constants;
          * the value is the threshold in double.
-         *
-         * @hide
          */
+        @Hide
         public static final String KEY_ENTRY_THRESHOLD_SS_RSRQ_DOUBLE_BUNDLE =
                 PREFIX + "entry_threshold_ss_rsrq_double_bundle";
 
@@ -4593,9 +4552,8 @@ public class CarrierConfigManager {
          *
          * <p>The value of {@link CellSignalStrengthNr#getSsRsrp()} will be compared with this
          * threshold.
-         *
-         * @hide
          */
+        @Hide
         public static final String KEY_EXIT_THRESHOLD_SS_RSRP_INT =
                 PREFIX + "exit_threshold_ss_rsrp_int";
 
@@ -4606,9 +4564,8 @@ public class CarrierConfigManager {
          *
          * <p>The syntax of its value is similar to
          * {@link #KEY_ENTRY_THRESHOLD_SS_RSRP_INT_BUNDLE}.
-         *
-         * @hide
          */
+        @Hide
         public static final String KEY_EXIT_THRESHOLD_SS_RSRP_INT_BUNDLE =
                 PREFIX + "exit_threshold_ss_rsrp_int_bundle";
 
@@ -4619,9 +4576,8 @@ public class CarrierConfigManager {
          *
          * <p>The value of {@link CellSignalStrengthNr#getSsRsrq()} will be compared with this
          * threshold.
-         *
-         * @hide
          */
+        @Hide
         public static final String KEY_EXIT_THRESHOLD_SS_RSRQ_DOUBLE =
                 PREFIX + "exit_threshold_ss_rsrq_double";
 
@@ -4632,18 +4588,16 @@ public class CarrierConfigManager {
          *
          * <p>The syntax of its value is similar to
          * {@link #KEY_ENTRY_THRESHOLD_SS_RSRQ_DOUBLE_BUNDLE}.
-         *
-         * @hide
          */
+        @Hide
         public static final String KEY_EXIT_THRESHOLD_SS_RSRQ_DOUBLE_BUNDLE =
                 PREFIX + "exit_threshold_ss_rsrq_double_bundle";
 
         /**
          * Controls hysteresis time in milliseconds for which will be waited before switching
          * data to a 5G opportunistic network.
-         *
-         * @hide
          */
+        @Hide
         public static final String KEY_5G_DATA_SWITCH_HYSTERESIS_TIME_LONG =
                 PREFIX + "5g_data_switch_hysteresis_time_long";
 
@@ -4655,18 +4609,16 @@ public class CarrierConfigManager {
          * <p>For each key-value in the bundle: the key is the band number in string, which
          * shall be a decimal integer as defined in {@code NgranBands.BAND_*} constants;
          * the value is the time in long.
-         *
-         * @hide
          */
+        @Hide
         public static final String KEY_5G_DATA_SWITCH_HYSTERESIS_TIME_LONG_BUNDLE =
                 PREFIX + "5g_data_switch_hysteresis_time_long_bundle";
 
         /**
          * Controls hysteresis time in milliseconds for which will be waited before switching from
          * 5G opportunistic network to primary network.
-         *
-         * @hide
          */
+        @Hide
         public static final String KEY_5G_DATA_SWITCH_EXIT_HYSTERESIS_TIME_LONG =
                 PREFIX + "5g_data_switch_exit_hysteresis_time_long";
 
@@ -4677,9 +4629,8 @@ public class CarrierConfigManager {
          *
          * <p>The syntax is similar to
          * {@link KEY_5G_DATA_SWITCH_HYSTERESIS_TIME_LONG_BUNDLE}.
-         *
-         * @hide
          */
+        @Hide
         public static final String KEY_5G_DATA_SWITCH_EXIT_HYSTERESIS_TIME_LONG_BUNDLE =
                 PREFIX + "5g_data_switch_exit_hysteresis_time_long_bundle";
 
@@ -4693,9 +4644,8 @@ public class CarrierConfigManager {
          * {@link #KEY_5G_PING_PONG_TIME_LONG}.
          * If ping pong situation continuous {@link #KEY_5G_NETWORK_BACKOFF_TIME_LONG}
          * will be added to previously determined hysteresis time.
-         *
-         * @hide
          */
+        @Hide
         public static final String KEY_5G_BACKOFF_TIME_LONG =
                 PREFIX + "5g_backoff_time_long";
 
@@ -4706,9 +4656,8 @@ public class CarrierConfigManager {
          * continuous ping pong situation or not as described in
          * {@link #KEY_5G_PING_PONG_TIME_LONG} and
          * {@link #KEY_5G_BACKOFF_TIME_LONG}.
-         *
-         * @hide
          */
+        @Hide
         public static final String KEY_5G_MAX_BACKOFF_TIME_LONG =
                 PREFIX + "5g_max_backoff_time_long";
 
@@ -4719,9 +4668,8 @@ public class CarrierConfigManager {
          * {@link #KEY_EXIT_THRESHOLD_SS_RSRQ_DOUBLE} within
          * the time specified by this carrier config of switching to opportunistic network,
          * it will be determined as ping pong situation by system app or 1st party app.
-         *
-         * @hide
          */
+        @Hide
         public static final String KEY_5G_PING_PONG_TIME_LONG =
                 PREFIX + "5g_ping_pong_time_long";
 
@@ -4767,9 +4715,8 @@ public class CarrierConfigManager {
 
     /**
      * Controls whether 4G opportunistic networks should be scanned for possible data switch.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_ENABLE_4G_OPPORTUNISTIC_NETWORK_SCAN_BOOL =
             "enabled_4g_opportunistic_network_scan_bool";
 
@@ -4779,9 +4726,8 @@ public class CarrierConfigManager {
      * goes out of service before switching the 5G capability back to primary stack. The idea of
      * waiting a few seconds is to minimize the calling of the expensive capability switching
      * operation in the case where CBRS goes back into service shortly after going out of it.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_TIME_TO_SWITCH_BACK_TO_PRIMARY_IF_OPPORTUNISTIC_OOS_LONG =
             "time_to_switch_back_to_primary_if_opportunistic_oos_long";
 
@@ -4791,9 +4737,8 @@ public class CarrierConfigManager {
      * to primary stack due to opportunistic network being OOS. The idea is to minimizing the
      * 'ping-ponging' effect where device is constantly witching capability back and forth between
      * primary and opportunistic stack.
-     *
-     * @hide
      */
+    @Hide
     public static final String
             KEY_OPPORTUNISTIC_TIME_TO_SCAN_AFTER_CAPABILITY_SWITCH_TO_PRIMARY_LONG =
             "opportunistic_time_to_scan_after_capability_switch_to_primary_long";
@@ -4811,8 +4756,8 @@ public class CarrierConfigManager {
 
     /**
      * Indicates whether carrier treats "*67" or "*82" as a temporary mode CLIR.
-     * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_SUPPORTS_CALLER_ID_VERTICAL_SERVICE_CODES_BOOL =
             "carrier_supports_caller_id_vertical_service_codes_bool";
 
@@ -4826,9 +4771,8 @@ public class CarrierConfigManager {
      * be used when multiple SIMs are inserted.
      *
      * Empty string by default.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_SMART_FORWARDING_CONFIG_COMPONENT_NAME_STRING =
             "smart_forwarding_config_component_name_string";
 
@@ -4874,8 +4818,8 @@ public class CarrierConfigManager {
      *
      * See the {@code PREFERRED_IKE_PROTOCOL_} constants in
      * {@link com.android.server.connectivity.Vpn}.
-     * @hide
      */
+    @Hide
     public static final String KEY_PREFERRED_IKE_PROTOCOL_INT = "preferred_ike_protocol_int";
 
     /**
@@ -4959,8 +4903,8 @@ public class CarrierConfigManager {
      *
      * See the {@code RECOVERY_ACTION_*} constants in
      * {@link com.android.internal.telephony.data.DataStallRecoveryManager}
-     * @hide
      */
+    @Hide
     public static final String KEY_DATA_STALL_RECOVERY_TIMERS_LONG_ARRAY =
             "data_stall_recovery_timers_long_array";
 
@@ -4985,9 +4929,8 @@ public class CarrierConfigManager {
      * <p>The size of this array MUST match {@link #KEY_DATA_STALL_RECOVERY_TIMERS_LONG_ARRAY}.
      * If a value is 0, no randomization is added for that step.
      * @see #KEY_DATA_STALL_RECOVERY_TIMERS_LONG_ARRAY
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_DATA_STALL_RECOVERY_TIMERS_RANDOMIZATION_MILLIS_LONG_ARRAY =
             "data_stall_recovery_timers_randomization_millis_long_array";
 
@@ -5019,8 +4962,8 @@ public class CarrierConfigManager {
      *
      * See the {@code RECOVERY_ACTION_*} constants in
      * {@link com.android.internal.telephony.data.DataStallRecoveryManager}
-     * @hide
      */
+    @Hide
     public static final String KEY_DATA_STALL_RECOVERY_SHOULD_SKIP_BOOL_ARRAY =
             "data_stall_recovery_should_skip_bool_array";
 
@@ -5152,8 +5095,8 @@ public class CarrierConfigManager {
          * Reference: GSMA TS.43-v8 section 2.5 Protocol version control and
          * Table 3. GET Parameters for Entitlement Configuration in section 2.3
          * HTTP GET method Parameters.
-         * @hide
          */
+        @Hide
         public static final String KEY_ENTITLEMENT_VERSION_INT =
                 KEY_PREFIX + "entitlement_version_int";
 
@@ -5164,8 +5107,8 @@ public class CarrierConfigManager {
          * If {@code false}, default service entitlement status is disabled.
          *
          * Reference: GSMA TS.14-v8 section 2.1, overview
-         * @hide
          */
+        @Hide
         public static final String KEY_DEFAULT_SERVICE_ENTITLEMENT_STATUS_BOOL =
                 KEY_PREFIX + "default_service_entitlement_status_bool";
 
@@ -5176,8 +5119,8 @@ public class CarrierConfigManager {
          *
          * Note: this is effective only if the {@link #KEY_WFC_EMERGENCY_ADDRESS_CARRIER_APP_STRING}
          * is set to this app.
-         * @hide
          */
+        @Hide
         public static final String KEY_SKIP_WFC_ACTIVATION_BOOL =
                 KEY_PREFIX + "skip_wfc_activation_bool";
 
@@ -5206,24 +5149,24 @@ public class CarrierConfigManager {
         /**
          * Location information during (and after) an emergency call is only provided over control
          * plane signaling from the network.
-         * @hide
          */
+        @Hide
         public static final int SUPL_EMERGENCY_MODE_TYPE_CP_ONLY = 0;
 
         /**
          * Location information during (and after) an emergency call is provided over the data
          * plane and serviced by the framework GNSS service, but if it fails, the carrier also
          * supports control plane backup signaling.
-         * @hide
          */
+        @Hide
         public static final int SUPL_EMERGENCY_MODE_TYPE_CP_FALLBACK = 1;
 
         /**
          * Location information during (and after) an emergency call is provided over the data plane
          * and serviced by the framework GNSS service only. There is no backup signalling over the
          * control plane if it fails.
-         * @hide
          */
+        @Hide
         public static final int SUPL_EMERGENCY_MODE_TYPE_DP_ONLY = 2;
 
         /**
@@ -5238,14 +5181,14 @@ public class CarrierConfigManager {
         /**
          * SUPL server host for SET Initiated & non-ES Network-Initiated SUPL requests.
          * Default to supl.google.com
-         * @hide
          */
+        @Hide
         public static final String KEY_SUPL_HOST_STRING = KEY_PREFIX + "supl_host";
 
         /**
          * SUPL server port. Default to 7275.
-         * @hide
          */
+        @Hide
         public static final String KEY_SUPL_PORT_STRING = KEY_PREFIX + "supl_port";
 
         /**
@@ -5253,16 +5196,16 @@ public class CarrierConfigManager {
          * with bits 0:7 representing a service indicator field, bits 8:15
          * representing the minor version and bits 16:23 representing the
          * major version. Default to 0x20000.
-         * @hide
          */
+        @Hide
         public static final String KEY_SUPL_VER_STRING = KEY_PREFIX + "supl_ver";
 
         /**
          * SUPL_MODE configuration bit mask
          * 1 - Mobile Station Based. This is default.
          * 2 - Mobile Station Assisted.
-         * @hide
          */
+        @Hide
         public static final String KEY_SUPL_MODE_STRING = KEY_PREFIX + "supl_mode";
 
         /**
@@ -5270,8 +5213,8 @@ public class CarrierConfigManager {
          * (e.g. E911), and SUPL non-ES requests to only outside of non user emergency sessions.
          * 0 - no.
          * 1 - yes. This is default.
-         * @hide
          */
+        @Hide
         public static final String KEY_SUPL_ES_STRING = KEY_PREFIX + "supl_es";
 
         /**
@@ -5279,16 +5222,16 @@ public class CarrierConfigManager {
          * 0 - Radio Resource Location Protocol in user plane and control plane. This is default.
          * 1 - Enable LTE Positioning Protocol in user plane.
          * 2 - Enable LTE Positioning Protocol in control plane.
-         * @hide
          */
+        @Hide
         public static final String KEY_LPP_PROFILE_STRING = KEY_PREFIX + "lpp_profile";
 
         /**
          * Determine whether to use emergency PDN for emergency SUPL.
          * 0 - no.
          * 1 - yes. This is default.
-         * @hide
          */
+        @Hide
         public static final String KEY_USE_EMERGENCY_PDN_FOR_EMERGENCY_SUPL_STRING =
                 KEY_PREFIX + "use_emergency_pdn_for_emergency_supl";
 
@@ -5298,8 +5241,8 @@ public class CarrierConfigManager {
          * 1 - Use A-GLONASS in Radio Resource Control(RRC) control-plane.
          * 2 - Use A-GLONASS in Radio Resource Location user-plane.
          * 4 - Use A-GLONASS in LTE Positioning Protocol User plane.
-         * @hide
          */
+        @Hide
         public static final String KEY_A_GLONASS_POS_PROTOCOL_SELECT_STRING =
                 KEY_PREFIX + "a_glonass_pos_protocol_select";
 
@@ -5310,14 +5253,14 @@ public class CarrierConfigManager {
          * "1" - Lock Mobile Originated GPS functionalities.
          * "2" - Lock Network initiated GPS functionalities.
          * "3" - Lock both. This is default.
-         * @hide
          */
+        @Hide
         public static final String KEY_GPS_LOCK_STRING = KEY_PREFIX + "gps_lock";
 
         /**
          * Control Plane / SUPL NI emergency extension time in seconds. Default to "0".
-         * @hide
          */
+        @Hide
         public static final String KEY_ES_EXTENSION_SEC_STRING = KEY_PREFIX + "es_extension_sec";
 
         /**
@@ -5325,8 +5268,8 @@ public class CarrierConfigManager {
          * the non-framework entities requesting location directly from GNSS without involving
          * the framework, as managed by IGnssVisibilityControl.hal. For example,
          * "com.example.mdt com.example.ims".
-         * @hide
          */
+        @Hide
         public static final String KEY_NFW_PROXY_APPS_STRING = KEY_PREFIX + "nfw_proxy_apps";
 
         /**
@@ -5341,8 +5284,8 @@ public class CarrierConfigManager {
          * {@link #SUPL_EMERGENCY_MODE_TYPE_CP_ONLY}.
          * <p>
          * The default value for this configuration is {@link #SUPL_EMERGENCY_MODE_TYPE_CP_ONLY}.
-         * @hide
          */
+        @Hide
         public static final String KEY_ES_SUPL_CONTROL_PLANE_SUPPORT_INT =
                 KEY_PREFIX + "es_supl_control_plane_support_int";
 
@@ -5353,8 +5296,8 @@ public class CarrierConfigManager {
          * <p>
          * A string array of PLMNs that do not support a control-plane mechanism for getting a
          * user's location for SUPL ES.
-         * @hide
          */
+        @Hide
         public static final String KEY_ES_SUPL_DATA_PLANE_ONLY_ROAMING_PLMN_STRING_ARRAY =
                 KEY_PREFIX + "es_supl_data_plane_only_roaming_plmn_string_array";
 
@@ -5401,8 +5344,8 @@ public class CarrierConfigManager {
      * Enhanced Roaming Indicator Number Assignments
      *
      * @deprecated Legacy CDMA is unsupported.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final String KEY_CDMA_ENHANCED_ROAMING_INDICATOR_FOR_HOME_NETWORK_INT_ARRAY =
             "cdma_enhanced_roaming_indicator_for_home_network_int_array";
@@ -5416,8 +5359,8 @@ public class CarrierConfigManager {
     /**
      * Indicates use 3GPP application to replace 3GPP2 application even if it's a CDMA/CDMA-LTE
      * phone, because some carriers' CSIM application is present but not supported.
-     * @hide
      */
+    @Hide
     public static final String KEY_USE_USIM_BOOL = "use_usim_bool";
 
     /**
@@ -5427,8 +5370,8 @@ public class CarrierConfigManager {
      *          when the voice registration state changes.
      * If false, the notification will persist until the user dismisses it,
      *           the SIM is removed, or the device is rebooted.
-     * @hide
      */
+    @Hide
     public static final String KEY_AUTO_CANCEL_CS_REJECT_NOTIFICATION =
             "carrier_auto_cancel_cs_notification";
 
@@ -5493,10 +5436,9 @@ public class CarrierConfigManager {
      *
      * If not set or set to 0, validation will never be skipped.
      * The max acceptable value of this config is 24 hours.
-     *
-     * @hide
      * @deprecated Use {@link #KEY_DATA_SWITCH_VALIDATION_MIN_INTERVAL_MILLIS_LONG} instead.
      */
+    @Hide
     @Deprecated
     public static final String KEY_DATA_SWITCH_VALIDATION_MIN_GAP_LONG =
             "data_switch_validation_min_gap_long";
@@ -5543,9 +5485,8 @@ public class CarrierConfigManager {
      *
      * <p>
      * e.g., com.google.android.carrierPackageName/.CarrierReceiverName
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_PROVISIONING_APP_STRING =
             "carrier_provisioning_app_string";
 
@@ -5620,8 +5561,8 @@ public class CarrierConfigManager {
          * carrier-by-carrier basis as required in order to support additional services in the
          * PUBLISH. If this list contains a service-id and version that overlaps with the default,
          * it will override the framework default.
-         * @hide
          */
+        @Hide
         public static final String KEY_PUBLISH_SERVICE_DESC_FEATURE_TAG_MAP_OVERRIDE_STRING_ARRAY =
                 KEY_PREFIX + "publish_service_desc_feature_tag_map_override_string_array";
 
@@ -5673,8 +5614,8 @@ public class CarrierConfigManager {
          * If the value is 0 then device retries immediately upon timeout.
          * If the value is > 0 then device waits for configured duration and retries after timeout
          * is detected
-         * @hide
          */
+        @Hide
         public static final String KEY_SUBSCRIBE_RETRY_DURATION_MILLIS_LONG =
                 KEY_PREFIX + "subscribe_retry_duration_millis_long";
 
@@ -5701,8 +5642,8 @@ public class CarrierConfigManager {
          * independent of the URI scheme. If there are no URIs available from p-associated-uri
          * header, we will try to generate a SIP URI or TEL URI from the information provided by the
          * SIM card, depending on the information available.
-         * @hide
          */
+        @Hide
         public static final String KEY_USE_TEL_URI_FOR_PIDF_XML_BOOL =
                 KEY_PREFIX + "use_tel_uri_for_pidf_xml";
 
@@ -5733,8 +5674,8 @@ public class CarrierConfigManager {
          * device receive the network response with the SIP code 489 BAD EVENT.
          * <p>
          * The default value for this key is {@code false}.
-         * @hide
          */
+        @Hide
         public static final String KEY_RCS_REQUEST_FORBIDDEN_BY_SIP_489_BOOL =
                 KEY_PREFIX + "rcs_request_forbidden_by_sip_489_bool";
 
@@ -5743,8 +5684,8 @@ public class CarrierConfigManager {
          * the carrier network has responded to a previous request with a forbidden error.
          * <p>
          * The default value for this key is 20 minutes.
-         * @hide
          */
+        @Hide
         public static final String KEY_RCS_REQUEST_RETRY_INTERVAL_MILLIS_LONG =
                 KEY_PREFIX + "rcs_request_retry_interval_millis_long";
 
@@ -5795,7 +5736,7 @@ public class CarrierConfigManager {
         public static final String KEY_PHONE_CONTEXT_DOMAIN_NAME_STRING =
                 KEY_PREFIX + "phone_context_domain_name_string";
 
-        /** @hide */
+        @Hide
         @IntDef({REQUEST_URI_FORMAT_TEL, REQUEST_URI_FORMAT_SIP})
         public @interface RequestUriFormatType {}
 
@@ -5836,7 +5777,7 @@ public class CarrierConfigManager {
         public static final String KEY_KEEP_PDN_UP_IN_NO_VOPS_BOOL =
                 KEY_PREFIX + "keep_pdn_up_in_no_vops_bool";
 
-        /** @hide */
+        @Hide
         @IntDef({
             PREFERRED_TRANSPORT_UDP,
             PREFERRED_TRANSPORT_TCP,
@@ -5921,7 +5862,7 @@ public class CarrierConfigManager {
         public static final String KEY_SIP_OVER_IPSEC_ENABLED_BOOL =
                 KEY_PREFIX + "sip_over_ipsec_enabled_bool";
 
-        /** @hide */
+        @Hide
         @IntDef({IPSEC_AUTHENTICATION_ALGORITHM_HMAC_MD5, IPSEC_AUTHENTICATION_ALGORITHM_HMAC_SHA1})
         public @interface IpsecAuthenticationAlgorithmType {}
 
@@ -5941,7 +5882,7 @@ public class CarrierConfigManager {
         public static final String KEY_IPSEC_AUTHENTICATION_ALGORITHMS_INT_ARRAY =
                 KEY_PREFIX + "ipsec_authentication_algorithms_int_array";
 
-        /** @hide */
+        @Hide
         @IntDef({
             IPSEC_ENCRYPTION_ALGORITHM_NULL,
             IPSEC_ENCRYPTION_ALGORITHM_DES_EDE3_CBC,
@@ -5998,7 +5939,7 @@ public class CarrierConfigManager {
         public static final String KEY_REGISTRATION_SUBSCRIBE_EXPIRY_TIMER_SEC_INT =
                 KEY_PREFIX + "registration_subscribe_expiry_timer_sec_int";
 
-        /** @hide */
+        @Hide
         @IntDef({
             GEOLOCATION_PIDF_FOR_NON_EMERGENCY_ON_WIFI,
             GEOLOCATION_PIDF_FOR_EMERGENCY_ON_WIFI,
@@ -6093,7 +6034,7 @@ public class CarrierConfigManager {
         public static final String KEY_IMS_USER_AGENT_STRING =
                 KEY_PREFIX + "ims_user_agent_string";
 
-        /** @hide */
+        @Hide
         @IntDef({
             NETWORK_TYPE_HOME,
             NETWORK_TYPE_ROAMING
@@ -6106,7 +6047,7 @@ public class CarrierConfigManager {
         /** Indicates Roaming Network. */
         public static final int NETWORK_TYPE_ROAMING = 1;
 
-        /** @hide */
+        @Hide
         @IntDef({
             RTCP_INACTIVITY_ON_HOLD,
             RTCP_INACTIVITY_ON_CONNECTED,
@@ -6286,8 +6227,8 @@ public class CarrierConfigManager {
          * <li>3: {@link #SA_DISABLE_POLICY_VOWIFI_REGISTERED  }</li>
          * <li>4: {@link #SA_DISABLE_POLICY_VONR_UNPROVISIONED  }</li>
          * </ul>
-         * @hide
          */
+        @Hide
         public static final String KEY_NR_SA_DISABLE_POLICY_INT =
                 KEY_PREFIX + "sa_disable_policy_int";
 
@@ -6302,12 +6243,12 @@ public class CarrierConfigManager {
          * <li>3: {@link #SA_DISABLE_POLICY_VOWIFI_REGISTERED  }</li>
          * <li>4: {@link #SA_DISABLE_POLICY_VONR_UNPROVISIONED  }</li>
          * </ul>
-         * @hide
          */
+        @Hide
         public static final String KEY_NR_SA_DISABLE_POLICY_FOR_EMERGENCY_INT =
                 KEY_PREFIX + "sa_disable_policy_for_emergency_int";
 
-        /** @hide */
+        @Hide
         @IntDef({
                 NR_SA_DISABLE_POLICY_NONE,
                 NR_SA_DISABLE_POLICY_WFC_ESTABLISHED,
@@ -6319,36 +6260,36 @@ public class CarrierConfigManager {
 
         /**
          * Do not disables NR SA mode.
-         * @hide
          */
+        @Hide
         public static final int NR_SA_DISABLE_POLICY_NONE = 0;
 
         /**
          * Disables NR SA mode when VoWiFi call is established in order to improve the delay or
          * voice mute when the handover from ePDG to NR is not supported in UE or network.
-         * @hide
          */
+        @Hide
         public static final int NR_SA_DISABLE_POLICY_WFC_ESTABLISHED = 1;
 
         /**
          * Disables NR SA mode when VoWiFi call is established when VoNR is disabled in order to
          * improve the delay or voice mute when the handover from ePDG to NR is not supported
          * in UE or network.
-         * @hide
          */
+        @Hide
         public static final int NR_SA_DISABLE_POLICY_WFC_ESTABLISHED_WHEN_VONR_DISABLED = 2;
 
         /**
          * Disables NR SA mode when IMS is registered over WiFi in order to improve the delay or
          * voice mute when the handover from ePDG to NR is not supported in UE or network.
-         * @hide
          */
+        @Hide
         public static final int NR_SA_DISABLE_POLICY_VOWIFI_REGISTERED = 3;
 
         /**
          * Disables NR SA mode when VoNR is unprovisioned (not provisioned).
-         * @hide
          */
+        @Hide
         public static final int NR_SA_DISABLE_POLICY_VONR_UNPROVISIONED = 4;
 
         /**
@@ -6361,8 +6302,8 @@ public class CarrierConfigManager {
          * global number format, the framework could not provide phone number.
          * <p>
          * If not set or set to false value, the framework handle only global number format URI.
-         * @hide
          */
+        @Hide
         public static final String KEY_ALLOW_NON_GLOBAL_PHONE_NUMBER_FORMAT_BOOL =
                 KEY_PREFIX + "allow_non_global_phone_number_format_bool";
 
@@ -6553,7 +6494,7 @@ public class CarrierConfigManager {
         public static final String KEY_MINIMUM_SESSION_EXPIRES_TIMER_SEC_INT =
                 KEY_PREFIX + "minimum_session_expires_timer_sec_int";
 
-        /** @hide */
+        @Hide
         @IntDef({
             SESSION_REFRESHER_TYPE_UNKNOWN,
             SESSION_REFRESHER_TYPE_UAC,
@@ -6600,7 +6541,7 @@ public class CarrierConfigManager {
         public static final String KEY_SESSION_REFRESHER_TYPE_INT =
                 KEY_PREFIX + "session_refresher_type_int";
 
-        /** @hide */
+        @Hide
         @IntDef({
             SESSION_PRIVACY_TYPE_HEADER,
             SESSION_PRIVACY_TYPE_NONE,
@@ -6646,7 +6587,7 @@ public class CarrierConfigManager {
         public static final String KEY_PRACK_SUPPORTED_FOR_18X_BOOL =
                 KEY_PREFIX + "prack_supported_for_18x_bool";
 
-        /** @hide */
+        @Hide
         @IntDef({
             CONFERENCE_SUBSCRIBE_TYPE_IN_DIALOG,
             CONFERENCE_SUBSCRIBE_TYPE_OUT_OF_DIALOG
@@ -6719,7 +6660,7 @@ public class CarrierConfigManager {
         public static final String KEY_DEDICATED_BEARER_WAIT_TIMER_MILLIS_INT =
                 KEY_PREFIX + "dedicated_bearer_wait_timer_millis_int";
 
-        /** @hide */
+        @Hide
         @IntDef({
             BASIC_SRVCC_SUPPORT,
             ALERTING_SRVCC_SUPPORT,
@@ -6818,7 +6759,7 @@ public class CarrierConfigManager {
         public static final String KEY_CONFERENCE_FACTORY_URI_STRING =
                 KEY_PREFIX + "conference_factory_uri_string";
 
-        /** @hide */
+        @Hide
         @IntDef({
             SESSION_REFRESH_METHOD_INVITE,
             SESSION_REFRESH_METHOD_UPDATE_PREFERRED
@@ -6992,9 +6933,8 @@ public class CarrierConfigManager {
          *
          * <p/>
          * Valid threshold range : 0 ~ 100
-         *
-         * @hide
          */
+        @Hide
         public static final String KEY_VOICE_RTP_PACKET_LOSS_RATE_THRESHOLD_INT =
                 KEY_PREFIX + "rtp_packet_loss_rate_threshold_int";
 
@@ -7006,9 +6946,8 @@ public class CarrierConfigManager {
          *
          * <p/>
          * Valid threshold range : 0 ~ 10000
-         *
-         * @hide
          */
+        @Hide
         public static final String KEY_VOICE_RTP_JITTER_THRESHOLD_MILLIS_INT =
                 KEY_PREFIX + "rtp_jitter_threshold_millis_int";
 
@@ -7020,13 +6959,12 @@ public class CarrierConfigManager {
          *
          * <p/>
          * Valid threshold range : 0 ~ 60000
-         *
-         * @hide
          */
+        @Hide
         public static final String KEY_VOICE_RTP_INACTIVITY_TIME_THRESHOLD_MILLIS_LONG =
                 KEY_PREFIX + "rtp_inactivity_time_threshold_millis_long";
 
-        /** @hide */
+        @Hide
         @IntDef({
             BANDWIDTH_EFFICIENT,
             OCTET_ALIGNED
@@ -7119,7 +7057,7 @@ public class CarrierConfigManager {
         public static final String KEY_AMRWB_PAYLOAD_DESCRIPTION_BUNDLE =
                 KEY_PREFIX + "amrwb_payload_description_bundle";
 
-        /** @hide */
+        @Hide
         @IntDef({
             EVS_OPERATIONAL_MODE_PRIMARY,
             EVS_OPERATIONAL_MODE_AMRWB_IO
@@ -7146,7 +7084,7 @@ public class CarrierConfigManager {
         public static final String KEY_EVS_CODEC_ATTRIBUTE_MODE_SWITCH_INT =
                 KEY_PREFIX + "evs_codec_attribute_mode_switch_int";
 
-        /** @hide */
+        @Hide
         @IntDef({
             EVS_ENCODED_BW_TYPE_NB,
             EVS_ENCODED_BW_TYPE_WB,
@@ -7236,7 +7174,7 @@ public class CarrierConfigManager {
         public static final String KEY_EVS_CODEC_ATTRIBUTE_BANDWIDTH_INT =
                 KEY_PREFIX + "evs_codec_attribute_bandwidth_int";
 
-        /** @hide */
+        @Hide
         @IntDef({
             EVS_PRIMARY_MODE_BITRATE_5_9_KBPS,
             EVS_PRIMARY_MODE_BITRATE_7_2_KBPS,
@@ -7628,7 +7566,7 @@ public class CarrierConfigManager {
         public static final String KEY_SMS_CSFB_RETRY_ON_FAILURE_BOOL =
                 KEY_PREFIX + "sms_csfb_retry_on_failure_bool";
 
-        /** @hide */
+        @Hide
         @IntDef({
             SMS_FORMAT_3GPP,
             SMS_FORMAT_3GPP2
@@ -7748,8 +7686,8 @@ public class CarrierConfigManager {
          * An empty array indicates Emergency PDN should never be used.
          * In this case, the device will always use the existing IMS PDN for E-SMS,
          * regardless of the network registration status (Home or Roaming).
-         * @hide
          */
+        @Hide
         public static final String KEY_EMERGENCY_SMS_OVER_EMERGENCY_PDN_INT_ARRAY =
                 KEY_PREFIX + "emergency_sms_over_emergency_pdn_int_array";
 
@@ -8073,7 +8011,7 @@ public class CarrierConfigManager {
                 KEY_EMERGENCY_OVER_CS_ROAMING_SUPPORTED_ACCESS_NETWORK_TYPES_INT_ARRAY = KEY_PREFIX
                         + "emergency_over_cs_roaming_supported_access_network_types_int_array";
 
-        /** @hide */
+        @Hide
         @IntDef({
             DOMAIN_CS,
             DOMAIN_PS_3GPP,
@@ -8151,7 +8089,7 @@ public class CarrierConfigManager {
         public static final String KEY_PREFER_IMS_EMERGENCY_WHEN_VOICE_CALLS_ON_CS_BOOL =
                 KEY_PREFIX + "prefer_ims_emergency_when_voice_calls_on_cs_bool";
 
-        /** @hide */
+        @Hide
         @IntDef({
             VOWIFI_REQUIRES_NONE,
             VOWIFI_REQUIRES_SETTING_ENABLED,
@@ -8246,7 +8184,7 @@ public class CarrierConfigManager {
         public static final String KEY_MAXIMUM_CELLULAR_SEARCH_TIMER_SEC_INT =
                 KEY_PREFIX + "maximum_cellular_search_timer_sec_int";
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = "SCAN_TYPE_",
             value = {
                 SCAN_TYPE_NO_PREFERENCE,
@@ -8344,8 +8282,8 @@ public class CarrierConfigManager {
          * setting is enabled.
          *
          * The default value for this key is {@code false}.
-         * @hide
          */
+        @Hide
         @FlaggedApi(Flags.FLAG_EMERGENCY_OVER_NR_REQUIRES_VONR_ENABLED)
         public static final String KEY_EMERGENCY_REQUIRES_VONR_ENABLED_BOOL =
                 KEY_PREFIX + "emergency_requires_vonr_enabled_bool";
@@ -8429,9 +8367,8 @@ public class CarrierConfigManager {
          * <p>
          *
          * This config is empty by default.
-         *
-         * @hide
          */
+        @Hide
         public static final String KEY_IMS_REASONINFO_CODE_TO_RETRY_EMERGENCY_INT_ARRAY =
                 KEY_PREFIX + "ims_reasoninfo_code_to_retry_emergency_int_array";
 
@@ -8922,7 +8859,7 @@ public class CarrierConfigManager {
         public static final String KEY_UT_TRANSPORT_TYPE_INT =
                 KEY_PREFIX + "ut_transport_type_int";
 
-        /** @hide */
+        @Hide
         @IntDef({
             SUPPLEMENTARY_SERVICE_CW,
             SUPPLEMENTARY_SERVICE_CF_ALL,
@@ -9177,7 +9114,7 @@ public class CarrierConfigManager {
         public static final String KEY_XCAP_OVER_UT_SUPPORTED_RATS_INT_ARRAY =
                 KEY_PREFIX + "xcap_over_ut_supported_rats_int_array";
 
-        /** @hide */
+        @Hide
         @IntDef({
             CALL_WAITING_SYNC_NONE,
             CALL_WAITING_SYNC_USER_CHANGE,
@@ -9235,7 +9172,7 @@ public class CarrierConfigManager {
          */
         public static final int CALL_WAITING_SYNC_IMS_ONLY = 4;
 
-        /** @hide */
+        @Hide
         public static final int CALL_WAITING_SYNC_MAX = CALL_WAITING_SYNC_IMS_ONLY;
 
         /**
@@ -9437,9 +9374,8 @@ public class CarrierConfigManager {
          * A priority list of PLMN to be used in EPDG_ADDRESS_PLMN. Possible values are {@link
          * #EPDG_PLMN_RPLMN}, {@link #EPDG_PLMN_HPLMN}, {@link #EPDG_PLMN_EHPLMN_ALL}, {@link
          * #EPDG_PLMN_EHPLMN_FIRST}
-         *
-         * @hide
          */
+        @Hide
         public static final String KEY_EPDG_PLMN_PRIORITY_INT_ARRAY =
                 KEY_PREFIX + "epdg_plmn_priority_int_array";
 
@@ -9669,7 +9605,7 @@ public class CarrierConfigManager {
         public static final String KEY_EPDG_ADDRESS_IP_TYPE_PREFERENCE_INT =
                 KEY_PREFIX + "epdg_address_ip_type_preference_int";
 
-        /** @hide */
+        @Hide
         @IntDef({AUTHENTICATION_METHOD_EAP_ONLY, AUTHENTICATION_METHOD_CERT})
         public @interface AuthenticationMethodType {}
 
@@ -9684,7 +9620,7 @@ public class CarrierConfigManager {
         /** Server is authenticated using its certificate. */
         public static final int AUTHENTICATION_METHOD_CERT = 1;
 
-        /** @hide */
+        @Hide
         @IntDef({
             EPDG_ADDRESS_STATIC,
             EPDG_ADDRESS_PLMN,
@@ -9707,7 +9643,7 @@ public class CarrierConfigManager {
         /** Use Visited Country FQDN rule*/
         public static final int EPDG_ADDRESS_VISITED_COUNTRY = 4;
 
-        /** @hide */
+        @Hide
         @IntDef({
                 EPDG_PLMN_RPLMN,
                 EPDG_PLMN_HPLMN,
@@ -9718,26 +9654,29 @@ public class CarrierConfigManager {
 
         /**
          * Use the Registered PLMN
-         * @hide
          */
+        @Hide
         public static final int EPDG_PLMN_RPLMN = 0;
+
         /**
          * Use the PLMN derived from IMSI
-         * @hide
          */
+        @Hide
         public static final int EPDG_PLMN_HPLMN = 1;
+
         /**
          * Use all EHPLMN from SIM EF files
-         * @hide
          */
+        @Hide
         public static final int EPDG_PLMN_EHPLMN_ALL = 2;
+
         /**
          * Use the first EHPLMN from SIM EF files
-         * @hide
          */
+        @Hide
         public static final int EPDG_PLMN_EHPLMN_FIRST = 3;
 
-        /** @hide */
+        @Hide
         @IntDef({ID_TYPE_FQDN, ID_TYPE_RFC822_ADDR, ID_TYPE_KEY_ID})
         public @interface IkeIdType {}
 
@@ -9763,7 +9702,7 @@ public class CarrierConfigManager {
          */
         public static final int ID_TYPE_KEY_ID = 11;
 
-        /** @hide */
+        @Hide
         @IntDef({
                 EPDG_ADDRESS_IPV4_PREFERRED,
                 EPDG_ADDRESS_IPV6_PREFERRED,
@@ -9782,18 +9721,20 @@ public class CarrierConfigManager {
         /** Use IPv4 ePDG addresses only. */
         public static final int EPDG_ADDRESS_IPV4_ONLY = 2;
 
-        /** Use IPv6 ePDG addresses only.
-         * @hide
+        /**
+         * Use IPv6 ePDG addresses only.
          */
+        @Hide
         public static final int EPDG_ADDRESS_IPV6_ONLY = 3;
 
-        /** Follow the priority from DNS resolution results, which are sorted by using RFC6724
+        /**
+         * Follow the priority from DNS resolution results, which are sorted by using RFC6724
          * algorithm.
          *
          * @see <a href="https://tools.ietf.org/html/rfc6724#section-6">RFC 6724, Default Address
          *     Selection for Internet Protocol Version 6 (IPv6)</a>
-         * @hide
          */
+        @Hide
         public static final int EPDG_ADDRESS_SYSTEM_PREFERRED = 4;
 
         private Iwlan() {}
@@ -9909,8 +9850,8 @@ public class CarrierConfigManager {
      * <p>
      * See CellSignalStrengthGsm#GSM_RSSI_MAX and CellSignalStrengthGsm#GSM_RSSI_MIN. Any signal
      * level outside these boundaries is considered invalid.
-     * @hide
      */
+    @Hide
     public static final String KEY_GSM_RSSI_THRESHOLDS_INT_ARRAY = "gsm_rssi_thresholds_int_array";
 
     /**
@@ -9919,24 +9860,23 @@ public class CarrierConfigManager {
      *
      * <p>The default value is 2 and the minimum allowed value is 0. If no value or negative value
      * is set, the default value 2 is used.
-     * @hide
      */
+    @Hide
     public static final String KEY_GERAN_RSSI_HYSTERESIS_DB_INT = "geran_rssi_hysteresis_db_int";
 
     /**
      * Determines whether Wireless Priority Service call is supported over IMS.
      *
      * See Wireless Priority Service from https://www.fcc.gov/general/wireless-priority-service-wps
-     * @hide
      */
+    @Hide
     public static final String KEY_SUPPORT_WPS_OVER_IMS_BOOL = "support_wps_over_ims_bool";
 
     /**
      * The two digital number pattern of MMI code which is defined by carrier.
      * If the dial number matches this pattern, it will be dialed out normally not USSD.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_MMI_TWO_DIGIT_NUMBER_PATTERN_STRING_ARRAY =
             "mmi_two_digit_number_pattern_string_array";
 
@@ -9953,8 +9893,8 @@ public class CarrierConfigManager {
      * should be formatted to national number for Japan.
      * @return {@code true} convert to the national format, {@code false} otherwise.
      * e.g. "+819012345678" -> "09012345678"
-     * @hide
      */
+    @Hide
     public static final String KEY_FORMAT_INCOMING_NUMBER_TO_NATIONAL_FOR_JP_BOOL =
             "format_incoming_number_to_national_for_jp_bool";
 
@@ -9968,8 +9908,8 @@ public class CarrierConfigManager {
     /**
      * DisconnectCause array to map to Network Busy message. Value should be array of
      * {@link android.telephony.DisconnectCause}.
-     * @hide
      */
+    @Hide
     public static final String KEY_DISCONNECT_CAUSE_NETWORK_BUSY_INT_ARRAY =
             "disconnect_cause_network_busy_int_array";
 
@@ -9992,9 +9932,8 @@ public class CarrierConfigManager {
      * The list of originating address of missed incoming call SMS. If the SMS has originator
      * matched, the SMS will be treated as special SMS for notifying missed incoming call to the
      * user.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_MISSED_INCOMING_CALL_SMS_ORIGINATOR_STRING_ARRAY =
             "missed_incoming_call_sms_originator_string_array";
 
@@ -10009,8 +9948,8 @@ public class CarrierConfigManager {
      * {@code "INTERNET"}, {@code "MCX"}, {@code "VSIM"}, {@code "BIP"}, {@code "ENTERPRISE"},
      * {@code "PRIORITIZE_BANDWIDTH"}, {@code "PRIORITIZE_LATENCY"}, {@code "RCS"},
      * {@code "PRIORITIZE_UNIFIED_COMMUNICATIONS"}, {@code "OEM_PAID"}, {@code "OEM_PRIVATE"}
-     * @hide
      */
+    @Hide
     public static final String KEY_TELEPHONY_NETWORK_CAPABILITY_PRIORITIES_STRING_ARRAY =
             "telephony_network_capability_priorities_string_array";
 
@@ -10026,9 +9965,8 @@ public class CarrierConfigManager {
      * {@code "PRIORITIZE_UNIFIED_COMMUNICATIONS"}, {@code "OEM_PAID"}, {@code "OEM_PRIVATE"}
      *
      * @see NetworkCapabilities
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_TELEPHONY_UNSUPPORTED_NETWORK_CAPABILITY_STRING_ARRAY =
             "telephony_unsupported_network_capability_string_array";
 
@@ -10068,9 +10006,8 @@ public class CarrierConfigManager {
      * {@code "INTERNET"}, {@code "MCX"}, {@code "VSIM"}, {@code "BIP"}, {@code "ENTERPRISE"},
      * {@code "PRIORITIZE_BANDWIDTH"}, {@code "PRIORITIZE_LATENCY"}, {@code "RCS"},
      * {@code "PRIORITIZE_UNIFIED_COMMUNICATIONS"}, {@code "OEM_PAID"}, {@code "OEM_PRIVATE"}
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_TELEPHONY_DATA_SETUP_RETRY_RULES_STRING_ARRAY =
             "telephony_data_setup_retry_rules_string_array";
 
@@ -10094,9 +10031,8 @@ public class CarrierConfigManager {
      *
      * "maximum_retries=0, fail_causes=6|10|67" means handover retry should not happen for those
      * causes.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_TELEPHONY_DATA_HANDOVER_RETRY_RULES_STRING_ARRAY =
             "telephony_data_handover_retry_rules_string_array";
 
@@ -10131,17 +10067,16 @@ public class CarrierConfigManager {
      * }</pre>
      *
      * The values should be one of the error codes defined in {@link DataFailCause}.
-     *
-     * @hide
      */
+    @Hide
     public static final String
             KEY_TELEPHONY_DATA_SETUP_IGNORE_NETWORK_SUGGESTED_RETRY_CAUSES_INT_ARRAY =
             "telephony_data_setup_ignore_network_suggested_retry_causes_int_array";
 
     /**
      * Indicates whether delay tearing down IMS data network until voice call ends.
-     * @hide
      */
+    @Hide
     public static final String KEY_DELAY_IMS_TEAR_DOWN_UNTIL_CALL_END_BOOL =
             "delay_ims_tear_down_until_call_end_bool";
 
@@ -10153,9 +10088,8 @@ public class CarrierConfigManager {
      * An usable pattern should look like this:
      * ^(?<month>0[1-9]|1[012])\/(?<day>0[1-9]|1[0-9]|2[0-9]|3[0-1]) (?<hour>[0-1][0-9]|2[0-3]):
      * (?<minute>[0-5][0-9])\s*(?<callerId>[0-9]+)\s*$
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_MISSED_INCOMING_CALL_SMS_PATTERN_STRING_ARRAY =
             "missed_incoming_call_sms_pattern_string_array";
 
@@ -10252,9 +10186,8 @@ public class CarrierConfigManager {
      * supported frequencies per satellite provider.
      * <p>
      * This config is empty by default.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_SATELLITE_SUPPORTED_FREQUENCIES_INT_ARRAY =
             "satellite_supported_frequencies_type_int_array";
 
@@ -10405,9 +10338,8 @@ public class CarrierConfigManager {
      * automatically by the framework when the satellite session ends.
      *
      * <p>The default value is {@code false}.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_SATELLITE_NETWORK_ATTACH_CONTROLLED_WITH_FPLMN_BOOL =
             "satellite_network_attach_controlled_with_fplmn_bool";
 
@@ -10610,9 +10542,8 @@ public class CarrierConfigManager {
      *
      * <p> Reference: 3GPP TS 38.215,
      *                3GPP TS 38.133 10.1.16.1
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_PARAMETERS_USE_FOR_NTN_5G_NR_SIGNAL_BAR_INT =
             "parameters_use_for_ntn_5g_nr_signal_bar_int";
 
@@ -10696,7 +10627,7 @@ public class CarrierConfigManager {
     public static final String KEY_SATELLITE_SOS_MAX_DATAGRAM_SIZE_BYTES_INT =
             "satellite_sos_max_datagram_size_bytes_int";
 
-    /** @hide */
+    @Hide
     @IntDef({
         SATELLITE_DATA_SUPPORT_ONLY_RESTRICTED,
         SATELLITE_DATA_SUPPORT_BANDWIDTH_CONSTRAINED,
@@ -10725,9 +10656,8 @@ public class CarrierConfigManager {
      * Support purchase mode satellite network that serves only purchase app and telephony traffic.
      * Note: It is not valid to set this supported data mode through Carrier Config. It can only be
      * set through Entitlement Server.
-     *
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL_26Q4)
     public static final int SATELLITE_DATA_SUPPORT_PURCHASE_ONLY = 3;
 
@@ -10853,8 +10783,8 @@ public class CarrierConfigManager {
      * }</pre>
      *
      * <p>This config is empty by default.
-     * @hide
      */
+    @Hide
     public static final String
             KEY_CARRIER_ROAMING_SATELLITE_EMERGENCY_MESSAGING_PROVIDER_PER_COUNTRY_BUNDLE =
                     "carrier_roaming_satellite_emergency_messaging_provider_per_country_bundle";
@@ -10870,8 +10800,8 @@ public class CarrierConfigManager {
      * with the dialed emergency number.
      *
      * <p>The default value is empty.
-     * @hide
      */
+    @Hide
     public static final String
             KEY_CARRIER_ROAMING_SATELLITE_EMERGENCY_MESSAGING_REDIRECTION_DESTINATION_STRING =
                     "carrier_roaming_satellite_emergency_messaging_redirection_destination_string";
@@ -10947,9 +10877,8 @@ public class CarrierConfigManager {
      * <p>This value will be read by settings app to display satellite purchase button to the user.
      *
      * <p>The default value is {@code false}.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_ROAMING_SATELLITE_UPSELL_SUPPORTED_BOOL =
             "carrier_roaming_satellite_upsell_supported_bool";
 
@@ -10964,9 +10893,8 @@ public class CarrierConfigManager {
      * <p>After the timer is expired, device is marked as eligible for purchasing satellite plan.
      *
      * <p>The default value is 900 seconds (15 minutes).
-     *
-     * @hide
      */
+    @Hide
     public static final String
             KEY_CARRIER_ROAMING_SATELLITE_UPSELL_NOTIFICATION_HYSTERESIS_SEC_INT =
                     "carrier_roaming_satellite_upsell_notification_hysteresis_sec_int";
@@ -10981,9 +10909,8 @@ public class CarrierConfigManager {
      * notification will reappear after below key mentioned amount of time has passed.
      *
      * <p>The default value is 24 hours.
-     *
-     * @hide
      */
+    @Hide
     public static final String
             KEY_CARRIER_ROAMING_SATELLITE_UPSELL_NOTIFICATION_THROTTLE_HOURS_INT =
                     "satellite_upsell_notification_throttle_hours_int";
@@ -10993,9 +10920,8 @@ public class CarrierConfigManager {
      * carrier can set this key to -1 to remove the maximum daily limit.
      *
      * <p>The default value is 5 times.
-     *
-     * @hide
      */
+    @Hide
     public static final String
             KEY_CARRIER_ROAMING_SATELLITE_UPSELL_NOTIFICATION_MAXIMUM_DAILY_COUNT_INT =
                     "carrier_roaming_satellite_upsell_notification_maximum_daily_count_int";
@@ -11005,9 +10931,8 @@ public class CarrierConfigManager {
      * carrier can set this key to -1 to remove the maximum monthly limit.
      *
      * <p>The default value is 20 times.
-     *
-     * @hide
      */
+    @Hide
     public static final String
             KEY_CARRIER_ROAMING_SATELLITE_UPSELL_NOTIFICATION_MAXIMUM_MONTHLY_COUNT_INT =
                     "carrier_roaming_satellite_upsell_notification_maximum_monthly_count_int";
@@ -11019,9 +10944,8 @@ public class CarrierConfigManager {
      * mode and tear down the internet connection.
      *
      * <p>The default value is 300 seconds (5 minutes).
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_ROAMING_SATELLITE_PURCHASE_MODE_TIMEOUT_SEC_INT =
             "carrier_roaming_satellite_purchase_mode_timeout_sec_int";
 
@@ -11044,9 +10968,8 @@ public class CarrierConfigManager {
      * seconds).
      *
      * @see EnableRequestAttributes.Builder#setPrioritizedScanningRequired(boolean)
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_SATELLITE_PRIORITIZED_SCAN_SEARCH_INTERVAL_MS_BUNDLE =
             "satellite_prioritized_scan_search_interval_ms_bundle";
 
@@ -11068,9 +10991,8 @@ public class CarrierConfigManager {
      * SatelliteManager#SATELLITE_ENABLEMENT_REQUEST_REASON_PURCHASE} is 300 seconds (5 minutes).
      *
      * @see EnableRequestAttributes.Builder#setPrioritizedScanningRequired(boolean)
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_SATELLITE_PRIORITIZED_SCAN_VALID_DURATION_SEC_BUNDLE =
             "satellite_prioritized_scan_valid_duration_sec_bundle";
 
@@ -11102,7 +11024,7 @@ public class CarrierConfigManager {
     public static final String KEY_SATELLITE_ROAMING_TURN_OFF_SESSION_FOR_EMERGENCY_CALL_BOOL =
             "satellite_roaming_turn_off_session_for_emergency_call_bool";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
             CARRIER_ROAMING_NTN_CONNECT_UNKNOWN,
@@ -11114,8 +11036,8 @@ public class CarrierConfigManager {
 
     /**
      * Carrier roaming ntn connect type is unknown.
-     * @hide
      */
+    @Hide
     public static final int CARRIER_ROAMING_NTN_CONNECT_UNKNOWN = -1;
 
     /**
@@ -11236,9 +11158,8 @@ public class CarrierConfigManager {
      * A boolean indicating whether the carrier website contains the list of supported apps.
      *
      * The default value is {@code false}.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_SATELLITE_CARRIER_WEBSITE_CONTAIN_SUPPORTED_APPS_BOOL =
             "satellite_carrier_website_contain_supported_apps_bool";
 
@@ -11257,9 +11178,8 @@ public class CarrierConfigManager {
      * Specifies the {@link android.provider.Telephony.Carriers.APN} of the default preferred apn.
      *
      * This config is only available with Preset APN(not user edited).
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_DEFAULT_PREFERRED_APN_NAME_STRING =
             "default_preferred_apn_name_string";
 
@@ -11301,9 +11221,8 @@ public class CarrierConfigManager {
      * Upon first boot, when the user has not yet set a value for their preferred RTT mode,
      * the value of this config will be sent to the IMS stack. Valid values are the same as for
      * {@link Settings.Secure#RTT_CALLING_MODE}.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_DEFAULT_RTT_MODE_INT = "default_rtt_mode_int";
 
     /**
@@ -11320,8 +11239,8 @@ public class CarrierConfigManager {
 
     /**
      * Indicates temporarily unmetered mobile data is supported by the carrier.
-     * @hide
      */
+    @Hide
     public static final String KEY_NETWORK_TEMP_NOT_METERED_SUPPORTED_BOOL =
             "network_temp_not_metered_supported_bool";
 
@@ -11333,9 +11252,8 @@ public class CarrierConfigManager {
      * ultimately controls whether this carrier configuration option is used. Where
      * {@code config_allow_pin_storage_for_unattended_reboot} is false, the value of this
      * carrier configuration is ignored.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_STORE_SIM_PIN_FOR_UNATTENDED_REBOOT_BOOL =
             "store_sim_pin_for_unattended_reboot_bool";
 
@@ -11365,9 +11283,8 @@ public class CarrierConfigManager {
      *
      * <p>The default value is {@code false}: "2G network protection toggle" setting is disabled by
      * default (aka 2G is allowed by default).
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_DEFAULT_2G_PROTECTION_ENABLED_BOOL =
             "carrier_default_2g_protection_enabled_bool";
 
@@ -11383,18 +11300,16 @@ public class CarrierConfigManager {
      * state in their device settings.
      *
      * <p>The default value is {@code false}.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_ENABLE_2G_FOR_EMERGENCY_CALL = "enable_2g_for_emergency_call";
 
     /**
      * Indicates the allowed APN types that can be used for LTE initial attach. The order of APN
      * types in the configuration is the order of APN types that will be used for initial attach.
      * Empty list indicates that no APN types are allowed for initial attach.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_ALLOWED_INITIAL_ATTACH_APN_TYPES_STRING_ARRAY =
             "allowed_initial_attach_apn_types_string_array";
 
@@ -11436,9 +11351,8 @@ public class CarrierConfigManager {
     /**
      * Determine whether or not to display no data notification when data setup is permanently
      * failed.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_DISPLAY_NO_DATA_NOTIFICATION_ON_PERMANENT_FAILURE_BOOL =
             "display_no_data_notification_on_permanent_failure_bool";
 
@@ -11473,9 +11387,8 @@ public class CarrierConfigManager {
 
     /**
      * Determine whether unthrottle data retry when tracking area code (TAC/LAC) from cell changes
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_UNTHROTTLE_DATA_RETRY_WHEN_TAC_CHANGES_BOOL =
             "unthrottle_data_retry_when_tac_changes_bool";
 
@@ -11660,9 +11573,8 @@ public class CarrierConfigManager {
      * {@code "INTERNET"}, {@code "MCX"}, {@code "VSIM"}, {@code "BIP"}, {@code "ENTERPRISE"},
      * {@code "PRIORITIZE_BANDWIDTH"}, {@code "PRIORITIZE_LATENCY"}, {@code "RCS"},
      * {@code "PRIORITIZE_UNIFIED_COMMUNICATIONS"}, {@code "OEM_PAID"}, {@code "OEM_PRIVATE"}
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_IWLAN_HANDOVER_POLICY_STRING_ARRAY =
             "iwlan_handover_policy_string_array";
 
@@ -11681,9 +11593,8 @@ public class CarrierConfigManager {
      * - NR_NSA_MMWAVE: NR NSA, mmwave frequencies
      * - NR_SA: NR SA, sub-6 frequencies
      * - NR_SA_MMWAVE: NR SA, mmwave frequencies
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_AUTO_DATA_SWITCH_RAT_SIGNAL_SCORE_BUNDLE =
             "auto_data_switch_rat_signal_score_string_bundle";
 
@@ -11728,6 +11639,7 @@ public class CarrierConfigManager {
      */
     public static final String KEY_CELLULAR_SERVICE_CAPABILITIES_INT_ARRAY =
             "cellular_service_capabilities_int_array";
+
    /**
      * Transition delay from BT to Cellular on Wear.
      * Specifies delay when transitioning away from BT.
@@ -11736,9 +11648,8 @@ public class CarrierConfigManager {
      * for BT to reconnect before we enable cell.
      *
      * If set as -1 then value from resources will be used
-     *
-     * @hide
      */
+   @Hide
     public static final String KEY_WEAR_CONNECTIVITY_BT_TO_CELL_DELAY_MS_INT =
             "proxy_connectivity_delay_cell";
 
@@ -11748,9 +11659,8 @@ public class CarrierConfigManager {
      * to avoid Wifi thrashing turning Cell radio and causing higher battery drain.
      *
      * If set as -1 then value from resources will be used
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_WEAR_CONNECTIVITY_EXTEND_BT_TO_CELL_DELAY_ON_WIFI_MS_INT =
             "wifi_connectivity_extend_cell_delay";
 
@@ -11777,9 +11687,8 @@ public class CarrierConfigManager {
 
     /**
      * Auto data switch policy bitmask between primary and opportunistic intra-carrier networks.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "OPP_AUTO_DATA_SWITCH_POLICY_BITMASK_", value = {
             OPP_AUTO_DATA_SWITCH_POLICY_BITMASK_AVAILABILITY,
@@ -11789,24 +11698,21 @@ public class CarrierConfigManager {
     /**
      * Auto data network switch policy bitmask between primary and opportunistic networks:
      * include availability based switch.
-     *
-     * @hide
      */
+    @Hide
     public static final int OPP_AUTO_DATA_SWITCH_POLICY_BITMASK_AVAILABILITY = 1 << 0;
 
     /**
      * Auto data network switch policy bitmask between primary and opportunistic networks:
      * include performance based switch.
-     *
-     * @hide
      */
+    @Hide
     public static final int OPP_AUTO_DATA_SWITCH_POLICY_BITMASK_PERFORMANCE = 1 << 1;
 
     /**
      * Auto data switch policy between primary and opportunistic intra-carrier networks.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "OPP_AUTO_DATA_SWITCH_POLICY_", value = {
             OPP_AUTO_DATA_SWITCH_POLICY_DISABLED,
@@ -11908,9 +11814,8 @@ public class CarrierConfigManager {
      * <p>This value does not impact auto data switching between primary networks.
      *
      * <p>The default value is 10000.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_OPP_AUTO_DATA_SWITCH_AVAILABILITY_STABILITY_MILLIS_LONG =
             "opp_auto_data_switch_availability_stability_millis_long";
 
@@ -11927,9 +11832,8 @@ public class CarrierConfigManager {
      * <p>This value does not impact auto data switching between primary networks.
      *
      * <p>The default value is 120000.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_OPP_AUTO_DATA_SWITCH_PERFORMANCE_STABILITY_MILLIS_LONG =
             "opp_auto_data_switch_performance_stability_millis_long";
 
@@ -11946,9 +11850,8 @@ public class CarrierConfigManager {
      * <p>This value does not impact auto data switching between primary networks.
      *
      * <p>The default value is 150000.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_OPP_AUTO_DATA_SWITCH_AVAILABILITY_SWITCHBACK_MILLIS_LONG =
             "opp_auto_data_switch_availability_switchback_millis_long";
 
@@ -11963,9 +11866,8 @@ public class CarrierConfigManager {
      * <p>This value does not impact auto data switching between primary networks.
      *
      * <p>The default value is true.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_OPP_AUTO_DATA_SWITCH_PING_BEFORE_SWITCH_BOOL =
             "opp_auto_data_switch_ping_before_switch_bool";
 
@@ -11979,9 +11881,8 @@ public class CarrierConfigManager {
      * <p>This value does not impact auto data switching between primary networks.
      *
      * <p>The default value is 7.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_OPP_AUTO_DATA_SWITCH_VALIDATION_MAX_RETRIES_INT =
             "opp_auto_data_switch_validation_max_retries_int";
 
@@ -12040,9 +11941,8 @@ public class CarrierConfigManager {
      *
      * <p>The default value is {@code true}. Set this to {@code false} only after carriers deploy
      * URSP rules for connection capabilities.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_APN_MATCHED_REQUIRED = "apn_matched_required";
 
     /**
@@ -12057,9 +11957,8 @@ public class CarrierConfigManager {
     /**
      * Control whether users can reach the automatic SIM PIN management settings.
      * When hidden, the user can only manage their SIM PIN manually.
-     *
-     * @hide
      */
+    @Hide
     @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     public static final String KEY_HIDE_AUTOMATIC_SIM_PIN_MANAGEMENT_BOOL =
             "hide_automatic_sim_pin_management_bool";
@@ -12072,9 +11971,8 @@ public class CarrierConfigManager {
      *
      * <p>Note: The hidden menu will always be displayed in non-user builds, regardless of this
      * configuration.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_HIDE_RADIO_INFO_ON_USER_BUILD_BOOL =
             "hide_radio_info_on_user_build_bool";
 
@@ -13260,8 +13158,8 @@ public class CarrierConfigManager {
      *                       carrier configuration back to production values.
      * @param persistent     Determines whether the override should be persistent.
      * @throws IllegalArgumentException if {@code subscriptionId} is invalid.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
     public void overrideConfig(int subscriptionId, @Nullable PersistableBundle overrideValues,
             boolean persistent) {
@@ -13462,7 +13360,7 @@ public class CarrierConfigManager {
         return new PersistableBundle(sDefaults);
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     private ICarrierConfigLoader getICarrierConfigLoader() {
         return ICarrierConfigLoader.Stub.asInterface(
@@ -13630,8 +13528,8 @@ public class CarrierConfigManager {
      * @param keys The config keys the client is interested in.
      * @return A {@link PersistableBundle} containing the requested key-value pairs, or an empty
      *         bundle if the configuration is unavailable or an error occurs.
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             Manifest.permission.READ_PHONE_STATE,
             "carrier privileges",

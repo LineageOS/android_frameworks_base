@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -50,7 +51,7 @@ public final class LinkCapacityEstimate implements Parcelable {
      */
     public static final int LCE_TYPE_COMBINED = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "LCE_TYPE_" }, value = {
             LCE_TYPE_PRIMARY,
             LCE_TYPE_SECONDARY,
@@ -77,9 +78,7 @@ public final class LinkCapacityEstimate implements Parcelable {
         mType = type;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public LinkCapacityEstimate(Parcel in) {
         mDownlinkCapacityKbps = in.readInt();
         mUplinkCapacityKbps = in.readInt();
@@ -135,8 +134,8 @@ public final class LinkCapacityEstimate implements Parcelable {
 
     /**
      * {@link Parcelable#writeToParcel}
-     * @hide
      */
+    @Hide
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mDownlinkCapacityKbps);
         dest.writeInt(mUplinkCapacityKbps);

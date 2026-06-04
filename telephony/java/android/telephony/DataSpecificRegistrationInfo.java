@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -36,7 +37,7 @@ import java.util.Objects;
 @SystemApi
 public final class DataSpecificRegistrationInfo implements Parcelable {
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
         prefix = "LTE_ATTACH_TYPE_",
@@ -67,7 +68,7 @@ public final class DataSpecificRegistrationInfo implements Parcelable {
      */
     public static final int LTE_ATTACH_TYPE_COMBINED = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = {"LTE_ATTACH_EXTRA_INFO_"},
             value = {
@@ -99,31 +100,30 @@ public final class DataSpecificRegistrationInfo implements Parcelable {
     public static final int LTE_ATTACH_EXTRA_INFO_SMS_ONLY = 1 << 1;
 
     /**
-     * @hide
      * The maximum number of simultaneous Data Calls that
      * must be established using setupDataCall().
      */
+    @Hide
     public final int maxDataCalls;
 
     /**
-     * @hide
      * Indicates if the use of dual connectivity with NR is restricted.
      * Reference: 3GPP TS 24.301 v15.03 section 9.3.3.12A.
      */
+    @Hide
     public final boolean isDcNrRestricted;
 
     /**
      * Indicates if NR is supported by the selected PLMN.
-     * @hide
      * {@code true} if the bit N is in the PLMN-InfoList-r15 is true and the selected PLMN is
      * present in plmn-IdentityList at position N.
      * Reference: 3GPP TS 36.331 v15.2.2 section 6.3.1 PLMN-InfoList-r15.
      *            3GPP TS 36.331 v15.2.2 section 6.2.2 SystemInformationBlockType1 message.
      */
+    @Hide
     public final boolean isNrAvailable;
 
     /**
-     * @hide
      * Indicates that if E-UTRA-NR Dual Connectivity (EN-DC) is supported by the primary serving
      * cell.
      *
@@ -132,6 +132,7 @@ public final class DataSpecificRegistrationInfo implements Parcelable {
      *
      * Reference: 3GPP TS 36.331 v15.2.2 6.3.1 System information blocks.
      */
+    @Hide
     public final boolean isEnDcAvailable;
 
     /**
@@ -156,9 +157,7 @@ public final class DataSpecificRegistrationInfo implements Parcelable {
         this.mLteAttachExtraInfo = builder.mLteAttachExtraInfo;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public DataSpecificRegistrationInfo(
             int maxDataCalls, boolean isDcNrRestricted, boolean isNrAvailable,
@@ -176,8 +175,8 @@ public final class DataSpecificRegistrationInfo implements Parcelable {
      * Constructor from another data specific registration info
      *
      * @param dsri another data specific registration info
-     * @hide
      */
+    @Hide
     DataSpecificRegistrationInfo(@NonNull DataSpecificRegistrationInfo dsri) {
         maxDataCalls = dsri.maxDataCalls;
         isDcNrRestricted = dsri.isDcNrRestricted;
@@ -309,8 +308,8 @@ public final class DataSpecificRegistrationInfo implements Parcelable {
 
     /**
      * Builds {@link DataSpecificRegistrationInfo} instances, which may include optional parameters.
-     * @hide
      */
+    @Hide
     public static final class Builder {
         private final int mMaxDataCalls;
 

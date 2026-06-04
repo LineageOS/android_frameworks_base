@@ -16,6 +16,7 @@
 
 package android.telephony.cdma;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -61,7 +62,7 @@ public final class CdmaSmsCbProgramData implements Parcelable {
     @Deprecated
     public static final int OPERATION_CLEAR_CATEGORIES  = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"OPERATION_"},
             value = {
@@ -115,7 +116,7 @@ public final class CdmaSmsCbProgramData implements Parcelable {
     @Deprecated
     public static final int CATEGORY_CMAS_LAST_RESERVED_VALUE       = 0x10ff;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"CATEGORY_"},
             value = {
@@ -130,74 +131,74 @@ public final class CdmaSmsCbProgramData implements Parcelable {
 
     /**
      * Alert option: no alert.
-     * @hide
      */
+    @Hide
     public static final int ALERT_OPTION_NO_ALERT               = 0;
 
     /**
      * Alert option: default alert.
-     * @hide
      */
+    @Hide
     public static final int ALERT_OPTION_DEFAULT_ALERT          = 1;
 
     /**
      * Alert option: vibrate alert once.
-     * @hide
      */
+    @Hide
     public static final int ALERT_OPTION_VIBRATE_ONCE           = 2;
 
     /**
      * Alert option: vibrate alert - repeat.
-     * @hide
      */
+    @Hide
     public static final int ALERT_OPTION_VIBRATE_REPEAT         = 3;
 
     /**
      * Alert option: visual alert once.
-     * @hide
      */
+    @Hide
     public static final int ALERT_OPTION_VISUAL_ONCE            = 4;
 
     /**
      * Alert option: visual alert - repeat.
-     * @hide
      */
+    @Hide
     public static final int ALERT_OPTION_VISUAL_REPEAT          = 5;
 
     /**
      * Alert option: low-priority alert once.
-     * @hide
      */
+    @Hide
     public static final int ALERT_OPTION_LOW_PRIORITY_ONCE      = 6;
 
     /**
      * Alert option: low-priority alert - repeat.
-     * @hide
      */
+    @Hide
     public static final int ALERT_OPTION_LOW_PRIORITY_REPEAT    = 7;
 
     /**
      * Alert option: medium-priority alert once.
-     * @hide
      */
+    @Hide
     public static final int ALERT_OPTION_MED_PRIORITY_ONCE      = 8;
 
     /**
      * Alert option: medium-priority alert - repeat.
-     * @hide
      */
+    @Hide
     public static final int ALERT_OPTION_MED_PRIORITY_REPEAT    = 9;
 
     /**
      * Alert option: high-priority alert once.
-     * @hide
      */
+    @Hide
     public static final int ALERT_OPTION_HIGH_PRIORITY_ONCE     = 10;
 
     /**
      * Alert option: high-priority alert - repeat.
-     * @hide
      */
+    @Hide
     public static final int ALERT_OPTION_HIGH_PRIORITY_REPEAT   = 11;
 
     /** Service category operation (add/delete/clear). */
@@ -220,8 +221,8 @@ public final class CdmaSmsCbProgramData implements Parcelable {
 
     /**
      * Create a new CdmaSmsCbProgramData object with the specified values.
-     * @hide
      */
+    @Hide
     public CdmaSmsCbProgramData(@Operation int operation, @Category int category, int language,
             int maxMessages, int alertOption, @NonNull String categoryName) {
         mOperation = operation;
@@ -234,8 +235,8 @@ public final class CdmaSmsCbProgramData implements Parcelable {
 
     /**
      * Create a new CdmaSmsCbProgramData object from a Parcel.
-     * @hide
      */
+    @Hide
     CdmaSmsCbProgramData(Parcel in) {
         mOperation = in.readInt();
         mCategory = in.readInt();
@@ -290,8 +291,8 @@ public final class CdmaSmsCbProgramData implements Parcelable {
     /**
      * Returns the CDMA language code for this service category.
      * @return one of the language values defined in BearerData.LANGUAGE_*
-     * @hide
      */
+    @Hide
     public int getLanguage() {
         return mLanguage;
     }
@@ -299,8 +300,8 @@ public final class CdmaSmsCbProgramData implements Parcelable {
     /**
      * Returns the maximum number of messages to store for this service category.
      * @return the maximum number of messages to store for this service category
-     * @hide
      */
+    @Hide
     public int getMaxMessages() {
         return mMaxMessages;
     }
@@ -308,8 +309,8 @@ public final class CdmaSmsCbProgramData implements Parcelable {
     /**
      * Returns the service category alert option, e.g. {@link #ALERT_OPTION_DEFAULT_ALERT}.
      * @return one of the {@code ALERT_OPTION_*} values
-     * @hide
      */
+    @Hide
     public int getAlertOption() {
         return mAlertOption;
     }
@@ -317,8 +318,8 @@ public final class CdmaSmsCbProgramData implements Parcelable {
     /**
      * Returns the service category name, in the language specified by {@link #getLanguage()}.
      * @return an optional service category name
-     * @hide
      */
+    @Hide
     @NonNull
     public String getCategoryName() {
         return mCategoryName;

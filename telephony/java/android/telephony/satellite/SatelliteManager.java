@@ -127,8 +127,8 @@ public final class SatelliteManager {
      * Create an instance of the SatelliteManager.
      *
      * @param context The context the SatelliteManager belongs to.
-     * @hide
      */
+    @Hide
     public SatelliteManager(@Nullable Context context) {
         this(context, SubscriptionManager.DEFAULT_SUBSCRIPTION_ID);
     }
@@ -173,71 +173,71 @@ public final class SatelliteManager {
     /**
      * Bundle key to get the response from
      * {@link #requestIsEnabled(Executor, OutcomeReceiver)}.
-     * @hide
      */
+    @Hide
 
     public static final String KEY_SATELLITE_ENABLED = "satellite_enabled";
 
     /**
      * Bundle key to get the response from
      * {@link #requestIsDemoModeEnabled(Executor, OutcomeReceiver)}.
-     * @hide
      */
+    @Hide
 
     public static final String KEY_DEMO_MODE_ENABLED = "demo_mode_enabled";
 
     /**
      * Bundle key to get the response from
      * {@link #requestIsEmergencyModeEnabled(Executor, OutcomeReceiver)}.
-     * @hide
      */
+    @Hide
     public static final String KEY_EMERGENCY_MODE_ENABLED = "emergency_mode_enabled";
 
     /**
      * Bundle key to get the response from
      * {@link #requestIsSupported(Executor, OutcomeReceiver)}.
-     * @hide
      */
+    @Hide
 
     public static final String KEY_SATELLITE_SUPPORTED = "satellite_supported";
 
     /**
      * Bundle key to get the response from
      * {@link #requestCapabilities(Executor, OutcomeReceiver)}.
-     * @hide
      */
+    @Hide
 
     public static final String KEY_SATELLITE_CAPABILITIES = "satellite_capabilities";
 
     /**
      * Bundle key to get the response from
      * {@link #requestSessionStats(Executor, OutcomeReceiver)}.
-     * @hide
      */
+    @Hide
 
     public static final String KEY_SESSION_STATS = "session_stats";
 
     /**
      * Bundle key to get the response from
      * {@link #requestSessionStats(Executor, OutcomeReceiver)}.
-     * @hide
      */
+    @Hide
 
     public static final String KEY_SESSION_STATS_V2 = "session_stats_v2";
 
     /**
      * Bundle key to get the response from
      * {@link #requestIsProvisioned(Executor, OutcomeReceiver)}.
-     * @hide
      */
+    @Hide
 
     public static final String KEY_SATELLITE_PROVISIONED = "satellite_provisioned";
 
     /**
      * Bundle key to get the response from
      * {@link #requestIsCommunicationAllowedForCurrentLocation(Executor, OutcomeReceiver)}.
-     * @hide
      */
+    @Hide
 
     public static final String KEY_SATELLITE_COMMUNICATION_ALLOWED =
             "satellite_communication_allowed";
@@ -245,61 +245,61 @@ public final class SatelliteManager {
     /**
      * Bundle key to get the response from
      * {@link #requestTimeForNextSatelliteVisibility(Executor, OutcomeReceiver)}.
-     * @hide
      */
+    @Hide
 
     public static final String KEY_SATELLITE_NEXT_VISIBILITY = "satellite_next_visibility";
 
     /**
      * Bundle key to get the response from
      * {@link #requestNtnSignalStrength(Executor, OutcomeReceiver)}.
-     * @hide
      */
+    @Hide
 
     public static final String KEY_NTN_SIGNAL_STRENGTH = "ntn_signal_strength";
 
     /**
      * Bundle key to get the response from
      * {@link #requestSatelliteSubscriberProvisionStatus(Executor, OutcomeReceiver)}.
-     * @hide
      */
+    @Hide
     public static final String KEY_REQUEST_PROVISION_SUBSCRIBER_ID_TOKEN =
             "request_provision_subscriber_id";
 
     /**
      * Bundle key to get the response from
      * {@link #provisionSatellite(List, Executor, OutcomeReceiver)}.
-     * @hide
      */
+    @Hide
     public static final String KEY_PROVISION_SATELLITE_TOKENS = "provision_satellite";
 
     /**
      * Bundle key to get the response from
      * {@link #deprovisionSatellite(List, Executor, OutcomeReceiver)}.
-     * @hide
      */
+    @Hide
     public static final String KEY_DEPROVISION_SATELLITE_TOKENS = "deprovision_satellite";
 
     /**
      * Bundle key to get the response from
      * {@link #requestSatelliteAccessConfigurationForCurrentLocation(Executor, OutcomeReceiver)}.
-     * @hide
      */
+    @Hide
     public static final String KEY_SATELLITE_ACCESS_CONFIGURATION =
             "satellite_access_configuration";
 
     /**
      * Bundle key to get the response from
      * {@link #requestSatelliteDisplayName(Executor, OutcomeReceiver)}.
-     * @hide
      */
+    @Hide
     public static final String KEY_SATELLITE_DISPLAY_NAME = "satellite_display_name";
 
     /**
      * Bundle key to get the response from
      * {@link #requestSelectedNbIotSatelliteSubscriptionId(Executor, OutcomeReceiver)}.
-     * @hide
      */
+    @Hide
     public static final String KEY_SELECTED_NB_IOT_SATELLITE_SUBSCRIPTION_ID =
             "selected_nb_iot_satellite_subscription_id";
 
@@ -307,15 +307,15 @@ public final class SatelliteManager {
      * Bundle key to get the response from
      * {@link #requestPointingUiAppLaunchIntent(PointingUiAppLaunchIntentAttributes, Executor,
      * OutcomeReceiver)}.
-     * @hide
      */
+    @Hide
     public static final String KEY_POINTING_UI_APP_LAUNCH_INTENT = "pointing_ui_app_launch_intent";
 
     /**
      * Bundle key to get the response from
      * {@link #requestIsEnabled(EnableRequestAttributes, Executor, Consumer)}.
-     * @hide
      */
+    @Hide
     public static final String KEY_ENABLE_RESPONSE = "enable_response";
 
     /**
@@ -528,7 +528,7 @@ public final class SatelliteManager {
     @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL_26Q4)
     public static final int SATELLITE_RESULT_PRIORITIZED_SCAN_FAILED = 31;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"SATELLITE_RESULT_"}, value = {
             SATELLITE_RESULT_SUCCESS,
             SATELLITE_RESULT_ERROR,
@@ -623,7 +623,7 @@ public final class SatelliteManager {
     @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL)
     public static final int SATELLITE_ENABLEMENT_REQUEST_REASON_ENTITLEMENT = 5;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"SATELLITE_ENABLEMENT_REQUEST_REASON_"}, value = {
         SATELLITE_ENABLEMENT_REQUEST_REASON_UNKNOWN,
         SATELLITE_ENABLEMENT_REQUEST_REASON_PURCHASE,
@@ -680,7 +680,7 @@ public final class SatelliteManager {
     @FlaggedApi(Flags.FLAG_SATELLITE_26Q2_APIS)
     public static final int NT_RADIO_TECHNOLOGY_NR_DTC = 6;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "NT_RADIO_TECHNOLOGY_", value = {
             NT_RADIO_TECHNOLOGY_UNKNOWN,
             NT_RADIO_TECHNOLOGY_NB_IOT_NTN,
@@ -717,7 +717,7 @@ public final class SatelliteManager {
     @SystemApi
     public static final int DEVICE_HOLD_POSITION_LANDSCAPE_RIGHT = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"DEVICE_HOLD_POSITION_"}, value = {
             DEVICE_HOLD_POSITION_UNKNOWN,
             DEVICE_HOLD_POSITION_PORTRAIT,
@@ -753,7 +753,7 @@ public final class SatelliteManager {
     @SystemApi
     public static final int DISPLAY_MODE_CLOSED = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"ANTENNA_POSITION_"}, value = {
             DISPLAY_MODE_UNKNOWN,
             DISPLAY_MODE_FIXED,
@@ -798,7 +798,7 @@ public final class SatelliteManager {
     @FlaggedApi(Flags.FLAG_SATELLITE_25Q4_APIS)
     public static final int SATELLITE_DATA_SUPPORT_UNCONSTRAINED = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"SATELLITE_DATA_SUPPORT_"}, value = {
         SATELLITE_DATA_SUPPORT_UNKNOWN,
         SATELLITE_DATA_SUPPORT_RESTRICTED,
@@ -810,8 +810,8 @@ public final class SatelliteManager {
 
     /**
      * The carrier roaming satellite emergency messaging provider is unknown.
-     * @hide
      */
+    @Hide
     public static final int CARRIER_ROAMING_SATELLITE_EMERGENCY_MESSAGING_PROVIDER_UNKNOWN = 0;
 
     /**
@@ -832,8 +832,8 @@ public final class SatelliteManager {
      * </ul>
      * </li>
      * </ul>
-     * @hide
      */
+    @Hide
     public static final int CARRIER_ROAMING_SATELLITE_EMERGENCY_MESSAGING_PROVIDER_UNSUPPORTED = 1;
 
     /**
@@ -857,9 +857,8 @@ public final class SatelliteManager {
      * </ul>
      * </li>
      * </ul>
-     *
-     * @hide
      */
+    @Hide
     public static final int CARRIER_ROAMING_SATELLITE_EMERGENCY_MESSAGING_PROVIDER_LOCAL_PSAP = 2;
 
     /**
@@ -889,12 +888,11 @@ public final class SatelliteManager {
      * </ul>
      * </li>
      * </ul>
-     *
-     * @hide
      */
+    @Hide
     public static final int CARRIER_ROAMING_SATELLITE_EMERGENCY_MESSAGING_PROVIDER_CONCIERGE = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"CARRIER_ROAMING_SATELLITE_EMERGENCY_MESSAGING_PROVIDER_"},
             value = {
@@ -908,8 +906,8 @@ public final class SatelliteManager {
 
     /**
      * Emergency call to satellite handover type is unknown.
-     * @hide
      */
+    @Hide
     public static final int EMERGENCY_CALL_TO_SATELLITE_HANDOVER_TYPE_UNKNOWN = 0;
 
     /**
@@ -926,7 +924,7 @@ public final class SatelliteManager {
     @SystemApi
     public static final int EMERGENCY_CALL_TO_SATELLITE_HANDOVER_TYPE_T911 = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(
         prefix = {"EMERGENCY_CALL_TO_SATELLITE_HANDOVER_TYPE_"},
         value = {
@@ -991,8 +989,8 @@ public final class SatelliteManager {
      *     android:value="true"/>
      * </application>
      * }
-     * @hide
      */
+    @Hide
     public static final String METADATA_SATELLITE_MANUAL_CONNECT_P2P_SUPPORT =
             "android.telephony.METADATA_SATELLITE_MANUAL_CONNECT_P2P_SUPPORT";
 
@@ -1612,7 +1610,7 @@ public final class SatelliteManager {
     @SystemApi
     public static final int SATELLITE_DATAGRAM_TRANSFER_STATE_UNKNOWN = -1;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"SATELLITE_DATAGRAM_TRANSFER_STATE_"}, value = {
             SATELLITE_DATAGRAM_TRANSFER_STATE_IDLE,
             SATELLITE_DATAGRAM_TRANSFER_STATE_SENDING,
@@ -1709,7 +1707,7 @@ public final class SatelliteManager {
     @SystemApi
     public static final int SATELLITE_MODEM_STATE_UNKNOWN = -1;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"SATELLITE_MODEM_STATE_"}, value = {
             SATELLITE_MODEM_STATE_IDLE,
             SATELLITE_MODEM_STATE_LISTENING,
@@ -1786,7 +1784,7 @@ public final class SatelliteManager {
     @FlaggedApi(Flags.FLAG_SATELLITE_SYSTEM_APIS)
     public static final int DATAGRAM_TYPE_CHECK_PENDING_INCOMING_SMS = 7;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "DATAGRAM_TYPE_", value = {
             DATAGRAM_TYPE_UNKNOWN,
             DATAGRAM_TYPE_SOS_MESSAGE,
@@ -1822,7 +1820,7 @@ public final class SatelliteManager {
     @SystemApi
     public static final int SATELLITE_COMMUNICATION_RESTRICTION_REASON_ENTITLEMENT = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "SATELLITE_COMMUNICATION_RESTRICTION_REASON_", value = {
             SATELLITE_COMMUNICATION_RESTRICTION_REASON_USER,
             SATELLITE_COMMUNICATION_RESTRICTION_REASON_GEOLOCATION,
@@ -1833,35 +1831,35 @@ public final class SatelliteManager {
 
     /**
      * Satellite is disallowed because it is not supported.
-     * @hide
      */
+    @Hide
     public static final int SATELLITE_DISALLOWED_REASON_NOT_SUPPORTED = 0;
 
     /**
      * Satellite is disallowed because it has not been provisioned.
-     * @hide
      */
+    @Hide
     public static final int SATELLITE_DISALLOWED_REASON_NOT_PROVISIONED = 1;
 
     /**
      * Satellite is disallowed because it is currently outside an allowed region.
-     * @hide
      */
+    @Hide
     public static final int SATELLITE_DISALLOWED_REASON_NOT_IN_ALLOWED_REGION = 2;
 
     /**
      * Satellite is disallowed because an unsupported default message application is being used.
-     * @hide
      */
+    @Hide
     public static final int SATELLITE_DISALLOWED_REASON_UNSUPPORTED_DEFAULT_MSG_APP = 3;
 
     /**
      * Satellite is disallowed because location settings have been disabled.
-     * @hide
      */
+    @Hide
     public static final int SATELLITE_DISALLOWED_REASON_LOCATION_DISABLED = 4;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "SATELLITE_DISALLOWED_REASON_", value = {
             SATELLITE_DISALLOWED_REASON_NOT_SUPPORTED,
             SATELLITE_DISALLOWED_REASON_NOT_PROVISIONED,
@@ -3230,9 +3228,8 @@ public final class SatelliteManager {
      * @throws SecurityException if the caller does not have the required permission.
      * @throws IllegalStateException if the Telephony service is not available.
      * @throws IllegalArgumentException if executor or resultListener is null.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.SATELLITE_COMMUNICATION)
     public void requestEntitlementRefresh(
             int subId,
@@ -3712,8 +3709,8 @@ public final class SatelliteManager {
      *                 will return a {@link SatelliteException} with the {@link SatelliteResult}.
      *
      * @throws SecurityException if the caller doesn't have required permission.
-     * @hide
      */
+    @Hide
     @RequiresPermission(allOf = {Manifest.permission.PACKAGE_USAGE_STATS,
             Manifest.permission.MODIFY_PHONE_STATE})
     public void requestSessionStats(@NonNull @CallbackExecutor Executor executor,
@@ -3848,8 +3845,8 @@ public final class SatelliteManager {
      *
      * @throws SecurityException     if the caller doesn't have required permission.
      * @throws IllegalStateException if the Telephony process is not currently available.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.SATELLITE_COMMUNICATION)
     public void requestSatelliteDisplayName(
             @NonNull @CallbackExecutor Executor executor,
@@ -4030,8 +4027,8 @@ public final class SatelliteManager {
      *
      * @throws SecurityException if the caller doesn't have required permission.
      * @throws IllegalStateException if the Telephony process is not currently available.
-     * @hide
      */
+    @Hide
     @RequiresPermission(allOf = {Manifest.permission.SATELLITE_COMMUNICATION,
             Manifest.permission.SEND_SMS})
     public void setNtnSmsSupported(boolean ntnSmsSupported) {
@@ -4303,8 +4300,8 @@ public final class SatelliteManager {
      * @throws IllegalStateException if the Telephony process is not currently available.
      * @throws RuntimeException if an unexpected error occurs during the remote call to the
      *         Telephony service.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.SATELLITE_COMMUNICATION)
     public boolean isSatelliteAttachSupported(int subId) {
         if (!SubscriptionManager.isValidSubscriptionId(subId)) {
@@ -4335,8 +4332,8 @@ public final class SatelliteManager {
      * @throws IllegalStateException if the Telephony process is not currently available.
      * @throws RuntimeException if an unexpected error occurs during the remote call to the
      *         Telephony service.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.SATELLITE_COMMUNICATION)
     public boolean isSatelliteEntitlementSupported(int subId) {
         if (!SubscriptionManager.isValidSubscriptionId(subId)) {
@@ -4367,8 +4364,8 @@ public final class SatelliteManager {
      * @throws IllegalStateException if the Telephony process is not currently available.
      * @throws RuntimeException if an unexpected error occurs during the remote call to the
      *         Telephony service.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.SATELLITE_COMMUNICATION)
     @Nullable
     public String getSatelliteEntitlementServerUrl(int subId) {
@@ -4400,8 +4397,8 @@ public final class SatelliteManager {
      * @throws IllegalStateException if the Telephony process is not currently available.
      * @throws RuntimeException if an unexpected error occurs during the remote call to the
      *         Telephony service.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.SATELLITE_COMMUNICATION)
     public int getSatelliteNtnConnectType(int subId) {
         if (!SubscriptionManager.isValidSubscriptionId(subId)) {

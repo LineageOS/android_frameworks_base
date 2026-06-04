@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SdkConstant;
@@ -73,9 +74,7 @@ public abstract class NetworkService extends Service {
 
     private final SparseArray<NetworkServiceProvider> mServiceMap = new SparseArray<>();
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public final INetworkServiceWrapper mBinder = new INetworkServiceWrapper();
 
@@ -261,7 +260,7 @@ public abstract class NetworkService extends Service {
         return false;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onDestroy() {
         mHandlerThread.quitSafely();

@@ -17,6 +17,7 @@
 package android.telephony.data;
 
 import android.annotation.ElapsedRealtimeLong;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
@@ -47,7 +48,7 @@ public final class ThrottleStatus implements Parcelable {
      */
     public static final int THROTTLE_TYPE_ELAPSED_TIME = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = {"THROTTLE_TYPE_"}, value = {
             ThrottleStatus.THROTTLE_TYPE_NONE,
             ThrottleStatus.THROTTLE_TYPE_ELAPSED_TIME,
@@ -71,7 +72,7 @@ public final class ThrottleStatus implements Parcelable {
      */
     public static final int RETRY_TYPE_HANDOVER = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = {"RETRY_TYPE_"}, value = {
             ThrottleStatus.RETRY_TYPE_NONE,
             ThrottleStatus.RETRY_TYPE_NEW_CONNECTION,
@@ -264,9 +265,7 @@ public final class ThrottleStatus implements Parcelable {
         private @RetryType int mRetryType;
         private @ThrottleType int mThrottleType;
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final long NO_THROTTLE_EXPIRY_TIME =
                 DataCallResponse.RETRY_DURATION_UNDEFINED;
 

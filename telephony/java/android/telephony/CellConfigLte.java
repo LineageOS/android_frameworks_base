@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -23,22 +24,22 @@ import java.util.Objects;
 
 /**
  * The container of LTE cell related configs.
- * @hide
  */
+@Hide
 public class CellConfigLte implements Parcelable {
     private final boolean mIsEndcAvailable;
 
-    /** @hide */
+    @Hide
     public CellConfigLte() {
         mIsEndcAvailable = false;
     }
 
-    /** @hide */
+    @Hide
     public CellConfigLte(boolean isEndcAvailable) {
         mIsEndcAvailable = isEndcAvailable;
     }
 
-    /** @hide */
+    @Hide
     public CellConfigLte(CellConfigLte config) {
         mIsEndcAvailable = config.mIsEndcAvailable;
     }

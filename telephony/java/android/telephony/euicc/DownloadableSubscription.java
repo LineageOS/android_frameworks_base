@@ -15,6 +15,7 @@
  */
 package android.telephony.euicc;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -58,9 +59,9 @@ public final class DownloadableSubscription implements Parcelable {
      * Activation code. May be null for subscriptions which are not based on activation codes, e.g.
      * to download a default subscription assigned to this device.
      * Should use getEncodedActivationCode() instead.
-     * @hide
      * @deprecated - Do not use. This will be private. Use getEncodedActivationCode() instead.
      */
+    @Hide
     @Nullable
     @Deprecated
     public final String encodedActivationCode;
@@ -84,7 +85,7 @@ public final class DownloadableSubscription implements Parcelable {
         return encodedActivationCode;
     }
 
-    /** @hide */
+    @Hide
     private DownloadableSubscription(String encodedActivationCode) {
         this.encodedActivationCode = encodedActivationCode;
     }
@@ -200,8 +201,8 @@ public final class DownloadableSubscription implements Parcelable {
         /**
          * Sets the {@link CarrierIdentifier} for this subscription.
          * @param value {@link CarrierIdentifier}.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setCarrierIdentifier(@NonNull CarrierIdentifier value) {
             if (!Flags.downloadableSubscriptionIncludeCarrierIdentifierInternal()) {
@@ -235,9 +236,9 @@ public final class DownloadableSubscription implements Parcelable {
 
     /**
      * Sets the confirmation code.
-     * @hide
      * @deprecated - Do not use.
      */
+    @Hide
     @Deprecated
     public void setConfirmationCode(String confirmationCode) {
         this.confirmationCode = confirmationCode;
@@ -256,9 +257,9 @@ public final class DownloadableSubscription implements Parcelable {
 
     /**
      * Set the user-visible carrier name.
-     * @hide
      * @deprecated - Do not use.
      */
+    @Hide
     @Deprecated
     public void setCarrierName(String carrierName) {
         this.carrierName = carrierName;
@@ -295,8 +296,8 @@ public final class DownloadableSubscription implements Parcelable {
      * <p>Only present for downloadable subscriptions that were queried from a server (as opposed to
      * those created with {@link #forActivationCode}). May be populated with
      * {@link EuiccManager#getDownloadableSubscriptionMetadata}.
-     * @hide
      */
+    @Hide
     @Nullable
     public CarrierIdentifier getCarrierIdentifier() {
         if (!Flags.downloadableSubscriptionIncludeCarrierIdentifierInternal()) {
@@ -309,18 +310,18 @@ public final class DownloadableSubscription implements Parcelable {
 
     /**
      * Set the {@link UiccAccessRule}s dictating access to this subscription.
-     * @hide
      * @deprecated - Do not use.
      */
+    @Hide
     @Deprecated
     public void setAccessRules(List<UiccAccessRule> accessRules) {
         this.accessRules = accessRules;
     }
 
     /**
-     * @hide
      * @deprecated - Do not use.
      */
+    @Hide
     @Deprecated
     public void setAccessRules(UiccAccessRule[] accessRules) {
         this.accessRules = Arrays.asList(accessRules);

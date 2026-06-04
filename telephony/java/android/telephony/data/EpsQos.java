@@ -16,6 +16,7 @@
 
 package android.telephony.data;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -25,9 +26,8 @@ import java.util.Objects;
 
 /**
  * Class that stores information specific to NR QOS.
- *
- * @hide
  */
+@Hide
 public final class EpsQos extends Qos implements Parcelable {
 
     int qosClassId;

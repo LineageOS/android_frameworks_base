@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -110,7 +111,7 @@ public final class SignalThresholdInfo implements Parcelable {
      */
     public static final int SIGNAL_MEASUREMENT_TYPE_ECNO = 9;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"SIGNAL_MEASUREMENT_TYPE_"},
             value = {
@@ -164,163 +165,140 @@ public final class SignalThresholdInfo implements Parcelable {
 
     /**
      * Indicates the hysteresisMs is disabled.
-     *
-     * @hide
      */
+    @Hide
     public static final int HYSTERESIS_MS_DISABLED = 0;
 
     /**
      * Indicates the default hysteresis value in dB.
-     *
-     * @hide
      */
+    @Hide
     private static final int HYSTERESIS_DB_DEFAULT = 2;
 
     /**
      * Indicates the hysteresisDb value is not set and to be initialised to default value.
-     *
-     * @hide
      */
+    @Hide
     public static final int HYSTERESIS_DB_MINIMUM = 0;
 
     /**
      * Minimum valid value for {@link #SIGNAL_MEASUREMENT_TYPE_RSSI}.
-     *
-     * @hide
      */
+    @Hide
     public static final int SIGNAL_RSSI_MIN_VALUE = -113;
 
     /**
      * Maximum valid value for {@link #SIGNAL_MEASUREMENT_TYPE_RSSI}.
-     *
-     * @hide
      */
+    @Hide
     public static final int SIGNAL_RSSI_MAX_VALUE = -51;
 
     /**
      * Minimum valid value for {@link #SIGNAL_MEASUREMENT_TYPE_RSCP}.
-     *
-     * @hide
      */
+    @Hide
     public static final int SIGNAL_RSCP_MIN_VALUE = -120;
 
     /**
      * Maximum valid value for {@link #SIGNAL_MEASUREMENT_TYPE_RSCP}.
-     *
-     * @hide
      */
+    @Hide
     public static final int SIGNAL_RSCP_MAX_VALUE = -25;
 
     /**
      * Minimum valid value for {@link #SIGNAL_MEASUREMENT_TYPE_RSRP}.
-     *
-     * @hide
      */
+    @Hide
     public static final int SIGNAL_RSRP_MIN_VALUE = -140;
 
     /**
      * Maximum valid value for {@link #SIGNAL_MEASUREMENT_TYPE_RSRP}.
-     *
-     * @hide
      */
+    @Hide
     public static final int SIGNAL_RSRP_MAX_VALUE = -44;
 
     /**
      * Minimum valid value for {@link #SIGNAL_MEASUREMENT_TYPE_RSRQ}.
-     *
-     * @hide
      */
+    @Hide
     public static final int SIGNAL_RSRQ_MIN_VALUE = -34;
 
     /**
      * Maximum valid value for {@link #SIGNAL_MEASUREMENT_TYPE_RSRQ}.
-     *
-     * @hide
      */
+    @Hide
     public static final int SIGNAL_RSRQ_MAX_VALUE = 3;
 
     /**
      * Minimum valid value for {@link #SIGNAL_MEASUREMENT_TYPE_RSSNR}.
-     *
-     * @hide
      */
+    @Hide
     public static final int SIGNAL_RSSNR_MIN_VALUE = -20;
 
     /**
      * Maximum valid value for {@link #SIGNAL_MEASUREMENT_TYPE_RSSNR}.
-     *
-     * @hide
      */
+    @Hide
     public static final int SIGNAL_RSSNR_MAX_VALUE = 30;
 
     /**
      * Minimum valid value for {@link #SIGNAL_MEASUREMENT_TYPE_SSRSRP}.
-     *
-     * @hide
      */
+    @Hide
     public static final int SIGNAL_SSRSRP_MIN_VALUE = -140;
 
     /**
      * Maximum valid value for {@link #SIGNAL_MEASUREMENT_TYPE_SSRSRP}.
-     *
-     * @hide
      */
+    @Hide
     public static final int SIGNAL_SSRSRP_MAX_VALUE = -44;
 
     /**
      * Minimum valid value for {@link #SIGNAL_MEASUREMENT_TYPE_SSRSRQ}.
-     *
-     * @hide
      */
+    @Hide
     public static final int SIGNAL_SSRSRQ_MIN_VALUE = -43;
 
     /**
      * Maximum valid value for {@link #SIGNAL_MEASUREMENT_TYPE_SSRSRQ}.
-     *
-     * @hide
      */
+    @Hide
     public static final int SIGNAL_SSRSRQ_MAX_VALUE = 20;
 
     /**
      * Minimum valid value for {@link #SIGNAL_MEASUREMENT_TYPE_SSSINR}.
-     *
-     * @hide
      */
+    @Hide
     public static final int SIGNAL_SSSINR_MIN_VALUE = -23;
 
     /**
      * Maximum valid value for {@link #SIGNAL_MEASUREMENT_TYPE_SSSINR}.
-     *
-     * @hide
      */
+    @Hide
     public static final int SIGNAL_SSSINR_MAX_VALUE = 40;
 
     /**
      * Minimum valid value for {@link #SIGNAL_MEASUREMENT_TYPE_ECNO}.
-     *
-     * @hide
      */
+    @Hide
     public static final int SIGNAL_ECNO_MIN_VALUE = -24;
 
     /**
      * Maximum valid value for {@link #SIGNAL_MEASUREMENT_TYPE_ECNO}.
-     *
-     * @hide
      */
+    @Hide
     public static final int SIGNAL_ECNO_MAX_VALUE = 1;
 
     /**
      * The minimum number of thresholds allowed in each SignalThresholdInfo.
-     *
-     * @hide
      */
+    @Hide
     public static final int MINIMUM_NUMBER_OF_THRESHOLDS_ALLOWED = 1;
 
     /**
      * The maximum number of thresholds allowed in each SignalThresholdInfo.
-     *
-     * @hide
      */
+    @Hide
     public static final int MAXIMUM_NUMBER_OF_THRESHOLDS_ALLOWED = 4;
 
     /**
@@ -395,8 +373,8 @@ public final class SignalThresholdInfo implements Parcelable {
          *
          * @param hysteresisMs the hysteresis time in milliseconds
          * @return the builder to facilitate the chaining
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setHysteresisMs(int hysteresisMs) {
             mHysteresisMs = hysteresisMs;
@@ -457,9 +435,8 @@ public final class SignalThresholdInfo implements Parcelable {
          * @param isSystem true is the caller is system which does not have restrictions on
          *        the length of thresholds array.
          * @return the builder to facilitate the chaining
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setThresholds(@NonNull int[] thresholds, boolean isSystem) {
             Objects.requireNonNull(thresholds, "thresholds must not be null");
@@ -482,8 +459,8 @@ public final class SignalThresholdInfo implements Parcelable {
          *
          * @param isEnabled true if the modem should trigger the report based on the criteria
          * @return the builder to facilitate the chaining
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setIsEnabled(boolean isEnabled) {
             mIsEnabled = isEnabled;
@@ -531,7 +508,7 @@ public final class SignalThresholdInfo implements Parcelable {
         return mSignalMeasurementType;
     }
 
-    /** @hide */
+    @Hide
     public int getHysteresisMs() {
         return mHysteresisMs;
     }
@@ -545,7 +522,7 @@ public final class SignalThresholdInfo implements Parcelable {
         return mHysteresisDb;
     }
 
-    /** @hide */
+    @Hide
     public boolean isEnabled() {
         return mIsEnabled;
     }

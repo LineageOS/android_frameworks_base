@@ -16,6 +16,7 @@
 
 package android.telephony.satellite;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -47,9 +48,7 @@ public final class AntennaDirection implements Parcelable {
     /** Antenna z axis direction. */
     private float mZ;
 
-    /**
-     * @hide
-     */
+    @Hide
     public AntennaDirection(float x, float y, float z) {
         mX = x;
         mY = y;

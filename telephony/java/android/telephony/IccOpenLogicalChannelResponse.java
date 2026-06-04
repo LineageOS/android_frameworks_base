@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -48,9 +49,8 @@ public class IccOpenLogicalChannelResponse implements Parcelable {
 
     /**
      * Constructor.
-     *
-     * @hide
      */
+    @Hide
     public IccOpenLogicalChannelResponse(int channel, int status, byte[] selectResponse) {
         mChannel = channel;
         mStatus = status;

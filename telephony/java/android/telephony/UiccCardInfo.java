@@ -15,6 +15,7 @@
  */
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.pm.PackageManager;
@@ -97,9 +98,8 @@ public final class UiccCardInfo implements Parcelable {
      * @param isRemovable is a flag to check is removable or embedded
      * @param isMultipleEnabledProfilesSupported is a flag to check is MEP enabled or not
      * @param portList has the information regarding port, ICCID and its active status
-     *
-     * @hide
      */
+    @Hide
     public UiccCardInfo(boolean isEuicc, int cardId, String eid, int physicalSlotIndex,
             boolean isRemovable, boolean isMultipleEnabledProfilesSupported,
             @NonNull List<UiccPortInfo> portList) {
@@ -224,18 +224,16 @@ public final class UiccCardInfo implements Parcelable {
      * if the flag is set to {@code true} the calling app is not allowed to access deprecated
      * {@link #getIccId()}
      * @param iccIdAccessRestricted is the flag to check if app is allowed to access ICCID
-     *
-     * @hide
      */
+    @Hide
     public void setIccIdAccessRestricted(boolean iccIdAccessRestricted) {
         this.mIccIdAccessRestricted = iccIdAccessRestricted;
     }
 
     /**
      * Return a copy of the current UiccCardInfo but with sensitive info redacted.
-     *
-     * @hide
      */
+    @Hide
     public UiccCardInfo createSensitiveInfoSanitizedCopy(boolean hasCarrierPrivileges) {
         final List<UiccPortInfo> redactedPortInfos = new  ArrayList<>();
         for (UiccPortInfo portInfo : mPortList) {

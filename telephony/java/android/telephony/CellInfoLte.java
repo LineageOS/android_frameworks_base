@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
@@ -38,7 +39,7 @@ public final class CellInfoLte extends CellInfo implements Parcelable {
     private CellSignalStrengthLte mCellSignalStrengthLte;
     private CellConfigLte mCellConfig;
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public CellInfoLte() {
         super();
@@ -47,7 +48,7 @@ public final class CellInfoLte extends CellInfo implements Parcelable {
         mCellConfig = new CellConfigLte();
     }
 
-    /** @hide */
+    @Hide
     public CellInfoLte(CellInfoLte ci) {
         super(ci);
         this.mCellIdentityLte = ci.mCellIdentityLte.copy();
@@ -55,7 +56,7 @@ public final class CellInfoLte extends CellInfo implements Parcelable {
         this.mCellConfig = new CellConfigLte(ci.mCellConfig);
     }
 
-    /** @hide */
+    @Hide
     public CellInfoLte(int connectionStatus, boolean registered, long timeStamp,
             CellIdentityLte cellIdentityLte, CellSignalStrengthLte cellSignalStrengthLte,
             CellConfigLte cellConfig) {
@@ -74,7 +75,7 @@ public final class CellInfoLte extends CellInfo implements Parcelable {
         return mCellIdentityLte;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public void setCellIdentity(CellIdentityLte cid) {
         if (DBG) log("setCellIdentity: " + cid);
@@ -90,7 +91,7 @@ public final class CellInfoLte extends CellInfo implements Parcelable {
         return mCellSignalStrengthLte;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public CellInfo sanitizeLocationInfo() {
         CellInfoLte result = new CellInfoLte(this);
@@ -98,20 +99,20 @@ public final class CellInfoLte extends CellInfo implements Parcelable {
         return result;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public void setCellSignalStrength(CellSignalStrengthLte css) {
         if (DBG) log("setCellSignalStrength: " + css);
         mCellSignalStrengthLte = css;
     }
 
-    /** @hide */
+    @Hide
     public void setCellConfig(CellConfigLte cellConfig) {
         if (DBG) log("setCellConfig: " + cellConfig);
         mCellConfig = cellConfig;
     }
 
-    /** @hide */
+    @Hide
     public CellConfigLte getCellConfig() {
         if (DBG) log("getCellConfig: " + mCellConfig);
         return mCellConfig;
@@ -194,7 +195,7 @@ public final class CellInfoLte extends CellInfo implements Parcelable {
         }
     };
 
-    /** @hide */
+    @Hide
     protected static CellInfoLte createFromParcelBody(Parcel in) {
         return new CellInfoLte(in);
     }

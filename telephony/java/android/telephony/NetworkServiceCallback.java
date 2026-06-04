@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -40,8 +41,8 @@ public class NetworkServiceCallback {
 
     /**
      * Result of network requests
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({RESULT_SUCCESS, RESULT_ERROR_UNSUPPORTED, RESULT_ERROR_INVALID_ARG, RESULT_ERROR_BUSY,
             RESULT_ERROR_ILLEGAL_STATE, RESULT_ERROR_FAILED})
@@ -62,7 +63,7 @@ public class NetworkServiceCallback {
 
     private final INetworkServiceCallback mCallback;
 
-    /** @hide */
+    @Hide
     public NetworkServiceCallback(INetworkServiceCallback callback) {
         mCallback = callback;
     }

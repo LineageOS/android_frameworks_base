@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -34,8 +35,8 @@ public final class AccessNetworkConstants {
 
     /**
      * Wireless transportation type
-     *
-     * @hide */
+     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"TRANSPORT_TYPE_"},
             value = {
@@ -60,7 +61,7 @@ public final class AccessNetworkConstants {
      */
     public static final int TRANSPORT_TYPE_WLAN = 2;
 
-    /** @hide */
+    @Hide
     public static String transportTypeToString(@TransportType int transportType) {
         switch (transportType) {
             case TRANSPORT_TYPE_WWAN: return "WWAN";
@@ -72,8 +73,8 @@ public final class AccessNetworkConstants {
 
     /**
      * Access network type
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"RADIO_ACCESS_NETWORK_TYPE_"},
             value = {
@@ -95,10 +96,10 @@ public final class AccessNetworkConstants {
         public static final int IWLAN = AccessNetwork.IWLAN;
         public static final int NGRAN = AccessNetwork.NGRAN;
 
-        /** @hide */
+        @Hide
         private AccessNetworkType() {}
 
-        /** @hide */
+        @Hide
         public static String toString(int type) {
             switch (type) {
                 case UNKNOWN: return "UNKNOWN";
@@ -112,7 +113,7 @@ public final class AccessNetworkConstants {
             }
         }
 
-        /** @hide */
+        @Hide
         public static @RadioAccessNetworkType int fromString(@NonNull String str) {
             switch (str.toUpperCase(Locale.ROOT)) {
                 case "UNKNOWN": return UNKNOWN;
@@ -152,8 +153,8 @@ public final class AccessNetworkConstants {
 
         /**
          * GeranBand
-         *
-         * @hide */
+         */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(prefix = {"BAND_"},
                 value = {BAND_T380,
@@ -173,15 +174,15 @@ public final class AccessNetworkConstants {
 
         public @interface GeranBands {}
 
-        /** @hide */
+        @Hide
         private GeranBand() {}
     }
 
     /**
      * 3GPP TS 45.005 Table 2-1 Dynamically mapped ARFCN.
      * 3GPP TS 45.005 Table 2-2 Fixed designation of ARFCN.
-     * @hide
      */
+    @Hide
     enum GeranBandArfcnFrequency {
 
         // Dynamically mapped ARFCN
@@ -292,8 +293,8 @@ public final class AccessNetworkConstants {
 
         /**
          * UtranBand
-         *
-         * @hide */
+         */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(prefix = {"BAND_"},
                 value = {BAND_1,
@@ -325,16 +326,15 @@ public final class AccessNetworkConstants {
 
         public @interface UtranBands {}
 
-        /** @hide */
+        @Hide
         private UtranBand() {}
     }
 
     /**
      * 3GPP TS 25.101, Table 5.1 UARFCN definition (general)
      * 3GPP TS 25.102, Table 5.2 UTRA Absolute Radio Frequency Channel Number 1.28 Mcps TDD Option.
-     *
-     * @hide
      */
+    @Hide
     enum UtranBandArfcnFrequency {
 
         UTRAN_ARFCN_FREQUENCY_BAND_1(UtranBand.BAND_1, 0, 10562, 10838, 0, 9612, 9888),
@@ -453,8 +453,8 @@ public final class AccessNetworkConstants {
 
         /**
          * EutranBands
-         *
-         * @hide */
+         */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(prefix = {"BAND_"},
                 value = {BAND_1,
@@ -520,15 +520,14 @@ public final class AccessNetworkConstants {
 
         public @interface EutranBands {}
 
-        /** @hide */
+        @Hide
         private EutranBand() {};
     }
 
     /**
      * 3GPP TS 36.101 Table 5.7.3-1 E-UTRA channel numbers.
-     *
-     * @hide
      */
+    @Hide
     enum EutranBandArfcnFrequency {
 
         EUTRAN_ARFCN_FREQUENCY_BAND_1(
@@ -676,10 +675,10 @@ public final class AccessNetworkConstants {
     /**
      * Frequency bands for CDMA2000.
      * http://www.3gpp2.org/Public_html/Specs/C.S0057-E_v1.0_Bandclass_Specification.pdf
-     * @hide
      *
      * TODO(yinxu): Check with the nexus team about the definition of CDMA bands.
      */
+    @Hide
     public static final class CdmaBands {
         public static final int BAND_0 = 1;
         public static final int BAND_1 = 2;
@@ -704,7 +703,7 @@ public final class AccessNetworkConstants {
         public static final int BAND_20 = 21;
         public static final int BAND_21 = 22;
 
-        /** @hide */
+        @Hide
         private CdmaBands() {}
     }
 
@@ -773,8 +772,8 @@ public final class AccessNetworkConstants {
 
         /**
          * NR Bands
-         *
-         * @hide */
+         */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(prefix = {"BAND_"},
                 value = {BAND_1,
@@ -852,9 +851,8 @@ public final class AccessNetworkConstants {
 
         /**
          * Radio frequency range group
-         *
-         * @hide
          */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(prefix = {"FREQUENCY_RANGE_GROUP_"},
                 value = {
@@ -933,15 +931,14 @@ public final class AccessNetworkConstants {
             }
         };
 
-        /** @hide */
+        @Hide
         private NgranBands() {}
     }
 
     /**
      * 3GPP TS 38.104 Table 5.4.2.1-1 NR-ARFCN parameters for the global frequency raster.
-     *
-     * @hide
      */
+    @Hide
     enum NgranArfcnFrequency {
 
         NGRAN_ARFCN_FREQUENCY_RANGE_1(5, 0, 0, 0, 599999),
@@ -964,6 +961,6 @@ public final class AccessNetworkConstants {
         int rangeLast;
     }
 
-    /** @hide */
+    @Hide
     private AccessNetworkConstants() {};
 }

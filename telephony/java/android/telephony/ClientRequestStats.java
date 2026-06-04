@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.telephony.TelephonyHistogram;
@@ -25,9 +26,8 @@ import java.util.List;
 
 /**
  * Parcelable class to store Client request statistics information.
- *
- * @hide
  */
+@Hide
 public final class ClientRequestStats implements Parcelable {
     public static final @android.annotation.NonNull Parcelable.Creator<ClientRequestStats> CREATOR =
             new Parcelable.Creator<ClientRequestStats>() {

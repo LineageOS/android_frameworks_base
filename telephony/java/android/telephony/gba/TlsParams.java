@@ -15,6 +15,7 @@
  */
 package android.telephony.gba;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 
@@ -41,9 +42,8 @@ public class TlsParams {
     /**
      * TLS cipher suites are used to create {@link UaSecurityProtocolIdentifier}
      * by {@link UaSecurityProtocolIdentifier#create3GppUaSpId}
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
         prefix = {"TLS_"},

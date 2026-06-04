@@ -16,6 +16,8 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
+
 import androidx.annotation.StringDef;
 
 import java.lang.annotation.Retention;
@@ -24,8 +26,8 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * Util class for TS43 constants to use in frameworks/base
  * Copied from {@link com.android.libraries.entitlement.utils.Ts43Constants}
- * @hide
  */
+@Hide
 final class Ts43Constants {
     /** App ID unknown. For initialization only. */
     public static final String APP_UNKNOWN = "";

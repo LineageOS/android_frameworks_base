@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.app.ActivityThread;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
@@ -78,9 +79,8 @@ public abstract class CellLocation {
      *
      * @param bundle Bundle from intent notifier
      * @return newly created CellLocation
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static CellLocation newFromBundle(Bundle bundle) {
         // TelephonyManager.getDefault().getCurrentPhoneType() handles the case when
@@ -95,24 +95,20 @@ public abstract class CellLocation {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @UnsupportedAppUsage
     public abstract void fillInNotifierBundle(Bundle bundle);
 
-    /**
-     * @hide
-     */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @UnsupportedAppUsage
     public abstract boolean isEmpty();
 
     /**
      * Invalidate this object.  The location area code and the cell id are set to -1.
-     * @hide
      */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     public abstract void setStateInvalid();
 

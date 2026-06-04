@@ -17,6 +17,7 @@
 package android.telephony.satellite;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -60,8 +61,8 @@ public final class SatelliteAccessConfiguration implements Parcelable {
      * @param satelliteInfos The list of {@link SatelliteInfo} objects representing the satellites
      *                       accessible with this configuration.
      * @param tagIdList      The list of tag IDs associated with this configuration.
-     * @hide
      */
+    @Hide
     public SatelliteAccessConfiguration(@NonNull List<SatelliteInfo> satelliteInfos,
             @NonNull List<Integer> tagIdList) {
         this(satelliteInfos, tagIdList, new ArrayList<>());
@@ -73,8 +74,8 @@ public final class SatelliteAccessConfiguration implements Parcelable {
      * @param satelliteInfos The list of {@link SatelliteInfo} objects representing the satellites
      *                       accessible with this configuration.
      * @param tagIdList      The list of tag IDs associated with this configuration.
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_SATELLITE_26Q2_APIS)
     public SatelliteAccessConfiguration(@NonNull List<SatelliteInfo> satelliteInfos,
             @NonNull List<Integer> tagIdList, @NonNull List<Integer> carrierIdList) {
@@ -86,8 +87,8 @@ public final class SatelliteAccessConfiguration implements Parcelable {
     /**
      * Constructor for {@link SatelliteAccessConfiguration}.
      * @param in parcel used to create {@link SatelliteAccessConfiguration} object
-     * @hide
      */
+    @Hide
     public SatelliteAccessConfiguration(Parcel in) {
         mSatelliteInfoList = in.createTypedArrayList(SatelliteInfo.CREATOR);
         mTagIdList = new ArrayList<>();
@@ -152,8 +153,8 @@ public final class SatelliteAccessConfiguration implements Parcelable {
      * Returns a list of carrier IDs associated with this object.
      *
      * @return The list of carrier IDs.
-     * @hide
      */
+    @Hide
     @NonNull
     @FlaggedApi(Flags.FLAG_SATELLITE_26Q2_APIS)
     public List<Integer> getCarrierIds() {

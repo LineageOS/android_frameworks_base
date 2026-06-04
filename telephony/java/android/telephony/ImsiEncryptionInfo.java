@@ -15,6 +15,7 @@
  */
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -47,13 +48,13 @@ public final class ImsiEncryptionInfo implements Parcelable {
     private final Date expirationTime;
     private final int carrierId;
 
-    /** @hide */
+    @Hide
     public ImsiEncryptionInfo(String mcc, String mnc, int keyType, String keyIdentifier,
             byte[] key, Date expirationTime, int carrierId) {
         this(mcc, mnc, keyType, keyIdentifier, makeKeyObject(key), expirationTime, carrierId);
     }
 
-    /** @hide */
+    @Hide
     public ImsiEncryptionInfo(String mcc, String mnc, int keyType, String keyIdentifier,
             PublicKey publicKey, Date expirationTime, int carrierId) {
         // todo need to validate that ImsiEncryptionInfo is being created with the correct params.
@@ -68,7 +69,7 @@ public final class ImsiEncryptionInfo implements Parcelable {
         this.carrierId = carrierId;
     }
 
-    /** @hide */
+    @Hide
     public ImsiEncryptionInfo(Parcel in) {
         int length = in.readInt();
         byte b[] = new byte[length];
@@ -82,17 +83,17 @@ public final class ImsiEncryptionInfo implements Parcelable {
         carrierId = in.readInt();
     }
 
-    /** @hide */
+    @Hide
     public String getMnc() {
         return this.mnc;
     }
 
-    /** @hide */
+    @Hide
     public String getMcc() {
         return this.mcc;
     }
 
-    /** @hide */
+    @Hide
     public int getCarrierId() {
         return carrierId;
     }
@@ -106,7 +107,7 @@ public final class ImsiEncryptionInfo implements Parcelable {
         return this.keyIdentifier;
     }
 
-    /** @hide */
+    @Hide
     public int getKeyType() {
         return this.keyType;
     }
@@ -120,7 +121,7 @@ public final class ImsiEncryptionInfo implements Parcelable {
         return this.publicKey;
     }
 
-    /** @hide */
+    @Hide
     public Date getExpirationTime() {
         return this.expirationTime;
     }

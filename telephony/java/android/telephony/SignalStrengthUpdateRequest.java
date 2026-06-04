@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -200,9 +201,8 @@ public final class SignalStrengthUpdateRequest implements Parcelable {
 
     /**
      * @return the live token of the request
-     *
-     * @hide
      */
+    @Hide
     public @NonNull IBinder getLiveToken() {
         return mLiveToken;
     }

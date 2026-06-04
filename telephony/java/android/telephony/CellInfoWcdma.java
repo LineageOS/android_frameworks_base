@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -34,21 +35,21 @@ public final class CellInfoWcdma extends CellInfo implements Parcelable {
     private CellIdentityWcdma mCellIdentityWcdma;
     private CellSignalStrengthWcdma mCellSignalStrengthWcdma;
 
-    /** @hide */
+    @Hide
     public CellInfoWcdma() {
         super();
         mCellIdentityWcdma = new CellIdentityWcdma();
         mCellSignalStrengthWcdma = new CellSignalStrengthWcdma();
     }
 
-    /** @hide */
+    @Hide
     public CellInfoWcdma(CellInfoWcdma ci) {
         super(ci);
         this.mCellIdentityWcdma = ci.mCellIdentityWcdma.copy();
         this.mCellSignalStrengthWcdma = ci.mCellSignalStrengthWcdma.copy();
     }
 
-    /** @hide */
+    @Hide
     public CellInfoWcdma(int connectionStatus, boolean registered, long timeStamp,
             CellIdentityWcdma cellIdentityWcdma, CellSignalStrengthWcdma cellSignalStrengthWcdma) {
         super(connectionStatus, registered, timeStamp);
@@ -64,7 +65,7 @@ public final class CellInfoWcdma extends CellInfo implements Parcelable {
         return mCellIdentityWcdma;
     }
 
-    /** @hide */
+    @Hide
     public void setCellIdentity(CellIdentityWcdma cid) {
         mCellIdentityWcdma = cid;
     }
@@ -77,7 +78,7 @@ public final class CellInfoWcdma extends CellInfo implements Parcelable {
         return mCellSignalStrengthWcdma;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public CellInfo sanitizeLocationInfo() {
         CellInfoWcdma result = new CellInfoWcdma(this);
@@ -85,7 +86,7 @@ public final class CellInfoWcdma extends CellInfo implements Parcelable {
         return result;
     }
 
-    /** @hide */
+    @Hide
     public void setCellSignalStrength(CellSignalStrengthWcdma css) {
         mCellSignalStrengthWcdma = css;
     }
@@ -163,7 +164,7 @@ public final class CellInfoWcdma extends CellInfo implements Parcelable {
         }
     };
 
-    /** @hide */
+    @Hide
     protected static CellInfoWcdma createFromParcelBody(Parcel in) {
         return new CellInfoWcdma(in);
     }

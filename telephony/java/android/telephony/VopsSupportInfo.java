@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
@@ -32,9 +33,7 @@ import android.telephony.AccessNetworkConstants.AccessNetworkType;
 @SystemApi
 public abstract class VopsSupportInfo implements Parcelable {
 
-    /**
-     * @hide
-     */
+    @Hide
     public VopsSupportInfo() {}
 
     /**
@@ -66,9 +65,8 @@ public abstract class VopsSupportInfo implements Parcelable {
 
     /**
      * Used by child classes for parceling.
-     *
-     * @hide
      */
+    @Hide
     protected void writeToParcel(@NonNull Parcel dest, int flags, int type) {
         dest.writeInt(type);
     }

@@ -15,6 +15,7 @@
  */
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -75,8 +76,8 @@ public final class UiccAccessRule implements Parcelable {
 
     /**
      * Encode these access rules as a byte array which can be parsed with {@link #decodeRules}.
-     * @hide
      */
+    @Hide
     @Nullable
     public static byte[] encodeRules(@Nullable UiccAccessRule[] accessRules) {
         if (accessRules == null) {
@@ -108,8 +109,8 @@ public final class UiccAccessRule implements Parcelable {
 
     /**
      * Decodes {@link CarrierConfigManager#KEY_CARRIER_CERTIFICATE_STRING_ARRAY} values.
-     * @hide
      */
+    @Hide
     @Nullable
     public static UiccAccessRule[] decodeRulesFromCarrierConfig(@Nullable String[] certs) {
         if (certs == null) {
@@ -138,8 +139,8 @@ public final class UiccAccessRule implements Parcelable {
 
     /**
      * Decodes a byte array generated with {@link #encodeRules}.
-     * @hide
      */
+    @Hide
     @Nullable
     public static UiccAccessRule[] decodeRules(@Nullable byte[] encodedRules) {
         if (encodedRules == null) {
@@ -266,8 +267,8 @@ public final class UiccAccessRule implements Parcelable {
 
     /**
      * Returns true if the given certificate and package name match this rule's values.
-     * @hide
      */
+    @Hide
     public boolean hasMatchingCertificateHashAndPackageName(
             @Nullable String certHash, @Nullable String packageName) {
         return hasMatchingCertificateHashAndPackageName(
@@ -276,8 +277,8 @@ public final class UiccAccessRule implements Parcelable {
 
     /**
      * Returns true if the given certificate and package name match this rule's values.
-     * @hide
      */
+    @Hide
     public boolean hasMatchingCertificateHashAndPackageName(
             @Nullable byte[] certHash, @Nullable String packageName) {
         return certHash != null && Arrays.equals(this.mCertificateHash, certHash) &&
@@ -287,18 +288,15 @@ public final class UiccAccessRule implements Parcelable {
     /**
      * Returns true if the given certificate hash hash
      * and package name both match this rules' values.
-     *
-     * @hide
      */
+    @Hide
     public boolean hasMatchingCertificateHashHashAndPackageName(
             int certHashHashCode, String packageName) {
         return certHashHashCode == this.mCertificateHashHashCode
                 && (TextUtils.isEmpty(this.mPackageName) || this.mPackageName.equals(packageName));
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static int getCertificateHashHashCode(byte[] certHash) {
         return Arrays.hashCode(certHash);
     }
@@ -341,8 +339,8 @@ public final class UiccAccessRule implements Parcelable {
 
     /**
      * Gets all of the Signatures from the given PackageInfo.
-     * @hide
      */
+    @Hide
     @NonNull
     public static List<Signature> getSignatures(PackageInfo packageInfo) {
         Signature[] signatures = packageInfo.signatures;
@@ -360,8 +358,8 @@ public final class UiccAccessRule implements Parcelable {
 
     /**
      * Converts a Signature into a Certificate hash usable for comparison.
-     * @hide
      */
+    @Hide
     public static byte[] getCertHash(Signature signature, String algo) {
         try {
             MessageDigest md = MessageDigest.getInstance(algo);

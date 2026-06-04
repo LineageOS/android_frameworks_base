@@ -15,6 +15,7 @@
  */
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -67,8 +68,8 @@ public final class ThermalMitigationRequest implements Parcelable {
 
     /**
      * Type of thermal mitigation action.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "THERMAL_MITIGATION_ACTION_" }, value = {
         THERMAL_MITIGATION_ACTION_DATA_THROTTLING,

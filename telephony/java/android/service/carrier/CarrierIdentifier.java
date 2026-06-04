@@ -16,6 +16,7 @@
 
 package android.service.carrier;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -115,7 +116,7 @@ public class CarrierIdentifier implements Parcelable {
         mImsi = null;
     }
 
-    /** @hide */
+    @Hide
     public CarrierIdentifier(Parcel parcel) {
         readFromParcel(parcel);
     }
@@ -231,7 +232,7 @@ public class CarrierIdentifier implements Parcelable {
               + "}";
     }
 
-    /** @hide */
+    @Hide
     public void readFromParcel(Parcel in) {
         mMcc = in.readString();
         mMnc = in.readString();
@@ -243,7 +244,7 @@ public class CarrierIdentifier implements Parcelable {
         mSpecificCarrierId = in.readInt();
     }
 
-    /** @hide */
+    @Hide
     public interface MatchType {
         int ALL = 0;
         int SPN = 1;

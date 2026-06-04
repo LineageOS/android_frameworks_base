@@ -17,6 +17,7 @@
 package android.telephony.satellite;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -46,7 +47,7 @@ public final class NtnSignalStrength implements Parcelable {
     public static final int NTN_SIGNAL_STRENGTH_GREAT = 4;
     @NtnSignalStrengthLevel private int mLevel;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "NTN_SIGNAL_STRENGTH_", value = {
             NTN_SIGNAL_STRENGTH_NONE,
             NTN_SIGNAL_STRENGTH_POOR,
@@ -59,8 +60,8 @@ public final class NtnSignalStrength implements Parcelable {
 
     /**
      * Create a parcelable object to inform the current non-terrestrial signal strength
-     * @hide
      */
+    @Hide
     public NtnSignalStrength(@NtnSignalStrengthLevel int level) {
         this.mLevel = level;
     }

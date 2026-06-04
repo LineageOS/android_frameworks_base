@@ -15,6 +15,7 @@
  */
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresFeature;
@@ -82,8 +83,8 @@ public final class DataThrottlingRequest implements Parcelable {
 
     /**
      * Type of data throttling action to carry out.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "DATA_THROTTLING_ACTION_" }, value = {
         DATA_THROTTLING_ACTION_NO_DATA_THROTTLING,

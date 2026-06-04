@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -68,7 +69,7 @@ public class ServiceState implements Parcelable {
     static final boolean DBG = false;
     static final boolean VDBG = false;  // STOPSHIP if true
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "STATE_",
             value = {STATE_IN_SERVICE, STATE_OUT_OF_SERVICE, STATE_EMERGENCY_ONLY,
@@ -102,7 +103,7 @@ public class ServiceState implements Parcelable {
      */
     public static final int STATE_POWER_OFF = TelephonyProtoEnums.SERVICE_STATE_POWER_OFF;  // 3
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "FREQUENCY_RANGE_",
             value = {FREQUENCY_RANGE_UNKNOWN, FREQUENCY_RANGE_LOW, FREQUENCY_RANGE_MID,
@@ -111,41 +112,41 @@ public class ServiceState implements Parcelable {
 
     /**
      * Indicates frequency range is unknown.
-     * @hide
      */
+    @Hide
     public static final int FREQUENCY_RANGE_UNKNOWN = 0;
 
     /**
      * Indicates the frequency range is below 1GHz.
-     * @hide
      */
+    @Hide
     public static final int FREQUENCY_RANGE_LOW = 1;
 
     /**
      * Indicates the frequency range is between 1GHz to 3GHz.
-     * @hide
      */
+    @Hide
     public static final int FREQUENCY_RANGE_MID = 2;
 
     /**
      * Indicates the frequency range is between 3GHz and 6GHz.
-     * @hide
      */
+    @Hide
     public static final int FREQUENCY_RANGE_HIGH = 3;
 
     /**
      * Indicates the frequency range is above 6GHz (millimeter wave frequency).
-     * @hide
      */
+    @Hide
     public static final int FREQUENCY_RANGE_MMWAVE = 4;
 
     /**
      * Number of frequency ranges.
-     * @hide
      */
+    @Hide
     public static final int FREQUENCY_RANGE_COUNT = 5;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "DUPLEX_MODE_",
             value = {DUPLEX_MODE_UNKNOWN, DUPLEX_MODE_FDD, DUPLEX_MODE_TDD})
@@ -172,68 +173,87 @@ public class ServiceState implements Parcelable {
      * This should only be used by agents working with the ril.  Others
      * should use the equivalent TelephonyManager.NETWORK_TYPE_*
      */
-    /** @hide */
+
+    @Hide
     public static final int RIL_RADIO_TECHNOLOGY_UNKNOWN = 0;
-    /** @hide */
+
+    @Hide
     public static final int RIL_RADIO_TECHNOLOGY_GPRS = 1;
-    /** @hide */
+
+    @Hide
     public static final int RIL_RADIO_TECHNOLOGY_EDGE = 2;
-    /** @hide */
+
+    @Hide
     public static final int RIL_RADIO_TECHNOLOGY_UMTS = 3;
-    /** @hide */
+
+    @Hide
     public static final int RIL_RADIO_TECHNOLOGY_IS95A = 4;
-    /** @hide */
+
+    @Hide
     public static final int RIL_RADIO_TECHNOLOGY_IS95B = 5;
-    /** @hide */
+
+    @Hide
     public static final int RIL_RADIO_TECHNOLOGY_1xRTT = 6;
-    /** @hide */
+
+    @Hide
     public static final int RIL_RADIO_TECHNOLOGY_EVDO_0 = 7;
-    /** @hide */
+
+    @Hide
     public static final int RIL_RADIO_TECHNOLOGY_EVDO_A = 8;
-    /** @hide */
+
+    @Hide
     public static final int RIL_RADIO_TECHNOLOGY_HSDPA = 9;
-    /** @hide */
+
+    @Hide
     public static final int RIL_RADIO_TECHNOLOGY_HSUPA = 10;
-    /** @hide */
+
+    @Hide
     public static final int RIL_RADIO_TECHNOLOGY_HSPA = 11;
-    /** @hide */
+
+    @Hide
     public static final int RIL_RADIO_TECHNOLOGY_EVDO_B = 12;
-    /** @hide */
+
+    @Hide
     public static final int RIL_RADIO_TECHNOLOGY_EHRPD = 13;
-    /** @hide */
+
+    @Hide
     public static final int RIL_RADIO_TECHNOLOGY_LTE = 14;
-    /** @hide */
+
+    @Hide
     public static final int RIL_RADIO_TECHNOLOGY_HSPAP = 15;
+
     /**
      * GSM radio technology only supports voice. It does not support data.
-     * @hide
      */
+    @Hide
     public static final int RIL_RADIO_TECHNOLOGY_GSM = 16;
-    /** @hide */
+
+    @Hide
     public static final int RIL_RADIO_TECHNOLOGY_TD_SCDMA = 17;
+
     /**
      * IWLAN
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public static final int RIL_RADIO_TECHNOLOGY_IWLAN = 18;
 
     /**
      * LTE_CA
-     * @hide
      */
+    @Hide
     public static final int RIL_RADIO_TECHNOLOGY_LTE_CA = 19;
 
     /**
      * NR(New Radio) 5G.
-     * @hide
      */
+    @Hide
     public static final int  RIL_RADIO_TECHNOLOGY_NR = 20;
 
     /**
      * RIL Radio Annotation
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"RIL_RADIO_TECHNOLOGY_" }, value = {
         ServiceState.RIL_RADIO_TECHNOLOGY_UNKNOWN,
@@ -268,7 +288,7 @@ public class ServiceState implements Parcelable {
     private int mVoiceRegState = STATE_OUT_OF_SERVICE;
     private int mDataRegState = STATE_OUT_OF_SERVICE;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "ROAMING_TYPE_" }, value = {
             ROAMING_TYPE_NOT_ROAMING,
@@ -310,8 +330,8 @@ public class ServiceState implements Parcelable {
     /**
      * A parcelable extra used with {@link Intent#ACTION_SERVICE_STATE} representing the service
      * state.
-     * @hide
      */
+    @Hide
     private static final String EXTRA_SERVICE_STATE = "android.intent.extra.SERVICE_STATE";
 
 
@@ -345,8 +365,8 @@ public class ServiceState implements Parcelable {
 
     /**
      * get String description of roaming type
-     * @hide
      */
+    @Hide
     public static final String getRoamingLogString(int roamingType) {
         switch (roamingType) {
             case ROAMING_TYPE_NOT_ROAMING:
@@ -374,8 +394,8 @@ public class ServiceState implements Parcelable {
      *
      * @param m Bundle from intent notifier
      * @return newly created ServiceState
-     * @hide
      */
+    @Hide
     @NonNull
     @UnsupportedAppUsage
     public static ServiceState newFromBundle(@NonNull Bundle m) {
@@ -507,9 +527,8 @@ public class ServiceState implements Parcelable {
      * @see #STATE_OUT_OF_SERVICE
      * @see #STATE_EMERGENCY_ONLY
      * @see #STATE_POWER_OFF
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public int getVoiceRegState() {
         return mVoiceRegState;
@@ -540,9 +559,8 @@ public class ServiceState implements Parcelable {
      * @see #STATE_POWER_OFF
      *
      * @return current data registration state
-     *
-     * @hide
      */
+    @Hide
     public @RegState int getDataRegistrationState() {
         return getDataRegState();
     }
@@ -618,8 +636,8 @@ public class ServiceState implements Parcelable {
     /**
      * Get current voice network roaming status
      * @return roaming status
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public boolean getVoiceRoaming() {
         return getVoiceRoamingType() != ROAMING_TYPE_NOT_ROAMING;
@@ -628,8 +646,8 @@ public class ServiceState implements Parcelable {
     /**
      * Get current voice roaming type. This roaming type could be overridden by the carrier config.
      * @return roaming type
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public @RoamingType int getVoiceRoamingType() {
         final NetworkRegistrationInfo regState = getNetworkRegistrationInfo(
@@ -645,8 +663,8 @@ public class ServiceState implements Parcelable {
      * This value may be overwritten by resource overlay or carrier configuration.
      * @see #getDataRoamingFromRegistration() to get the value from the network registration.
      * @return roaming type
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public boolean getDataRoaming() {
         return getDataRoamingType() != ROAMING_TYPE_NOT_ROAMING;
@@ -656,8 +674,8 @@ public class ServiceState implements Parcelable {
      * Set whether the data network registration state is roaming.
      * This should only be set to the roaming value received
      * once the data registration phase has completed.
-     * @hide
      */
+    @Hide
     public void setDataRoamingFromRegistration(boolean dataRoaming) {
         mIsDataRoamingFromRegistration = dataRoaming;
     }
@@ -667,8 +685,8 @@ public class ServiceState implements Parcelable {
      * This value is set directly from the modem and will not be overwritten
      * by resource overlay or carrier configuration.
      * @return true if registration indicates roaming, false otherwise
-     * @hide
      */
+    @Hide
     public boolean getDataRoamingFromRegistration() {
         // TODO: all callers should refactor to get roaming state directly from modem
         // this should not be exposed as a public API
@@ -678,8 +696,8 @@ public class ServiceState implements Parcelable {
     /**
      * Get current data roaming type. This roaming type could be overridden by the carrier config.
      * @return roaming type
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public @RoamingType int getDataRoamingType() {
         final NetworkRegistrationInfo regState = getNetworkRegistrationInfo(
@@ -690,9 +708,7 @@ public class ServiceState implements Parcelable {
         return ROAMING_TYPE_NOT_ROAMING;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public boolean isEmergencyOnly() {
         return mIsEmergencyOnly;
@@ -728,8 +744,8 @@ public class ServiceState implements Parcelable {
      * {@link android.Manifest.permission#ACCESS_COARSE_LOCATION}.
      *
      * @return long name of operator
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.ACCESS_FINE_LOCATION,
             android.Manifest.permission.ACCESS_COARSE_LOCATION
@@ -769,8 +785,8 @@ public class ServiceState implements Parcelable {
      * {@link android.Manifest.permission#ACCESS_COARSE_LOCATION}.
      *
      * @return short name of operator, null if unregistered or unknown
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.ACCESS_FINE_LOCATION,
             android.Manifest.permission.ACCESS_COARSE_LOCATION
@@ -790,8 +806,8 @@ public class ServiceState implements Parcelable {
      * {@link android.Manifest.permission#ACCESS_COARSE_LOCATION}.
      *
      * @return short name of operator, null if unregistered or unknown
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.ACCESS_FINE_LOCATION,
             android.Manifest.permission.ACCESS_COARSE_LOCATION
@@ -815,8 +831,8 @@ public class ServiceState implements Parcelable {
      * @see #getOperatorAlphaShort
      *
      * @return name of operator, null if unregistered or unknown
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.ACCESS_FINE_LOCATION,
             android.Manifest.permission.ACCESS_COARSE_LOCATION
@@ -863,8 +879,8 @@ public class ServiceState implements Parcelable {
      * {@link android.Manifest.permission#ACCESS_COARSE_LOCATION}.
      *
      * @return numeric format of operator, null if unregistered or unknown
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.ACCESS_FINE_LOCATION,
             android.Manifest.permission.ACCESS_COARSE_LOCATION
@@ -883,8 +899,8 @@ public class ServiceState implements Parcelable {
      * {@link android.Manifest.permission#ACCESS_COARSE_LOCATION}.
      *
      * @return numeric format of operator, null if unregistered or unknown
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.ACCESS_FINE_LOCATION,
             android.Manifest.permission.ACCESS_COARSE_LOCATION
@@ -959,9 +975,8 @@ public class ServiceState implements Parcelable {
      *
      * @param roamingType roaming type
      * @return The roaming type in string format
-     *
-     * @hide
      */
+    @Hide
     public static String roamingTypeToString(@RoamingType int roamingType) {
         switch (roamingType) {
             case ROAMING_TYPE_NOT_ROAMING: return "NOT_ROAMING";
@@ -977,9 +992,8 @@ public class ServiceState implements Parcelable {
      *
      * @param rt radioTechnology
      * @return String representation of the RAT
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static String rilRadioTechnologyToString(int rt) {
         String rtString;
@@ -1061,9 +1075,8 @@ public class ServiceState implements Parcelable {
      *
      * @param range The cellular frequency range
      * @return Frequency range in string format
-     *
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public static @NonNull String frequencyRangeToString(@FrequencyRange int range) {
         switch (range) {
@@ -1082,9 +1095,8 @@ public class ServiceState implements Parcelable {
      *
      * @param serviceState
      * @return String representation of the ServiceState
-     *
-     * @hide
      */
+    @Hide
     public static String rilServiceStateToString(int serviceState) {
         switch(serviceState) {
             case STATE_IN_SERVICE:
@@ -1191,8 +1203,8 @@ public class ServiceState implements Parcelable {
      * Set the service state to out-of-service
      *
      * @param powerOff {@code true} if this is a power off case (i.e. Airplane mode on).
-     * @hide
      */
+    @Hide
     public void setOutOfService(boolean powerOff) {
         init();
         if (powerOff) {
@@ -1206,14 +1218,14 @@ public class ServiceState implements Parcelable {
         if (DBG) Rlog.e(LOG_TAG, "[ServiceState] setState deprecated use setVoiceRegState()");
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setVoiceRegState(int state) {
         mVoiceRegState = state;
         if (DBG) Rlog.d(LOG_TAG, "[ServiceState] setVoiceRegState=" + mVoiceRegState);
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public void setDataRegState(int state) {
         mDataRegState = state;
@@ -1235,7 +1247,7 @@ public class ServiceState implements Parcelable {
         setDataRoaming(roaming);
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setVoiceRoaming(boolean roaming) {
         setVoiceRoamingType(roaming ? ROAMING_TYPE_UNKNOWN : ROAMING_TYPE_NOT_ROAMING);
@@ -1255,7 +1267,7 @@ public class ServiceState implements Parcelable {
         addNetworkRegistrationInfo(regInfo);
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setDataRoaming(boolean dataRoaming) {
         setDataRoamingType(dataRoaming ? ROAMING_TYPE_UNKNOWN : ROAMING_TYPE_NOT_ROAMING);
@@ -1275,9 +1287,7 @@ public class ServiceState implements Parcelable {
         addNetworkRegistrationInfo(regInfo);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public void setEmergencyOnly(boolean emergencyOnly) {
         mIsEmergencyOnly = emergencyOnly;
@@ -1292,9 +1302,8 @@ public class ServiceState implements Parcelable {
     /**
      * In CDMA, mOperatorAlphaLong can be set from the ERI text.
      * This is done from the GsmCdmaPhone and not from the ServiceStateTracker.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setOperatorAlphaLong(@Nullable String longName) {
         mOperatorAlphaLong = longName;
@@ -1320,8 +1329,8 @@ public class ServiceState implements Parcelable {
      * Set ServiceState based on intent notifier map.
      *
      * @param m intent notifier map
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     private void setFromNotifierBundle(Bundle m) {
         ServiceState ssFromBundle = m.getParcelable(EXTRA_SERVICE_STATE, android.telephony.ServiceState.class);
@@ -1337,9 +1346,8 @@ public class ServiceState implements Parcelable {
      * to broadcast {@link Intent#ACTION_SERVICE_STATE}.
      *
      * @param m intent notifier Bundle
-     * @hide
-     *
      */
+    @Hide
     @UnsupportedAppUsage
     public void fillInNotifierBundle(@NonNull Bundle m) {
         m.putParcelable(EXTRA_SERVICE_STATE, this);
@@ -1408,7 +1416,7 @@ public class ServiceState implements Parcelable {
         addNetworkRegistrationInfo(regInfo);
     }
 
-    /** @hide */
+    @Hide
     public boolean isUsingCarrierAggregation() {
         if (getCellBandwidths().length > 1) return true;
 
@@ -1424,8 +1432,8 @@ public class ServiceState implements Parcelable {
      * Get the 5G NR frequency range the device is currently registered.
      *
      * @return the frequency range of 5G NR.
-     * @hide
      */
+    @Hide
     public @FrequencyRange int getNrFrequencyRange() {
         return mNrFrequencyRange;
     }
@@ -1433,8 +1441,8 @@ public class ServiceState implements Parcelable {
     /**
      * Get the NR 5G state of the mobile data network.
      * @return the NR 5G state.
-     * @hide
      */
+    @Hide
     public @NRState int getNrState() {
         final NetworkRegistrationInfo regInfo = getNetworkRegistrationInfo(
                 NetworkRegistrationInfo.DOMAIN_PS, AccessNetworkConstants.TRANSPORT_TYPE_WWAN);
@@ -1444,23 +1452,23 @@ public class ServiceState implements Parcelable {
 
     /**
      * @param nrFrequencyRange the frequency range of 5G NR.
-     * @hide
      */
+    @Hide
     public void setNrFrequencyRange(@FrequencyRange int nrFrequencyRange) {
         mNrFrequencyRange = nrFrequencyRange;
     }
 
-    /** @hide */
+    @Hide
     public int getArfcnRsrpBoost() {
         return mArfcnRsrpBoost;
     }
 
-    /** @hide */
+    @Hide
     public void setArfcnRsrpBoost(int arfcnRsrpBoost) {
         mArfcnRsrpBoost = arfcnRsrpBoost;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public void setCssIndicator(int css) {
         this.mCssIndicator = (css != 0);
@@ -1470,7 +1478,7 @@ public class ServiceState implements Parcelable {
     public void setCdmaSystemAndNetworkId(int systemId, int networkId) {
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public int getRilVoiceRadioTechnology() {
         NetworkRegistrationInfo wwanRegInfo = getNetworkRegistrationInfo(
@@ -1480,7 +1488,8 @@ public class ServiceState implements Parcelable {
         }
         return RIL_RADIO_TECHNOLOGY_UNKNOWN;
     }
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public int getRilDataRadioTechnology() {
         return networkTypeToRilRadioTechnology(getDataNetworkType());
@@ -1492,9 +1501,8 @@ public class ServiceState implements Parcelable {
      *
      * @param rat The RIL radio technology {@link RilRadioTechnology}.
      * @return The network type {@link NetworkType}.
-     *
-     * @hide
      */
+    @Hide
     public static int rilRadioTechnologyToNetworkType(@RilRadioTechnology int rat) {
         switch(rat) {
             case RIL_RADIO_TECHNOLOGY_GPRS:
@@ -1541,7 +1549,7 @@ public class ServiceState implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static int rilRadioTechnologyToAccessNetworkType(@RilRadioTechnology int rt) {
         switch(rt) {
             case RIL_RADIO_TECHNOLOGY_GPRS:
@@ -1582,9 +1590,8 @@ public class ServiceState implements Parcelable {
      *
      * @param networkType The network type {@link NetworkType}.
      * @return The RIL radio technology {@link RilRadioTechnology}.
-     *
-     * @hide
      */
+    @Hide
     public static int networkTypeToRilRadioTechnology(int networkType) {
         switch(networkType) {
             case TelephonyManager.NETWORK_TYPE_GPRS:
@@ -1665,7 +1672,7 @@ public class ServiceState implements Parcelable {
         return wwanRegInfo.getAccessNetworkTechnology();
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public @NetworkType int getVoiceNetworkType() {
         final NetworkRegistrationInfo regState = getNetworkRegistrationInfo(
@@ -1676,7 +1683,7 @@ public class ServiceState implements Parcelable {
         return TelephonyManager.NETWORK_TYPE_UNKNOWN;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public int getCssIndicator() {
         return this.mCssIndicator ? 1 : 0;
@@ -1718,7 +1725,7 @@ public class ServiceState implements Parcelable {
         return UNKNOWN_ID;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public static boolean isGsm(int radioTechnology) {
         return radioTechnology == RIL_RADIO_TECHNOLOGY_GPRS
@@ -1737,7 +1744,7 @@ public class ServiceState implements Parcelable {
 
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public static boolean isCdma(int radioTechnology) {
         return radioTechnology == RIL_RADIO_TECHNOLOGY_IS95A
@@ -1749,14 +1756,14 @@ public class ServiceState implements Parcelable {
                 || radioTechnology == RIL_RADIO_TECHNOLOGY_EHRPD;
     }
 
-    /** @hide */
+    @Hide
     public static boolean isPsOnlyTech(int radioTechnology) {
         return radioTechnology == RIL_RADIO_TECHNOLOGY_LTE
                 || radioTechnology == RIL_RADIO_TECHNOLOGY_LTE_CA
                 || radioTechnology == RIL_RADIO_TECHNOLOGY_NR;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static boolean bitmaskHasTech(int bearerBitmask, int radioTech) {
         if (bearerBitmask == 0) {
@@ -1767,7 +1774,7 @@ public class ServiceState implements Parcelable {
         return false;
     }
 
-    /** @hide */
+    @Hide
     public static int getBitmaskForTech(int radioTech) {
         if (radioTech >= 1) {
             return (1 << (radioTech - 1));
@@ -1775,7 +1782,7 @@ public class ServiceState implements Parcelable {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     public static int getBitmaskFromString(String bearerList) {
         String[] bearers = bearerList.split("\\|");
         int bearerBitmask = 0;
@@ -1801,9 +1808,8 @@ public class ServiceState implements Parcelable {
      *
      * @param networkTypeBitmask The network type bitmask value
      * @return The bearer bitmask value.
-     *
-     * @hide
      */
+    @Hide
     public static int convertNetworkTypeBitmaskToBearerBitmask(int networkTypeBitmask) {
         if (networkTypeBitmask == 0) {
             return 0;
@@ -1822,9 +1828,8 @@ public class ServiceState implements Parcelable {
      *
      * @param bearerBitmask The bearer bitmask value.
      * @return The network type bitmask value.
-     *
-     * @hide
      */
+    @Hide
     public static int convertBearerBitmaskToNetworkTypeBitmask(int bearerBitmask) {
         if (bearerBitmask == 0) {
             return 0;
@@ -1841,8 +1846,8 @@ public class ServiceState implements Parcelable {
     /**
      * Returns a merged ServiceState consisting of the base SS with voice settings from the
      * voice SS. The voice SS is only used if it is IN_SERVICE (otherwise the base SS is returned).
-     * @hide
-     * */
+     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static ServiceState mergeServiceStates(ServiceState baseSs, ServiceState voiceSs) {
         if (voiceSs.mVoiceRegState != STATE_IN_SERVICE) {
@@ -1974,8 +1979,8 @@ public class ServiceState implements Parcelable {
      *                             also remove other location information such as operator's MCC
      *                             and MNC.
      * @return the copied ServiceState with location info sanitized.
-     * @hide
      */
+    @Hide
     @NonNull
     public ServiceState createLocationInfoSanitizedCopy(boolean removeCoarseLocation) {
         ServiceState state = new ServiceState(this);
@@ -1996,9 +2001,7 @@ public class ServiceState implements Parcelable {
         return state;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setOperatorAlphaLongRaw(String operatorAlphaLong) {
         mOperatorAlphaLongRaw = operatorAlphaLong;
     }
@@ -2009,16 +2012,14 @@ public class ServiceState implements Parcelable {
      * The long format can be up to 16 characters long.
      *
      * @return long raw name of operator, null if unregistered or unknown
-     * @hide
      */
+    @Hide
     @Nullable
     public String getOperatorAlphaLongRaw() {
         return mOperatorAlphaLongRaw;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setOperatorAlphaShortRaw(String operatorAlphaShort) {
         mOperatorAlphaShortRaw = operatorAlphaShort;
     }
@@ -2029,8 +2030,8 @@ public class ServiceState implements Parcelable {
      * The short format can be up to 8 characters long.
      *
      * @return short raw name of operator, null if unregistered or unknown
-     * @hide
      */
+    @Hide
     @Nullable
     public String getOperatorAlphaShortRaw() {
         return mOperatorAlphaShortRaw;
@@ -2040,8 +2041,8 @@ public class ServiceState implements Parcelable {
      * Set to {@code true} if any data network is preferred on IWLAN.
      *
      * @param isIwlanPreferred {@code true} if IWLAN is preferred.
-     * @hide
      */
+    @Hide
     public void setIwlanPreferred(boolean isIwlanPreferred) {
         mIsIwlanPreferred = isIwlanPreferred;
     }
@@ -2053,9 +2054,8 @@ public class ServiceState implements Parcelable {
      * {@link TelephonyManager#NETWORK_TYPE_IWLAN} when AP-assisted mode device camps on both
      * cellular and IWLAN. This value does not affect legacy mode devices as the data network
      * type is directly reported by the modem.
-     *
-     * @hide
      */
+    @Hide
     public boolean isIwlanPreferred() {
         return mIsIwlanPreferred;
     }
@@ -2095,9 +2095,8 @@ public class ServiceState implements Parcelable {
      *
      * @param frequencyRange The frequency range {@link FrequencyRange}.
      * @return {@code true} if valid, {@code false} otherwise.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isFrequencyRangeValid(int frequencyRange) {
         if (frequencyRange == FREQUENCY_RANGE_LOW
                 || frequencyRange == FREQUENCY_RANGE_MID

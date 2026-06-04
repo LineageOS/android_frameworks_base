@@ -16,6 +16,7 @@
 
 package android.telephony.mbms;
 
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.content.BroadcastReceiver;
 import android.content.ContentResolver;
@@ -58,9 +59,11 @@ import java.util.UUID;
 </receiver>}</pre>
  */
 public class MbmsDownloadReceiver extends BroadcastReceiver {
-    /** @hide */
+
+    @Hide
     public static final String DOWNLOAD_TOKEN_SUFFIX = ".download_token";
-    /** @hide */
+
+    @Hide
     public static final String MBMS_FILE_PROVIDER_META_DATA_KEY = "mbms-file-provider-authority";
 
     private static final String EMBMS_INTENT_PERMISSION = "android.permission.SEND_EMBMS_INTENTS";
@@ -130,7 +133,7 @@ public class MbmsDownloadReceiver extends BroadcastReceiver {
     private String mFileProviderAuthorityCache = null;
     private String mMiddlewarePackageNameCache = null;
 
-    /** @hide */
+    @Hide
     @Override
     public void onReceive(Context context, Intent intent) {
         verifyPermissionIntegrity(context);
@@ -460,9 +463,7 @@ public class MbmsDownloadReceiver extends BroadcastReceiver {
         return Uri.fromFile(result.toFile());
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public static String getFileRelativePath(String sourceUriPath, String fileInfoPath) {
         if (sourceUriPath.endsWith("*")) {

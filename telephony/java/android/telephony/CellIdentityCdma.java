@@ -18,6 +18,7 @@ package android.telephony;
 
 import static android.text.TextUtils.formatSimple;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -73,9 +74,7 @@ public final class CellIdentityCdma extends CellIdentity {
      */
     private final int mLatitude;
 
-    /**
-     * @hide
-     */
+    @Hide
     public CellIdentityCdma() {
         super(TAG, CellInfo.TYPE_CDMA, null, null, null, null);
         mNetworkId = CellInfo.UNAVAILABLE;
@@ -97,9 +96,8 @@ public final class CellIdentityCdma extends CellIdentity {
      *        to 1296000
      * @param alphal long alpha Operator Name String or Enhanced Operator Name String
      * @param alphas short alpha Operator Name String or Enhanced Operator Name String
-     *
-     * @hide
      */
+    @Hide
     public CellIdentityCdma(int nid, int sid, int bid, int lon, int lat,
             @Nullable String alphal, @Nullable String alphas) {
         super(TAG, CellInfo.TYPE_CDMA, null, null, null, null);
@@ -120,9 +118,10 @@ public final class CellIdentityCdma extends CellIdentity {
         return new CellIdentityCdma(this);
     }
 
-    /** @hide
+    /**
      * @deprecated Legacy CDMA is unsupported.
      */
+    @Hide
     @Deprecated
     @Override
     public @NonNull CellIdentityCdma sanitizeLocationInfo() {
@@ -131,7 +130,7 @@ public final class CellIdentityCdma extends CellIdentity {
                 mAlphaLong, mAlphaShort);
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void updateGlobalCellId() {
         mGlobalCellId = null;
@@ -146,9 +145,8 @@ public final class CellIdentityCdma extends CellIdentity {
      * the reported location is on Null Island.
      *
      * @return whether the reported Lat/Long are for Null Island
-     *
-     * @hide
      */
+    @Hide
     private boolean isNullIsland(int lat, int lon) {
         return Math.abs(lat) <= 1 && Math.abs(lon) <= 1;
     }
@@ -219,9 +217,10 @@ public final class CellIdentityCdma extends CellIdentity {
                 super.hashCode());
     }
 
-    /** @hide
+    /**
      * @deprecated Legacy CDMA is unsupported.
      */
+    @Hide
     @Deprecated
     @NonNull
     @Override
@@ -323,7 +322,7 @@ public final class CellIdentityCdma extends CellIdentity {
         }
     };
 
-    /** @hide */
+    @Hide
     protected static CellIdentityCdma createFromParcelBody(Parcel in) {
         return new CellIdentityCdma(in);
     }

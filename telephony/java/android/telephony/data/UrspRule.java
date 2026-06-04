@@ -16,6 +16,7 @@
 
 package android.telephony.data;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -32,16 +33,17 @@ import java.util.Objects;
  * what connection parameters should be used for what traffic.
  */
 public final class UrspRule implements Parcelable {
+
     /**
      * The min acceptable value for the precedence of a URSP rule.
-     * @hide
      */
+    @Hide
     public static final int MIN_URSP_PRECEDENCE = 0;
 
     /**
      * The max acceptable value for the precedence of a URSP rule.
-     * @hide
      */
+    @Hide
     public static final int MAX_URSP_PRECEDENCE = 255;
 
     @IntRange(from = MIN_URSP_PRECEDENCE, to = MAX_URSP_PRECEDENCE)
@@ -49,7 +51,7 @@ public final class UrspRule implements Parcelable {
     private final List<TrafficDescriptor> mTrafficDescriptors;
     private final List<RouteSelectionDescriptor> mRouteSelectionDescriptor;
 
-    /** @hide */
+    @Hide
     public UrspRule(int precedence, List<TrafficDescriptor> trafficDescriptors,
             List<RouteSelectionDescriptor> routeSelectionDescriptor) {
         mPrecedence = precedence;

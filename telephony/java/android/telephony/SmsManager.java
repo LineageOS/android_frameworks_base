@@ -26,6 +26,7 @@ import static com.android.internal.telephony.flags.Flags.FLAG_MESSAGE_PROMOTION;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -115,14 +116,16 @@ public final class SmsManager {
     private static final SmsManager DEFAULT_INSTANCE = getSmsManagerForContextAndSubscriptionId(
             null, SubscriptionManager.DEFAULT_SUBSCRIPTION_ID);
 
-    /** SMS record length from TS 51.011 10.5.3
-     * @hide
+    /**
+     * SMS record length from TS 51.011 10.5.3
      */
+    @Hide
     public static final int SMS_RECORD_LENGTH = 176;
 
-    /** SMS record length from C.S0023 3.4.27
-     * @hide
+    /**
+     * SMS record length from C.S0023 3.4.27
      */
+    @Hide
     public static final int CDMA_SMS_RECORD_LENGTH = 255;
 
     /** A concrete subscription id, or the pseudo DEFAULT_SUBSCRIPTION_ID */
@@ -302,11 +305,12 @@ public final class SmsManager {
      */
     public static final String MMS_CONFIG_SUPPORT_HTTP_CHARSET_HEADER =
             CarrierConfigManager.KEY_MMS_SUPPORT_HTTP_CHARSET_HEADER_BOOL;
+
     /**
      * If true, add "Connection: close" header to MMS HTTP requests so the connection
      * is immediately closed (disabling keep-alive). (Boolean type)
-     * @hide
      */
+    @Hide
     public static final String MMS_CONFIG_CLOSE_CONNECTION =
             CarrierConfigManager.KEY_MMS_CLOSE_CONNECTION_BOOL;
 
@@ -323,18 +327,19 @@ public final class SmsManager {
 
     /**
      * 3gpp2 SMS priority is not specified
-     * @hide
      */
+    @Hide
     public static final int SMS_MESSAGE_PRIORITY_NOT_SPECIFIED = -1;
+
     /**
      * 3gpp SMS period is not specified
-     * @hide
      */
+    @Hide
     public static final int SMS_MESSAGE_PERIOD_NOT_SPECIFIED = -1;
 
     // RP-Cause Values For MO SMS as per TS 124 011, table 8.4.
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "SMS_RP_CAUSE" }, value = {
         SmsManager.SMS_RP_CAUSE_UNALLOCATED_NUMBER,
         SmsManager.SMS_RP_CAUSE_OPERATOR_DETERMINED_BARRING,
@@ -432,7 +437,7 @@ public final class SmsManager {
     /** RP-Cause Value when network does not provide the received service */
     public static final int SMS_RP_CAUSE_INTERWORKING_UNSPECIFIED = 127;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "PREMIUM_SMS_CONSENT" }, value = {
         SmsManager.PREMIUM_SMS_CONSENT_UNKNOWN,
         SmsManager.PREMIUM_SMS_CONSENT_ASK_USER,
@@ -742,8 +747,8 @@ public final class SmsManager {
      *  Any Other values included Negative considered as Invalid Validity Period of the message.
      *
      * @throws IllegalArgumentException if destinationAddress or text are empty
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void sendTextMessage(
             String destinationAddress, String scAddress, String text,
@@ -1494,8 +1499,8 @@ public final class SmsManager {
      *  Any Other values included Negative considered as Invalid Validity Period of the message.
      *
      * @throws IllegalArgumentException if destinationAddress or data are empty
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void sendMultipartTextMessage(
             String destinationAddress, String scAddress, ArrayList<String> parts,
@@ -1754,9 +1759,8 @@ public final class SmsManager {
      * @param subId an SMS subscription ID, typically accessed using {@link SubscriptionManager}
      *
      * @return the instance of the SmsManager associated with subscription
-     *
-     * @hide
      */
+    @Hide
     public static @NonNull SmsManager getSmsManagerForContextAndSubscriptionId(
             @Nullable Context context, int subId) {
         synchronized(sLockObject) {
@@ -1924,8 +1928,8 @@ public final class SmsManager {
      * For packages that target SDK >= CINNAMON_BUN, generic OTP protection is strictly enforced.
      * Otherwise, we will still allow packages that do not target CINNAMON_BUN (or above) to
      * receive and read generic OTP SMS.
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.CINNAMON_BUN)
     public static final long FILTER_GENERIC_OTP = 437043173L;
@@ -2022,8 +2026,8 @@ public final class SmsManager {
      * @return true for success. Otherwise false.
      *
      * @throws IllegalArgumentException if pdu is null.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.ACCESS_MESSAGES_ON_ICC)
     public boolean copyMessageToIcc(
             @Nullable byte[] smsc, @NonNull byte[] pdu, @StatusOnIcc int status) {
@@ -2064,9 +2068,8 @@ public final class SmsManager {
      * @param messageIndex the message index of the message in the ICC (1-based index).
      * @return true for success, false if the operation fails. Failure can be due to IPC failure,
      * RIL/modem error which results in SMS failed to be deleted on SIM
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @RequiresPermission(Manifest.permission.ACCESS_MESSAGES_ON_ICC)
     public boolean deleteMessageFromIcc(int messageIndex) {
@@ -2107,9 +2110,8 @@ public final class SmsManager {
      *                  STATUS_ON_ICC_UNSENT, STATUS_ON_ICC_FREE)
      * @param pdu the raw PDU to store
      * @return true for success
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @RequiresPermission(Manifest.permission.ACCESS_MESSAGES_ON_ICC)
     public boolean updateMessageOnIcc(int messageIndex, int newStatus, byte[] pdu) {
@@ -2145,9 +2147,8 @@ public final class SmsManager {
      * </p>
      *
      * @return <code>List</code> of <code>SmsMessage</code> objects for valid records only.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.ACCESS_MESSAGES_ON_ICC)
     public @NonNull List<SmsMessage> getMessagesFromIcc() {
         return getAllMessagesFromIcc();
@@ -2158,9 +2159,8 @@ public final class SmsManager {
      *
      * This is similar to {@link #getMessagesFromIcc} except that it will return ArrayList.
      * Suggested to use {@link #getMessagesFromIcc} instead.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public ArrayList<SmsMessage> getAllMessagesFromIcc() {
         List<SmsRawData> records = null;
@@ -2363,9 +2363,8 @@ public final class SmsManager {
      * @return true if SMS over IMS is supported, false otherwise
      *
      * @see #getImsSmsFormat()
-     *
-     * @hide
      */
+    @Hide
     public boolean isImsSmsSupported() {
         boolean boSupported = false;
         try {
@@ -2397,9 +2396,8 @@ public final class SmsManager {
      *      or SmsMessage.FORMAT_UNKNOWN
      *
      * @see #isImsSmsSupported()
-     *
-     * @hide
      */
+    @Hide
     public String getImsSmsFormat() {
         String format = com.android.internal.telephony.SmsConstants.FORMAT_UNKNOWN;
         try {
@@ -2443,8 +2441,8 @@ public final class SmsManager {
      * Get SMS prompt property,  enabled or not
      *
      * @return true if enabled, false otherwise
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean isSMSPromptEnabled() {
         ISms iSms = null;
@@ -2497,7 +2495,7 @@ public final class SmsManager {
         return ret;
     }
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "STATUS_ON_ICC_" }, value = {
             STATUS_ON_ICC_FREE,
             STATUS_ON_ICC_READ,
@@ -2527,7 +2525,7 @@ public final class SmsManager {
 
     // SMS send failure result codes
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "RESULT" }, value = {
             RESULT_ERROR_NONE,
             RESULT_ERROR_GENERIC_FAILURE,
@@ -3294,8 +3292,8 @@ public final class SmsManager {
 
     /**
      * The MMS pdu was too large to send or too large to download over the current connection.
-     * @hide
      */
+    @Hide
     public static final int MMS_ERROR_TOO_LARGE_FOR_TRANSPORT = 13;
 
     /** Intent extra name for MMS sending result data in byte array type */
@@ -3418,39 +3416,44 @@ public final class SmsManager {
     /**
      * @see #createAppSpecificSmsTokenWithPackageInfo(String, PendingIntent).
      * The prefixes is a list of prefix {@code String} separated by this delimiter.
-     * @hide
      */
+    @Hide
     public static final String REGEX_PREFIX_DELIMITER = ",";
+
     /**
      * @see #createAppSpecificSmsTokenWithPackageInfo(String, PendingIntent).
      * The success status to be added into the intent to be sent to the calling package.
-     * @hide
      */
+    @Hide
     public static final int RESULT_STATUS_SUCCESS = 0;
+
     /**
      * @see #createAppSpecificSmsTokenWithPackageInfo(String, PendingIntent).
      * The timeout status to be added into the intent to be sent to the calling package.
-     * @hide
      */
+    @Hide
     public static final int RESULT_STATUS_TIMEOUT = 1;
+
     /**
      * @see #createAppSpecificSmsTokenWithPackageInfo(String, PendingIntent).
      * Intent extra key of the retrieved SMS message as a {@code String}.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_SMS_MESSAGE = "android.telephony.extra.SMS_MESSAGE";
+
     /**
      * @see #createAppSpecificSmsTokenWithPackageInfo(String, PendingIntent).
      * Intent extra key of SMS retriever status, which indicates whether the request for the
      * coming SMS message is SUCCESS or TIMEOUT
-     * @hide
      */
+    @Hide
     public static final String EXTRA_STATUS = "android.telephony.extra.STATUS";
+
     /**
      * @see #createAppSpecificSmsTokenWithPackageInfo(String, PendingIntent).
      * [Optional] Intent extra key of the retrieved Sim card subscription Id if any. {@code int}
-     * @hide
      */
+    @Hide
     public static final String EXTRA_SIM_SUBSCRIPTION_ID =
             "android.telephony.extra.SIM_SUBSCRIPTION_ID";
 
@@ -3536,7 +3539,7 @@ public final class SmsManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"SMS_CATEGORY_"},
             value = {
@@ -3832,9 +3835,8 @@ public final class SmsManager {
      * @return long representing the message size
      * @throws java.util.NoSuchElementException if the WAP push doesn't exist in the cache
      * @throws IllegalArgumentException if the locationUrl is empty
-     *
-     * @hide
      */
+    @Hide
     public long getWapMessageSize(@NonNull String locationUrl) {
         try {
             ISms iSms = getISmsService();

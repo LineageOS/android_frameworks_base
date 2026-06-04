@@ -16,6 +16,7 @@
 
 package android.telephony.mbms;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -51,13 +52,13 @@ public final class DownloadRequest implements Parcelable {
     private static final int CURRENT_VERSION = 1;
     private static final String LOG_TAG = "MbmsDownloadRequest";
 
-    /** @hide */
+    @Hide
     public static final int MAX_APP_INTENT_SIZE = 50000;
 
-    /** @hide */
+    @Hide
     public static final int MAX_DESTINATION_URI_SIZE = 50000;
 
-    /** @hide */
+    @Hide
     private static class SerializationDataContainer implements Externalizable {
         private String fileServiceId;
         private Uri source;
@@ -292,8 +293,8 @@ public final class DownloadRequest implements Parcelable {
     /**
      * For internal use -- returns the intent to send to the app after download completion or
      * failure.
-     * @hide
      */
+    @Hide
     public Intent getIntentForApp() {
         try {
             return Intent.parseUri(serializedResultIntentForApp, 0);
@@ -323,7 +324,7 @@ public final class DownloadRequest implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public int getVersion() {
         return version;
     }
@@ -357,8 +358,8 @@ public final class DownloadRequest implements Parcelable {
     /**
      * Retrieves the hash string that should be used as the filename when storing a token for
      * this DownloadRequest.
-     * @hide
      */
+    @Hide
     public String getHash() {
         MessageDigest digest;
         try {
