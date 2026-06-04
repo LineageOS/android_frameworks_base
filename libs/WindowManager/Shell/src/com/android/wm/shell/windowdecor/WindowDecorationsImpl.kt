@@ -30,7 +30,7 @@ class WindowDecorationsImpl(
     private val viewModel: DesktopModeWindowDecorViewModel,
     @ShellMainThreadImmediate private val mainScopeImmediate: CoroutineScope,
 ) : WindowDecorations {
-    override fun onStatusBarHoverChanged(displayId: Int, hovered: Boolean) {
-        mainScopeImmediate.launch { viewModel.onStatusBarHoverChanged(displayId, hovered) }
+    override fun onStatusBarHoverChanged(displayId: Int, hovered: Boolean, x: Float, y: Float) {
+        mainScopeImmediate.launch { viewModel.onStatusBarHoverChanged(displayId, hovered, x, y) }
     }
 }

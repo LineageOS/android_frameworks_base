@@ -595,8 +595,8 @@ private constructor(
         }
 
     /** Updates the window decoration on status bar hover changed. */
-    fun onStatusBarHoverChanged() {
-        defaultWindowDecor?.onStatusBarHoverChanged()
+    fun onStatusBarHoverChanged(hovered: Boolean, x: Float, y: Float) {
+        defaultWindowDecor?.onStatusBarHoverChanged(hovered, x, y)
     }
 
     /** Updates the window decoration on swipe-from-top gesture. */

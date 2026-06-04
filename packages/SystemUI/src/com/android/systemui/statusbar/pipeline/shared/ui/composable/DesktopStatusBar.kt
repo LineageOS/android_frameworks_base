@@ -41,13 +41,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -93,6 +97,8 @@ import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompo
 import com.android.systemui.statusbar.systemstatusicons.ui.compose.SystemStatusIcons
 import com.android.systemui.statusbar.systemstatusicons.ui.compose.SystemStatusIconsLegacy
 import com.android.systemui.statusbar.systemstatusicons.ui.compose.movableSystemStatusIconsLegacyAndroidView
+import com.android.window.flags.Flags as WindowFlags
+import kotlin.math.abs
 
 object DesktopStatusBar {
     object Dimensions {
@@ -118,6 +124,8 @@ fun DesktopStatusBar(
     iconViewStore: NotificationIconContainerViewBinder.IconViewStore?,
     modifier: Modifier = Modifier,
 ) {
+    var statusBarCoordinates: LayoutCoordinates? by remember { mutableStateOf(null) }
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier =
@@ -133,18 +141,13 @@ fun DesktopStatusBar(
                         }
                     }
                 }
-                // Handle hover events using pointerInput
-                .pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            when (event.type) {
-                                PointerEventType.Enter -> viewModel.onStatusBarHoverChanged(true)
-                                PointerEventType.Exit -> viewModel.onStatusBarHoverChanged(false)
-                            }
-                        }
-                    }
-                },
+                .onGloballyPositioned { statusBarCoordinates = it }
+                // Handle distance-throttled hover events with window coordinates
+                .statusBarHover(
+                    enablePositionAwareHover = WindowFlags.enablePositionAwareStatusBarHover(),
+                    viewModel = viewModel,
+                    getCoordinates = { statusBarCoordinates },
+                ),
     ) {
         StartSide(
             viewModel = viewModel,
@@ -633,3 +636,82 @@ private fun SignOutButton(onSignOut: () -> Unit, isGuestUser: Boolean) {
         )
     }
 }
+
+/**
+ * Handles hover events on the status bar and notifies the [viewModel] about hover status updates.
+ * If [enablePositionAwareHover] is true, it tracks the cursor position and reports it, throttling
+ * events based on a distance threshold to avoid excessive updates. Otherwise, it only reports
+ * simple enter/exit events.
+ */
+private fun Modifier.statusBarHover(
+    enablePositionAwareHover: Boolean,
+    viewModel: HomeStatusBarViewModel,
+    getCoordinates: () -> LayoutCoordinates?,
+): Modifier =
+    if (enablePositionAwareHover) {
+        pointerInput(Unit) {
+            // Report hover events only when cursor moves more than the threshold
+            val HOVER_MOVE_THRESHOLD_DP = 8
+
+            val thresholdPx = HOVER_MOVE_THRESHOLD_DP.dp.toPx()
+            var lastSentX = Float.NaN
+            var lastSentY = Float.NaN
+
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent()
+                    val localPosition = event.changes.firstOrNull()?.position
+                    val windowPosition =
+                        localPosition?.let { loc -> getCoordinates()?.localToWindow(loc) }
+
+                    when (event.type) {
+                        PointerEventType.Enter -> {
+                            if (windowPosition != null) {
+                                viewModel.onStatusBarHoverChanged(
+                                    true,
+                                    windowPosition.x,
+                                    windowPosition.y,
+                                )
+                                lastSentX = windowPosition.x
+                                lastSentY = windowPosition.y
+                            }
+                        }
+                        PointerEventType.Move -> {
+                            if (
+                                windowPosition != null &&
+                                    (lastSentX.isNaN() ||
+                                        lastSentY.isNaN() ||
+                                        abs(windowPosition.x - lastSentX) >= thresholdPx ||
+                                        abs(windowPosition.y - lastSentY) >= thresholdPx)
+                            ) {
+                                viewModel.onStatusBarHoverChanged(
+                                    true,
+                                    windowPosition.x,
+                                    windowPosition.y,
+                                )
+                                lastSentX = windowPosition.x
+                                lastSentY = windowPosition.y
+                            }
+                        }
+                        PointerEventType.Exit -> {
+                            viewModel.onStatusBarHoverChanged(false, 0f, 0f)
+                            lastSentX = Float.NaN
+                            lastSentY = Float.NaN
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent()
+                    when (event.type) {
+                        PointerEventType.Enter -> viewModel.onStatusBarHoverChanged(true, 0f, 0f)
+                        PointerEventType.Exit -> viewModel.onStatusBarHoverChanged(false, 0f, 0f)
+                    }
+                }
+            }
+        }
+    }

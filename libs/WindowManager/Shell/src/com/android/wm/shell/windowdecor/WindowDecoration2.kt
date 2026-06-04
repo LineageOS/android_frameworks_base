@@ -700,7 +700,7 @@ abstract class WindowDecoration2<T>(
     }
 
     /** Updates the window decoration on status bar hover changes. */
-    open fun onStatusBarHoverChanged() {}
+    open fun onStatusBarHoverChanged(hovered: Boolean, x: Float, y: Float) {}
 
     /** Updates the window decoration on swipe-from-top gesture. */
     open fun onSwipeFromTop() {}
