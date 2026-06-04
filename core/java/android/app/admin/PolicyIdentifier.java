@@ -55,6 +55,7 @@ import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
 import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -110,8 +111,8 @@ public final class PolicyIdentifier<T> {
      * Get the string representation of this identifier.
      *
      * @return The string representation of this identifier
-     * @hide
      */
+    @Hide
     @NonNull
     public String getId() {
         return mId;
@@ -151,9 +152,8 @@ public final class PolicyIdentifier<T> {
 
     /**
      * Possible values {@link SCREEN_CAPTURE}
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"SCREEN_CAPTURE_"},
@@ -203,7 +203,8 @@ public final class PolicyIdentifier<T> {
     @FlaggedApi(Flags.FLAG_MANAGED_ESIM_OUTGOING_TRANSFER_POLICY)
     public static final int MANAGED_ESIM_OUTGOING_TRANSFER_DISALLOWED = 2;
 
-    /** @hide */
+    /** TODO: Document this properly. */
+    @Hide
     @IntDef(
             prefix = {"MANAGED_ESIM_OUTGOING_TRANSFER_"},
             value = {
@@ -327,9 +328,8 @@ public final class PolicyIdentifier<T> {
 
     /**
      * Possible values for {@link #WIFI_NETWORK_SELECTION}
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"WIFI_NETWORK_SELECTION_"},
@@ -382,9 +382,8 @@ public final class PolicyIdentifier<T> {
 
     /**
      * Possible values {@link APP_INSTALL}
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"APP_INSTALL_"},
@@ -429,9 +428,8 @@ public final class PolicyIdentifier<T> {
 
     /**
      * Possible values {@link APP_UNINSTALL}
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"APP_UNINSTALL_"},
@@ -476,9 +474,8 @@ public final class PolicyIdentifier<T> {
 
     /**
      * Possible values {@link EASTER_EGGS}
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"EASTER_EGGS_"},
@@ -517,9 +514,8 @@ public final class PolicyIdentifier<T> {
 
     /**
      * Possible values {@link FACTORY_RESET}
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"FACTORY_RESET_"},
@@ -575,9 +571,8 @@ public final class PolicyIdentifier<T> {
 
     /**
      * Possible values {@link BLUETOOTH_SHARING}
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"BLUETOOTH_SHARING_"},
@@ -624,9 +619,8 @@ public final class PolicyIdentifier<T> {
 
     /**
      * Possible values {@link UNIVERSAL_CLIPBOARD}
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"UNIVERSAL_CLIPBOARD_"},
@@ -679,9 +673,8 @@ public final class PolicyIdentifier<T> {
 
     /**
      * Possible values for {@link #ASSIST_CONTENT}.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"ASSIST_CONTENT_"},
@@ -734,9 +727,8 @@ public final class PolicyIdentifier<T> {
 
     /**
      * Possible values {@link SAFE_BOOT}
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"SAFE_BOOT_"},
@@ -786,9 +778,8 @@ public final class PolicyIdentifier<T> {
 
     /**
      * Possible values {@link #USER_CONFIGURED_VPN}
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"USER_CONFIGURED_VPN_"},
@@ -845,9 +836,8 @@ public final class PolicyIdentifier<T> {
 
     /**
      * Possible values {@link #VERIFY_APPS}
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"VERIFY_APPS_"},

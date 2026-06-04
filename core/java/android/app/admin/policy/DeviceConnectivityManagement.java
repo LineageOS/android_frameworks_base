@@ -25,6 +25,7 @@ import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
 import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.app.admin.PolicyIdentifier;
@@ -51,7 +52,8 @@ public class DeviceConnectivityManagement {
     @FlaggedApi(FLAG_PHYSICAL_SIM_POLICY)
     public static final int PHYSICAL_SIM_DISALLOWED = 2;
 
-    /** @hide */
+    /** TODO: Document this properly. */
+    @Hide
     @IntDef(
             prefix = {"PHYSICAL_SIM_"},
             value = {PHYSICAL_SIM_ALLOWED, PHYSICAL_SIM_DISALLOWED})
