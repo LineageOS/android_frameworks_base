@@ -108,7 +108,7 @@ flag {
 
 flag {
  name: "enable_confirm_supervision_approval_api"
- is_exported: false
+ is_exported: true
  namespace: "supervision"
  description: "Flag that enables the ACTION_CONFIRM_SUPERVISION_APPROVAL intent action API"
  bug: "452112201"
