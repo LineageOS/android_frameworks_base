@@ -450,3 +450,8 @@ class BpOrderRule(AndroidBpRule):
         reordered.extend(trailing)
 
         return reordered
+
+
+class TestNameRule(ModuleNameRule):
+    def __init__(self, expected_main_name):
+        super().__init__(expected_main_name, "Test")

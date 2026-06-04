@@ -24,7 +24,7 @@ from .lint_rules import (
     AlphabetizeListRule, ApiNameRule, BpOrderRule, ModuleTypeRule, ApiManifestNameRule,
     ApiNoMainDependenciesRule, MainNameRule,
     MainManifestNameRule, MainApiDependencyRule, MainOtherMainDependencyRule,
-    DaggerNameRule, AllowedPropertiesRule, PropertyOrderRule
+    DaggerNameRule, AllowedPropertiesRule, PropertyOrderRule, TestNameRule
 )
 
 def initialize_cmd(subparsers):
@@ -187,6 +187,7 @@ def _lint_ast(parsed, android_bp, lint_collector):
     _check_copyright(pod_base_dir, rel_path, parsed, lint_collector)
     _check_dagger(pod_base_dir, rel_path, parsed, lint_collector)
     _check_main(pod_base_dir, rel_path, parsed, lint_collector)
+    _check_test(pod_base_dir, rel_path, parsed, lint_collector)
     _check_package_declaration(pod_base_dir, rel_path, parsed, lint_collector)
 
     _check_full_bp(pod_base_dir, rel_path, parsed, lint_collector)
@@ -254,6 +255,23 @@ def _check_main(pod_base_dir, android_bp_path, parsed, lint_collector):
     ]
 
     for module in _module_iterator(parsed, "_main"):
+        for rule in rules:
+            rule.checkModule(module, parsed, lint_collector, pod_base_dir, android_bp_path)
+
+def _check_test(pod_base_dir, android_bp_path, parsed, lint_collector):
+    package_prefix = _package_prefix(pod_base_dir)
+    expected_package_suffix = str(android_bp_path.parent).replace(os.path.sep, '.')
+    expected_test_name = f"{package_prefix}{expected_package_suffix}_testlib"
+
+    rules = [
+        AllowedPropertiesRule(),
+        AlphabetizeListRule(["libs", "static_libs"]),
+        TestNameRule(expected_test_name),
+        ModuleTypeRule(),
+        PropertyOrderRule(),
+    ]
+
+    for module in _module_iterator(parsed, "_testlib"):
         for rule in rules:
             rule.checkModule(module, parsed, lint_collector, pod_base_dir, android_bp_path)
 
