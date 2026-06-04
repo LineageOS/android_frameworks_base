@@ -18,6 +18,7 @@ package com.android.server.personalcontext.embedded;
 
 import static android.service.personalcontext.embedded.InsightSurfaceSessionException.ERROR_FAILED_TO_CREATE_SESSION;
 
+import android.annotation.Hide;
 import android.annotation.RequiresNoPermission;
 import android.content.ComponentName;
 import android.content.Context;
@@ -51,9 +52,8 @@ import java.util.function.Consumer;
 
 /**
  * A connection to an insight surface visualizer service.
- *
- * @hide
  */
+@Hide
 public class VisualizerConnection {
     private static final String TAG = "VisualizerConnection";
 
@@ -115,8 +115,8 @@ public class VisualizerConnection {
 
     /**
      * A helper object to inject dependencies into {@link VisualizerConnection}.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public interface Injector {
         /**

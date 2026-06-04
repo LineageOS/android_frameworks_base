@@ -15,13 +15,15 @@
  */
 package com.android.server.usb.descriptors.tree;
 
+import android.annotation.Hide;
+
 import com.android.server.usb.descriptors.report.ReportCanvas;
 import com.android.server.usb.descriptors.report.Reporting;
 
 /**
- * @hide
  * A shared super class for UsbDescriptor tree nodes.
  */
+@Hide
 public class UsbDescriptorsTreeNode implements Reporting {
     private static final String TAG = "UsbDescriptorsTreeNode";
 

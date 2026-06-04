@@ -15,13 +15,15 @@
  */
 package com.android.server.usb.descriptors;
 
+import android.annotation.Hide;
+
 import com.android.server.usb.descriptors.report.ReportCanvas;
 
 /**
- * @hide
  * An audio class-specific Header descriptor.
  * see Audio20.pdf section 4.7.2 Class-Specific AC Interface Descriptor
  */
+@Hide
 public final class Usb20ACHeader extends UsbACHeaderInterface {
     private static final String TAG = "Usb20ACHeader";
 

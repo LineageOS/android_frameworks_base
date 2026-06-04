@@ -15,13 +15,14 @@
  */
 package com.android.server.usb.descriptors;
 
+import android.annotation.Hide;
 import android.util.Log;
 
 /**
- * @hide
  * A video class-specific Endpoint
  * see USB_Video_Class_1.1.pdf - 3.10 VideoStreaming Endpoint Descriptors
  */
+@Hide
 abstract class UsbVCEndpoint extends UsbDescriptor {
     private static final String TAG = "UsbVCEndpoint";
 

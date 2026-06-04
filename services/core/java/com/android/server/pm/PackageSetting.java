@@ -24,6 +24,7 @@ import static android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
 
 import static com.android.server.pm.PackageManagerService.TAG;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -93,9 +94,8 @@ import java.util.UUID;
 
 /**
  * Settings data for a particular package we know about.
- *
- * @hide
  */
+@Hide
 @DataClass(genGetters = true, genConstructor = false, genSetters = false, genBuilder = false)
 @DataClass.Suppress({"getSnapshot", "getBooleans"})
 public class PackageSetting extends SettingBase implements PackageStateInternal {

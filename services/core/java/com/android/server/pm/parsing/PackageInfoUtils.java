@@ -17,6 +17,7 @@
 package com.android.server.pm.parsing;
 
 import android.annotation.CheckResult;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -103,9 +104,8 @@ import java.util.Set;
  * Methods that use a {@link PackageStateInternal} use it to override information provided from the
  * raw package, or to provide information that would otherwise be missing. Null can be passed if
  * none of the state values should be applied.
- *
- * @hide
- **/
+ */
+@Hide
 public class PackageInfoUtils {
     private static final String TAG = ParsingUtils.TAG;
 
@@ -1270,8 +1270,8 @@ public class PackageInfoUtils {
      *
      * @param parsedPolicy The parsed policy object from the manifest.
      * @return The shared, immutable policy object, or null if the parsed policy is null.
-     * @hide
      */
+    @Hide
     @Nullable
     public static AllowComponentAccessPolicyInfo generateAllowComponentAccessPolicyInfo(
             @Nullable ParsedAllowComponentAccessPolicy parsedPolicy) {

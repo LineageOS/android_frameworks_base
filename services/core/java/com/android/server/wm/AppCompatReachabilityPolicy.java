@@ -27,6 +27,7 @@ import static com.android.internal.util.FrameworkStatsLog.LETTERBOX_POSITION_CHA
 import static com.android.server.wm.AppCompatConfiguration.LETTERBOX_HORIZONTAL_REACHABILITY_POSITION_CENTER;
 import static com.android.server.wm.AppCompatConfiguration.LETTERBOX_VERTICAL_REACHABILITY_POSITION_CENTER;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -52,7 +53,7 @@ class AppCompatReachabilityPolicy {
     @VisibleForTesting
     Supplier<Rect> mLetterboxInnerBoundsSupplier;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "REACHABILITY_SOURCE_" }, value = {
             REACHABILITY_SOURCE_CORE,
             REACHABILITY_SOURCE_SHELL,
@@ -62,14 +63,14 @@ class AppCompatReachabilityPolicy {
 
     /**
      * This is the value used when the double tap is coming from the Letterbox surfaces in Core.
-     * @hide
      */
+    @Hide
     public static final int REACHABILITY_SOURCE_CORE = 0;
 
     /**
      * This is the value used when the double tap is coming from the Letterbox surfaces in Shell.
-     * @hide
      */
+    @Hide
     public static final int REACHABILITY_SOURCE_SHELL = 1;
 
     AppCompatReachabilityPolicy(@NonNull ActivityRecord activityRecord,

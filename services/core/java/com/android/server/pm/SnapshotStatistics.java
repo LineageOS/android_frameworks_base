@@ -16,6 +16,7 @@
 
 package com.android.server.pm;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.Handler;
 import android.os.Looper;
@@ -50,9 +51,8 @@ import java.util.concurrent.TimeUnit;
  * an int is satisfactory.  The exception is the cumulative rebuild time over the course
  * of a monitoring cycle: this value is kept long since the cycle time is one week and in
  * a badly behaved system, the rebuild time might exceed 35 minutes.
-
- * @hide
  */
+@Hide
 public class SnapshotStatistics {
     /**
      * The interval at which statistics should be ticked.  It is 60s.  The interval is in

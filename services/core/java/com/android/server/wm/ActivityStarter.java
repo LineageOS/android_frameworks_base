@@ -96,6 +96,7 @@ import static com.android.server.wm.WindowManagerDebugConfig.TAG_WM;
 import static com.android.window.flags.Flags.balDontBringExistingBackgroundTaskStackToFg;
 import static com.android.window.flags.Flags.balReportAbortedActivityStarts;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -3847,9 +3848,8 @@ class ActivityStarter {
 
     /**
      * Error codes for intent redirect.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"INTENT_REDIRECT_"}, value = {
             INTENT_REDIRECT_EXCEPTION_MISSING_OR_INVALID_TOKEN,
             INTENT_REDIRECT_EXCEPTION_GRANT_URI_PERMISSION,

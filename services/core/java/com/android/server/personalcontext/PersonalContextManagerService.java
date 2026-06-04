@@ -20,6 +20,7 @@ import static java.util.Collections.emptySet;
 
 import android.Manifest;
 import android.annotation.EnforcePermission;
+import android.annotation.Hide;
 import android.annotation.PermissionManuallyEnforced;
 import android.annotation.RequiresNoPermission;
 import android.annotation.SuppressLint;
@@ -113,9 +114,8 @@ import javax.crypto.spec.SecretKeySpec;
  * (Refiners, Understanders, Renderers) on a per-user basis. It handles incoming contextual data
  * (hints) and routes them through a processing workflow to generate and display actionable insights
  * to the user.
- *
- * @hide
  */
+@Hide
 public class PersonalContextManagerService extends SystemService {
     private static final String TAG = "PersonalContext";
     protected static final String SYSTEM_PACKAGE = "android";

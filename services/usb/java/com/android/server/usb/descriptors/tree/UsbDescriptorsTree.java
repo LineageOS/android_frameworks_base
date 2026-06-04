@@ -15,6 +15,8 @@
  */
 package com.android.server.usb.descriptors.tree;
 
+import android.annotation.Hide;
+
 import com.android.server.usb.descriptors.UsbACInterface;
 import com.android.server.usb.descriptors.UsbConfigDescriptor;
 import com.android.server.usb.descriptors.UsbDescriptor;
@@ -41,14 +43,15 @@ import java.util.ArrayList;
  *       +- Interface Descriptor
  *           +- Endpoint Descriptor
  */
+
 /**
- * @hide
  *
  * A class which builds a tree representation from the results of a (linear)
  * parse of USB descriptors.
  *
  * @see {@link com.android.server.usb.descriptors.UsbDescriptorsParser UsbDescriptorsParser}
  */
+@Hide
 public final class UsbDescriptorsTree {
     private static final String TAG = "UsbDescriptorsTree";
 

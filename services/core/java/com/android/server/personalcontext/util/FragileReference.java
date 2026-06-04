@@ -15,14 +15,16 @@
  */
 
 package com.android.server.personalcontext.util;
+import android.annotation.Hide;
+
 
 /**
  * Like a {@link java.lang.ref.WeakReference}, but holds a strong reference until
  * {@link FragileReference#expire} is called.
  *
  * @param <T> type of object that a reference is being held to.
- * @hide
  */
+@Hide
 public final class FragileReference<T> {
     private T mValue;
 

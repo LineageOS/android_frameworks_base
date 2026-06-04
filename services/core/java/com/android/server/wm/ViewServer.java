@@ -22,6 +22,7 @@ import static com.android.server.wm.WindowManagerDebugConfig.TAG_WM;
 import static com.android.server.wm.WindowManagerInternal.WindowFocusChangeListener;
 import static com.android.server.wm.WindowManagerService.WindowChangeListener;
 
+import android.annotation.Hide;
 import android.os.IBinder;
 import android.util.Slog;
 
@@ -41,9 +42,8 @@ import java.io.OutputStreamWriter;
  * The ViewServer is local socket server that can be used to communicate with the
  * views of the opened windows. Communication with the views is ensured by the
  * {@link com.android.server.wm.WindowManagerService} and is a cross-process operation.
- *
- * @hide
  */
+@Hide
 class ViewServer implements Runnable {
     /**
      * The default port used to start view servers.

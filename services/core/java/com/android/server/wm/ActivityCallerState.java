@@ -25,6 +25,7 @@ import static org.xmlpull.v1.XmlPullParser.END_DOCUMENT;
 import static org.xmlpull.v1.XmlPullParser.END_TAG;
 import static org.xmlpull.v1.XmlPullParser.START_TAG;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.ClipData;
 import android.content.ContentProvider;
@@ -52,8 +53,8 @@ import java.util.WeakHashMap;
 
 /**
  * Represents the state of activity callers. Used by {@link ActivityRecord}.
- * @hide
  */
+@Hide
 final class ActivityCallerState {
     private static final String TAG = TAG_WITH_CLASS_NAME ? "ActivityCallerState" : TAG_ATM;
 

@@ -16,6 +16,7 @@
 
 package com.android.server.personalcontext;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.os.Looper;
 import android.os.UserHandle;
@@ -28,8 +29,8 @@ import java.util.concurrent.Executor;
 
 /**
  * Monitors packages that are installed, uninstalled, and modified for re-registering components.
- * @hide
  */
+@Hide
 final class ContextComponentMonitor extends PackageMonitor {
     private static final String TAG = "ContextComponentMonitor";
 

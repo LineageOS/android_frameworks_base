@@ -36,6 +36,7 @@ import static com.android.internal.usb.DumpUtils.writePort;
 import static com.android.internal.usb.DumpUtils.writePortStatus;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.Notification;
 import android.app.NotificationManager;
@@ -986,9 +987,8 @@ public class UsbPortManager implements IBinder.DeathRecipient {
 
     /**
      * Adds a PowerProfileInfo object to a simulated USB port object
-     *
-     * @hide
      */
+    @Hide
     public void simulatePowerProfileInfo(String portId, PowerProfileInfo info,
             boolean portProfile, boolean sinkProfile, IndentingPrintWriter pw) {
         synchronized (mLock) {
@@ -1021,9 +1021,8 @@ public class UsbPortManager implements IBinder.DeathRecipient {
 
     /**
      * Clears PowerProfileInfo objects on a simulated USB port object
-     *
-     * @hide
      */
+    @Hide
     public void clearSimulatedPowerProfileInfo(String portId, IndentingPrintWriter pw) {
         synchronized (mLock) {
             final RawPortInfo portInfo = mSimulatedPorts.get(portId);

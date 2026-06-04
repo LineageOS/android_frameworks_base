@@ -19,6 +19,7 @@ package com.android.server;
 import static com.android.internal.util.ArrayUtils.appendInt;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
@@ -77,9 +78,8 @@ import java.util.Set;
  * Loads global system configuration info.
  * Note: Initializing this class hits the disk and is slow.  This class should generally only be
  * accessed by the system_server process.
- *
- * @hide
  */
+@Hide
 public class SystemConfig {
     static final String TAG = "SystemConfig";
 
@@ -225,8 +225,8 @@ public class SystemConfig {
 
     /**
      * Utility class for testing interaction with compile-time defined system features.
-     * @hide
     */
+    @Hide
     @VisibleForTesting
     public static class Injector {
         /** Whether a system feature is defined as enabled and available at compile-time. */

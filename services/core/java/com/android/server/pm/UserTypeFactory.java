@@ -41,6 +41,7 @@ import static android.os.UserManager.USER_TYPE_PROFILE_SUPERVISING;
 import static android.os.UserManager.USER_TYPE_PROFILE_TEST;
 import static android.os.UserManager.USER_TYPE_SYSTEM_HEADLESS;
 
+import android.annotation.Hide;
 import android.app.ActivityManager;
 import android.content.pm.UserInfo;
 import android.content.pm.UserProperties;
@@ -81,8 +82,8 @@ import java.util.function.Consumer;
  * happen as of the time of this writing).
  *
  * Tests are located in {@link UserManagerServiceUserTypeTest}.
- * @hide
  */
+@Hide
 public final class UserTypeFactory {
 
     private static final String LOG_TAG = "UserTypeFactory";

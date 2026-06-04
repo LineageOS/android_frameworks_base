@@ -16,6 +16,7 @@
 
 package com.android.server;
 
+import android.annotation.Hide;
 import android.annotation.RequiresPermission;
 import android.app.ActivityManager;
 import android.app.WallpaperInfo;
@@ -32,9 +33,8 @@ import android.util.Slog;
 /**
  * Receiver responsible for updating the wallpaper when the device
  * configuration has changed.
- *
- * @hide
  */
+@Hide
 public class WallpaperUpdateReceiver extends BroadcastReceiver {
 
     private static final String TAG = "WallpaperUpdateReceiver";

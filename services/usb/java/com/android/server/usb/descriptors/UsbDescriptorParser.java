@@ -15,6 +15,7 @@
  */
 package com.android.server.usb.descriptors;
 
+import android.annotation.Hide;
 import android.hardware.usb.UsbDevice;
 import android.util.Log;
 
@@ -23,9 +24,9 @@ import com.android.server.usb.UsbDeviceFingerprint.Hashcode;
 import java.util.ArrayList;
 
 /**
- * @hide
  * Class for parsing a binary stream of USB Descriptors.
  */
+@Hide
 public final class UsbDescriptorParser {
     private static final String TAG = "UsbDescriptorParser";
     public static final boolean DEBUG = false;
@@ -332,9 +333,7 @@ public final class UsbDescriptorParser {
         return mCurInterfaceDescriptor;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void parseDescriptors(byte[] descriptors) {
         ByteStream stream = new ByteStream(descriptors);
         while (stream.available() > 0) {
@@ -391,9 +390,7 @@ public final class UsbDescriptorParser {
 
     private native byte[] getRawDescriptors_native(String deviceAddr);
 
-    /**
-     * @hide
-     */
+    @Hide
     public String getDescriptorString(int stringId) {
         return getDescriptorString_native(mDeviceAddr, stringId);
     }
@@ -408,9 +405,7 @@ public final class UsbDescriptorParser {
         return mDescriptors;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public UsbDevice.Builder toAndroidUsbDeviceBuilder() {
         if (mDeviceDescriptor == null) {
             Log.e(TAG, "toAndroidUsbDevice() ERROR - No Device Descriptor");
@@ -424,9 +419,7 @@ public final class UsbDescriptorParser {
         return builder;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public ArrayList<UsbDescriptor> getDescriptors(byte type) {
         ArrayList<UsbDescriptor> list = new ArrayList<UsbDescriptor>();
         for (UsbDescriptor descriptor : mDescriptors) {
@@ -437,9 +430,7 @@ public final class UsbDescriptorParser {
         return list;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public ArrayList<UsbDescriptor> getInterfaceDescriptorsForClass(int usbClass) {
         ArrayList<UsbDescriptor> list = new ArrayList<UsbDescriptor>();
         for (UsbDescriptor descriptor : mDescriptors) {
@@ -459,9 +450,7 @@ public final class UsbDescriptorParser {
         return list;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public ArrayList<UsbDescriptor> getACInterfaceDescriptors(byte subtype, int subclass) {
         ArrayList<UsbDescriptor> list = new ArrayList<UsbDescriptor>();
         for (UsbDescriptor descriptor : mDescriptors) {
@@ -485,9 +474,8 @@ public final class UsbDescriptorParser {
     /*
      * Attribute predicates
      */
-    /**
-     * @hide
-     */
+
+    @Hide
     public boolean hasInput() {
         if (DEBUG) {
             Log.d(TAG, "---- hasInput()");
@@ -523,9 +511,7 @@ public final class UsbDescriptorParser {
         return hasInput;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean hasOutput() {
         if (DEBUG) {
             Log.d(TAG, "---- hasOutput()");
@@ -560,9 +546,7 @@ public final class UsbDescriptorParser {
         return hasOutput;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean hasMic() {
         ArrayList<UsbDescriptor> acDescriptors =
                 getACInterfaceDescriptors(UsbACInterface.ACI_INPUT_TERMINAL,
@@ -581,9 +565,7 @@ public final class UsbDescriptorParser {
         return false;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean hasSpeaker() {
         boolean hasSpeaker = false;
 
@@ -620,8 +602,8 @@ public final class UsbDescriptorParser {
     /**
      * Returns true only if there is a terminal whose subtype and terminal type are the same as
      * the given values.
-     * @hide
      */
+    @Hide
     public boolean hasAudioTerminal(int subType, int terminalType) {
         for (UsbDescriptor descriptor : mDescriptors) {
             if (descriptor instanceof UsbACTerminal) {
@@ -638,8 +620,8 @@ public final class UsbDescriptorParser {
     /**
      * Returns true only if there is an interface whose subtype is the same as the given one and
      * terminal type is different from the given one.
-     * @hide
      */
+    @Hide
     public boolean hasAudioTerminalExcludeType(int subType, int excludedTerminalType) {
         for (UsbDescriptor descriptor : mDescriptors) {
             if (descriptor instanceof UsbACTerminal) {
@@ -653,9 +635,7 @@ public final class UsbDescriptorParser {
         return false;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean hasAudioPlayback() {
         return hasAudioTerminalExcludeType(
                 UsbACInterface.ACI_OUTPUT_TERMINAL, UsbTerminalTypes.TERMINAL_USB_STREAMING)
@@ -663,9 +643,7 @@ public final class UsbDescriptorParser {
                         UsbACInterface.ACI_INPUT_TERMINAL, UsbTerminalTypes.TERMINAL_USB_STREAMING);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean hasAudioCapture() {
         return hasAudioTerminalExcludeType(
                 UsbACInterface.ACI_INPUT_TERMINAL, UsbTerminalTypes.TERMINAL_USB_STREAMING)
@@ -674,9 +652,7 @@ public final class UsbDescriptorParser {
                         UsbTerminalTypes.TERMINAL_USB_STREAMING);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean hasVideoCapture() {
         for (UsbDescriptor descriptor : mDescriptors) {
             if (descriptor instanceof UsbVCInputTerminal) {
@@ -686,9 +662,7 @@ public final class UsbDescriptorParser {
         return false;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean hasVideoPlayback() {
         for (UsbDescriptor descriptor : mDescriptors) {
             if (descriptor instanceof UsbVCOutputTerminal) {
@@ -698,27 +672,21 @@ public final class UsbDescriptorParser {
         return false;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean hasHIDInterface() {
         ArrayList<UsbDescriptor> descriptors =
                 getInterfaceDescriptorsForClass(UsbDescriptor.CLASSID_HID);
         return !descriptors.isEmpty();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean hasStorageInterface() {
         ArrayList<UsbDescriptor> descriptors =
                 getInterfaceDescriptorsForClass(UsbDescriptor.CLASSID_STORAGE);
         return !descriptors.isEmpty();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean hasMIDIInterface() {
         ArrayList<UsbDescriptor> descriptors =
                 getInterfaceDescriptorsForClass(UsbDescriptor.CLASSID_AUDIO);
@@ -737,27 +705,21 @@ public final class UsbDescriptorParser {
         return false;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean containsUniversalMidiDeviceEndpoint() {
         ArrayList<UsbInterfaceDescriptor> interfaceDescriptors =
                 findUniversalMidiInterfaceDescriptors();
         return doesInterfaceContainEndpoint(interfaceDescriptors);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean containsLegacyMidiDeviceEndpoint() {
         ArrayList<UsbInterfaceDescriptor> interfaceDescriptors =
                 findLegacyMidiInterfaceDescriptors();
         return doesInterfaceContainEndpoint(interfaceDescriptors);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean doesInterfaceContainEndpoint(
             ArrayList<UsbInterfaceDescriptor> interfaceDescriptors) {
         int outputCount = 0;
@@ -780,23 +742,17 @@ public final class UsbDescriptorParser {
         return (outputCount > 0) || (inputCount > 0);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public ArrayList<UsbInterfaceDescriptor> findUniversalMidiInterfaceDescriptors() {
         return findMidiInterfaceDescriptors(MS_MIDI_2_0);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public ArrayList<UsbInterfaceDescriptor> findLegacyMidiInterfaceDescriptors() {
         return findMidiInterfaceDescriptors(MS_MIDI_1_0);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     private ArrayList<UsbInterfaceDescriptor> findMidiInterfaceDescriptors(int type) {
         int count = 0;
         ArrayList<UsbDescriptor> descriptors =
@@ -829,9 +785,7 @@ public final class UsbDescriptorParser {
         return midiInterfaces;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int calculateMidiInterfaceDescriptorsCount() {
         int count = 0;
         ArrayList<UsbDescriptor> descriptors =
@@ -859,9 +813,7 @@ public final class UsbDescriptorParser {
         return count;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     private int calculateNumLegacyMidiPorts(boolean isOutput) {
         // Only look at the first config.
         UsbConfigDescriptor configDescriptor = null;
@@ -923,23 +875,17 @@ public final class UsbDescriptorParser {
         return count;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int calculateNumLegacyMidiInputs() {
         return calculateNumLegacyMidiPorts(false /*isOutput*/);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int calculateNumLegacyMidiOutputs() {
         return calculateNumLegacyMidiPorts(true /*isOutput*/);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public float getInputHeadsetProbability() {
         if (hasMIDIInterface()) {
             return 0.0f;
@@ -1016,9 +962,7 @@ public final class UsbDescriptorParser {
         return maxChannelCount;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public float getOutputHeadsetLikelihood() {
         if (hasMIDIInterface()) {
             return 0.0f;

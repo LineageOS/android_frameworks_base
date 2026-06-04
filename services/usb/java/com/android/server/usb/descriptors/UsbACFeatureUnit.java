@@ -14,12 +14,14 @@
  * limitations under the License.
  */
 package com.android.server.usb.descriptors;
+import android.annotation.Hide;
+
 
 /**
- * @hide
  * An audio class-specific Feature Unit Interface
  * see audio10.pdf section 3.5.5
  */
+@Hide
 public final class UsbACFeatureUnit extends UsbACInterface {
     private static final String TAG = "UsbACFeatureUnit";
 

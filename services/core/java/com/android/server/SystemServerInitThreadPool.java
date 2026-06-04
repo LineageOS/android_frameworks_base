@@ -16,6 +16,7 @@
 
 package com.android.server;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Build;
 import android.os.Process;
@@ -46,9 +47,8 @@ import java.util.concurrent.TimeUnit;
  * The pool will be shut down after {@link SystemService#PHASE_BOOT_COMPLETED}.
  *
  * <p>New tasks <em>should not</em> be submitted afterwards.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepPartialClass
 public final class SystemServerInitThreadPool implements Dumpable {
     private static final String TAG = SystemServerInitThreadPool.class.getSimpleName();

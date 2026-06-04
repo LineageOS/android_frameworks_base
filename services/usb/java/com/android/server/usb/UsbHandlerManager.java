@@ -16,6 +16,7 @@
 
 package com.android.server.usb;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ActivityNotFoundException;
@@ -34,9 +35,8 @@ import java.util.ArrayList;
 /**
  * UsbResolveActivityManager creates UI dialogs for user to pick or confirm handler for
  * usb attach event.
- *
- * @hide
  */
+@Hide
 public class UsbHandlerManager {
     private static final String LOG_TAG = UsbHandlerManager.class.getSimpleName();
 

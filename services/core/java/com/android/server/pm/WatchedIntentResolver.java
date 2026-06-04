@@ -16,6 +16,7 @@
 
 package com.android.server.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.IntentFilter;
@@ -36,8 +37,8 @@ import java.util.List;
  * A watched {@link IntentResolver}.  The parameters are inherited from the superclass.
  * @param <F> The filter type
  * @param <R> The resolver type.
- * @hide
  */
+@Hide
 public abstract class WatchedIntentResolver<F extends WatchedIntentFilter,
                                             R extends WatchedIntentFilter>
         extends IntentResolver<F, R>

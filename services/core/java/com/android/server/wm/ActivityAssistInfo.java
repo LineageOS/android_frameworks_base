@@ -16,15 +16,15 @@
 
 package com.android.server.wm;
 
+import android.annotation.Hide;
 import android.content.ComponentName;
 import android.os.IBinder;
 
 /**
  * Class needed to expose some {@link ActivityRecord} fields in order to provide
  * {@link android.service.voice.VoiceInteractionSession#onHandleAssist(AssistState)}
- *
- * @hide
  */
+@Hide
 public class ActivityAssistInfo {
     private final IBinder mActivityToken;
     private final IBinder mAssistToken;
@@ -40,27 +40,27 @@ public class ActivityAssistInfo {
         this.mUserId = activityRecord.mUserId;
     }
 
-    /** @hide */
+    @Hide
     public IBinder getActivityToken() {
         return mActivityToken;
     }
 
-    /** @hide */
+    @Hide
     public IBinder getAssistToken() {
         return mAssistToken;
     }
 
-    /** @hide */
+    @Hide
     public int getTaskId() {
         return mTaskId;
     }
 
-    /** @hide */
+    @Hide
     public ComponentName getComponentName() {
         return mComponentName;
     }
 
-    /** @hide */
+    @Hide
     public int getUserId() {
         return mUserId;
     }

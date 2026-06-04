@@ -17,6 +17,7 @@
 package com.android.server.personalcontext.component.client;
 
 
+import android.annotation.Hide;
 import android.annotation.PermissionManuallyEnforced;
 import android.content.Context;
 import android.content.pm.ServiceInfo;
@@ -46,9 +47,8 @@ import java.util.concurrent.Executors;
 
 /**
  * Client for renderer services.
- *
- * @hide
  */
+@Hide
 public class ServiceClientRenderer
         extends BaseServiceClientComponent<IInsightRenderer> implements Renderer {
     private static final String TAG = "ServiceClientRenderer";

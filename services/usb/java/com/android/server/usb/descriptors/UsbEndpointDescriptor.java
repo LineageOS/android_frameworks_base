@@ -15,16 +15,17 @@
  */
 package com.android.server.usb.descriptors;
 
+import android.annotation.Hide;
 import android.hardware.usb.UsbEndpoint;
 import android.util.Log;
 
 import com.android.server.usb.descriptors.report.ReportCanvas;
 
 /**
- * @hide
  * A Usb Endpoint Descriptor.
  * see usb11.pdf section 9.6.4
  */
+@Hide
 public class UsbEndpointDescriptor extends UsbDescriptor {
     private static final String TAG = "UsbEndpointDescriptor";
 

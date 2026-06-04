@@ -15,15 +15,16 @@
  */
 package com.android.server.usb.descriptors;
 
+import android.annotation.Hide;
 import android.util.Log;
 
 import com.android.server.usb.descriptors.report.ReportCanvas;
 
 /**
- * @hide
  * A video class-specific Output Terminal Descriptor.
  * see USB_Video_Class_1.1.pdf section 3.7.2.2 Output Terminal Descriptor
  */
+@Hide
 public final class UsbVCOutputTerminal extends UsbVCInterface {
     private static final String TAG = "UsbVCOutputTerminal";
 

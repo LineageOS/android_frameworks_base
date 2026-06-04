@@ -21,6 +21,7 @@ import static com.android.server.pm.parsing.library.SharedLibraryNames.ANDROID_T
 import static com.android.server.pm.parsing.library.SharedLibraryNames.ANDROID_TEST_RUNNER;
 import static com.android.server.pm.parsing.library.SharedLibraryNames.ORG_APACHE_HTTP_LEGACY;
 
+import android.annotation.Hide;
 import android.util.Log;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -33,9 +34,8 @@ import java.util.List;
 
 /**
  * Modifies {@link ParsedPackage} in order to maintain backwards compatibility.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting
 public class PackageBackwardCompatibility extends PackageSharedLibraryUpdater {
 
@@ -165,9 +165,8 @@ public class PackageBackwardCompatibility extends PackageSharedLibraryUpdater {
      * <p>This is needed to maintain backwards compatibility as in previous versions of Android the
      * android.test.runner library included the classes from android.test.mock which have since
      * been split out into a separate library.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static class AndroidTestRunnerSplitUpdater extends PackageSharedLibraryUpdater {
 

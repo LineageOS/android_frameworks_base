@@ -17,6 +17,7 @@ package com.android.server.pm;
 
 import static com.android.server.pm.GenericAllowlist.AllowlistStatus;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -42,8 +43,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * @hide Only for use within the system server.
+ * Only for use within the system server.
  */
+@Hide
 public abstract class UserManagerInternal {
 
     public static final int OWNER_TYPE_DEVICE_OWNER = 0;
@@ -413,9 +415,8 @@ public abstract class UserManagerInternal {
      * Context, int, String, boolean)}, which should be in sync with this method.
      *
      * @return {@code true} if the change is prohibited, {@code false} if the change is allowed.
-     *
-     * @hide
      */
+    @Hide
     public abstract boolean isSettingRestrictedForUser(String setting, int userId, String value,
             int callingUid);
 

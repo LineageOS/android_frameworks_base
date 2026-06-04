@@ -16,6 +16,7 @@
 
 package com.android.server.pm;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.content.pm.PackageManager;
 
@@ -24,7 +25,7 @@ import com.android.server.pm.Installer.InstallerException;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
-/** @hide */
+@Hide
 public class PackageManagerException extends Exception {
     public static final int INTERNAL_ERROR_NATIVE_LIBRARY_COPY = -1;
     public static final int INTERNAL_ERROR_MOVE = -2;

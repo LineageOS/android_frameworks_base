@@ -18,6 +18,7 @@ package com.android.server.personalcontext.embedded;
 
 import static android.service.personalcontext.embedded.InsightSurfaceSessionException.ERROR_FAILED_TO_CREATE_SESSION;
 
+import android.annotation.Hide;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -56,9 +57,8 @@ import java.util.function.Consumer;
 /**
  * A registry used to track {@link VisualizerConnection}s. Connections are stored and retrieved by
  * their {@link ComponentName}.
- *
- * @hide
  */
+@Hide
 public class VisualizerRegistry {
     private static final String TAG = "VisualizerRegistry";
 
@@ -88,8 +88,8 @@ public class VisualizerRegistry {
 
     /**
      * A helper object to inject dependencies into {@link VisualizerRegistry}.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public interface Injector {
         /**

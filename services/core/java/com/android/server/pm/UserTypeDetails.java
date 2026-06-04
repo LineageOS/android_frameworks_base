@@ -19,6 +19,7 @@ package com.android.server.pm;
 import android.annotation.ArrayRes;
 import android.annotation.ColorRes;
 import android.annotation.DrawableRes;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StringRes;
@@ -44,8 +45,8 @@ import java.util.List;
  * {@link UserManager#USER_TYPE_PROFILE_MANAGED}.
  *
  * Tests are located in UserManagerServiceUserTypeTest.java.
- * @hide
  */
+@Hide
 public final class UserTypeDetails {
 
     /** Name of the user type, such as {@link UserManager#USER_TYPE_PROFILE_MANAGED}. */

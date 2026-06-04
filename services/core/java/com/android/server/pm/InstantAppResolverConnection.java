@@ -17,6 +17,7 @@
 package com.android.server.pm;
 
 import android.annotation.AnyThread;
+import android.annotation.Hide;
 import android.annotation.WorkerThread;
 import android.app.IInstantAppResolver;
 import android.app.InstantAppResolverService;
@@ -50,8 +51,8 @@ import java.util.concurrent.TimeoutException;
 /**
  * Represents a remote instant app resolver. It is responsible for binding to the remote
  * service and handling all interactions in a timely manner.
- * @hide
  */
+@Hide
 final class InstantAppResolverConnection implements DeathRecipient {
     private static final String TAG = "PackageManager";
     // This is running in a critical section and the timeout must be sufficiently low

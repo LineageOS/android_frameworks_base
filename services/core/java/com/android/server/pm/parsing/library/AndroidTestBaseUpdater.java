@@ -18,6 +18,7 @@ package com.android.server.pm.parsing.library;
 import static com.android.server.pm.parsing.library.SharedLibraryNames.ANDROID_TEST_BASE;
 import static com.android.server.pm.parsing.library.SharedLibraryNames.ANDROID_TEST_RUNNER;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.EnabledAfter;
@@ -42,9 +43,8 @@ import com.android.server.pm.pkg.AndroidPackage;
  * build time, and remove android.test.base from the bootclasspath pass
  * REMOVE_ATB_FROM_BCP=true on the build command line, otherwise this class will not be included
  * and the
- *
- * @hide
  */
+@Hide
 @VisibleForTesting
 public class AndroidTestBaseUpdater extends PackageSharedLibraryUpdater {
     private static final String TAG = "AndroidTestBaseUpdater";

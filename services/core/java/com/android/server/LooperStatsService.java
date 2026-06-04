@@ -16,6 +16,7 @@
 
 package com.android.server;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.database.ContentObserver;
 import android.net.Uri;
@@ -44,8 +45,9 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * @hide Only for use within the system server.
+ * Only for use within the system server.
  */
+@Hide
 public class LooperStatsService extends Binder {
     private static final String TAG = "LooperStatsService";
     private static final String LOOPER_STATS_SERVICE_NAME = "looper_stats";

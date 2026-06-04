@@ -16,6 +16,7 @@
 
 package com.android.server.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.ComponentName;
 import android.content.pm.ArchivedPackageParcel;
@@ -120,7 +121,7 @@ public class PackageManagerShellCommandDataLoader extends DataLoaderService {
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static class Metadata {
         /**
@@ -158,13 +159,13 @@ public class PackageManagerShellCommandDataLoader extends DataLoaderService {
             return new Metadata(STDIN, fileId);
         }
 
-        /** @hide */
+        @Hide
         @VisibleForTesting
         public static Metadata forLocalFile(String filePath) {
             return new Metadata(LOCAL_FILE, filePath, nextGlobalSalt().toString());
         }
 
-        /** @hide */
+        @Hide
         @VisibleForTesting
         public static Metadata forArchived(ArchivedPackageParcel archivedPackage) {
             return new Metadata(ARCHIVED, writeArchivedPackageParcel(archivedPackage), null);
@@ -220,7 +221,7 @@ public class PackageManagerShellCommandDataLoader extends DataLoaderService {
             return new Metadata(mode, data, salt);
         }
 
-        /** @hide */
+        @Hide
         @VisibleForTesting
         public byte[] toByteArray() {
             final byte[] result;

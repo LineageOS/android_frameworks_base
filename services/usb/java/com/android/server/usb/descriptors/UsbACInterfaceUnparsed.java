@@ -14,11 +14,13 @@
  * limitations under the License.
  */
 package com.android.server.usb.descriptors;
+import android.annotation.Hide;
+
 
 /**
- * @hide
  * A holder class for as yet unparsed audio-class interfaces.
  */
+@Hide
 public final class UsbACInterfaceUnparsed extends UsbACInterface {
     private static final String TAG = "UsbACInterfaceUnparsed";
 

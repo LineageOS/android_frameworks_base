@@ -14,12 +14,14 @@
  * limitations under the License.
  */
 package com.android.server.usb.descriptors;
+import android.annotation.Hide;
+
 
 /**
- * @hide
  * An audio class-specific Streaming Endpoint
  * see audio10.pdf section 3.7.2
  */
+@Hide
 public class UsbACAudioStreamEndpoint extends UsbACEndpoint {
     private static final String TAG = "UsbACAudioStreamEndpoint";
 

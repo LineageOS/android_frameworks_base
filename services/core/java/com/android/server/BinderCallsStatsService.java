@@ -29,6 +29,7 @@ import static com.android.internal.os.BinderCallsStats.SettingsObserver.SETTINGS
 import static com.android.internal.os.BinderCallsStats.SettingsObserver.SETTINGS_TRACK_DIRECT_CALLING_UID_KEY;
 import static com.android.internal.os.BinderCallsStats.SettingsObserver.SETTINGS_TRACK_SCREEN_INTERACTIVE_KEY;
 
+import android.annotation.Hide;
 import android.app.ActivityThread;
 import android.content.Context;
 import android.content.pm.PackageInfo;
@@ -222,8 +223,9 @@ public class BinderCallsStatsService extends Binder {
     }
 
     /**
-     * @hide Only for use within the system server.
+     * Only for use within the system server.
      */
+    @Hide
     public static class Internal {
         private final BinderCallsStats mBinderCallsStats;
 

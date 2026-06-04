@@ -17,6 +17,7 @@
 package com.android.server.usb;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -74,9 +75,8 @@ import java.util.List;
 
 /**
  * UsbUserPermissionManager manages usb device or accessory access permissions.
- *
- * @hide
  */
+@Hide
 class UsbUserPermissionManager {
     private static final String TAG = UsbUserPermissionManager.class.getSimpleName();
     private static final boolean DEBUG = false;

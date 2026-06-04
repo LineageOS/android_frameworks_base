@@ -16,6 +16,7 @@
 
 package com.android.server.personalcontext;
 
+import android.annotation.Hide;
 import android.os.UserHandle;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.hint.ContextHint;
@@ -39,7 +40,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Executor;
 
-/** @hide */
+@Hide
 public class ContextLogger implements
         HintProcessingWorkflow.EventListener,
         RendererWorkflow.EventListener,

@@ -15,6 +15,7 @@
  */
 package com.android.server.vr;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.Vr2dDisplayProperties;
 import android.content.ComponentName;
@@ -22,9 +23,8 @@ import android.service.vr.IPersistentVrStateCallbacks;
 
 /**
  * Service for accessing the VR mode manager.
- *
- * @hide Only for use within system server.
  */
+@Hide
 public abstract class VrManagerInternal {
 
     /**

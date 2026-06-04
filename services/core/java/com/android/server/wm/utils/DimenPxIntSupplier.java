@@ -17,6 +17,7 @@
 package com.android.server.wm.utils;
 
 import android.annotation.DimenRes;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 
@@ -25,8 +26,8 @@ import java.util.function.IntSupplier;
 /**
  * Cached version of IntSupplier customised to evaluate new dimen in pixels
  * when density changes.
- * @hide
  */
+@Hide
 public class DimenPxIntSupplier implements IntSupplier {
 
     @NonNull

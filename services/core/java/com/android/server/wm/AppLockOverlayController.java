@@ -18,6 +18,7 @@ package com.android.server.wm;
 
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_APP_LOCK;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
@@ -97,9 +98,8 @@ import java.util.function.Consumer;
  * {@link Task#removeChild(WindowContainer, String)} and
  * {@link ActivityRecord#finishIfPossible(String, boolean)}, so no special cleanup is needed in this
  * controller.
- *
- * @hide
  */
+@Hide
 final class AppLockOverlayController {
 
     private static final String SYSTEM_PACKAGE_NAME = "android";

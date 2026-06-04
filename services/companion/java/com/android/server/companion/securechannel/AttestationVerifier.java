@@ -23,6 +23,7 @@ import static android.security.attestationverification.AttestationVerificationMa
 
 import static com.android.server.companion.transport.Transport.FLAG_EXTEND_PATCH_DIFF;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.os.Bundle;
@@ -37,9 +38,8 @@ import java.util.function.BiConsumer;
 
 /**
  * Helper class to perform attestation verification synchronously.
- *
- * @hide
  */
+@Hide
 public class AttestationVerifier {
     private static final long ATTESTATION_VERIFICATION_TIMEOUT_SECONDS = 10; // 10 seconds
     private static final String PARAM_OWNED_BY_SYSTEM = "android.key_owned_by_system";

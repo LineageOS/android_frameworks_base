@@ -17,6 +17,7 @@
 package com.android.server.pm.local;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -41,7 +42,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
-/** @hide */
+@Hide
 public class PackageManagerLocalImpl implements PackageManagerLocal {
 
     private final PackageManagerService mService;

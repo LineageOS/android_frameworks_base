@@ -15,15 +15,16 @@
  */
 package com.android.server.usb.descriptors;
 
+import android.annotation.Hide;
 import android.util.Log;
 
 import com.android.server.usb.descriptors.report.ReportCanvas;
 
 /**
- * @hide
  * A video class-specific Input terminal interface.
  * see USB_Video_Class_1.1.pdf section 3.7.2.1 Input Terminal Descriptor
  */
+@Hide
 public final class UsbVCInputTerminal extends UsbVCInterface {
     private static final String TAG = "UsbVCInputTerminal";
 

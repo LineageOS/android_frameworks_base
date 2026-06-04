@@ -16,6 +16,7 @@
 
 package com.android.server.personalcontext.component;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.service.personalcontext.RenderToken;
@@ -30,11 +31,11 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Interface to abstract away in-process / service-based refiners.
- *
- * @hide
  */
+@Hide
 public interface Renderer extends Component {
-    /** @hide */
+
+    @Hide
     @IntDef(flag = true, prefix = { "PROPERTY_" }, value = {
             PROPERTY_CAN_RECEIVE_NOTIFICATION_INSIGHTS,
     })

@@ -15,6 +15,7 @@
  */
 package com.android.server.usb.descriptors;
 
+import android.annotation.Hide;
 import android.hardware.usb.UsbConstants;
 import android.hardware.usb.UsbDeviceConnection;
 import android.util.Log;
@@ -34,9 +35,9 @@ import com.android.server.usb.descriptors.report.UsbStrings;
  */
 
 /**
- * @hide
  * Common superclass for all USB Descriptors.
  */
+@Hide
 public abstract class UsbDescriptor implements Reporting {
     private static final String TAG = "UsbDescriptor";
 

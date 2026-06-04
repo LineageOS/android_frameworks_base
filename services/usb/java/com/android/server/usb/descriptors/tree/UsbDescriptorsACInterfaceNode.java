@@ -15,13 +15,15 @@
  */
 package com.android.server.usb.descriptors.tree;
 
+import android.annotation.Hide;
+
 import com.android.server.usb.descriptors.UsbACInterface;
 import com.android.server.usb.descriptors.report.ReportCanvas;
 
 /**
- * @hide
  * A tree node containing some sort-of Audio Class Descriptor.
  */
+@Hide
 public final class UsbDescriptorsACInterfaceNode extends UsbDescriptorsTreeNode {
     private static final String TAG = "UsbDescriptorsACInterfaceNode";
 

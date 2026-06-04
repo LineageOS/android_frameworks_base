@@ -20,6 +20,7 @@ import static android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS;
 import static android.content.pm.PackageManager.MATCH_DISABLED_UNTIL_USED_COMPONENTS;
 import static android.content.pm.PackageManager.MATCH_QUARANTINED_COMPONENTS;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.pm.ComponentInfo;
 import android.content.pm.PackageManager;
@@ -29,7 +30,7 @@ import android.util.Slog;
 
 import com.android.internal.pm.pkg.component.ParsedMainComponent;
 
-/** @hide */
+@Hide
 public class PackageUserStateUtils {
 
     private static final boolean DEBUG = false;

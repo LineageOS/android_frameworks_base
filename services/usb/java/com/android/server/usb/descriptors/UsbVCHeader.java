@@ -15,15 +15,16 @@
  */
 package com.android.server.usb.descriptors;
 
+import android.annotation.Hide;
 import android.util.Log;
 
 import com.android.server.usb.descriptors.report.ReportCanvas;
 
 /**
- * @hide
  * A video class-specific Interface Header.
  * see USB_Video_Class_1.1.pdf section 3.9.2 - Class-Specific VS Interface Descriptors
  */
+@Hide
 public final class UsbVCHeader extends UsbVCHeaderInterface {
     private static final String TAG = "UsbVCHeader";
 

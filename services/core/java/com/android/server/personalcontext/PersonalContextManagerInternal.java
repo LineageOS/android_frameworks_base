@@ -16,6 +16,7 @@
 
 package com.android.server.personalcontext;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -28,9 +29,8 @@ import java.util.Set;
 
 /**
  * Personal context manager local system service interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class PersonalContextManagerInternal {
     /**
      * Called when a notification event occurs.

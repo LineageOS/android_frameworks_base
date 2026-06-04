@@ -43,6 +43,7 @@ import static android.util.TimeUtils.isTimeBetween;
 import static com.android.internal.util.FunctionalUtils.ignoreRemoteException;
 import static com.android.server.pm.UserManagerService.enforceCurrentUserIfVisibleBackgroundEnabled;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -1594,9 +1595,8 @@ final class UiModeManagerService extends SystemService {
      * to the user's system theme preference.</p>
      *
      * @return The current force invert state, represented by a {@code ForceDarkType} constant.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     int getForceInvertStateInternal(int userId) {
         if (!mComputedNightMode && !isPowerSaveNightModeOverrideNeeded()) {

@@ -16,6 +16,7 @@
 
 package com.android.server.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.pm.PackageManagerInternal;
@@ -28,9 +29,8 @@ import java.util.List;
 /**
  * All of the package name installed on the system.
  * <p>A self observable list that automatically removes the listener when it goes out of scope.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public class PackageList implements PackageListObserver, AutoCloseable {
     private final PackageListObserver mWrappedObserver;
     private final List<String> mPackageNames;

@@ -18,6 +18,7 @@ package com.android.server.personalcontext;
 
 import static java.util.Collections.emptySet;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.ComponentName;
 import android.service.personalcontext.hint.ContextHint;
@@ -46,9 +47,8 @@ import java.util.function.Consumer;
 /**
  * Workflow for taking hints that have been passed in to the system and distributing them to all
  * interested refiners and understanders.
- *
- * @hide
  */
+@Hide
 public final class HintProcessingWorkflow {
     private static final String TAG = "HintProcessingWorkflow";
     private static final int WORKFLOW_TIMEOUT_MS = 5_000;
@@ -353,8 +353,8 @@ public final class HintProcessingWorkflow {
 
     /**
      * Provides components needed by a HintProcessingWorkflow.
-     * @hide
      */
+    @Hide
     public interface ComponentProvider {
         /** Gets currently-configured refiners. */
         Collection<Refiner> getRefiners();
@@ -365,8 +365,8 @@ public final class HintProcessingWorkflow {
 
     /**
      * Listener interface, for testing / logging purposes.
-     * @hide
      */
+    @Hide
     public interface EventListener {
         /** Called when a workflow is started. */
         default void onHintProcessingWorkflowStarted(

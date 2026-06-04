@@ -16,6 +16,7 @@
 
 package com.android.server.companion.utils;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.bluetooth.BluetoothDevice;
 import android.os.Parcel;
@@ -25,17 +26,16 @@ import java.security.SecureRandom;
 
 /**
  * A miscellaneous util class for CDM
- *
- * @hide
  */
+@Hide
 public final class Utils {
 
     /**
      * Convert an instance of a "locally-defined" ResultReceiver to an instance of
      * {@link android.os.ResultReceiver} itself, which the receiving process will be able to
      * unmarshall.
-     * @hide
      */
+    @Hide
     public static <T extends ResultReceiver> ResultReceiver prepareForIpc(T resultReceiver) {
         final Parcel parcel = Parcel.obtain();
         resultReceiver.writeToParcel(parcel, 0);

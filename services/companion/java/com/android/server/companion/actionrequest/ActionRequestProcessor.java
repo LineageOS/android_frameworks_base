@@ -24,6 +24,7 @@ import static android.companion.ActionResult.RESULT_DEACTIVATED;
 import static android.companion.ActionResult.RESULT_FAILED_TO_ACTIVATE;
 
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.companion.ActionRequest;
@@ -335,8 +336,8 @@ public class ActionRequestProcessor implements AssociationStore.OnChangeListener
 
     /**
      * Set the requestAction allowlist.
-     * @hide
      */
+    @Hide
     public void setRequestActionAllowList(@Nullable List<String> allowList) {
         Slog.i(TAG, "Setting requestAction allow-list to: " + allowList);
         if (allowList == null) {

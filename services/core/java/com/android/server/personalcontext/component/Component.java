@@ -16,14 +16,15 @@
 
 package com.android.server.personalcontext.component;
 
+import android.annotation.Hide;
+
 import java.util.UUID;
 
 /**
  * Interface for all component implementations (triggers, refiners, understanders, transformers, and
  * renderers).
- *
- * @hide
  */
+@Hide
 public interface Component {
     /** Returns the identifier for this component. */
     UUID getComponentId();

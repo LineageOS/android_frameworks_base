@@ -16,6 +16,7 @@
 
 package com.android.server.personalcontext.notifications;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Notification;
@@ -54,9 +55,8 @@ import java.util.UUID;
  * {@link ActionableInsight} or an {@link InsightCollection} of them. When processing an {@link
  * InsightCollection}, it groups insights by notification and creates a single {@link Adjustment}
  * per notification.
- *
- * @hide
  */
+@Hide
 public class NotificationActionRenderer implements Renderer {
     private static final String TAG = "NotifActionRenderer";
 

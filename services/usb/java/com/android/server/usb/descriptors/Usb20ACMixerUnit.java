@@ -14,12 +14,14 @@
  * limitations under the License.
  */
 package com.android.server.usb.descriptors;
+import android.annotation.Hide;
+
 
 /**
- * @hide
  * An audio class-specific Mixer Unit interface.
  * see Audio20.pdf section 4.7.2.6 Mixer Unit Descriptor
  */
+@Hide
 public final class Usb20ACMixerUnit extends UsbACMixerUnit implements UsbAudioChannelCluster {
     private static final String TAG = "Usb20ACMixerUnit";
 

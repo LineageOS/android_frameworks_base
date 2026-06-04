@@ -16,6 +16,7 @@
 
 package com.android.server.personalcontext.component;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.ComponentName;
 import android.service.personalcontext.hint.ContextHint;
@@ -27,9 +28,8 @@ import java.util.function.Consumer;
 
 /**
  * Interface to abstract away in-process / service-based refiners.
- *
- * @hide
  */
+@Hide
 public interface Refiner extends Component {
     /** Gets the ComponentName that this component represents. */
     @Nullable

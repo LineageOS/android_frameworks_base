@@ -14,11 +14,13 @@
  * limitations under the License.
  */
 package com.android.server.usb.descriptors;
+import android.annotation.Hide;
+
 
 /**
- * @hide
  * A holder for any unrecognized descriptor encountered in the descriptor stream.
  */
+@Hide
 public final class UsbUnknown extends UsbDescriptor {
     static final String TAG = "UsbUnknown";
 

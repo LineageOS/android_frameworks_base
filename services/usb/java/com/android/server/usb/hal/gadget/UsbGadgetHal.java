@@ -15,6 +15,7 @@
  */
 package com.android.server.usb.hal.gadget;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.hardware.usb.gadget.IUsbGadgetCallback;
 import android.hardware.usb.IUsbOperationInternal;
@@ -24,9 +25,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.String;
 
-/**
- * @hide
- */
+@Hide
 public interface UsbGadgetHal {
     /**
      * This function is used to query the USB functions included in the
