@@ -78,4 +78,10 @@ public class RavenwoodSystemPropertiesTest {
         assertThat(SystemProperties.get("ravenwood.android.app.ContextImpl.isSystemOrSystemUI"))
                 .isEqualTo("0");
     }
+
+    @Test
+    public void testRavenwoodPropertiesFromResource() {
+        assertThat(SystemProperties.get("ravenwood.test.resource.prop1")).isEqualTo("value1");
+        assertThat(SystemProperties.get("ravenwood.test.resource.prop2")).isEqualTo("value2");
+    }
 }
