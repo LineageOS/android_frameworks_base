@@ -30,6 +30,7 @@ import static android.app.AppOpsManager.OP_POST_PROMOTED_NOTIFICATIONS;
 import static android.app.AppOpsManager.OP_RECEIVE_SENSITIVE_NOTIFICATIONS;
 import static android.app.Flags.nmContextualDisplayLaunch;
 import static android.app.Flags.nmRemoveMustHaveFlags;
+import static android.app.Flags.refactorModesCode;
 import static android.app.Notification.BubbleMetadata.FLAG_SUPPRESS_NOTIFICATION;
 import static android.app.Notification.EXTRA_APP_SUMMARIZATION;
 import static android.app.Notification.EXTRA_BUILDER_APPLICATION_INFO;
@@ -183,7 +184,6 @@ import static android.service.personalcontext.Flags.enablePersonalContextService
 import static android.view.WindowManager.LayoutParams.TYPE_TOAST;
 import static android.view.contentprotection.flags.Flags.rapidClearNotificationsByListenerAppOpEnabled;
 
-import static com.android.server.notification.Flags.favoritesIncomingCallLights;
 import static com.android.internal.config.sysui.SystemUiDeviceConfigFlags.NLS_COMPLETION_DURATION_MS;
 import static com.android.internal.util.FrameworkStatsLog.DND_MODE_RULE;
 import static com.android.internal.util.FrameworkStatsLog.NOTIFICATION_ADJUSTMENT_PREFERENCES;
@@ -196,6 +196,12 @@ import static com.android.server.am.PendingIntentRecord.FLAG_ACTIVITY_SENDER;
 import static com.android.server.am.PendingIntentRecord.FLAG_BROADCAST_SENDER;
 import static com.android.server.am.PendingIntentRecord.FLAG_SERVICE_SENDER;
 import static com.android.server.bitmapoffload.BitmapOffload.BITMAP_SOURCE_NOTIFICATIONS;
+import static com.android.server.modes.ConditionProviders.TAG_ENABLED_DND_APPS;
+import static com.android.server.modes.ContextualModeManagerService.MANAGE_GLOBAL_ZEN_VIA_IMPLICIT_RULES;
+import static com.android.server.modes.ContextualModeManagerService.MATCHES_CALL_FILTER_CONTACTS_TIMEOUT_MS;
+import static com.android.server.modes.ContextualModeManagerService.MATCHES_CALL_FILTER_TIMEOUT_AFFINITY;
+import static com.android.server.modes.ContextualModeManagerService.ZEN_BROADCAST_DELAY;
+import static com.android.server.notification.Flags.favoritesIncomingCallLights;
 import static com.android.server.notification.Flags.managedServicesConcurrentMultiuser;
 import static com.android.server.notification.NotificationManagerService.NotificationPostEvent.NOTIFICATION_POSTED_CACHED;
 import static com.android.server.notification.NotificationRecord.CRITICALITY_NORMAL;
@@ -268,7 +274,6 @@ import android.companion.AssociationRequest;
 import android.companion.ICompanionDeviceManager;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.EnabledAfter;
-import android.compat.annotation.EnabledSince;
 import android.compat.annotation.LoggingOnly;
 import android.content.AttributionSource;
 import android.content.BroadcastReceiver;
@@ -382,7 +387,6 @@ import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.compat.IPlatformCompat;
-import com.android.internal.config.sysui.SystemUiSystemPropertiesFlags;
 import com.android.internal.logging.InstanceId;
 import com.android.internal.logging.InstanceIdSequence;
 import com.android.internal.logging.MetricsLogger;
@@ -419,8 +423,10 @@ import com.android.server.bitmapoffload.BitmapOffloadInternal;
 import com.android.server.job.JobSchedulerInternal;
 import com.android.server.lights.LightsManager;
 import com.android.server.modes.ConditionProviders;
+import com.android.server.modes.ContextualModeManagerInternal;
 import com.android.server.modes.DefaultDeviceEffectsApplier;
 import com.android.server.modes.ZenLog;
+import com.android.server.modes.ZenModeExtractor;
 import com.android.server.modes.ZenModeHelper;
 import com.android.server.notification.GroupHelper.NotificationAttributes;
 import com.android.server.notification.ManagedServices.ManagedServiceInfo;
@@ -564,16 +570,6 @@ public class NotificationManagerService extends SystemService {
             MultiRateLimiter.RateLimit.create(6, Duration.ofSeconds(68)),
     };
 
-    // When #matchesCallFilter is called from the ringer, wait at most
-    // 3s to resolve the contacts. This timeout is required since
-    // ContactsProvider might take a long time to start up.
-    //
-    // Return STARRED_CONTACT when the timeout is hit in order to avoid
-    // missed calls in ZEN mode "Important".
-    static final int MATCHES_CALL_FILTER_CONTACTS_TIMEOUT_MS = 3000;
-    static final float MATCHES_CALL_FILTER_TIMEOUT_AFFINITY =
-            NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT;
-
     /** notification_enqueue status value for a newly enqueued notification. */
     private static final int EVENTLOG_ENQUEUE_STATUS_NEW = 0;
 
@@ -674,15 +670,6 @@ public class NotificationManagerService extends SystemService {
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     static final long ENFORCE_NO_CLEAR_FLAG_ON_MEDIA_NOTIFICATION = 264179692L;
 
-    /**
-     * App calls to {@link NotificationManager#setInterruptionFilter} and
-     * {@link NotificationManager#setNotificationPolicy} manage DND through the
-     * creation and activation of an implicit {@link AutomaticZenRule}.
-     */
-    @ChangeId
-    @EnabledSince(targetSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    static final long MANAGE_GLOBAL_ZEN_VIA_IMPLICIT_RULES = 308670109L;
-
     private static final Duration POST_WAKE_LOCK_TIMEOUT = Duration.ofSeconds(30);
 
     static final long NOTIFICATION_TTL = Duration.ofDays(3).toMillis();
@@ -694,8 +681,6 @@ public class NotificationManagerService extends SystemService {
     static final int AUTOGROUP_SPARSE_GROUPS_AT_COUNT = 6;
     // Minimum number notifications in a bundle section before autogrouping them
     private static final int AUTOGROUP_BUNDLE_SECTIONS_AT_COUNT = 1;
-
-    private static final Duration ZEN_BROADCAST_DELAY = Duration.ofMillis(250);
 
     private IActivityManager mAm;
     private ActivityTaskManagerInternal mAtm;
@@ -904,6 +889,7 @@ public class NotificationManagerService extends SystemService {
     private BitmapOffloadInternal mBitmapOffloader;
     private final Set<Uri> mOffloadedBitmapsPendingCleanup = new HashSet<>();
     private static final Duration OFFLOADED_BITMAP_CLEANUP_DELAY = Duration.ofHours(6);
+    private ContextualModeManagerInternal mContextualModeManagerInternal;
 
     static class Archive {
         final SparseArray<Boolean> mEnabled;
@@ -1040,11 +1026,13 @@ public class NotificationManagerService extends SystemService {
         }
     }
 
-    void loadDefaultApprovedServices(int userId) {
+    void loadDefaultApprovedServices() {
         mListeners.loadDefaultsFromConfig();
-
-        mConditionProviders.loadDefaultsFromConfig();
-
+        if (refactorModesCode()) {
+            getContextualModeManagerInternal().stageDefaultModesAccessPackages();
+        } else {
+            mConditionProviders.loadDefaultsFromConfig();
+        }
         mAssistants.loadDefaultsFromConfig();
     }
 
@@ -1056,7 +1044,11 @@ public class NotificationManagerService extends SystemService {
                 setNotificationListenerAccessGrantedForUserInternal(cn, userId, true, true);
             }
 
-            allowDndPackages(userId);
+            if (refactorModesCode()) {
+                getContextualModeManagerInternal().allowDefaultModesAccessPackages(userId);
+            } else {
+                allowDndPackages(userId);
+            }
 
             if (nmContextualDisplayLaunch()) {
                 setDefaultAssistantForUser(userId);
@@ -1070,6 +1062,9 @@ public class NotificationManagerService extends SystemService {
 
     @VisibleForTesting
     void allowDndPackages(int userId) {
+        if (refactorModesCode()) {
+            throw new IllegalStateException("can't be used when refactor_modes_code is on");
+        }
         ArraySet<String> defaultDnds = mConditionProviders.getDefaultPackages();
         for (int i = 0; i < defaultDnds.size(); i++) {
             setNotificationPolicyAccessGrantedForUserInternal(defaultDnds.valueAt(i), userId, true);
@@ -1081,6 +1076,9 @@ public class NotificationManagerService extends SystemService {
 
     @VisibleForTesting
     boolean isDNDMigrationDone(int userId) {
+        if (refactorModesCode()) {
+            throw new IllegalStateException("can't be used when refactor_modes_code is on");
+        }
         return Secure.getIntForUser(getContext().getContentResolver(),
                 Secure.DND_CONFIGS_MIGRATED, 0, userId) == 1;
     }
@@ -1208,6 +1206,9 @@ public class NotificationManagerService extends SystemService {
 
     private void setNotificationPolicyAccessGrantedForUserInternal(String pkg,
             @UserIdInt int userId, boolean granted) {
+        if (refactorModesCode()) {
+            throw new IllegalStateException("can't be used when refactor_modes_code is on");
+        }
         final long identity = Binder.clearCallingIdentity();
         try {
             if (mAllowedManagedServicePackages.test(
@@ -1261,15 +1262,19 @@ public class NotificationManagerService extends SystemService {
                 if (!changed) {
                     return;
                 }
+                if (refactorModesCode()) {
+                    getContextualModeManagerInternal().grantSecondaryModesAccess(
+                            userId, listener, granted, userSet);
+                } else {
+                    mConditionProviders.setPackageOrComponentEnabled(listener.flattenToString(),
+                            userId, false, granted, userSet);
 
-                mConditionProviders.setPackageOrComponentEnabled(listener.flattenToString(),
-                        userId, false, granted, userSet);
-
-                getContext().sendBroadcastAsUser(new Intent(
-                                ACTION_NOTIFICATION_POLICY_ACCESS_GRANTED_CHANGED)
-                                .setPackage(listener.getPackageName())
-                                .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY),
-                        UserHandle.of(userId), null);
+                    getContext().sendBroadcastAsUser(new Intent(
+                                    ACTION_NOTIFICATION_POLICY_ACCESS_GRANTED_CHANGED)
+                                    .setPackage(listener.getPackageName())
+                                    .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY),
+                            UserHandle.of(userId), null);
+                }
 
                 handleSavePolicyFile();
             }
@@ -1317,8 +1322,10 @@ public class NotificationManagerService extends SystemService {
                 int successfulReads = 0;
                 int unsuccessfulReads = 0;
                 try {
-                    boolean loadedCorrectly =
-                            mZenModeHelper.readXml(parser, forRestore, userId, logger);
+                    boolean loadedCorrectly = refactorModesCode()
+                            ? getContextualModeManagerInternal().readXml(
+                                    parser, forRestore, userId, logger)
+                            : mZenModeHelper.readXml(parser, forRestore, userId, logger);
                     if (loadedCorrectly)
                         successfulReads++;
                     else
@@ -1352,12 +1359,17 @@ public class NotificationManagerService extends SystemService {
                 mAssistants.readXml(
                         parser, mAllowedManagedServicePackages, forRestore, userId, logger);
                 migratedManagedServices = true;
-            } else if (mConditionProviders.getConfig().xmlTag.equals(parser.getName())) {
+            } else if (TAG_ENABLED_DND_APPS.equals(parser.getName())) {
                 if (ineligibleForManagedServices) {
                     continue;
                 }
-                mConditionProviders.readXml(
-                        parser, mAllowedManagedServicePackages, forRestore, userId, logger);
+                if (refactorModesCode()) {
+                    getContextualModeManagerInternal().readModesAccessXml(
+                            parser, forRestore, userId, logger);
+                } else {
+                    mConditionProviders.readXml(
+                            parser, mAllowedManagedServicePackages, forRestore, userId, logger);
+                }
                 migratedManagedServices = true;
             } else if (mSnoozeHelper.XML_TAG_NAME.equals(parser.getName())) {
                 mSnoozeHelper.readXml(parser, System.currentTimeMillis(), logger);
@@ -1376,7 +1388,11 @@ public class NotificationManagerService extends SystemService {
         if (!migratedManagedServices) {
             mListeners.migrateToXml();
             mAssistants.migrateToXml();
-            mConditionProviders.migrateToXml();
+            if (refactorModesCode()) {
+                getContextualModeManagerInternal().migrateToXml();
+            } else {
+                mConditionProviders.migrateToXml();
+            }
             handleSavePolicyFile();
         }
 
@@ -1386,6 +1402,9 @@ public class NotificationManagerService extends SystemService {
 
     @VisibleForTesting
     void resetDefaultDndIfNecessary() {
+        if (refactorModesCode()) {
+            throw new IllegalStateException("can't be used when refactor_modes_code is on");
+        }
         boolean removed = false;
         final List<UserInfo> activeUsers = mUm.getAliveUsers();
         for (UserInfo userInfo : activeUsers) {
@@ -1436,18 +1455,22 @@ public class NotificationManagerService extends SystemService {
                 final TypedXmlPullParser parser = Xml.resolvePullParser(infile);
                 readPolicyXml(parser, false /*forRestore*/, USER_ALL, null);
 
-                // We re-load the default dnd packages to allow the newly added and denined.
+                // We re-load the default dnd packages to allow the newly added and denied.
                 final boolean isWatch = mPackageManagerClient.hasSystemFeature(
                         PackageManager.FEATURE_WATCH);
                 final boolean isTv = mPackageManagerClient.hasSystemFeature(
                         PackageManager.FEATURE_LEANBACK);
                 if (isWatch || isTv) {
-                    resetDefaultDndIfNecessary();
+                    if (refactorModesCode()) {
+                        getContextualModeManagerInternal().resetDefaultModesAccessIfNecessary();
+                    } else {
+                        resetDefaultDndIfNecessary();
+                    }
                 }
             } catch (FileNotFoundException e) {
                 // No data yet
                 // Load default managed services approvals
-                loadDefaultApprovedServices(USER_SYSTEM);
+                loadDefaultApprovedServices();
                 allowDefaultApprovedServices(USER_SYSTEM, /*isProfile*/ false);
             } catch (IOException | NumberFormatException | XmlPullParserException e) {
                 Log.wtf(TAG, "Unable to read notification policy", e);
@@ -1522,12 +1545,20 @@ public class NotificationManagerService extends SystemService {
             BackupRestoreEventLogger logger)  throws IOException {
         out.startTag(null, TAG_NOTIFICATION_POLICY);
         out.attributeInt(null, ATTR_VERSION, DB_VERSION);
-        mZenModeHelper.writeXml(out, forBackup, null, userId, logger);
+        if (refactorModesCode()) {
+            getContextualModeManagerInternal().writeXml(out, forBackup, userId, logger);
+        } else {
+            mZenModeHelper.writeXml(out, forBackup, null, userId, logger);
+        }
         mPreferencesHelper.writeXml(out, forBackup, userId, logger);
         mListeners.writeXml(out, forBackup, userId, logger);
         mAssistants.writeXml(out, forBackup, userId, logger);
         mSnoozeHelper.writeXml(out, logger);
-        mConditionProviders.writeXml(out, forBackup, userId, logger);
+        if (refactorModesCode()) {
+            getContextualModeManagerInternal().writeModesAccessXml(out, forBackup, userId, logger);
+        } else {
+            mConditionProviders.writeXml(out, forBackup, userId, logger);
+        }
         if (!forBackup || userId == USER_SYSTEM) {
             writeSecureNotificationsPolicy(out);
         }
@@ -2494,7 +2525,9 @@ public class NotificationManagerService extends SystemService {
             if (Intent.ACTION_LOCALE_CHANGED.equals(intent.getAction())) {
                 // update system notification channels
                 SystemNotificationChannels.createAll(context);
-                mZenModeHelper.updateZenRulesOnLocaleChange();
+                if (!refactorModesCode()) {
+                    mZenModeHelper.updateZenRulesOnLocaleChange();
+                }
                 mPreferencesHelper.onLocaleChanged(context, ActivityManager.getCurrentUser());
             }
         }
@@ -2511,8 +2544,10 @@ public class NotificationManagerService extends SystemService {
                             Intent.EXTRA_SETTING_RESTORED_FROM_SDK_INT, 0);
                     mListeners.onSettingRestored(
                             element, newValue, restoredFromSdkInt, getSendingUserId());
-                    mConditionProviders.onSettingRestored(
-                            element, newValue, restoredFromSdkInt, getSendingUserId());
+                    if (!refactorModesCode()) {
+                        mConditionProviders.onSettingRestored(
+                                element, newValue, restoredFromSdkInt, getSendingUserId());
+                    }
                 } catch (Exception e) {
                     Slog.wtf(TAG, "Cannot restore managed services from settings", e);
                 }
@@ -2646,7 +2681,9 @@ public class NotificationManagerService extends SystemService {
                 if (userHandle >= 0) {
                     cancelAllNotificationsInt(MY_UID, MY_PID, null, null, 0, 0, userHandle,
                             REASON_USER_STOPPED);
-                    mConditionProviders.onUserStopped(userHandle);
+                    if (!refactorModesCode()) {
+                        mConditionProviders.onUserStopped(userHandle);
+                    }
                     mListeners.onUserStopped(userHandle);
                     mAssistants.onUserStopped(userHandle);
                 }
@@ -2668,9 +2705,13 @@ public class NotificationManagerService extends SystemService {
                         // reload per-user settings
                         mSettingsObserver.update(null);
                         // Refresh managed services
-                        mConditionProviders.onUserSwitched(userId);
+                        if (!refactorModesCode()) {
+                            mConditionProviders.onUserSwitched(userId);
+                        }
                         mListeners.onUserSwitched(userId);
-                        mZenModeHelper.onUserSwitched(userId);
+                        if (!refactorModesCode()) {
+                            mZenModeHelper.onUserSwitched(userId);
+                        }
                         mPreferencesHelper.syncHasPriorityChannels();
                         if (nmContextualDisplayLaunch()) {
                             // when nm_contextual_display_launch is enabled, assistants are only
@@ -2699,10 +2740,14 @@ public class NotificationManagerService extends SystemService {
             } else if (action.equals(Intent.ACTION_USER_REMOVED)) {
                 final int userId = intent.getIntExtra(Intent.EXTRA_USER_HANDLE, USER_NULL);
                 mUserProfiles.updateCache(context);
-                mZenModeHelper.onUserRemoved(userId);
+                if (!refactorModesCode()) {
+                    mZenModeHelper.onUserRemoved(userId);
+                }
                 mPreferencesHelper.onUserRemoved(userId);
                 mListeners.onUserRemoved(userId);
-                mConditionProviders.onUserRemoved(userId);
+                if (!refactorModesCode()) {
+                    mConditionProviders.onUserRemoved(userId);
+                }
                 mAssistants.onUserRemoved(userId);
                 mHistoryManager.onUserRemoved(userId);
                 mPreferencesHelper.syncHasPriorityChannels();
@@ -2714,7 +2759,9 @@ public class NotificationManagerService extends SystemService {
                     mAssistants.onUserUnlocked(userId);
                 }
                 if (!mUserProfiles.isProfileUser(userId, context)) {
-                    mConditionProviders.onUserUnlocked(userId);
+                    if (!refactorModesCode()) {
+                        mConditionProviders.onUserUnlocked(userId);
+                    }
                     mListeners.onUserUnlocked(userId);
                     if (nmContextualDisplayLaunch()) {
                         mAssistants.onUserUnlocked(userId);
@@ -2985,11 +3032,6 @@ public class NotificationManagerService extends SystemService {
     void setPreferencesHelper(PreferencesHelper prefHelper) { mPreferencesHelper = prefHelper; }
 
     @VisibleForTesting
-    void setZenHelper(ZenModeHelper zenHelper) {
-        mZenModeHelper = zenHelper;
-    }
-
-    @VisibleForTesting
     void setAttentionHelper(NotificationAttentionHelper nah) {
         mAttentionHelper = nah;
     }
@@ -3098,76 +3140,85 @@ public class NotificationManagerService extends SystemService {
         mUsageStats = usageStats;
         mMetricsLogger = new MetricsLogger();
         mRankingHandler = rankingHandler;
-        mConditionProviders = conditionProviders;
+        if ((conditionProviders != null) == refactorModesCode()) {
+            throw new IllegalStateException(
+                    "conditionProviders state != refactor_modes_code state");
+        }
+        if (!refactorModesCode()) {
+            mConditionProviders = conditionProviders;
+        }
         mNotificationListenerStats = notificationListenerStats;
         mNotificationManagerPrivate = new NotificationManagerPrivateImpl();
-        mZenModeHelper = new ZenModeHelper(getContext(), mHandler.getLooper(), Clock.systemUTC(),
-                mConditionProviders);
-        mZenModeHelper.addCallback(new ZenModeHelper.Callback() {
-            @Override
-            public void onConfigApplied() {
-                handleSavePolicyFile();
-                getContext().sendBroadcastAsUser(
-                        new Intent(
-                                NotificationManager.ACTION_ZEN_CONFIGURATION_CHANGED_INTERNAL)
-                                .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY_BEFORE_BOOT),
-                        UserHandle.ALL, android.Manifest.permission.MANAGE_NOTIFICATIONS);
-            }
-
-            @Override
-            public void onConfigChanged(UserHandle user) {
-                handleSavePolicyFile();
-            }
-
-            @Override
-            public void onZenModeChanged() {
-                Binder.withCleanCallingIdentity(() -> {
-                    sendRegisteredOnlyBroadcast(ACTION_INTERRUPTION_FILTER_CHANGED);
+        if (!refactorModesCode()) {
+            mZenModeHelper = new ZenModeHelper(getContext(), mHandler.getLooper(),
+                    Clock.systemUTC(),
+                    mConditionProviders);
+            mZenModeHelper.addCallback(new ZenModeHelper.Callback() {
+                @Override
+                public void onConfigApplied() {
+                    handleSavePolicyFile();
                     getContext().sendBroadcastAsUser(
-                            new Intent(ACTION_INTERRUPTION_FILTER_CHANGED_INTERNAL)
+                            new Intent(
+                                    NotificationManager.ACTION_ZEN_CONFIGURATION_CHANGED_INTERNAL)
                                     .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY_BEFORE_BOOT),
                             UserHandle.ALL, android.Manifest.permission.MANAGE_NOTIFICATIONS);
-                    synchronized (mNotificationLock) {
-                        updateInterruptionFilterLocked();
-                    }
-                    mRankingHandler.requestSort();
-                });
-            }
+                }
 
-            @Override
-            public void onPolicyChanged(Policy newPolicy) {
-                Binder.withCleanCallingIdentity(() -> {
-                    Intent intent = new Intent(ACTION_NOTIFICATION_POLICY_CHANGED);
-                    intent.putExtra(EXTRA_NOTIFICATION_POLICY, newPolicy);
-                    sendRegisteredOnlyBroadcast(intent);
-                    mRankingHandler.requestSort();
-                });
-            }
+                @Override
+                public void onConfigChanged(UserHandle user) {
+                    handleSavePolicyFile();
+                }
 
-            @Override
-            public void onConsolidatedPolicyChanged(Policy newConsolidatedPolicy) {
-                Binder.withCleanCallingIdentity(() -> {
-                    Intent intent = new Intent(ACTION_CONSOLIDATED_NOTIFICATION_POLICY_CHANGED);
-                    intent.putExtra(EXTRA_NOTIFICATION_POLICY, newConsolidatedPolicy);
-                    sendRegisteredOnlyBroadcast(intent);
+                @Override
+                public void onZenModeChanged() {
+                    Binder.withCleanCallingIdentity(() -> {
+                        sendRegisteredOnlyBroadcast(ACTION_INTERRUPTION_FILTER_CHANGED);
+                        getContext().sendBroadcastAsUser(
+                                new Intent(ACTION_INTERRUPTION_FILTER_CHANGED_INTERNAL)
+                                        .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY_BEFORE_BOOT),
+                                UserHandle.ALL, android.Manifest.permission.MANAGE_NOTIFICATIONS);
+                        synchronized (mNotificationLock) {
+                            updateInterruptionFilterLocked();
+                        }
+                        mRankingHandler.requestSort();
+                    });
+                }
 
-                    mRankingHandler.requestSort();
-                });
-            }
+                @Override
+                public void onPolicyChanged(Policy newPolicy) {
+                    Binder.withCleanCallingIdentity(() -> {
+                        Intent intent = new Intent(ACTION_NOTIFICATION_POLICY_CHANGED);
+                        intent.putExtra(EXTRA_NOTIFICATION_POLICY, newPolicy);
+                        sendRegisteredOnlyBroadcast(intent);
+                        mRankingHandler.requestSort();
+                    });
+                }
 
-            @Override
-            public void onAutomaticRuleStatusChanged(
-                    int userId, String pkg, String id, int status) {
-                Binder.withCleanCallingIdentity(() -> {
-                    Intent intent = new Intent(ACTION_AUTOMATIC_ZEN_RULE_STATUS_CHANGED);
-                    intent.setPackage(pkg);
-                    intent.putExtra(EXTRA_AUTOMATIC_ZEN_RULE_ID, id);
-                    intent.putExtra(EXTRA_AUTOMATIC_ZEN_RULE_STATUS, status);
-                    intent.addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY_BEFORE_BOOT);
-                    getContext().sendBroadcastAsUser(intent, UserHandle.of(userId));
-                });
-            }
-        });
+                @Override
+                public void onConsolidatedPolicyChanged(Policy newConsolidatedPolicy) {
+                    Binder.withCleanCallingIdentity(() -> {
+                        Intent intent = new Intent(ACTION_CONSOLIDATED_NOTIFICATION_POLICY_CHANGED);
+                        intent.putExtra(EXTRA_NOTIFICATION_POLICY, newConsolidatedPolicy);
+                        sendRegisteredOnlyBroadcast(intent);
+
+                        mRankingHandler.requestSort();
+                    });
+                }
+
+                @Override
+                public void onAutomaticRuleStatusChanged(
+                        int userId, String pkg, String id, int status) {
+                    Binder.withCleanCallingIdentity(() -> {
+                        Intent intent = new Intent(ACTION_AUTOMATIC_ZEN_RULE_STATUS_CHANGED);
+                        intent.setPackage(pkg);
+                        intent.putExtra(EXTRA_AUTOMATIC_ZEN_RULE_ID, id);
+                        intent.putExtra(EXTRA_AUTOMATIC_ZEN_RULE_STATUS, status);
+                        intent.addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY_BEFORE_BOOT);
+                        getContext().sendBroadcastAsUser(intent, UserHandle.of(userId));
+                    });
+                }
+            });
+        }
         mPermissionHelper = permissionHelper;
         mNotificationChannelLogger = channelLogger;
         mUserProfiles.updateCache(getContext());
@@ -3187,8 +3238,11 @@ public class NotificationManagerService extends SystemService {
         mNotificationRuleManager = new NotificationRuleManager(
                 getContext(), mNotificationManagerPrivate);
         mRankingHelper = new RankingHelper(getContext(), mRankingHandler, mPreferencesHelper,
-                mZenModeHelper, mUsageStats, extractorNames, mPlatformCompat, groupHelper,
+                mUsageStats, extractorNames, mPlatformCompat, groupHelper,
                 mNotificationRuleManager);
+        if (!refactorModesCode()) {
+            mRankingHelper.findExtractor(ZenModeExtractor.class).setZenHelper(mZenModeHelper);
+        }
         mSnoozeHelper = snoozeHelper;
         mGroupHelper = groupHelper;
         mHistoryManager = historyManager;
@@ -3220,8 +3274,10 @@ public class NotificationManagerService extends SystemService {
             mStatusBar.setNotificationDelegate(mNotificationDelegate);
         }
 
-        mZenModeHelper.initZenMode();
-        mInterruptionFilter = mZenModeHelper.getZenModeListenerInterruptionFilter();
+        if (!refactorModesCode()) {
+            mZenModeHelper.initZenMode();
+            mInterruptionFilter = mZenModeHelper.getZenModeListenerInterruptionFilter();
+        }
 
         mSettingsObserver = new SettingsObserver(mHandler);
 
@@ -3231,16 +3287,18 @@ public class NotificationManagerService extends SystemService {
         mIsTelevision = mPackageManagerClient.hasSystemFeature(FEATURE_LEANBACK)
                 || mPackageManagerClient.hasSystemFeature(FEATURE_TELEVISION);
 
-        if (listenerHintExemptPackages()) {
-            mZenModeHelper.setExemptPackages(
-                    getContext().getResources().getStringArray(
-                        com.android.internal.R.array.config_priorityOnlyDndExemptPackages),
-                    getContext().getResources().getStringArray(
-                        com.android.internal.R.array.config_listenerHintsExemptPackages));
-        } else {
-            mZenModeHelper.setPriorityOnlyDndExemptPackages(
-                    getContext().getResources().getStringArray(
-                        com.android.internal.R.array.config_priorityOnlyDndExemptPackages));
+        if (!refactorModesCode()) {
+            if (listenerHintExemptPackages()) {
+                mZenModeHelper.setExemptPackages(
+                        getContext().getResources().getStringArray(
+                                com.android.internal.R.array.config_priorityOnlyDndExemptPackages),
+                        getContext().getResources().getStringArray(
+                                com.android.internal.R.array.config_listenerHintsExemptPackages));
+            } else {
+                mZenModeHelper.setPriorityOnlyDndExemptPackages(
+                        getContext().getResources().getStringArray(
+                                com.android.internal.R.array.config_priorityOnlyDndExemptPackages));
+            }
         }
 
         mWarnRemoteViewsSizeBytes = getContext().getResources().getInteger(
@@ -3417,7 +3475,9 @@ public class NotificationManagerService extends SystemService {
                 new NotificationListeners(getContext(), mNotificationLock, mUserProfiles,
                         AppGlobals.getPackageManager(), mConfigurableParameters),
                 new NotificationAssistants(getContext(), AppGlobals.getPackageManager()),
-                new ConditionProviders(getContext(), mUserProfiles, AppGlobals.getPackageManager()),
+                refactorModesCode() ? null :
+                        new ConditionProviders(getContext(), mUserProfiles,
+                                AppGlobals.getPackageManager()),
                 null /*CDM is not initialized yet*/, snoozeHelper,
                 new NotificationUsageStats(getContext()),
                 new AtomicFile(new File(
@@ -3552,7 +3612,11 @@ public class NotificationManagerService extends SystemService {
                 mAssistants.pullAdjustmentPreferencesStats(data);
                 break;
             case DND_MODE_RULE:
-                mZenModeHelper.pullRules(data);
+                if (refactorModesCode()) {
+                    getContextualModeManagerInternal().pullModesAtoms(data);
+                } else {
+                    mZenModeHelper.pullRules(data);
+                }
                 break;
         }
         return StatsManager.PULL_SUCCESS;
@@ -3676,7 +3740,9 @@ public class NotificationManagerService extends SystemService {
 
     /**
      * Schedules a broadcast to be sent to runtime receivers and DND-policy-access packages. The
-     * broadcast will be sent after {@link #ZEN_BROADCAST_DELAY}, unless a new broadcast is
+     * broadcast will be sent after
+     * {@link com.android.server.modes.ContextualModeManagerService#ZEN_BROADCAST_DELAY},
+     * unless a new broadcast is
      * scheduled in the interim, in which case the previous one is dropped and the waiting period
      * is <em>restarted</em>.
      *
@@ -3730,7 +3796,9 @@ public class NotificationManagerService extends SystemService {
             if (mComputerControlHelper == null) {
                 mComputerControlHelper = ComputerControlHelper.forLocalService();
             }
-            mZenModeHelper.onSystemReady();
+            if (!refactorModesCode()) {
+                mZenModeHelper.onSystemReady();
+            }
             RoleObserver roleObserver = new RoleObserver(getContext(),
                     getContext().getSystemService(RoleManager.class),
                     mPackageManager, mainLooper);
@@ -3760,16 +3828,20 @@ public class NotificationManagerService extends SystemService {
             mSettingsObserver.observe();
             mListeners.onBootPhaseAppsCanStart();
             mAssistants.onBootPhaseAppsCanStart();
-            mConditionProviders.onBootPhaseAppsCanStart();
+            if (!refactorModesCode()) {
+                mConditionProviders.onBootPhaseAppsCanStart();
+            }
             mHistoryManager.onBootPhaseAppsCanStart();
             mPreferencesHelper.onBootPhaseAppsCanStart();
             migrateDefaultNAS();
             maybeShowInitialReviewPermissionsNotification();
 
-            if (!mZenModeHelper.hasDeviceEffectsApplier()) {
-                // Cannot be done earlier, as some services aren't ready until this point.
-                mZenModeHelper.setDeviceEffectsApplier(
-                        new DefaultDeviceEffectsApplier(getContext()));
+            if (!refactorModesCode()) {
+                if (!mZenModeHelper.hasDeviceEffectsApplier()) {
+                    // Cannot be done earlier, as some services aren't ready until this point.
+                    mZenModeHelper.setDeviceEffectsApplier(
+                            new DefaultDeviceEffectsApplier(getContext()));
+                }
             }
             List<ModuleInfo> moduleInfoList =
             mPackageManagerClient.getInstalledModules(
@@ -3825,6 +3897,16 @@ public class NotificationManagerService extends SystemService {
                 Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
             }
         });
+    }
+
+    private ContextualModeManagerInternal getContextualModeManagerInternal() {
+        if (mContextualModeManagerInternal != null) {
+            return mContextualModeManagerInternal;
+        }
+        mContextualModeManagerInternal =
+                LocalServices.getService(ContextualModeManagerInternal.class);
+
+        return mContextualModeManagerInternal;
     }
 
     /**
@@ -3890,9 +3972,13 @@ public class NotificationManagerService extends SystemService {
             // reload per-user settings
             mSettingsObserver.update(null);
             // Refresh managed services
-            mConditionProviders.onUserSwitched(userId);
+            if (!refactorModesCode()) {
+                mConditionProviders.onUserSwitched(userId);
+            }
             mListeners.onUserSwitched(userId);
-            mZenModeHelper.onUserSwitched(userId);
+            if (!refactorModesCode()) {
+                mZenModeHelper.onUserSwitched(userId);
+            }
             mPreferencesHelper.syncHasPriorityChannels();
         }
         // assistant is the only thing that cares about managed profiles specifically
@@ -3922,19 +4008,27 @@ public class NotificationManagerService extends SystemService {
 
     @GuardedBy("mNotificationLock")
     private void updateEffectsSuppressorLocked() {
-        final long oldSuppressedEffects = mZenModeHelper.getSuppressedEffects();
+        final long oldSuppressedEffects = refactorModesCode()
+                ? getContextualModeManagerInternal().getSuppressedEffects()
+                : mZenModeHelper.getSuppressedEffects();
         final long updatedSuppressedEffects = calculateSuppressedEffects();
         if (updatedSuppressedEffects == oldSuppressedEffects) return;
 
         final List<ComponentName> suppressors = getSuppressors();
-        ZenLog.traceEffectsSuppressorChanged(
-                mEffectsSuppressors, suppressors, oldSuppressedEffects, updatedSuppressedEffects);
-        mZenModeHelper.setSuppressedEffects(updatedSuppressedEffects);
-
-        if (!suppressors.equals(mEffectsSuppressors)) {
+        if (refactorModesCode()) {
+            getContextualModeManagerInternal().setSuppressedEffects(
+                    mEffectsSuppressors, suppressors, updatedSuppressedEffects);
             mEffectsSuppressors = suppressors;
-            sendZenBroadcastWithDelay(
-                    new Intent(NotificationManager.ACTION_EFFECTS_SUPPRESSOR_CHANGED));
+        } else {
+            ZenLog.traceEffectsSuppressorChanged(mEffectsSuppressors, suppressors,
+                    oldSuppressedEffects, updatedSuppressedEffects);
+            mZenModeHelper.setSuppressedEffects(updatedSuppressedEffects);
+
+            if (!suppressors.equals(mEffectsSuppressors)) {
+                mEffectsSuppressors = suppressors;
+                sendZenBroadcastWithDelay(
+                        new Intent(NotificationManager.ACTION_EFFECTS_SUPPRESSOR_CHANGED));
+            }
         }
     }
 
@@ -4189,6 +4283,9 @@ public class NotificationManagerService extends SystemService {
 
     protected int calculateSuppressedVisualEffects(Policy incomingPolicy, Policy currPolicy,
             int targetSdkVersion) {
+        if (refactorModesCode()) {
+            throw new IllegalStateException("can't be used when refactor_modes_code is on");
+        }
         if (incomingPolicy.suppressedVisualEffects == SUPPRESSED_EFFECTS_UNSET) {
             return incomingPolicy.suppressedVisualEffects;
         }
@@ -5385,10 +5482,15 @@ public class NotificationManagerService extends SystemService {
             for (int i = 0; i < channelsSize; i++) {
                 final NotificationChannel channel = channels.get(i);
                 Objects.requireNonNull(channel, "channel in list is null");
+                boolean isModeAccessAllowed = refactorModesCode()
+                        ? getContextualModeManagerInternal().isModesAccessAllowed(
+                                UserHandle.getUserId(uid), pkg)
+                        : mConditionProviders.isPackageOrComponentAllowed(
+                                pkg, UserHandle.getUserId(uid));
                 needsPolicyFileChange = mPreferencesHelper.createNotificationChannel(pkg, uid,
                         channel, true /* fromTargetApp */,
-                        mConditionProviders.isPackageOrComponentAllowed(
-                                pkg, UserHandle.getUserId(uid)), Binder.getCallingUid(),
+                        isModeAccessAllowed,
+                        Binder.getCallingUid(),
                         isCallerSystemOrSystemUi());
                 if (needsPolicyFileChange) {
                     mListeners.notifyNotificationChannelChanged(pkg,
@@ -5835,8 +5937,19 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public boolean areChannelsBypassingDnd() {
-            return mZenModeHelper.getConsolidatedNotificationPolicy().allowPriorityChannels()
-                    && mPreferencesHelper.hasPriorityChannels();
+            if (refactorModesCode()) {
+                getContextualModeManagerInternal();
+                if (mContextualModeManagerInternal != null) {
+                    return mContextualModeManagerInternal
+                            .doesCurrentUserAllowPriorityChannelBreakthrough()
+                        && mPreferencesHelper.hasPriorityChannels();
+                } else {
+                    return false;
+                }
+            } else {
+                return mZenModeHelper.getConsolidatedNotificationPolicy().allowPriorityChannels()
+                        && mPreferencesHelper.hasPriorityChannels();
+            }
         }
 
         @Override
@@ -5862,9 +5975,11 @@ public class NotificationManagerService extends SystemService {
             cancelAllNotificationsInt(MY_UID, MY_PID, packageName, null, 0, 0,
                     UserHandle.getUserId(Binder.getCallingUid()), REASON_CLEAR_DATA);
 
-            // Zen
-            packagesChanged |=
-                    mConditionProviders.resetPackage(packageName, userId);
+            if (!refactorModesCode()) {
+                // Zen
+                packagesChanged |=
+                        mConditionProviders.resetPackage(packageName, userId);
+            }
 
             // Listener
             ArrayMap<Boolean, ArrayList<ComponentName>> changedListeners =
@@ -5874,16 +5989,19 @@ public class NotificationManagerService extends SystemService {
 
             // When a listener is enabled, we enable the dnd package as a secondary
             for (int i = 0; i < changedListeners.get(true).size(); i++) {
-                mConditionProviders.setPackageOrComponentEnabled(
-                        changedListeners.get(true).get(i).getPackageName(),
-                        userId, false, true);
+                if (refactorModesCode()) {
+                    getContextualModeManagerInternal().grantSecondaryModesAccess(
+                            userId, changedListeners.get(true).get(i), true, true);
+                } else {
+                    mConditionProviders.setPackageOrComponentEnabled(
+                            changedListeners.get(true).get(i).getPackageName(),
+                            userId, false, true);
+                }
             }
 
             // Assistant
             ArrayMap<Boolean, ArrayList<ComponentName>> changedAssistants =
                     mAssistants.resetComponents(packageName, userId);
-            packagesChanged |= changedAssistants.get(true).size() > 0
-                    || changedAssistants.get(false).size() > 0;
 
             // we want only one assistant enabled
             for (int i = 1; i < changedAssistants.get(true).size(); i++) {
@@ -5895,11 +6013,15 @@ public class NotificationManagerService extends SystemService {
             // When the default assistant is enabled, we enable the dnd package as a secondary
             if (changedAssistants.get(true).size() > 0) {
                 //we want only one assistant active
-                mConditionProviders
-                        .setPackageOrComponentEnabled(
-                                changedAssistants.get(true).get(0).getPackageName(),
-                                userId, false, true);
-
+                if (refactorModesCode()) {
+                    getContextualModeManagerInternal().grantSecondaryModesAccess(
+                            userId, changedAssistants.get(true).get(0), true, true);
+                } else {
+                    mConditionProviders
+                            .setPackageOrComponentEnabled(
+                                    changedAssistants.get(true).get(0).getPackageName(),
+                                    userId, false, true);
+                }
             }
 
             // Snoozing
@@ -5914,7 +6036,7 @@ public class NotificationManagerService extends SystemService {
                 mPreferencesHelper.clearData(packageName, uid);
             }
 
-            if (packagesChanged) {
+            if (!refactorModesCode() && packagesChanged) {
                 getContext().sendBroadcastAsUser(new Intent(
                                 ACTION_NOTIFICATION_POLICY_ACCESS_GRANTED_CHANGED)
                                 .setPackage(packageName)
@@ -6749,6 +6871,9 @@ public class NotificationManagerService extends SystemService {
         @Override
         public void requestInterruptionFilterFromListener(INotificationListener token,
                 int interruptionFilter) throws RemoteException {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("can't be used when refactor_modes_code is on");
+            }
             final int callingUid = Binder.getCallingUid();
             ManagedServiceInfo info;
             synchronized (mNotificationLock) {
@@ -6776,6 +6901,9 @@ public class NotificationManagerService extends SystemService {
         @Override
         public int getInterruptionFilterFromListener(INotificationListener token)
                 throws RemoteException {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("can't be used when refactor_modes_code is on");
+            }
             synchronized (mNotificationLock) {
                 return mInterruptionFilter;
             }
@@ -6784,6 +6912,9 @@ public class NotificationManagerService extends SystemService {
         @Override
         public void setOnNotificationPostedTrimFromListener(INotificationListener token, int trim)
                 throws RemoteException {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("can't be used when refactor_modes_code is on");
+            }
             synchronized (mNotificationLock) {
                 final ManagedServiceInfo info = mListeners.checkServiceTokenLocked(token);
                 if (info == null) return;
@@ -6793,17 +6924,26 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public int getZenMode() {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("can't be used when refactor_modes_code is on");
+            }
             return mZenModeHelper.getZenMode();
         }
 
         @Override
         public ZenModeConfig getZenModeConfig() {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("can't be used when refactor_modes_code is on");
+            }
             enforceSystemOrSystemUI("INotificationManager.getZenModeConfig");
             return mZenModeHelper.getConfig();
         }
 
         @Override
         public void setZenMode(int mode, Uri conditionId, String reason, boolean fromUser) {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("can't be used when refactor_modes_code is on");
+            }
             enforceSystemOrSystemUI("INotificationManager.setZenMode");
             enforceUserOriginOnlyFromSystem(fromUser, "setZenMode");
             UserHandle zenUser = getCallingZenUser();
@@ -6821,6 +6961,9 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public ParceledListSlice getAutomaticZenRules() {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("can't be used when refactor_modes_code is on");
+            }
             int callingUid = Binder.getCallingUid();
             enforcePolicyAccess(callingUid, "getAutomaticZenRules");
             List<AutomaticZenRule.AzrWithId> ruleList = new ArrayList<>();
@@ -6833,6 +6976,9 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public AutomaticZenRule getAutomaticZenRule(String id) throws RemoteException {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("can't be used when refactor_modes_code is on");
+            }
             Objects.requireNonNull(id, "Id is null");
             int callingUid = Binder.getCallingUid();
             enforcePolicyAccess(callingUid, "getAutomaticZenRule");
@@ -6842,6 +6988,9 @@ public class NotificationManagerService extends SystemService {
         @Override
         public String addAutomaticZenRule(AutomaticZenRule automaticZenRule, String pkg,
                 boolean fromUser) {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("can't be used when refactor_modes_code is on");
+            }
             automaticZenRule = validateAutomaticZenRule(/* updateId= */ null, automaticZenRule);
             checkCallerIsSameApp(pkg);
             if (automaticZenRule.getZenPolicy() != null
@@ -6868,6 +7017,9 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public void setManualZenRuleDeviceEffects(ZenDeviceEffects effects) throws RemoteException {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("can't be used when refactor_modes_code is on");
+            }
             checkCallerIsSystem();
             UserHandle zenUser = getCallingZenUser();
 
@@ -6879,6 +7031,9 @@ public class NotificationManagerService extends SystemService {
         @Override
         public boolean updateAutomaticZenRule(String id, AutomaticZenRule automaticZenRule,
                 boolean fromUser) throws RemoteException {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             automaticZenRule = validateAutomaticZenRule(id, automaticZenRule);
             enforcePolicyAccess(Binder.getCallingUid(), "updateAutomaticZenRule");
             enforceUserOriginOnlyFromSystem(fromUser, "updateAutomaticZenRule");
@@ -6895,6 +7050,9 @@ public class NotificationManagerService extends SystemService {
         @NonNull
         private AutomaticZenRule validateAutomaticZenRule(@Nullable String updateId,
                 AutomaticZenRule rule) {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             Objects.requireNonNull(rule, "automaticZenRule is null");
             Objects.requireNonNull(rule.getName(), "Name is null");
             Objects.requireNonNull(rule.getConditionId(), "ConditionId is null");
@@ -6973,6 +7131,9 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public boolean removeAutomaticZenRule(String id, boolean fromUser) throws RemoteException {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             Objects.requireNonNull(id, "Id is null");
             // Verify that they can modify zen rules.
             enforcePolicyAccess(Binder.getCallingUid(), "removeAutomaticZenRule");
@@ -6986,6 +7147,9 @@ public class NotificationManagerService extends SystemService {
         @Override
         public boolean removeAutomaticZenRules(String packageName, boolean fromUser)
                 throws RemoteException {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             Objects.requireNonNull(packageName, "Package name is null");
             enforceSystemOrSystemUI("removeAutomaticZenRules");
             enforceUserOriginOnlyFromSystem(fromUser, "removeAutomaticZenRules");
@@ -6998,6 +7162,9 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public int getRuleInstanceCount(ComponentName owner) throws RemoteException {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             Objects.requireNonNull(owner, "Owner is null");
             enforceSystemOrSystemUI("getRuleInstanceCount");
 
@@ -7007,6 +7174,9 @@ public class NotificationManagerService extends SystemService {
         @Override
         @Condition.State
         public int getAutomaticZenRuleState(@NonNull String id) {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             Objects.requireNonNull(id, "id is null");
             int callingUid = Binder.getCallingUid();
             enforcePolicyAccess(callingUid, "getAutomaticZenRuleState");
@@ -7015,6 +7185,9 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public void setAutomaticZenRuleState(String id, Condition condition) {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             Objects.requireNonNull(id, "id is null");
             Objects.requireNonNull(condition, "Condition is null");
             condition.validate();
@@ -7067,6 +7240,9 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public void setInterruptionFilter(String pkg, int filter, boolean fromUser) {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             enforcePolicyAccess(pkg, "setInterruptionFilter");
             final int zen = zenModeFromInterruptionFilter(filter, -1);
             if (zen == -1) throw new IllegalArgumentException("Invalid filter: " + filter);
@@ -7093,6 +7269,9 @@ public class NotificationManagerService extends SystemService {
         @Override
         public void notifyConditions(final String pkg, IConditionProvider provider,
                 final Condition[] conditions) {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             final ManagedServiceInfo info = mConditionProviders.checkServiceToken(provider);
             checkCallerIsSystemOrSameApp(pkg);
             mHandler.post(new Runnable() {
@@ -7105,6 +7284,9 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public void requestUnbindProvider(IConditionProvider provider) {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             int uid = Binder.getCallingUid();
             final long identity = Binder.clearCallingIdentity();
             try {
@@ -7118,6 +7300,9 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public void requestBindProvider(ComponentName component) {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             checkCallerIsSystemOrSameApp(component.getPackageName());
             int uid = Binder.getCallingUid();
             final long identity = Binder.clearCallingIdentity();
@@ -7249,6 +7434,9 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public boolean matchesCallFilter(Bundle extras) {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             // Because matchesCallFilter may use contact data to filter calls, the callers of this
             // method need to either have notification listener access or permission to read
             // contacts.
@@ -7279,7 +7467,7 @@ public class NotificationManagerService extends SystemService {
             return mZenModeHelper.matchesCallFilter(
                     Binder.getCallingUserHandle(),
                     extras,
-                    mRankingHelper.findExtractor(ValidateNotificationPeople.class),
+                    mInternalService,
                     MATCHES_CALL_FILTER_CONTACTS_TIMEOUT_MS,
                     MATCHES_CALL_FILTER_TIMEOUT_AFFINITY,
                     Binder.getCallingUid());
@@ -7287,12 +7475,18 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public void cleanUpCallersAfter(long timeThreshold) {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             enforceSystemOrSystemUI("INotificationManager.cleanUpCallersAfter");
             mZenModeHelper.cleanUpCallersAfter(timeThreshold);
         }
 
         @Override
         public boolean isSystemConditionProviderEnabled(String path) {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             enforceSystemOrSystemUI("INotificationManager.isSystemConditionProviderEnabled");
             return mConditionProviders.isSystemProviderEnabled(path);
         }
@@ -7351,11 +7545,17 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public boolean isNotificationPolicyAccessGranted(String pkg) {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             return checkPolicyAccess(pkg);
         }
 
         @Override
         public boolean isNotificationPolicyAccessGrantedForPackage(String pkg) {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             enforceSystemOrSystemUIOrSamePackage(pkg,
                     "request policy access status for another package");
             return checkPolicyAccess(pkg);
@@ -7363,6 +7563,9 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public void setNotificationPolicyAccessGranted(String pkg, boolean granted) {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             setNotificationPolicyAccessGrantedForUser(
                     pkg, getCallingUserHandle().getIdentifier(), granted);
         }
@@ -7370,6 +7573,9 @@ public class NotificationManagerService extends SystemService {
         @Override
         public void setNotificationPolicyAccessGrantedForUser(
                 String pkg, int userId, boolean granted) {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             if (UserHandle.getCallingUserId() != userId) {
                 getContext().enforceCallingOrSelfPermission(
                         android.Manifest.permission.INTERACT_ACROSS_USERS,
@@ -7385,6 +7591,9 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public Policy getNotificationPolicy(String pkg) {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             final int callingUid = Binder.getCallingUid();
             UserHandle zenUser = getCallingZenUser();
             if (!canManageGlobalZenPolicy(pkg, callingUid)) {
@@ -7400,6 +7609,9 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public Policy getConsolidatedNotificationPolicy() {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             final long identity = Binder.clearCallingIdentity();
             try {
                 return mZenModeHelper.getConsolidatedNotificationPolicy();
@@ -7417,6 +7629,9 @@ public class NotificationManagerService extends SystemService {
          */
         @Override
         public void setNotificationPolicy(String pkg, Policy policy, boolean fromUser) {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             enforcePolicyAccess(pkg, "setNotificationPolicy");
             enforceUserOriginOnlyFromSystem(fromUser, "setNotificationPolicy");
             int callingUid = Binder.getCallingUid();
@@ -7425,7 +7640,6 @@ public class NotificationManagerService extends SystemService {
 
             boolean isSystemCaller = isCallerSystemOrSystemUiOrShell();
             boolean shouldApplyAsImplicitRule = !canManageGlobalZenPolicy(pkg, callingUid);
-
             final long identity = Binder.clearCallingIdentity();
             try {
                 final ApplicationInfo applicationInfo = mPackageManager.getApplicationInfo(pkg,
@@ -7541,6 +7755,9 @@ public class NotificationManagerService extends SystemService {
          */
         @Override
         public ZenPolicy getDefaultZenPolicy() {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             enforceSystemOrSystemUI("INotificationManager.getDefaultZenPolicy");
             final long identity = Binder.clearCallingIdentity();
             try {
@@ -7558,6 +7775,9 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public List<String> getEnabledZenPackages() {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             checkCallerIsSystem();
             return mConditionProviders.getAllowedPackages(getCallingUserHandle().getIdentifier());
         }
@@ -8215,17 +8435,24 @@ public class NotificationManagerService extends SystemService {
                 }
                 if (!granted || mAllowedManagedServicePackages.test(assistant.getPackageName(),
                         userId, mAssistants.getRequiredPermission())) {
-                    mConditionProviders.setPackageOrComponentEnabled(assistant.flattenToString(),
-                            userId, false, granted);
+                    if (refactorModesCode()) {
+                        getContextualModeManagerInternal().grantSecondaryModesAccess(
+                                userId, assistant, granted, userSet);
+                    } else {
+                        mConditionProviders.setPackageOrComponentEnabled(
+                                assistant.flattenToString(), userId, false, granted);
+                    }
                     mAssistants.setPackageOrComponentEnabled(assistant.flattenToString(),
                             userId, true, granted, userSet);
                     mAssistants.setNasUnsupportedDefaults(userId);
 
-                    getContext().sendBroadcastAsUser(
-                            new Intent(ACTION_NOTIFICATION_POLICY_ACCESS_GRANTED_CHANGED)
-                                    .setPackage(assistant.getPackageName())
-                                    .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY),
-                            UserHandle.of(userId), null);
+                    if (!refactorModesCode()) {
+                        getContext().sendBroadcastAsUser(
+                                new Intent(ACTION_NOTIFICATION_POLICY_ACCESS_GRANTED_CHANGED)
+                                        .setPackage(assistant.getPackageName())
+                                        .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY),
+                                UserHandle.of(userId), null);
+                    }
 
                     handleSavePolicyFile();
                 }
@@ -8685,7 +8912,11 @@ public class NotificationManagerService extends SystemService {
             }
 
             long zenLog = proto.start(NotificationServiceDumpProto.ZEN);
-            mZenModeHelper.dump(proto);
+            if (refactorModesCode()) {
+                getContextualModeManagerInternal().dumpModeSettings(proto);
+            } else {
+                mZenModeHelper.dump(proto);
+            }
             for (ComponentName suppressor : mEffectsSuppressors) {
                 suppressor.dumpDebug(proto, ZenModeProto.SUPPRESSORS);
             }
@@ -8720,7 +8951,11 @@ public class NotificationManagerService extends SystemService {
             proto.end(assistantsToken);
 
             long conditionsToken = proto.start(NotificationServiceDumpProto.CONDITION_PROVIDERS);
-            mConditionProviders.dump(proto, filter);
+            if (refactorModesCode()) {
+                getContextualModeManagerInternal().dumpModesAccessSettings(proto, filter);
+            } else {
+                mConditionProviders.dump(proto, filter);
+            }
             proto.end(conditionsToken);
 
             long rankingToken = proto.start(NotificationServiceDumpProto.RANKING_CONFIG);
@@ -8756,107 +8991,98 @@ public class NotificationManagerService extends SystemService {
         }
         pw.println(':');
         int N;
-        final boolean zenOnly = filter.filtered && filter.zen;
 
-        if (!zenOnly) {
-            synchronized (mToastQueue) {
-                N = mToastQueue.size();
-                if (N > 0) {
-                    pw.println("  Toast Queue:");
-                    for (int i=0; i<N; i++) {
-                        mToastQueue.get(i).dump(pw, "    ", filter);
-                    }
-                    pw.println("  ");
+        synchronized (mToastQueue) {
+            N = mToastQueue.size();
+            if (N > 0) {
+                pw.println("  Toast Queue:");
+                for (int i=0; i<N; i++) {
+                    mToastQueue.get(i).dump(pw, "    ", filter);
                 }
+                pw.println("  ");
             }
         }
 
         synchronized (mNotificationLock) {
-            if (!zenOnly) {
-                // Priority filters are only set when called via bugreport. If set
-                // skip sections that are part of the critical section.
-                if (!filter.normalPriority) {
-                    dumpNotificationRecords(pw, filter);
-                }
-                if (!filter.filtered) {
-                    pw.println("  mMaxPackageEnqueueRate=" + mMaxPackageEnqueueRate);
-                    pw.println("  hideSilentStatusBar="
-                            + mPreferencesHelper.shouldHideSilentStatusIcons());
-                    mAttentionHelper.dumpLocked(pw, "    ", filter);
-                }
-                pw.println("  mArchive=" + mArchive.toString());
-                mArchive.dumpImpl(pw, filter);
-
-                if (!zenOnly) {
-                    N = mEnqueuedNotifications.size();
-                    if (N > 0) {
-                        pw.println("  Enqueued Notification List:");
-                        for (int i = 0; i < N; i++) {
-                            final NotificationRecord nr = mEnqueuedNotifications.get(i);
-                            if (filter.filtered && !filter.matches(nr.getSbn())) continue;
-                            nr.dump(pw, "    ", getContext(), filter.redact);
-                        }
-                        pw.println("  ");
-                    }
-
-                    mSnoozeHelper.dump(pw, filter);
-                }
+            // Priority filters are only set when called via bugreport. If set
+            // skip sections that are part of the critical section.
+            if (!filter.normalPriority) {
+                dumpNotificationRecords(pw, filter);
             }
+            if (!filter.filtered) {
+                pw.println("  mMaxPackageEnqueueRate=" + mMaxPackageEnqueueRate);
+                pw.println("  hideSilentStatusBar="
+                        + mPreferencesHelper.shouldHideSilentStatusIcons());
+                mAttentionHelper.dumpLocked(pw, "    ", filter);
+            }
+            pw.println("  mArchive=" + mArchive.toString());
+            mArchive.dumpImpl(pw, filter);
 
-            if (!zenOnly) {
-                pw.println("\n  Ranking Config:");
-                mRankingHelper.dump(pw, "    ", filter);
-
-                if (nmContextualDisplayLaunch()) {
-                    pw.println("\n Notification Rules:");
-                    mNotificationRuleManager.dump(pw);
-                }
-
-                pw.println("\n Notification Preferences:");
-                mPreferencesHelper.dump(pw, "    ", filter, pkgPermissions);
-
-                pw.println("\n  Notification listeners:");
-                mListeners.dump(pw, filter);
-                pw.print("    mListenerHints: "); pw.println(mListenerHints);
-
-                pw.print("    mListenersDisablingEffects: (");
-                N = mListenersDisablingEffects.size();
+            N = mEnqueuedNotifications.size();
+            if (N > 0) {
+                pw.println("  Enqueued Notification List:");
                 for (int i = 0; i < N; i++) {
-                    final int hint = mListenersDisablingEffects.keyAt(i);
-                    if (i > 0) pw.print(';');
-                    pw.print("hint[" + hint + "]:");
-
-                    final ArraySet<ComponentName> listeners = mListenersDisablingEffects.valueAt(i);
-                    final int listenerSize = listeners.size();
-
-                    for (int j = 0; j < listenerSize; j++) {
-                        if (j > 0) pw.print(',');
-                        final ComponentName listener = listeners.valueAt(j);
-                        if (listener != null) {
-                            pw.print(listener);
-                        }
-                    }
+                    final NotificationRecord nr = mEnqueuedNotifications.get(i);
+                    if (filter.filtered && !filter.matches(nr.getSbn())) continue;
+                    nr.dump(pw, "    ", getContext(), filter.redact);
                 }
-                pw.println(')');
-
-                pw.println("\n  NotificationListenerStats:");
-                mNotificationListenerStats.dump(pw, "    ");
-
-                pw.println("\n  Notification assistant services:");
-                mAssistants.dump(pw, filter);
+                pw.println("  ");
             }
 
-            if (!filter.filtered || zenOnly) {
+            mSnoozeHelper.dump(pw, filter);
+
+            pw.println("\n  Ranking Config:");
+            mRankingHelper.dump(pw, "    ", filter);
+
+            if (nmContextualDisplayLaunch()) {
+                pw.println("\n Notification Rules:");
+                mNotificationRuleManager.dump(pw);
+            }
+
+            pw.println("\n Notification Preferences:");
+            mPreferencesHelper.dump(pw, "    ", filter, pkgPermissions);
+
+            pw.println("\n  Notification listeners:");
+            mListeners.dump(pw, filter);
+            pw.print("    mListenerHints: "); pw.println(mListenerHints);
+
+            pw.print("    mListenersDisablingEffects: (");
+            N = mListenersDisablingEffects.size();
+            for (int i = 0; i < N; i++) {
+                final int hint = mListenersDisablingEffects.keyAt(i);
+                if (i > 0) pw.print(';');
+                pw.print("hint[" + hint + "]:");
+
+                final ArraySet<ComponentName> listeners = mListenersDisablingEffects.valueAt(i);
+                final int listenerSize = listeners.size();
+
+                for (int j = 0; j < listenerSize; j++) {
+                    if (j > 0) pw.print(',');
+                    final ComponentName listener = listeners.valueAt(j);
+                    if (listener != null) {
+                        pw.print(listener);
+                    }
+                }
+            }
+            pw.println(')');
+
+            pw.println("\n  NotificationListenerStats:");
+            mNotificationListenerStats.dump(pw, "    ");
+
+            pw.println("\n  Notification assistant services:");
+            mAssistants.dump(pw, filter);
+
+            if (!refactorModesCode()) {
                 pw.println("\n  Zen Mode:");
                 pw.print("    mInterruptionFilter="); pw.println(mInterruptionFilter);
                 mZenModeHelper.dump(pw, "    ");
 
                 pw.println("\n  Zen Log:");
                 ZenLog.dump(pw, "    ");
-            }
 
-            pw.println("\n  Condition providers:");
-            mConditionProviders.dump(pw, filter);
+                pw.println("\n  Condition providers:");
+                mConditionProviders.dump(pw, filter);
+            }
 
             pw.println("\n  Group summaries:");
             for (Entry<String, NotificationRecord> entry : mSummaryByGroupKey.entrySet()) {
@@ -8867,14 +9093,11 @@ public class NotificationManagerService extends SystemService {
                     r.dump(pw, "      ", getContext(), filter.redact);
                 }
             }
+            pw.println("\n  Usage Stats:");
+            mUsageStats.dump(pw, "    ", filter);
 
-            if (!zenOnly) {
-                pw.println("\n  Usage Stats:");
-                mUsageStats.dump(pw, "    ", filter);
-
-                pw.println("\n  TimeToLive alarms:");
-                mTtlHelper.dump(pw, "    ");
-            }
+            pw.println("\n  TimeToLive alarms:");
+            mTtlHelper.dump(pw, "    ");
 
             pw.println("\n  GroupHelper:");
             mGroupHelper.dump(pw, "    ");
@@ -9137,6 +9360,9 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public void setDeviceEffectsApplier(DeviceEffectsApplier applier) {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             // This can also throw IllegalStateException if called too late.
             requireZenModeHelper().setDeviceEffectsApplier(applier);
         }
@@ -9165,6 +9391,9 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public Map<String, AutomaticZenRule> getAutomaticZenRules(UserHandle userHandle) {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             if (!android.service.notification.Flags.enableDndSync()) {
                 return Map.of();
             }
@@ -9173,6 +9402,9 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public boolean isManualZenRuleActive(UserHandle userHandle) {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             if (!android.service.notification.Flags.enableDndSync()) {
                 return false;
             }
@@ -9181,6 +9413,9 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public void setManualZenRuleActive(UserHandle userHandle, boolean active) {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             if (!android.service.notification.Flags.enableDndSync()) {
                 return;
             }
@@ -9197,6 +9432,9 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public boolean isAutomaticZenRuleActive(UserHandle userHandle, String id) {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             if (!android.service.notification.Flags.enableDndSync()) {
                 return false;
             }
@@ -9207,6 +9445,9 @@ public class NotificationManagerService extends SystemService {
         @Override
         public void setAutomaticZenRuleActive(
                 UserHandle userHandle, String id, boolean active) {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             if (!android.service.notification.Flags.enableDndSync()) {
                 return;
             }
@@ -9231,6 +9472,9 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public void addZenModeCallback(ZenModeHelper.Callback callback) {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             if (!android.service.notification.Flags.enableDndSync()) {
                 return;
             }
@@ -9239,6 +9483,9 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public boolean hasZenModeConfig(UserHandle userHandle) {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             if (!android.service.notification.Flags.enableDndSync()) {
                 return false;
             }
@@ -9247,10 +9494,55 @@ public class NotificationManagerService extends SystemService {
 
         @NonNull
         private ZenModeHelper requireZenModeHelper() {
+            if (refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is enabled");
+            }
             if (mZenModeHelper == null) {
                 throw new IllegalStateException("ZenModeHelper is not yet ready!");
             }
             return mZenModeHelper;
+        }
+
+        @Override
+        public void triggerSettingsWrite() {
+            if (!refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is not enabled");
+            }
+            handleSavePolicyFile();
+        }
+
+        @Override
+        public void triggerRankingSort() {
+            if (!refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is not enabled");
+            }
+            mRankingHandler.requestSort();
+        }
+
+        @Override
+        public void onInterruptionFilterChanged(int interruptionFilter) {
+            if (!refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is not enabled");
+            }
+            scheduleInterruptionFilterChanged(interruptionFilter);
+        }
+
+        @Override
+        public ComponentName checkNotificationListenerAccess(INotificationListener token) {
+            if (!refactorModesCode()) {
+                throw new IllegalStateException("refactor_modes_code is not enabled");
+            }
+            synchronized (mNotificationLock) {
+                ManagedServices.ManagedServiceInfo info = mListeners.checkServiceTokenLocked(token);
+                return info.component;
+            }
+        }
+
+        @Override
+        public float getContactAffinity(UserHandle userHandle, Bundle extras, int contactsTimeoutMs,
+                float timeoutAffinity) {
+            return mRankingHelper.findExtractor(ValidateNotificationPeople.class)
+                    .getContactAffinity(userHandle, extras, contactsTimeoutMs, timeoutAffinity);
         }
     };
 
@@ -9661,10 +9953,15 @@ public class NotificationManagerService extends SystemService {
         // Restore deleted conversation channel
         if (channel != null && channel.isDeleted()) {
             if (Objects.equals(conversationId, channel.getConversationId())) {
+                boolean isModeAccessAllowed = refactorModesCode()
+                        ? getContextualModeManagerInternal().isModesAccessAllowed(
+                        UserHandle.getUserId(notificationUid), pkg)
+                        : mConditionProviders.isPackageOrComponentAllowed(pkg,
+                                UserHandle.getUserId(notificationUid));
                 boolean needsPolicyFileChange = mPreferencesHelper.createNotificationChannel(
                         pkg, notificationUid, channel, true /* fromTargetApp */,
-                        mConditionProviders.isPackageOrComponentAllowed(pkg,
-                        UserHandle.getUserId(notificationUid)), callingUid, true);
+                        isModeAccessAllowed,
+                        callingUid, true);
                 // Update policy file if the conversation channel was restored
                 if (needsPolicyFileChange) {
                     handleSavePolicyFile();
@@ -11872,12 +12169,23 @@ public class NotificationManagerService extends SystemService {
     // let zen mode evaluate this record
     @GuardedBy("mNotificationLock")
     private void applyZenModeLocked(NotificationRecord record) {
-        record.setIntercepted(mZenModeHelper.shouldIntercept(record));
-        if (record.isIntercepted()) {
-            record.setSuppressedVisualEffects(
-                    mZenModeHelper.getConsolidatedNotificationPolicy().suppressedVisualEffects);
+        if (refactorModesCode()) {
+            record.setIntercepted(getContextualModeManagerInternal().shouldIntercept(record));
+            if (record.isIntercepted()) {
+                record.setSuppressedVisualEffects(
+                        getContext().getSystemService(NotificationManager.class)
+                                .getConsolidatedNotificationPolicy().suppressedVisualEffects);
+            } else {
+                record.setSuppressedVisualEffects(0);
+            }
         } else {
-            record.setSuppressedVisualEffects(0);
+            record.setIntercepted(mZenModeHelper.shouldIntercept(record));
+            if (record.isIntercepted()) {
+                record.setSuppressedVisualEffects(
+                        mZenModeHelper.getConsolidatedNotificationPolicy().suppressedVisualEffects);
+            } else {
+                record.setSuppressedVisualEffects(0);
+            }
         }
     }
 
@@ -11922,7 +12230,9 @@ public class NotificationManagerService extends SystemService {
         boolean preferencesChanged = removingPackage;
         mListeners.onPackagesChanged(removingPackage, pkgList, uidList);
         mAssistants.onPackagesChanged(removingPackage, pkgList, uidList);
-        mConditionProviders.onPackagesChanged(removingPackage, pkgList, uidList);
+        if (!refactorModesCode()) {
+            mConditionProviders.onPackagesChanged(removingPackage, pkgList, uidList);
+        }
         preferencesChanged |= mPreferencesHelper.onPackagesChanged(
                 removingPackage, changeUserId, pkgList, uidList);
         if (removingPackage) {
@@ -12148,7 +12458,11 @@ public class NotificationManagerService extends SystemService {
         mTtlHelper.cancelScheduledTimeoutLocked(r);
 
         // Record caller.
-        recordCallerLocked(r);
+        if (refactorModesCode()) {
+            getContextualModeManagerInternal().onNotificationCanceled(r);
+        } else {
+            recordCallerLocked(r);
+        }
 
         if (r.getStats().getDismissalSurface() == NotificationStats.DISMISSAL_NOT_DISMISSED) {
             r.recordDismissalSurface(NotificationStats.DISMISSAL_OTHER);
@@ -16300,7 +16614,6 @@ public class NotificationManagerService extends SystemService {
     public static final class DumpFilter {
         public boolean filtered = false;
         public String pkgFilter;
-        public boolean zen;
         public long since;
         public boolean stats;
         public boolean rvStats;
@@ -16328,9 +16641,6 @@ public class NotificationManagerService extends SystemService {
                             filter.filtered = true;
                         }
                     }
-                } else if ("--zen".equals(a) || "zen".equals(a)) {
-                    filter.filtered = true;
-                    filter.zen = true;
                 } else if ("--stats".equals(a)) {
                     filter.stats = true;
                     if (ai < args.length-1) {
@@ -16369,23 +16679,23 @@ public class NotificationManagerService extends SystemService {
 
         public boolean matches(StatusBarNotification sbn) {
             if (!filtered) return true;
-            return zen ? true : sbn != null
+            return sbn != null
                     && (matches(sbn.getPackageName()) || matches(sbn.getOpPkg()));
         }
 
         public boolean matches(ComponentName component) {
             if (!filtered) return true;
-            return zen ? true : component != null && matches(component.getPackageName());
+            return component != null && matches(component.getPackageName());
         }
 
         public boolean matches(String pkg) {
             if (!filtered) return true;
-            return zen ? true : pkg != null && pkg.toLowerCase().contains(pkgFilter);
+            return pkg != null && pkg.toLowerCase().contains(pkgFilter);
         }
 
         @Override
         public String toString() {
-            return stats ? "stats" : zen ? "zen" : ('\'' + pkgFilter + '\'');
+            return stats ? "stats" : ('\'' + pkgFilter + '\'');
         }
     }
 

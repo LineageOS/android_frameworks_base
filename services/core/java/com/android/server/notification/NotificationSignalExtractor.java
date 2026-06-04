@@ -17,8 +17,8 @@
 package com.android.server.notification;
 
 import android.content.Context;
+
 import com.android.internal.compat.IPlatformCompat;
-import com.android.server.modes.ZenModeHelper;
 
 /**
  * Extracts signals that will be useful to provide to notification listeners and caches them
@@ -47,12 +47,6 @@ public interface NotificationSignalExtractor {
      * @param config information about which signals are important.
      */
     void setConfig(RankingConfig config);
-
-    /**
-     * @param helper Helper to determine what components of notifications should be blocked due to
-     *               DND.
-     */
-    default void setZenHelper(ZenModeHelper helper) {}
 
     default void setCompatChangeLogger(IPlatformCompat platformCompat){};
 

@@ -23,7 +23,6 @@ import android.util.Slog;
 import android.util.proto.ProtoOutputStream;
 
 import com.android.internal.compat.IPlatformCompat;
-import com.android.server.modes.ZenModeHelper;
 import com.android.tools.r8.keepanno.annotations.KeepItemKind;
 import com.android.tools.r8.keepanno.annotations.KeepTarget;
 import com.android.tools.r8.keepanno.annotations.UsesReflection;
@@ -53,7 +52,7 @@ public class RankingHelper {
                         methodName = "<init>")
             })
     public RankingHelper(Context context, RankingHandler rankingHandler, RankingConfig config,
-            ZenModeHelper zenHelper, NotificationUsageStats usageStats, String[] extractorNames,
+            NotificationUsageStats usageStats, String[] extractorNames,
             IPlatformCompat platformCompat, GroupHelper groupHelper,
             NotificationRuleManager ruleManager) {
         mContext = context;
@@ -69,7 +68,6 @@ public class RankingHelper {
                         (NotificationSignalExtractor) extractorClass.newInstance();
                 extractor.initialize(mContext, usageStats);
                 extractor.setConfig(config);
-                extractor.setZenHelper(zenHelper);
                 extractor.setGroupHelper(groupHelper);
                 extractor.setRuleManager(ruleManager);
                 extractor.setCompatChangeLogger(platformCompat);

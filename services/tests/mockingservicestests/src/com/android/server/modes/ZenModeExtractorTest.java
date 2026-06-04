@@ -16,44 +16,82 @@
 
 package com.android.server.modes;
 
+import static android.app.Flags.refactorModesCode;
 import static android.app.NotificationManager.IMPORTANCE_LOW;
 import static android.app.NotificationManager.Policy.SUPPRESSED_EFFECT_NOTIFICATION_LIST;
 import static android.app.NotificationManager.Policy.SUPPRESSED_EFFECT_PEEK;
+
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 
 import static junit.framework.Assert.assertEquals;
 import static junit.framework.Assert.assertFalse;
 import static junit.framework.Assert.assertTrue;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
+import android.app.Flags;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.os.UserHandle;
+import android.platform.test.annotations.DisableFlags;
 import android.service.notification.StatusBarNotification;
 
+import com.android.modules.utils.testing.ExtendedMockitoRule;
+import com.android.server.LocalServices;
 import com.android.server.notification.NotificationRecord;
 
+import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.mockito.Mock;
+import org.mockito.junit.MockitoJUnit;
+import org.mockito.junit.MockitoRule;
+import org.mockito.quality.Strictness;
 
 public class ZenModeExtractorTest extends ModeBaseTestCase {
+
+    @Rule
+    public final ExtendedMockitoRule extendedMockitoRule =
+            new ExtendedMockitoRule.Builder(this).setStrictness(Strictness.LENIENT).build();
+
+    @Mock
+    ContextualModeManagerInternal mModeManagerInternal;
+    @Mock
+    NotificationManager mNotificationManager;
 
     @Mock
     ZenModeHelper mZenModeHelper;
 
+    @Before
+    public void before() {
+        LocalServices.removeServiceForTest(ContextualModeManagerInternal.class);
+        LocalServices.addService(ContextualModeManagerInternal.class, mModeManagerInternal);
+
+        mContext.addMockSystemService(NotificationManager.class, mNotificationManager);
+    }
+
     @Test
     public void testExtractIntercepted() {
         ZenModeExtractor extractor = new ZenModeExtractor();
+        extractor.initialize(getContext(), null);
         extractor.setZenHelper(mZenModeHelper);
         NotificationRecord r = generateRecord();
 
         assertFalse(r.isIntercepted());
 
-        when(mZenModeHelper.shouldIntercept(any())).thenReturn(true);
-        when(mZenModeHelper.getConsolidatedNotificationPolicy()).thenReturn(
-                new NotificationManager.Policy(0,0,0));
+        if (refactorModesCode()) {
+            when(mModeManagerInternal.shouldIntercept(any())).thenReturn(true);
+            when(mNotificationManager.getConsolidatedNotificationPolicy()).thenReturn(
+                    new NotificationManager.Policy(0, 0, 0));
+        } else {
+            when(mZenModeHelper.shouldIntercept(any())).thenReturn(true);
+            when(mZenModeHelper.getConsolidatedNotificationPolicy()).thenReturn(
+                    new NotificationManager.Policy(0,0,0));
+        }
 
         extractor.process(r);
 
@@ -63,12 +101,19 @@ public class ZenModeExtractorTest extends ModeBaseTestCase {
     @Test
     public void testExtractVisualDisturbancesNotIntercepted() {
         ZenModeExtractor extractor = new ZenModeExtractor();
+        extractor.initialize(getContext(), null);
         extractor.setZenHelper(mZenModeHelper);
         NotificationRecord r = generateRecord();
 
-        when(mZenModeHelper.shouldIntercept(any())).thenReturn(false);
-        when(mZenModeHelper.getConsolidatedNotificationPolicy()).thenReturn(
-                new NotificationManager.Policy(0,0,0));
+        if (refactorModesCode()) {
+            when(mModeManagerInternal.shouldIntercept(any())).thenReturn(false);
+            when(mNotificationManager.getConsolidatedNotificationPolicy()).thenReturn(
+                    new NotificationManager.Policy(0, 0, 0));
+        } else {
+            when(mZenModeHelper.shouldIntercept(any())).thenReturn(false);
+            when(mZenModeHelper.getConsolidatedNotificationPolicy()).thenReturn(
+                    new NotificationManager.Policy(0,0,0));
+        }
 
         extractor.process(r);
 
@@ -78,13 +123,21 @@ public class ZenModeExtractorTest extends ModeBaseTestCase {
     @Test
     public void testExtractVisualDisturbancesIntercepted() {
         ZenModeExtractor extractor = new ZenModeExtractor();
+        extractor.initialize(getContext(), null);
         extractor.setZenHelper(mZenModeHelper);
         NotificationRecord r = generateRecord();
 
-        when(mZenModeHelper.shouldIntercept(any())).thenReturn(true);
-        when(mZenModeHelper.getConsolidatedNotificationPolicy()).thenReturn(
-                new NotificationManager.Policy(0,0,0, SUPPRESSED_EFFECT_PEEK
-                        | SUPPRESSED_EFFECT_NOTIFICATION_LIST));
+        if (refactorModesCode()) {
+            when(mModeManagerInternal.shouldIntercept(any())).thenReturn(true);
+            when(mNotificationManager.getConsolidatedNotificationPolicy()).thenReturn(
+                    new NotificationManager.Policy(0, 0, 0, SUPPRESSED_EFFECT_PEEK
+                            | SUPPRESSED_EFFECT_NOTIFICATION_LIST));
+        } else {
+            when(mZenModeHelper.shouldIntercept(any())).thenReturn(true);
+            when(mZenModeHelper.getConsolidatedNotificationPolicy()).thenReturn(
+                    new NotificationManager.Policy(0,0,0, SUPPRESSED_EFFECT_PEEK
+                            | SUPPRESSED_EFFECT_NOTIFICATION_LIST));
+        }
 
         extractor.process(r);
 

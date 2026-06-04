@@ -145,6 +145,8 @@ public class NotificationConversationInfoTest extends SysuiTestCase {
     @Mock
     private INotificationManager mMockINotificationManager;
     @Mock
+    private NotificationManager mNotificationManager;
+    @Mock
     private PackageManager mMockPackageManager;
     @Mock
     private UserManager mUserManager;
@@ -252,7 +254,7 @@ public class NotificationConversationInfoTest extends SysuiTestCase {
                 anyString(), eq(TEST_CHANNEL), eq(false), eq(CONVERSATION_ID)))
                 .thenReturn(mConversationChannel);
 
-        when(mMockINotificationManager.getConsolidatedNotificationPolicy())
+        when(mNotificationManager.getConsolidatedNotificationPolicy())
                 .thenReturn(mock(NotificationManager.Policy.class));
 
         when(mPeopleSpaceWidgetManager.requestPinAppWidget(any(), any())).thenReturn(true);
@@ -276,6 +278,7 @@ public class NotificationConversationInfoTest extends SysuiTestCase {
                 mMockPackageManager,
                 mUserManager,
                 mPeopleSpaceWidgetManager,
+                mNotificationManager,
                 mMockINotificationManager,
                 mOnUserInteractionCallback,
                 TEST_PACKAGE_NAME,
@@ -298,6 +301,7 @@ public class NotificationConversationInfoTest extends SysuiTestCase {
                 mMockPackageManager,
                 mUserManager,
                 mPeopleSpaceWidgetManager,
+                mNotificationManager,
                 mMockINotificationManager,
                 mOnUserInteractionCallback,
                 TEST_PACKAGE_NAME,
@@ -400,6 +404,7 @@ public class NotificationConversationInfoTest extends SysuiTestCase {
                 mMockPackageManager,
                 mUserManager,
                 mPeopleSpaceWidgetManager,
+                mNotificationManager,
                 mMockINotificationManager,
                 mOnUserInteractionCallback,
                 TEST_PACKAGE_NAME,
@@ -429,6 +434,7 @@ public class NotificationConversationInfoTest extends SysuiTestCase {
                 mMockPackageManager,
                 mUserManager,
                 mPeopleSpaceWidgetManager,
+                mNotificationManager,
                 mMockINotificationManager,
                 mOnUserInteractionCallback,
                 TEST_PACKAGE_NAME,
@@ -465,6 +471,7 @@ public class NotificationConversationInfoTest extends SysuiTestCase {
                 mMockPackageManager,
                 mUserManager,
                 mPeopleSpaceWidgetManager,
+                mNotificationManager,
                 mMockINotificationManager,
                 mOnUserInteractionCallback,
                 TEST_PACKAGE_NAME,
@@ -497,6 +504,7 @@ public class NotificationConversationInfoTest extends SysuiTestCase {
                 mMockPackageManager,
                 mUserManager,
                 mPeopleSpaceWidgetManager,
+                mNotificationManager,
                 mMockINotificationManager,
                 mOnUserInteractionCallback,
                 TEST_PACKAGE_NAME,
@@ -536,6 +544,7 @@ public class NotificationConversationInfoTest extends SysuiTestCase {
                 mMockPackageManager,
                 mUserManager,
                 mPeopleSpaceWidgetManager,
+                mNotificationManager,
                 mMockINotificationManager,
                 mOnUserInteractionCallback,
                 TEST_PACKAGE_NAME,
@@ -603,7 +612,7 @@ public class NotificationConversationInfoTest extends SysuiTestCase {
     public void testBindNotification_priorityDnd() throws Exception {
         NotificationManager.Policy policy = new NotificationManager.Policy(
                 PRIORITY_CATEGORY_CONVERSATIONS, 0, 0, 0, CONVERSATION_SENDERS_ANYONE);
-        when(mMockINotificationManager.getConsolidatedNotificationPolicy())
+        when(mNotificationManager.getConsolidatedNotificationPolicy())
                 .thenReturn(policy);
         when(mMockPackageManager.getApplicationLabel(any())).thenReturn("App Name");
         mConversationChannel.setImportance(IMPORTANCE_HIGH);
@@ -615,6 +624,7 @@ public class NotificationConversationInfoTest extends SysuiTestCase {
                 mMockPackageManager,
                 mUserManager,
                 mPeopleSpaceWidgetManager,
+                mNotificationManager,
                 mMockINotificationManager,
                 mOnUserInteractionCallback,
                 TEST_PACKAGE_NAME,
@@ -646,6 +656,7 @@ public class NotificationConversationInfoTest extends SysuiTestCase {
                 mMockPackageManager,
                 mUserManager,
                 mPeopleSpaceWidgetManager,
+                mNotificationManager,
                 mMockINotificationManager,
                 mOnUserInteractionCallback,
                 TEST_PACKAGE_NAME,
@@ -669,7 +680,7 @@ public class NotificationConversationInfoTest extends SysuiTestCase {
     public void testBindNotification_priorityDndAndBubble() throws Exception {
         NotificationManager.Policy policy = new NotificationManager.Policy(
                 PRIORITY_CATEGORY_CONVERSATIONS, 0, 0, 0, CONVERSATION_SENDERS_ANYONE);
-        when(mMockINotificationManager.getConsolidatedNotificationPolicy())
+        when(mNotificationManager.getConsolidatedNotificationPolicy())
                 .thenReturn(policy);
 
         when(mMockINotificationManager.getBubblePreferenceForPackage(anyString(), anyInt()))

@@ -54,7 +54,6 @@ import androidx.test.runner.AndroidJUnit4;
 
 import com.android.internal.compat.IPlatformCompat;
 import com.android.server.UiServiceTestCase;
-import com.android.server.modes.ZenModeHelper;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -148,7 +147,7 @@ public class RankingHelperTest extends UiServiceTestCase {
         when(mTestIContentProvider.uncanonicalize(any(), eq(CANONICAL_SOUND_URI)))
                 .thenReturn(SOUND_URI);
 
-        mHelper = new RankingHelper(getContext(), mHandler, mConfig, mock(ZenModeHelper.class),
+        mHelper = new RankingHelper(getContext(), mHandler, mConfig,
                 mUsageStats, new String[] {ImportanceExtractor.class.getName()},
                 mock(IPlatformCompat.class), mGroupHelper, mRuleManager);
 

@@ -23,6 +23,7 @@ import static android.app.Flags.nmContextualDisplayLaunch;
 import android.app.INotificationManager;
 import android.app.NotificationChannel;
 import android.app.NotificationRule;
+import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.LauncherApps;
@@ -124,7 +125,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
     private final JavaAdapter mJavaAdapter;
     private final Optional<BubblesManager> mBubblesManagerOptional;
     private Runnable mOpenRunnable;
-    private final INotificationManager mNotificationManager;
+    private final INotificationManager mINotificationManager;
     private final AppIconProvider mAppIconProvider;
     private final NotificationIconStyleProvider mIconStyleProvider;
     private final PeopleSpaceWidgetManager mPeopleSpaceWidgetManager;
@@ -132,6 +133,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
     private final UserManager mUserManager;
 
     private final LauncherApps mLauncherApps;
+    private final NotificationManager mNotificationManager;
     private final ShortcutManager mShortcutManager;
     private final UserContextProvider mContextTracker;
     private final UiEventLogger mUiEventLogger;
@@ -151,7 +153,8 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
             JavaAdapter javaAdapter,
             AccessibilityManager accessibilityManager,
             HighPriorityProvider highPriorityProvider,
-            INotificationManager notificationManager,
+            NotificationManager notificationManager,
+            INotificationManager iNotificationManager,
             AppIconProvider appIconProvider,
             NotificationIconStyleProvider iconStyleProvider,
             UserManager userManager,
@@ -180,6 +183,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
         mJavaAdapter = javaAdapter;
         mAccessibilityManager = accessibilityManager;
         mHighPriorityProvider = highPriorityProvider;
+        mINotificationManager = iNotificationManager;
         mNotificationManager = notificationManager;
         mAppIconProvider = appIconProvider;
         mIconStyleProvider = iconStyleProvider;
@@ -383,7 +387,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
             @NonNull PromotedPermissionGutsContent demoteGuts) {
         demoteGuts.setOnDemoteAction(v -> {
             try {
-                mNotificationManager.setCanBePromoted(
+                mINotificationManager.setCanBePromoted(
                         sbn.getPackageName(), sbn.getUid(), false, true);
                 mPackageDemotionInteractor.onPackageDemoted(sbn.getPackageName(), sbn.getUid());
                 mUiEventLogger.log(NotificationControlsEvent.NOTIFICATION_DEMOTION_COMMIT);
@@ -425,7 +429,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
 
         notificationInfoView.bindNotification(
                 pmUser,
-                mNotificationManager,
+                mINotificationManager,
                 mAppIconProvider,
                 mIconStyleProvider,
                 mOnUserInteractionCallback,
@@ -475,7 +479,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
             ruleOwner = maybeParent.id;
         }
         // Note that system rules cannot be deleted, so the rule is expected to exist (be non-null).
-        NotificationRule rule = mNotificationManager.getNotificationRule(ruleOwner,
+        NotificationRule rule = mINotificationManager.getNotificationRule(ruleOwner,
                 ranking.getHighestPriorityMatchingRule());
 
         NotificationInfo.OnSettingsClickListener onSettingsClick = null;
@@ -500,7 +504,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
         notificationInfoView.bindRuleInfo(rule, ruleOwner);
         notificationInfoView.bindNotification(
                 pmUser,
-                mNotificationManager,
+                mINotificationManager,
                 mAppIconProvider,
                 mIconStyleProvider,
                 mOnUserInteractionCallback,
@@ -571,7 +575,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
 
         notificationInfoView.bindNotification(
                 pmUser,
-                mNotificationManager,
+                mINotificationManager,
                 mAppIconProvider,
                 mIconStyleProvider,
                 mOnUserInteractionCallback,
@@ -627,7 +631,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
 
         notificationInfoView.bindNotification(
                 pmUser,
-                mNotificationManager,
+                mINotificationManager,
                 mChannelEditorDialogController,
                 packageName,
                 ranking,
@@ -692,6 +696,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
                 mUserManager,
                 mPeopleSpaceWidgetManager,
                 mNotificationManager,
+                mINotificationManager,
                 mOnUserInteractionCallback,
                 packageName,
                 row.getEntryAdapter(),

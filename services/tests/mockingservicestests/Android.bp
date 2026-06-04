@@ -465,3 +465,14 @@ test_module_config {
     ],
     include_filters: ["com.android.server.MasterClearReceiverTest"],
 }
+
+test_module_config {
+    name: "FrameworksMockingServicesTests_modes",
+    base: "FrameworksMockingServicesTests",
+    team: "trendy_team_notifications",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.modes"],
+}

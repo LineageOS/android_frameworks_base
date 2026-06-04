@@ -16,10 +16,14 @@
 
 package com.android.server.modes;
 
+import static android.app.Flags.refactorModesCode;
+
+import android.app.NotificationManager;
 import android.content.Context;
 import android.util.Log;
 import android.util.Slog;
 
+import com.android.server.LocalServices;
 import com.android.server.notification.NotificationRecord;
 import com.android.server.notification.NotificationSignalExtractor;
 import com.android.server.notification.NotificationUsageStats;
@@ -33,10 +37,13 @@ public class ZenModeExtractor implements NotificationSignalExtractor {
     private static final String TAG = "ZenModeExtractor";
     private static final boolean DBG = Log.isLoggable(TAG, Log.DEBUG);
 
+    private Context mContext;
     private ZenModeHelper mZenModeHelper;
+
 
     public void initialize(Context ctx, NotificationUsageStats usageStats) {
         if (DBG) Slog.d(TAG, "Initializing  " + getClass().getSimpleName() + ".");
+        mContext = ctx;
     }
 
     public RankingReconsideration process(NotificationRecord record) {
@@ -45,15 +52,33 @@ public class ZenModeExtractor implements NotificationSignalExtractor {
             return null;
         }
 
-        if (mZenModeHelper == null) {
-            if (DBG) Slog.d(TAG, "skipping - no zen info available");
-            return null;
+        boolean isIntercepted = false;
+        if (refactorModesCode()) {
+            ContextualModeManagerInternal cmmInternal = LocalServices.getService(
+                    ContextualModeManagerInternal.class);
+            if (cmmInternal == null) {
+                if (DBG) Slog.d(TAG, "skipping - no zen info available");
+                return null;
+            }
+            isIntercepted = cmmInternal.shouldIntercept(record);
+        } else {
+            if (mZenModeHelper == null) {
+                if (DBG) Slog.d(TAG, "skipping - no zen info available");
+                return null;
+            }
+            isIntercepted = mZenModeHelper.shouldIntercept(record);
         }
 
-        record.setIntercepted(mZenModeHelper.shouldIntercept(record));
+        record.setIntercepted(isIntercepted);
         if (record.isIntercepted()) {
-            record.setSuppressedVisualEffects(
-                    mZenModeHelper.getConsolidatedNotificationPolicy().suppressedVisualEffects);
+            if (refactorModesCode()) {
+                record.setSuppressedVisualEffects(
+                        mContext.getSystemService(NotificationManager.class)
+                                .getConsolidatedNotificationPolicy().suppressedVisualEffects);
+            } else {
+                record.setSuppressedVisualEffects(
+                        mZenModeHelper.getConsolidatedNotificationPolicy().suppressedVisualEffects);
+            }
         } else {
             record.setSuppressedVisualEffects(0);
         }
@@ -66,8 +91,9 @@ public class ZenModeExtractor implements NotificationSignalExtractor {
         // ignore: config has no relevant information yet.
     }
 
-    @Override
     public void setZenHelper(ZenModeHelper helper) {
-        mZenModeHelper = helper;
+        if (!refactorModesCode()) {
+            mZenModeHelper = helper;
+        }
     }
 }

@@ -45,6 +45,7 @@ import android.telecom.TelecomManager;
 import android.testing.TestableContext;
 import android.testing.TestableLooper;
 import android.util.AtomicFile;
+import android.util.Slog;
 
 import androidx.annotation.Nullable;
 import androidx.test.InstrumentationRegistry;
@@ -68,6 +69,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 public class TestableNotificationManagerService extends NotificationManagerService {
+    boolean useOriginalPermissionChecks = false;
     int countSystemChecks = 0;
     boolean isSystemUid = true;
     boolean isSystemAppId = true;
@@ -205,24 +207,27 @@ public class TestableNotificationManagerService extends NotificationManagerServi
     @Override
     protected boolean isCallingUidSystem() {
         countSystemChecks++;
+        if (useOriginalPermissionChecks) {
+            return super.isCallingUidSystem();
+        }
         return isSystemUid;
-    }
-
-    @Override
-    protected boolean isCallingAppIdSystem() {
-        countSystemChecks++;
-        return isSystemUid || isSystemAppId;
     }
 
     @Override
     protected boolean isCallerSystemOrPhone() {
         countSystemChecks++;
+        if (useOriginalPermissionChecks) {
+            return super.isCallerSystemOrPhone();
+        }
         return isSystemUid || isSystemAppId;
     }
 
     @Override
     protected boolean isCallerSystemOrSystemUi() {
         countSystemChecks++;
+        if (useOriginalPermissionChecks) {
+            return super.isCallerSystemOrSystemUi();
+        }
         return isSystemUid || isSystemAppId;
     }
 

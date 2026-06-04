@@ -270,7 +270,7 @@ abstract public class ManagedServices {
         }
     }
 
-    protected void addDefaultComponentOrPackage(String packageOrComponent) {
+    public void addDefaultComponentOrPackage(String packageOrComponent) {
         if (!TextUtils.isEmpty(packageOrComponent)) {
             synchronized (mDefaultsLock) {
                 if (mApprovalLevel == APPROVAL_BY_PACKAGE) {
@@ -300,13 +300,13 @@ abstract public class ManagedServices {
         }
     }
 
-    protected ArraySet<ComponentName> getDefaultComponents() {
+    public ArraySet<ComponentName> getDefaultComponents() {
         synchronized (mDefaultsLock) {
             return new ArraySet<>(mDefaultComponents);
         }
     }
 
-    protected ArraySet<String> getDefaultPackages() {
+    public ArraySet<String> getDefaultPackages() {
         synchronized (mDefaultsLock) {
             return new ArraySet<>(mDefaultPackages);
         }
@@ -553,7 +553,7 @@ abstract public class ManagedServices {
         }
     }
 
-    protected void onSettingRestored(String element, String value, int backupSdkInt, int userId) {
+    public void onSettingRestored(String element, String value, int backupSdkInt, int userId) {
         if (!mUseXml) {
             Slog.d(TAG, "Restored managed service setting: " + element);
             if (mConfig.secureSettingName.equals(element) ||
@@ -700,7 +700,7 @@ abstract public class ManagedServices {
             @Nullable BackupRestoreEventLogger logger)
             throws IOException, XmlPullParserException {}
 
-    protected final void migrateToXml() {
+    public final void migrateToXml() {
         for (UserInfo user : mUm.getUsers()) {
             final ContentResolver cr = mContext.getContentResolver();
             if (!TextUtils.isEmpty(getConfig().secureSettingName)) {
@@ -997,7 +997,7 @@ abstract public class ManagedServices {
         }
     }
 
-    protected boolean setPackageOrComponentEnabled(String pkgOrComponent, int userId,
+    public boolean setPackageOrComponentEnabled(String pkgOrComponent, int userId,
             boolean isPrimary, boolean enabled) {
         return setPackageOrComponentEnabled(pkgOrComponent, userId, isPrimary, enabled, true);
     }
@@ -1126,7 +1126,7 @@ abstract public class ManagedServices {
     }
 
     @NonNull
-    protected List<String> getAllowedPackages(int userId) {
+    public List<String> getAllowedPackages(int userId) {
         final List<String> allowedPackages = new ArrayList<>();
         synchronized (mApproved) {
             final ArrayMap<Boolean, ArraySet<String>> allowedByType =
@@ -1151,7 +1151,7 @@ abstract public class ManagedServices {
         }
     }
 
-    protected boolean isPackageOrComponentAllowed(String pkgOrComponent, int userId) {
+    public boolean isPackageOrComponentAllowed(String pkgOrComponent, int userId) {
         synchronized (mApproved) {
             ArrayMap<Boolean, ArraySet<String>> allowedByType =
                     mApproved.getOrDefault(userId, new ArrayMap<>());
@@ -1412,7 +1412,7 @@ abstract public class ManagedServices {
         }
     }
 
-    protected void setComponentState(ComponentName component, int userId, boolean enabled) {
+    public void setComponentState(ComponentName component, int userId, boolean enabled) {
         synchronized (mSnoozing) {
             boolean previous = !mSnoozing.contains(userId, component);
             if (previous == enabled) {

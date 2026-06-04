@@ -15,11 +15,23 @@
  */
  package android.app.modes;
 
+ import android.app.AutomaticZenRule;
+ import android.app.NotificationManager;
  import android.app.modes.ContextualMode;
  import android.app.modes.ContextualModesMutation;
  import android.app.modes.IContextualModeListener;
  import android.app.modes.IContextualModeSyncListener;
+ import android.content.ComponentName;
+ import android.content.pm.ParceledListSlice;
+ import android.net.Uri;
+ import android.os.Bundle;
  import android.os.UserHandle;
+ import android.service.notification.ZenDeviceEffects;
+ import android.service.notification.ZenModeConfig;
+ import android.service.notification.ZenPolicy;
+ import android.service.notification.Condition;
+ import android.service.notification.IConditionProvider;
+ import android.service.notification.INotificationListener;
 
  import java.util.List;
 
@@ -65,4 +77,37 @@ interface IContextualModeManager {
     /** Unregister a {@link IContextualModeListener} */
     @EnforcePermission("MANAGE_CONTEXTUAL_MODES")
     void unregisterModeListener(in IContextualModeListener listener);
+
+    int getZenMode();
+    ZenModeConfig getZenModeConfig();
+    NotificationManager.Policy getConsolidatedNotificationPolicy();
+    oneway void setZenMode(int mode, in Uri conditionId, String reason, boolean fromUser);
+    oneway void notifyConditions(String pkg, in IConditionProvider provider, in Condition[] conditions);
+    NotificationManager.Policy getNotificationPolicy(String pkg);
+    void setNotificationPolicy(String pkg, in NotificationManager.Policy policy, boolean fromUser);
+    ZenPolicy getDefaultZenPolicy();
+    AutomaticZenRule getAutomaticZenRule(String id);
+    ParceledListSlice getAutomaticZenRules();
+    String addAutomaticZenRule(in AutomaticZenRule automaticZenRule, String pkg, boolean fromUser);
+    boolean updateAutomaticZenRule(String id, in AutomaticZenRule automaticZenRule, boolean fromUser);
+    boolean removeAutomaticZenRule(String id, boolean fromUser);
+    boolean removeAutomaticZenRules(String packageName, boolean fromUser);
+    int getRuleInstanceCount(in ComponentName owner);
+    int getAutomaticZenRuleState(String id);
+    void setAutomaticZenRuleState(String id, in Condition condition);
+    void setManualZenRuleDeviceEffects(in ZenDeviceEffects effects);
+    void setInterruptionFilter(String pkg, int interruptionFilter, boolean fromUser);
+    boolean matchesCallFilter(in Bundle extras);
+    void cleanUpCallersAfter(long timeThreshold);
+
+    void requestBindProvider(in ComponentName component);
+    void requestUnbindProvider(in IConditionProvider token);
+
+    void requestInterruptionFilterFromListener(in INotificationListener token, int interruptionFilter);
+
+    boolean isNotificationPolicyAccessGranted(String pkg);
+    boolean isNotificationPolicyAccessGrantedForPackage(String pkg);
+    void setNotificationPolicyAccessGranted(String pkg, boolean granted);
+    void setNotificationPolicyAccessGrantedForUser(String pkg, int userId, boolean granted);
+    List<String> getEnabledZenPackages();
 }

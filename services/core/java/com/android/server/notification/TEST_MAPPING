@@ -7,7 +7,7 @@
       "name": "FrameworksUiServicesNotificationTests"
     },
     {
-      "name": "FrameworksUiServicesZenTests"
+      "name": "FrameworksMockingServicesTests_modes"
     },
     {
       "name": "FrameworksServicesTests_contextual_mode"

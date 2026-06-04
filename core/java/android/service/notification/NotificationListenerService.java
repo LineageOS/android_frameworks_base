@@ -16,6 +16,9 @@
 
 package android.service.notification;
 
+import static android.app.Flags.refactorModesCode;
+import static android.app.NotificationManager.zenModeToInterruptionFilter;
+
 import android.annotation.CurrentTimeMillisLong;
 import android.annotation.FlaggedApi;
 import android.annotation.IntDef;
@@ -34,6 +37,7 @@ import android.app.NotificationManager;
 import android.app.NotificationRule;
 import android.app.Person;
 import android.app.Service;
+import android.app.modes.IContextualModeManager;
 import android.companion.CompanionDeviceManager;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ComponentName;
@@ -433,6 +437,9 @@ public abstract class NotificationListenerService extends Service {
     protected NotificationListenerWrapper mWrapper = null;
     private boolean isConnected = false;
 
+    @Nullable private volatile IContextualModeManager mModesService;
+    private final Object mModesServiceLock = new Object();
+
     @GuardedBy("mLock")
     private RankingMap mRankingMap;
 
@@ -684,6 +691,19 @@ public abstract class NotificationListenerService extends Service {
     @MainThread
     public void onInterruptionFilterChanged(int interruptionFilter) {
         // optional
+    }
+
+    private IContextualModeManager getModesService() {
+        if (mModesService != null) {
+            return mModesService;
+        }
+        synchronized (mModesServiceLock) {
+            if (mModesService == null) {
+                IBinder service = ServiceManager.getService(Context.CONTEXTUAL_MODE_SERVICE);
+                mModesService = IContextualModeManager.Stub.asInterface(service);
+            }
+            return mModesService;
+        }
     }
 
     /** @hide */
@@ -1222,11 +1242,21 @@ public abstract class NotificationListenerService extends Service {
      */
     public final int getCurrentInterruptionFilter() {
         if (!isBound()) return INTERRUPTION_FILTER_UNKNOWN;
-        try {
-            return getNotificationInterface().getInterruptionFilterFromListener(mWrapper);
-        } catch (android.os.RemoteException ex) {
-            Log.v(TAG, "Unable to contact notification manager", ex);
-            return INTERRUPTION_FILTER_UNKNOWN;
+        if (refactorModesCode()) {
+            try {
+                return getContext().getSystemService(NotificationManager.class)
+                        .getCurrentInterruptionFilter();
+            } catch (Exception e) {
+                Log.v(TAG, "Unable to contact system server", e);
+                return INTERRUPTION_FILTER_UNKNOWN;
+            }
+        } else {
+            try {
+                return getNotificationInterface().getInterruptionFilterFromListener(mWrapper);
+            } catch (android.os.RemoteException ex) {
+                Log.v(TAG, "Unable to contact notification manager", ex);
+                return INTERRUPTION_FILTER_UNKNOWN;
+            }
         }
     }
 
@@ -1290,8 +1320,13 @@ public abstract class NotificationListenerService extends Service {
     public final void requestInterruptionFilter(int interruptionFilter) {
         if (!isBound()) return;
         try {
-            getNotificationInterface()
-                    .requestInterruptionFilterFromListener(mWrapper, interruptionFilter);
+            if (refactorModesCode()) {
+                getModesService()
+                        .requestInterruptionFilterFromListener(mWrapper, interruptionFilter);
+            } else {
+                getNotificationInterface().requestInterruptionFilterFromListener(
+                        mWrapper, interruptionFilter);
+            }
         } catch (android.os.RemoteException ex) {
             Log.v(TAG, "Unable to contact notification manager", ex);
         }

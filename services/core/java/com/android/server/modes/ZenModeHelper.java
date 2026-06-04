@@ -126,6 +126,7 @@ import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
 import com.android.server.LocalServices;
 import com.android.server.notification.ManagedServices;
+import com.android.server.notification.NotificationManagerInternal;
 import com.android.server.notification.NotificationRecord;
 import com.android.server.notification.SysUiStatsEvent;
 import com.android.server.notification.ValidateNotificationPeople;
@@ -269,7 +270,7 @@ public class ZenModeHelper {
     }
 
     public boolean matchesCallFilter(UserHandle userHandle, Bundle extras,
-            ValidateNotificationPeople validator, int contactsTimeoutMs, float timeoutAffinity,
+            NotificationManagerInternal nmInternal, int contactsTimeoutMs, float timeoutAffinity,
             int callingUid) {
         synchronized (mConfigLock) {
             if (filterCallOnListenerHint()
@@ -285,7 +286,7 @@ public class ZenModeHelper {
                 }
             }
             return ZenModeFiltering.matchesCallFilter(mContext, mZenMode, mConsolidatedPolicy,
-                    userHandle, extras, validator, contactsTimeoutMs, timeoutAffinity,
+                    userHandle, extras, nmInternal, contactsTimeoutMs, timeoutAffinity,
                     callingUid);
         }
     }

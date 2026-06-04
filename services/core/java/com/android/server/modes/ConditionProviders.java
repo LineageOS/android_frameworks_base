@@ -227,16 +227,18 @@ public class ConditionProviders extends ManagedServices {
 
     @Override
     public void onPackagesChanged(boolean removingPackage, String[] pkgList, int[] uid) {
-        if (removingPackage) {
-            INotificationManager inm = NotificationManager.getService();
+        if (!android.app.Flags.refactorModesCode()) {
+            if (removingPackage) {
+                INotificationManager inm = NotificationManager.getService();
 
-            if (pkgList != null && (pkgList.length > 0)) {
-                for (String pkgName : pkgList) {
-                    try {
-                        inm.removeAutomaticZenRules(pkgName, /* fromUser= */ false);
-                        inm.setNotificationPolicyAccessGranted(pkgName, false);
-                    } catch (Exception e) {
-                        Slog.e(TAG, "Failed to clean up rules for " + pkgName, e);
+                if (pkgList != null && (pkgList.length > 0)) {
+                    for (String pkgName : pkgList) {
+                        try {
+                            inm.removeAutomaticZenRules(pkgName, /* fromUser= */ false);
+                            inm.setNotificationPolicyAccessGranted(pkgName, false);
+                        } catch (Exception e) {
+                            Slog.e(TAG, "Failed to clean up rules for " + pkgName, e);
+                        }
                     }
                 }
             }

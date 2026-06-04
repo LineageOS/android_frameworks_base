@@ -41,6 +41,7 @@ import android.util.ArraySet;
 import android.util.Slog;
 
 import com.android.internal.util.NotificationMessagingUtil;
+import com.android.server.notification.NotificationManagerInternal;
 import com.android.server.notification.NotificationRecord;
 import com.android.server.notification.ValidateNotificationPeople;
 
@@ -107,7 +108,7 @@ public class ZenModeFiltering {
      */
     public static boolean matchesCallFilter(Context context, int zen, NotificationManager.Policy
             consolidatedPolicy, UserHandle userHandle, Bundle extras,
-            ValidateNotificationPeople validator, int contactsTimeoutMs, float timeoutAffinity,
+            NotificationManagerInternal nmInternal, int contactsTimeoutMs, float timeoutAffinity,
             int callingUid) {
         if (zen == Global.ZEN_MODE_NO_INTERRUPTIONS) {
             ZenLog.traceMatchesCallFilter(false, "no interruptions", callingUid);
@@ -127,8 +128,8 @@ public class ZenModeFiltering {
                 ZenLog.traceMatchesCallFilter(false, "calls not allowed", callingUid);
                 return false; // no other calls get through
             }
-            if (validator != null) {
-                final float contactAffinity = validator.getContactAffinity(userHandle, extras,
+            if (nmInternal != null) {
+                final float contactAffinity = nmInternal.getContactAffinity(userHandle, extras,
                         contactsTimeoutMs, timeoutAffinity);
                 boolean match =
                         audienceMatches(consolidatedPolicy.allowCallsFrom(), contactAffinity);

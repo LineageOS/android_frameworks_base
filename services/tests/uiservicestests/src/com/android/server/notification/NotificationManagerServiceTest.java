@@ -25,6 +25,8 @@ import static android.app.ActivityManagerInternal.ServiceNotificationPolicy.NOT_
 import static android.app.ActivityManagerInternal.ServiceNotificationPolicy.SHOW_IMMEDIATELY;
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH;
+import static android.app.Flags.FLAG_REFACTOR_MODES_CODE;
+import static android.app.Flags.refactorModesCode;
 import static android.app.Notification.EXTRA_ALLOW_DURING_SETUP;
 import static android.app.Notification.EXTRA_MESSAGES;
 import static android.app.Notification.EXTRA_MESSAGING_PERSON;
@@ -113,6 +115,7 @@ import static android.service.notification.Flags.FLAG_REDACT_SENSITIVE_NOTIFICAT
 import static android.service.notification.NotificationListenerService.FLAG_FILTER_TYPE_ALERTING;
 import static android.service.notification.NotificationListenerService.FLAG_FILTER_TYPE_CONVERSATIONS;
 import static android.service.notification.NotificationListenerService.FLAG_FILTER_TYPE_ONGOING;
+import static android.service.notification.NotificationListenerService.HINT_HOST_DISABLE_EFFECTS;
 import static android.service.notification.NotificationListenerService.REASON_CANCEL;
 import static android.service.notification.NotificationListenerService.REASON_LOCKDOWN;
 import static android.service.notification.NotificationListenerService.Ranking.USER_SENTIMENT_NEGATIVE;
@@ -334,6 +337,7 @@ import com.android.server.job.JobSchedulerInternal;
 import com.android.server.lights.LightsManager;
 import com.android.server.lights.LogicalLight;
 import com.android.server.modes.ConditionProviders;
+import com.android.server.modes.ContextualModeManagerInternal;
 import com.android.server.notification.GroupHelper.NotificationAttributes;
 import com.android.server.notification.NotificationManagerService.NotificationAssistants;
 import com.android.server.notification.NotificationManagerService.NotificationListeners;
@@ -574,6 +578,8 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     BroadcastReceiver mNotificationTimeoutReceiver;
     NotificationRecordLoggerFake mNotificationRecordLogger = new NotificationRecordLoggerFake();
     TestableNotificationManagerService.StrongAuthTrackerFake mStrongAuthTracker;
+    @Mock
+    ContextualModeManagerInternal mModeManagerInternal;
 
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
@@ -696,6 +702,8 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         when(mPmi.isSameApp(anyString(), anyInt(), anyInt())).thenReturn(true);
         LocalServices.removeServiceForTest(AppLockInternal.class);
         LocalServices.addService(AppLockInternal.class, mAppLockInternal);
+        LocalServices.removeServiceForTest(ContextualModeManagerInternal.class);
+        LocalServices.addService(ContextualModeManagerInternal.class, mModeManagerInternal);
         mContext.addMockSystemService(Context.ALARM_SERVICE, mAlarmManager);
         mContext.addMockSystemService(NotificationManager.class, mMockNm);
         mContext.addMockSystemService(RoleManager.class, mock(RoleManager.class));
@@ -786,6 +794,9 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
                 List.of(mZero, mZeroProfile, mZeroManagedProfile));
 
         when(mPackageManagerClient.hasSystemFeature(FEATURE_TELECOM)).thenReturn(true);
+
+        when(mMockNm.getConsolidatedNotificationPolicy()).thenReturn(
+                new NotificationManager.Policy(0, 0, 0));
 
         ActivityManager.AppTask task = mock(ActivityManager.AppTask.class);
         List<ActivityManager.AppTask> taskList = new ArrayList<>();
@@ -916,7 +927,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         mService.init(mWorkerHandler, mRankingHandler, mBroadcastsHandler, mPackageManager,
                 mPackageManagerClient, mLightsManager, mListeners,
                 spy(mService.new NotificationAssistants(mContext, mPackageManager)),
-                mConditionProviders,
+                refactorModesCode() ?  null : mConditionProviders,
                 mCompanionMgr, mSnoozeHelper, mUsageStats, mPolicyFile, mRulesFile,
                 mActivityManager, mGroupHelper, mAm, mAtm, mAppUsageStats, mDevicePolicyManager,
                 mUgm, mUgmInternal, mAppOpsManager, mHistoryManager, mStatsManager, mAmi,
@@ -1104,6 +1115,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
     @After
     public void tearDown() throws Exception {
+        LocalServices.removeAllServicesForTest();
         if (mFile != null) mFile.delete();
 
         if (mActivityIntent != null) {
@@ -6986,11 +6998,16 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         mBinderService.setNotificationListenerAccessGrantedForUser(
                 c, user.getIdentifier(), true, true);
 
-        verify(mContext, times(1)).sendBroadcastAsUser(any(), eq(user), any());
         verify(mListeners, times(1)).setPackageOrComponentEnabled(
                 c.flattenToString(), user.getIdentifier(), true, true, true);
-        verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
-                c.flattenToString(), user.getIdentifier(), false, true, true);
+        if (refactorModesCode()) {
+            verify(mModeManagerInternal, times(1)).grantSecondaryModesAccess(
+                    user.getIdentifier(), c, true, true);
+        } else {
+            verify(mContext, times(1)).sendBroadcastAsUser(any(), eq(user), any());
+            verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
+                    c.flattenToString(), user.getIdentifier(), false, true, true);
+        }
         verify(mAssistants, never()).setPackageOrComponentEnabled(
                 any(), anyInt(), anyBoolean(), anyBoolean(), anyBoolean());
     }
@@ -7028,9 +7045,13 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
         mBinderService.setNotificationListenerAccessGrantedForUser(
                 c, user.getIdentifier(), /* enabled= */ true, true);
-
-        verify(mConditionProviders, never()).setPackageOrComponentEnabled(any(), anyInt(),
-                anyBoolean(), anyBoolean(), anyBoolean());
+        if (refactorModesCode()) {
+            verify(mModeManagerInternal, never()).grantSecondaryModesAccess(
+                    anyInt(), any(), anyBoolean(), anyBoolean());
+        } else {
+            verify(mConditionProviders, never()).setPackageOrComponentEnabled(any(), anyInt(),
+                    anyBoolean(), anyBoolean(), anyBoolean());
+        }
         verify(mContext, never()).sendBroadcastAsUser(any(), any(), any());
     }
 
@@ -7047,12 +7068,17 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
         mBinderService.setNotificationAssistantAccessGrantedForUser(c, user.getIdentifier(), true);
 
-        verify(mContext, times(1)).sendBroadcastAsUser(any(), eq(user), any());
         verify(mAssistants, times(1)).setPackageOrComponentEnabled(
                 c.flattenToString(), user.getIdentifier(), true, true, true);
         verify(mAssistants).setUserSet(ui.id, true);
-        verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
-                c.flattenToString(), user.getIdentifier(), false, true);
+        if (refactorModesCode()) {
+            verify(mModeManagerInternal, times(1)).grantSecondaryModesAccess(
+                    user.getIdentifier(), c, true, true);
+        } else {
+            verify(mContext, times(1)).sendBroadcastAsUser(any(), eq(user), any());
+            verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
+                    c.flattenToString(), user.getIdentifier(), false, true);
+        }
         verify(mListeners, never()).setPackageOrComponentEnabled(
                 any(), anyInt(), anyBoolean(), anyBoolean());
     }
@@ -7143,8 +7169,13 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
         verify(mListeners, times(1)).setPackageOrComponentEnabled(
                 c.flattenToString(), mContext.getUserId(), true, true, true);
-        verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
-                c.flattenToString(), mContext.getUserId(), false, true, true);
+        if (refactorModesCode()) {
+            verify(mModeManagerInternal, times(1)).grantSecondaryModesAccess(
+                    mUserId, c, true, true);
+        } else {
+            verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
+                    c.flattenToString(), mContext.getUserId(), false, true, true);
+        }
         verify(mAssistants, never()).setPackageOrComponentEnabled(
                 any(), anyInt(), anyBoolean(), anyBoolean(), anyBoolean());
     }
@@ -7163,8 +7194,13 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
         verify(mAssistants, times(1)).setPackageOrComponentEnabled(
                 c.flattenToString(), ui.id, true, true, true);
-        verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
-                c.flattenToString(), ui.id, false, true);
+        if (refactorModesCode()) {
+            verify(mModeManagerInternal, times(1)).grantSecondaryModesAccess(
+                    ui.id, c, true, true);
+        } else {
+            verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
+                    c.flattenToString(), ui.id, false, true);
+        }
         verify(mListeners, never()).setPackageOrComponentEnabled(
                 any(), anyInt(), anyBoolean(), anyBoolean());
     }
@@ -7188,11 +7224,17 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
                 c.flattenToString(), ui.id, true, true, true);
         verify(mAssistants, times(1)).setPackageOrComponentEnabled(
                 c.flattenToString(), ui10.id, true, true, true);
-
-        verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
-                c.flattenToString(), ui.id, false, true);
-        verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
-                c.flattenToString(), ui10.id, false, true);
+        if (refactorModesCode()) {
+            verify(mModeManagerInternal, times(1)).grantSecondaryModesAccess(
+                    ui.id, c, true, true);
+            verify(mModeManagerInternal, times(1)).grantSecondaryModesAccess(
+                    ui10.id, c, true, true);
+        } else {
+            verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
+                    c.flattenToString(), ui.id, false, true);
+            verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
+                    c.flattenToString(), ui10.id, false, true);
+        }
         verify(mListeners, never()).setPackageOrComponentEnabled(
                 any(), anyInt(), anyBoolean(), anyBoolean());
     }
@@ -7214,8 +7256,13 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
         verify(mAssistants, never()).setPackageOrComponentEnabled(
                 c.flattenToString(), ui.id, true, true, true);
-        verify(mConditionProviders, never()).setPackageOrComponentEnabled(
-                c.flattenToString(), ui.id, false, true);
+        if (refactorModesCode()) {
+            verify(mModeManagerInternal, never()).grantSecondaryModesAccess(
+                    ui.id, c, true, true);
+        } else {
+            verify(mConditionProviders, never()).setPackageOrComponentEnabled(
+                    c.flattenToString(), ui.id, false, true);
+        }
         verify(mListeners, never()).setPackageOrComponentEnabled(
                 any(), anyInt(), anyBoolean(), anyBoolean());
     }
@@ -7236,8 +7283,13 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
         verify(mAssistants, times(1)).setPackageOrComponentEnabled(
                 c.flattenToString(), ui.id, true, false, true);
-        verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
-                c.flattenToString(), ui.id, false,  false);
+        if (refactorModesCode()) {
+            verify(mModeManagerInternal, times(1)).grantSecondaryModesAccess(
+                    ui.id, c, false, true);
+        } else {
+            verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
+                    c.flattenToString(), ui.id, false,  false);
+        }
         verify(mListeners, never()).setPackageOrComponentEnabled(
                 any(), anyInt(), anyBoolean(), anyBoolean());
     }
@@ -7262,8 +7314,13 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         verify(mAssistants, times(1)).setPackageOrComponentEnabled(
                 c.flattenToString(), user.getIdentifier(), true, false, true);
         verify(mAssistants).setUserSet(ui.id, true);
-        verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
-                c.flattenToString(), user.getIdentifier(), false,  false);
+        if (refactorModesCode()) {
+            verify(mModeManagerInternal, times(1)).grantSecondaryModesAccess(
+                    user.getIdentifier(), c, false, true);
+        } else {
+            verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
+                    c.flattenToString(), user.getIdentifier(), false,  false);
+        }
         verify(mListeners, never()).setPackageOrComponentEnabled(
                 any(), anyInt(), anyBoolean(), anyBoolean());
     }
@@ -7295,10 +7352,17 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
                 c.flattenToString(), ui10.id, true, false, true);
         verify(mAssistants).setUserSet(ui.id, true);
         verify(mAssistants).setUserSet(ui10.id, true);
-        verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
-                c.flattenToString(), user.getIdentifier(), false,  false);
-        verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
-                c.flattenToString(), ui10.id, false,  false);
+        if (refactorModesCode()) {
+            verify(mModeManagerInternal, times(1)).grantSecondaryModesAccess(
+                    user.getIdentifier(), c, false, true);
+            verify(mModeManagerInternal, times(1)).grantSecondaryModesAccess(
+                    ui10.id, c, false, true);
+        } else {
+            verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
+                    c.flattenToString(), user.getIdentifier(), false,  false);
+            verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
+                    c.flattenToString(), ui10.id, false,  false);
+        }
         verify(mListeners, never()).setPackageOrComponentEnabled(
                 any(), anyInt(), anyBoolean(), anyBoolean());
     }
@@ -7313,8 +7377,13 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
         verify(mListeners, times(1)).setPackageOrComponentEnabled(
                 c.flattenToString(), mContext.getUserId(), true, true, true);
-        verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
-                c.flattenToString(), mContext.getUserId(), false, true, true);
+        if (refactorModesCode()) {
+            verify(mModeManagerInternal, times(1)).grantSecondaryModesAccess(
+                    mUserId, c, true, true);
+        } else {
+            verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
+                    c.flattenToString(), mContext.getUserId(), false, true, true);
+        }
         verify(mAssistants, never()).setPackageOrComponentEnabled(
                 any(), anyInt(), anyBoolean(), anyBoolean(), anyBoolean());
     }
@@ -7329,8 +7398,13 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
         verify(mListeners, never()).setPackageOrComponentEnabled(
                 anyString(), anyInt(), anyBoolean(), anyBoolean());
-        verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
-                c.flattenToString(), mUserId, false, true);
+        if (refactorModesCode()) {
+            verify(mModeManagerInternal, times(1)).grantSecondaryModesAccess(
+                    mUserId, c, true, true);
+        } else {
+            verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
+                    c.flattenToString(), mUserId, false, true);
+        }
         verify(mAssistants, times(1)).setPackageOrComponentEnabled(
                 c.flattenToString(), mUserId, true, true, true);
     }
@@ -7823,12 +7897,22 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         mPolicyFile.finishWrite(fos);
         mService.loadPolicyFile();
         verify(mListeners, times(1)).readXml(any(), any(), anyBoolean(), anyInt(), any());
-        verify(mConditionProviders, times(1)).readXml(any(), any(), anyBoolean(), anyInt(), any());
+        if (refactorModesCode()) {
+            verify(mModeManagerInternal, times(1)).readModesAccessXml(
+                    any(), anyBoolean(), anyInt(), any());
+        } else {
+            verify(mConditionProviders, times(1)).readXml(
+                    any(), any(), anyBoolean(), anyInt(), any());
+        }
         verify(mAssistants, times(1)).readXml(any(), any(), anyBoolean(), anyInt(), any());
 
         // numbers are inflated for setup
         verify(mListeners, times(1)).migrateToXml();
-        verify(mConditionProviders, times(1)).migrateToXml();
+        if (refactorModesCode()) {
+            verify(mModeManagerInternal, times(1)).migrateToXml();
+        } else {
+            verify(mConditionProviders, times(1)).migrateToXml();
+        }
         verify(mAssistants, times(1)).resetDefaultAssistantsIfNecessary();
     }
 
@@ -7854,12 +7938,18 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         mPolicyFile.finishWrite(fos);
         mService.loadPolicyFile();
         verify(mListeners, never()).readXml(any(), any(), anyBoolean(), anyInt(), any());
+        verify(mModeManagerInternal, never()).readModesAccessXml(
+                any(), anyBoolean(), anyInt(), any());
         verify(mConditionProviders, never()).readXml(any(), any(), anyBoolean(), anyInt(), any());
         verify(mAssistants, never()).readXml(any(), any(), anyBoolean(), anyInt(), any());
 
         // numbers are inflated for setup
         verify(mListeners, times(2)).migrateToXml();
-        verify(mConditionProviders, times(2)).migrateToXml();
+        if (refactorModesCode()) {
+            verify(mModeManagerInternal, times(2)).migrateToXml();
+        } else {
+            verify(mConditionProviders, times(2)).migrateToXml();
+        }
         // except for mAssistants, which reset counts
         verify(mAssistants, times(1)).migrateToXml();
         verify(mAssistants, times(1)).resetDefaultAssistantsIfNecessary();
@@ -7942,7 +8032,11 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         mInternalService.applyRestore(policyXml.getBytes(), mUserId, mBrLogger);
 
         verify(mListeners).readXml(any(), any(), eq(true), eq(mUserId), any());
-        verify(mConditionProviders).readXml(any(), any(), eq(true), eq(mUserId), any());
+        if (refactorModesCode() ) {
+            verify(mModeManagerInternal).readModesAccessXml(any(), eq(true), eq(mUserId), any());
+        } else {
+            verify(mConditionProviders).readXml(any(), any(), eq(true), eq(mUserId), any());
+        }
         verify(mAssistants).readXml(any(), any(), eq(true), eq(mUserId), any());
         verify(ruleManager).readXml(any(), eq(true), eq(mUserId), any());
     }
@@ -7974,7 +8068,11 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         mInternalService.applyRestore(policyXml.getBytes(), mUserId, mBrLogger);
 
         verify(mListeners).readXml(any(), any(), eq(true), eq(mUserId), any());
-        verify(mConditionProviders).readXml(any(), any(), eq(true), eq(mUserId), any());
+        if (refactorModesCode() ) {
+            verify(mModeManagerInternal).readModesAccessXml(any(), eq(true), eq(mUserId), any());
+        } else {
+            verify(mConditionProviders).readXml(any(), any(), eq(true), eq(mUserId), any());
+        }
         verify(mAssistants).readXml(any(), any(), eq(true), eq(mUserId), any());
         verify(ruleManager, never()).readXml(any(), eq(true), eq(mUserId), any());
     }
@@ -8001,7 +8099,12 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         mInternalService.applyRestore(policyXml.getBytes(), 10, mBrLogger);
 
         verify(mListeners, never()).readXml(any(), any(), eq(true), eq(10), any());
-        verify(mConditionProviders, never()).readXml(any(), any(), eq(true), eq(10), any());
+        if (refactorModesCode() ) {
+            verify(mModeManagerInternal, never()).readModesAccessXml(
+                    any(), eq(true), eq(10), any());
+        } else {
+            verify(mConditionProviders, never()).readXml(any(), any(), eq(true), eq(10), any());
+        }
         verify(mAssistants, never()).readXml(any(), any(), eq(true), eq(10), any());
     }
 
@@ -8026,7 +8129,12 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         mInternalService.applyRestore(policyXml.getBytes(), 10, mBrLogger);
 
         verify(mListeners, never()).readXml(any(), any(), eq(true), eq(10), any());
-        verify(mConditionProviders, never()).readXml(any(), any(), eq(true), eq(10), any());
+        if (refactorModesCode() ) {
+            verify(mModeManagerInternal, never()).readModesAccessXml(
+                    any(), eq(true), eq(10), any());
+        } else {
+            verify(mConditionProviders, never()).readXml(any(), any(), eq(true), eq(10), any());
+        }
         verify(mAssistants, never()).readXml(any(), any(), eq(true), eq(10), any());
     }
 
@@ -8051,7 +8159,12 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         mInternalService.applyRestore(policyXml.getBytes(), 10, mBrLogger);
 
         verify(mListeners, never()).readXml(any(), any(), eq(true), eq(10), any());
-        verify(mConditionProviders, never()).readXml(any(), any(), eq(true), eq(10), any());
+        if (refactorModesCode() ) {
+            verify(mModeManagerInternal, never()).readModesAccessXml(
+                    any(), eq(true), eq(10), any());
+        } else {
+            verify(mConditionProviders, never()).readXml(any(), any(), eq(true), eq(10), any());
+        }
         verify(mAssistants, never()).readXml(any(), any(), eq(true), eq(10), any());
 
     }
@@ -8077,17 +8190,27 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         mInternalService.applyRestore(policyXml.getBytes(), 10, mBrLogger);
 
         verify(mListeners, times(1)).readXml(any(), any(), eq(true), eq(10), any());
-        verify(mConditionProviders, times(1)).readXml(any(), any(), eq(true), eq(10), any());
+        if (refactorModesCode()) {
+            verify(mModeManagerInternal, times(1)).readModesAccessXml(
+                    any(), eq(true), eq(10), any());
+        } else {
+            verify(mConditionProviders, times(1)).readXml(any(), any(), eq(true), eq(10), any());
+        }
         verify(mAssistants, times(1)).readXml(any(), any(), eq(true), eq(10), any());
     }
 
     @Test
     @EnableFlags(android.app.Flags.FLAG_BACKUP_RESTORE_LOGGING)
     public void testApplyRestore_backupRestoreLogging() throws Exception {
-        if (ActivityManager.getCurrentUser() != UserHandle.USER_SYSTEM) {
-            // By default, the ZenModeHelper only has a configuration for the system user.
-            // If the current user is not the system user, the user must be updated.
-            mService.mZenModeHelper.onUserSwitched(ActivityManager.getCurrentUser());
+        if (refactorModesCode()) {
+            when(mModeManagerInternal.readXml(any(), anyBoolean(), anyInt(), any())).thenReturn(
+                    true);
+        } else {
+            if (ActivityManager.getCurrentUser() != UserHandle.USER_SYSTEM) {
+                // By default, the ZenModeHelper only has a configuration for the system user.
+                // If the current user is not the system user, the user must be updated.
+                mService.mZenModeHelper.onUserSwitched(ActivityManager.getCurrentUser());
+            }
         }
         UserInfo ui = new UserInfo(ActivityManager.getCurrentUser(), "Clone", UserInfo.FLAG_FULL);
         ui.userType = USER_TYPE_FULL_SYSTEM;
@@ -8096,6 +8219,14 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
                 .thenReturn(new ArrayMap<>());
         TypedXmlSerializer serializer = Xml.newFastSerializer();
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
+
+
+        doAnswer(invocationOnMock -> {
+            serializer.startTag(null, "zen");
+            serializer.endTag(null, "zen");
+            return null;
+        }).when(mModeManagerInternal).writeModesAccessXml(any(), anyBoolean(), anyInt(), any());
+
         serializer.setOutput(new BufferedOutputStream(baos), "utf-8");
         serializer.startDocument(null, true);
         mService.writePolicyXml(serializer, true, ActivityManager.getCurrentUser(), mBrLogger);
@@ -8104,10 +8235,17 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         mInternalService.applyRestore(
                 baos.toByteArray(), ActivityManager.getCurrentUser(), mBrLogger);
 
-        verify(mBrLogger).logItemsBackedUp(DATA_TYPE_ZEN_CONFIG, 1);
-        verify(mBrLogger, never())
-                .logItemsBackupFailed(eq(DATA_TYPE_ZEN_CONFIG), anyInt(), anyString());
-
+        if (refactorModesCode()) {
+            when(mModeManagerInternal.readXml(any(), eq(true), eq(ActivityManager.getCurrentUser()),
+                    eq(mBrLogger))).thenReturn(true);
+            verify(mModeManagerInternal).readXml(any(), eq(true),
+                    eq(ActivityManager.getCurrentUser()),
+                    eq(mBrLogger));
+        } else {
+            verify(mBrLogger).logItemsBackedUp(DATA_TYPE_ZEN_CONFIG, 1);
+            verify(mBrLogger, never())
+                    .logItemsBackupFailed(eq(DATA_TYPE_ZEN_CONFIG), anyInt(), anyString());
+        }
         verify(mBrLogger).logItemsRestored(DATA_TYPE_ZEN_CONFIG, 1);
         verify(mBrLogger, never())
                 .logItemsRestoreFailed(eq(DATA_TYPE_ZEN_CONFIG), anyInt(), anyString());
@@ -11678,8 +11816,13 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
                 .setPackageOrComponentEnabled(
                         eq("device/config2"),
                         eq(0), eq(true), eq(false));
-        verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
-                eq("device"), eq(0), eq(false), eq(true));
+        if (refactorModesCode()) {
+            verify(mModeManagerInternal, times(1)).grantSecondaryModesAccess(
+                    0, deviceConfig1, true, true);
+        } else {
+            verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
+                    eq("device"), eq(0), eq(false), eq(true));
+        }
     }
 
     @Test
@@ -11824,18 +11967,24 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         when(mListeners.resetComponents(anyString(), anyInt()))
             .thenReturn(changes);
         mService.getBinderService().clearData("device", 0, false);
-        verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
-                eq("device"), eq(0), eq(false), eq(true));
+        if (refactorModesCode()) {
+            verify(mModeManagerInternal, times(1)).grantSecondaryModesAccess(
+                    mUserId, deviceConfig, true, true);
+        } else {
+            verify(mConditionProviders, times(1)).setPackageOrComponentEnabled(
+                    eq("device"), eq(0), eq(false), eq(true));
+        }
     }
 
     @Test
+    @DisableFlags(FLAG_REFACTOR_MODES_CODE)
     public void clearDefaultDnDPackageShouldEnableIt() throws RemoteException {
         ArrayMap<Boolean, ArrayList<ComponentName>> changed = generateResetComponentValues();
         when(mAssistants.resetComponents(anyString(), anyInt())).thenReturn(changed);
         when(mListeners.resetComponents(anyString(), anyInt())).thenReturn(changed);
         mService.getBinderService().clearData("pkgName", 0, false);
         verify(mConditionProviders, times(1)).resetPackage(
-                        eq("pkgName"), eq(0));
+                eq("pkgName"), eq(0));
     }
 
     @Test
@@ -13131,10 +13280,14 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         tr.addOverride(com.android.internal.R.string.config_defaultDndAccessPackages, "");
         tr.addOverride(com.android.internal.R.string.config_defaultAssistantAccessComponent, "");
 
-        mService.loadDefaultApprovedServices(USER_SYSTEM);
+        mService.loadDefaultApprovedServices();
 
         verify(mListeners, never()).addDefaultComponentOrPackage(anyString());
-        verify(mConditionProviders, never()).addDefaultComponentOrPackage(anyString());
+        if (refactorModesCode()) {
+            verify(mModeManagerInternal, times(1)).stageDefaultModesAccessPackages();
+        } else {
+            verify(mConditionProviders, never()).addDefaultComponentOrPackage(anyString());
+        }
         verify(mAssistants, never()).addDefaultComponentOrPackage(anyString());
     }
 
@@ -13145,9 +13298,13 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         when(mListeners.queryPackageForServices(anyString(), anyInt(), anyInt()))
                 .thenReturn(new ArraySet<>());
 
-        mService.loadDefaultApprovedServices(USER_SYSTEM);
+        mService.loadDefaultApprovedServices();
 
-        verify(mConditionProviders, times(1)).loadDefaultsFromConfig();
+        if (refactorModesCode()) {
+            verify(mModeManagerInternal, times(1)).stageDefaultModesAccessPackages();
+        } else {
+            verify(mConditionProviders, times(1)).loadDefaultsFromConfig();
+        }
     }
 
     // TODO: add tests for the rest of the non-empty cases
@@ -13380,6 +13537,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_REFACTOR_MODES_CODE)
     public void testCorrectCategory_systemOn_appCannotTurnOff() {
         int requested = 0;
         int system = PRIORITY_CATEGORY_CALLS | PRIORITY_CATEGORY_CONVERSATIONS;
@@ -13391,6 +13549,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_REFACTOR_MODES_CODE)
     public void testCorrectCategory_systemOff_appTurnOff_noChanges() {
         int requested = PRIORITY_CATEGORY_CALLS;
         int system = PRIORITY_CATEGORY_CALLS;
@@ -13402,6 +13561,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_REFACTOR_MODES_CODE)
     public void testCorrectCategory_systemOn_appTurnOn_noChanges() {
         int requested = PRIORITY_CATEGORY_CALLS | PRIORITY_CATEGORY_CONVERSATIONS;
         int system = PRIORITY_CATEGORY_CALLS | PRIORITY_CATEGORY_CONVERSATIONS;
@@ -13413,6 +13573,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_REFACTOR_MODES_CODE)
     public void testCorrectCategory_systemOff_appCannotTurnOn() {
         int requested = PRIORITY_CATEGORY_CALLS | PRIORITY_CATEGORY_CONVERSATIONS;
         int system = PRIORITY_CATEGORY_CALLS;
@@ -14303,6 +14464,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_REFACTOR_MODES_CODE)
     public void testMatchesCallFilter_noPermissionShouldThrow() throws Exception {
         // set the testable NMS to not system uid/appid
         mService.isSystemUid = false;
@@ -14324,6 +14486,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_REFACTOR_MODES_CODE)
     public void testMatchesCallFilter_hasSystemPermission() throws Exception {
         // set the testable NMS to system uid
         mService.isSystemUid = true;
@@ -14343,6 +14506,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_REFACTOR_MODES_CODE)
     public void testMatchesCallFilter_hasListenerPermission() throws Exception {
         mService.isSystemUid = false;
         mService.isSystemAppId = false;
@@ -14362,6 +14526,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_REFACTOR_MODES_CODE)
     public void testMatchesCallFilter_hasContactsPermission() throws Exception {
         mService.isSystemUid = false;
         mService.isSystemAppId = false;
@@ -17554,13 +17719,16 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
         mUserIntentReceiver.onReceive(mContext, intent);
 
-        verify(mConditionProviders).onUserStopped(eq(20));
+        if (!refactorModesCode()) {
+            verify(mConditionProviders).onUserStopped(20);
+        }
         verify(mListeners).onUserStopped(eq(20));
         verify(mAssistants).onUserStopped(eq(20));
     }
 
     @Test
     @DisableFlags(FLAG_MANAGED_SERVICES_CONCURRENT_MULTIUSER)
+    @DisableFlags(FLAG_REFACTOR_MODES_CODE)
     public void isNotificationPolicyAccessGranted_invalidPackage() throws Exception {
         final String notReal = "NOT REAL";
         final var checker = mService.permissionChecker;
@@ -17578,6 +17746,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
     @Test
     @EnableFlags(FLAG_MANAGED_SERVICES_CONCURRENT_MULTIUSER)
+    @DisableFlags(FLAG_REFACTOR_MODES_CODE)
     public void isNotificationPolicyAccessGranted_invalidPackage_concurrent_multiUser()
                 throws Exception {
         final String notReal = "NOT REAL";
@@ -17596,6 +17765,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
     @Test
     @DisableFlags(FLAG_MANAGED_SERVICES_CONCURRENT_MULTIUSER)
+    @DisableFlags(FLAG_REFACTOR_MODES_CODE)
     public void isNotificationPolicyAccessGranted_hasPermission() throws Exception {
         final String packageName = "target";
         final int uid = 123;
@@ -17615,6 +17785,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
     @Test
     @EnableFlags(FLAG_MANAGED_SERVICES_CONCURRENT_MULTIUSER)
+    @DisableFlags(FLAG_REFACTOR_MODES_CODE)
     public void isNotificationPolicyAccessGranted_hasPermission_concurrent_multiUser()
                 throws Exception {
         final String packageName = "target";
@@ -17635,6 +17806,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
     @Test
     @DisableFlags(FLAG_MANAGED_SERVICES_CONCURRENT_MULTIUSER)
+    @DisableFlags(FLAG_REFACTOR_MODES_CODE)
     public void isNotificationPolicyAccessGranted_isConditionProvider() throws Exception {
         final String packageName = "target";
         final int uid = 123;
@@ -17654,6 +17826,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
     @Test
     @EnableFlags(FLAG_MANAGED_SERVICES_CONCURRENT_MULTIUSER)
+    @DisableFlags(FLAG_REFACTOR_MODES_CODE)
     public void isNotificationPolicyAccessGranted_isConditionProvider_concurrent_multiUser()
                 throws Exception {
         final String packageName = "target";
@@ -17674,6 +17847,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
     @Test
     @DisableFlags(FLAG_MANAGED_SERVICES_CONCURRENT_MULTIUSER)
+    @DisableFlags(FLAG_REFACTOR_MODES_CODE)
     public void isNotificationPolicyAccessGranted_isDeviceOwner() throws Exception {
         final String packageName = "target";
         final int uid = 123;
@@ -17692,6 +17866,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
     @Test
     @EnableFlags(FLAG_MANAGED_SERVICES_CONCURRENT_MULTIUSER)
+    @DisableFlags(FLAG_REFACTOR_MODES_CODE)
     public void isNotificationPolicyAccessGranted_isDeviceOwner_concurrent_multiUser()
             throws Exception {
         final String packageName = "target";
@@ -17714,6 +17889,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
      */
     @Test
     @DisableFlags(FLAG_MANAGED_SERVICES_CONCURRENT_MULTIUSER)
+    @DisableFlags(FLAG_REFACTOR_MODES_CODE)
     public void isNotificationPolicyAccessGranted_callerIsDeviceOwner() throws Exception {
         final String packageName = "target";
         final int uid = 123;
@@ -17737,6 +17913,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
      */
     @Test
     @EnableFlags(FLAG_MANAGED_SERVICES_CONCURRENT_MULTIUSER)
+    @DisableFlags(FLAG_REFACTOR_MODES_CODE)
     public void isNotificationPolicyAccessGranted_callerIsDeviceOwner_concurrent_multiUser()
                 throws Exception {
         final String packageName = "target";
@@ -17758,6 +17935,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
     @Test
     @DisableFlags(FLAG_MANAGED_SERVICES_CONCURRENT_MULTIUSER)
+    @DisableFlags(FLAG_REFACTOR_MODES_CODE)
     public void isNotificationPolicyAccessGranted_notGranted() throws Exception {
         final String packageName = "target";
         final int uid = 123;
@@ -17776,6 +17954,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
     @Test
     @EnableFlags({FLAG_MANAGED_SERVICES_CONCURRENT_MULTIUSER})
+    @DisableFlags(FLAG_REFACTOR_MODES_CODE)
     public void isNotificationPolicyAccessGranted_notGranted_concurrent_multiUser()
                 throws Exception {
         final String packageName = "target";
@@ -17794,6 +17973,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_REFACTOR_MODES_CODE)
     public void testResetDefaultDnd() {
         TestableNotificationManagerService service = spy(mService);
         UserInfo user = new UserInfo(0, "owner", 0);
@@ -17816,6 +17996,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_REFACTOR_MODES_CODE)
     public void setDeviceEffectsApplier_succeeds() throws Exception {
         initNMS(SystemService.PHASE_SYSTEM_SERVICES_READY);
 
@@ -17826,6 +18007,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_REFACTOR_MODES_CODE)
     public void setDeviceEffectsApplier_tooLate_throws() throws Exception {
         initNMS(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
 
@@ -17834,6 +18016,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_REFACTOR_MODES_CODE)
     public void setDeviceEffectsApplier_calledTwice_throws() throws Exception {
         initNMS(SystemService.PHASE_SYSTEM_SERVICES_READY);
 
@@ -20751,6 +20934,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_REFACTOR_MODES_CODE)
     public void doNotEnableConditionProvidersOnProfileAdded() throws Exception {
         final Intent intent = new Intent(Intent.ACTION_USER_ADDED);
         intent.putExtra(Intent.EXTRA_USER_HANDLE, mZeroManagedProfile.id);
@@ -21835,4 +22019,40 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         assertThat(mService.getNotificationRecord(r.getKey())).isNull();
         assertThat(mService.getNotificationRecordCount()).isEqualTo(0);
     }
+
+    @Test
+    public void testGetEffectsSuppressor_noSuppressor() throws Exception {
+        when(mUmInternal.getProfileIds(anyInt(), anyBoolean())).thenReturn(new int[]{mUserId});
+        assertThat(mBinderService.getEffectsSuppressor()).isNull();
+    }
+
+    @Test
+    public void testGetEffectsSuppressor_suppressorSameApp() throws Exception {
+        when(mUmInternal.getProfileIds(anyInt(), anyBoolean())).thenReturn(new int[]{mUserId});
+        mService.isSystemUid = false;
+        mService.isSystemAppId = false;
+        mBinderService.requestHintsFromListener(mListener,
+                HINT_HOST_DISABLE_EFFECTS);
+        assertThat(mBinderService.getEffectsSuppressor()).isEqualTo(mListenerInfo.component);
+    }
+
+    @Test
+    public void testGetEffectsSuppressor_suppressorDiffApp() throws Exception {
+        when(mUmInternal.getProfileIds(anyInt(), anyBoolean())).thenReturn(new int[]{mUserId});
+        mService.isSystemUid = false;
+        mService.isSystemAppId = false;
+        mBinderService.requestHintsFromListener(mListener, HINT_HOST_DISABLE_EFFECTS);
+        when(mPmi.isSameApp(anyString(), anyLong(), anyInt(), anyInt())).thenReturn(false);
+        assertThat(mBinderService.getEffectsSuppressor()).isEqualTo(null);
+    }
+
+    @Test
+    public void testGetEffectsSuppressor_suppressorDiffAppSystemCaller() throws Exception {
+        when(mUmInternal.getProfileIds(anyInt(), anyBoolean())).thenReturn(new int[]{mUserId});
+        mService.isSystemUid = true;
+        mBinderService.requestHintsFromListener(mListener, HINT_HOST_DISABLE_EFFECTS);
+        when(mPmi.isSameApp(anyString(), anyLong(), anyInt(), anyInt())).thenReturn(false);
+        assertThat(mBinderService.getEffectsSuppressor()).isEqualTo(mListenerInfo.component);
+    }
+
 }

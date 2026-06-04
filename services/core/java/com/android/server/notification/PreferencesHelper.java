@@ -18,6 +18,7 @@ package com.android.server.notification;
 
 import static android.app.AppOpsManager.OP_SYSTEM_ALERT_WINDOW;
 import static android.app.Flags.nmContextualDisplayLaunch;
+import static android.app.Flags.refactorModesCode;
 import static android.app.NotificationChannel.DEFAULT_CHANNEL_ID;
 import static android.app.NotificationChannel.PLACEHOLDER_CONVERSATION_ID;
 import static android.app.NotificationChannel.USER_LOCKED_IMPORTANCE;
@@ -93,6 +94,8 @@ import com.android.internal.util.Preconditions;
 import com.android.internal.util.XmlUtils;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
+import com.android.server.LocalServices;
+import com.android.server.modes.ContextualModeManagerInternal;
 import com.android.server.modes.ZenModeHelper;
 import com.android.server.notification.NotificationRecordLogger.NotificationPullStatsEvent;
 import com.android.server.notification.PermissionHelper.PackagePermission;
@@ -223,7 +226,8 @@ public class PreferencesHelper implements RankingConfig {
     private final AppOpsManager mAppOps;
     private final ManagedServices.UserProfiles mUserProfiles;
     private final UriGrantsManagerInternal mUgmInternal;
-    private NotificationManagerPrivate mNmPrivate;
+    private final NotificationManagerPrivate mNmPrivate;
+    private final ContextualModeManagerInternal mContextualModeManagerInternal;
 
     private SparseBooleanArray mBadgingEnabled;
     private SparseBooleanArray mBubblesEnabled;
@@ -260,6 +264,8 @@ public class PreferencesHelper implements RankingConfig {
                 .getBoolean(R.bool.config_quickSettingsShowMediaPlayer);
         mClock = clock;
         mNmPrivate = nmPrivate;
+        mContextualModeManagerInternal =
+                LocalServices.getService(ContextualModeManagerInternal.class);
         XML_VERSION = 4;
 
         updateBadgingEnabled();
@@ -2123,9 +2129,14 @@ public class PreferencesHelper implements RankingConfig {
      * </ul>
      */
     void syncHasPriorityChannels() {
-        mCurrentUserHasPriorityChannels =
-                (mZenModeHelper.getNotificationPolicy(UserHandle.CURRENT).state
-                        & NotificationManager.Policy.STATE_HAS_PRIORITY_CHANNELS) != 0;
+        if (refactorModesCode()) {
+            mCurrentUserHasPriorityChannels =
+                    mContextualModeManagerInternal.doesCurrentUserHavePriorityChannels();
+        } else {
+            mCurrentUserHasPriorityChannels =
+                    (mZenModeHelper.getNotificationPolicy(UserHandle.CURRENT).state
+                            & NotificationManager.Policy.STATE_HAS_PRIORITY_CHANNELS) != 0;
+        }
 
         updateCurrentUserHasPriorityChannels();
     }
@@ -2165,8 +2176,13 @@ public class PreferencesHelper implements RankingConfig {
         boolean haveBypassingApps = candidatePkgs.size() > 0;
         if (mCurrentUserHasPriorityChannels != haveBypassingApps) {
             mCurrentUserHasPriorityChannels = haveBypassingApps;
-            mZenModeHelper.updateHasPriorityChannels(UserHandle.CURRENT,
-                    mCurrentUserHasPriorityChannels);
+            if (refactorModesCode()) {
+                mContextualModeManagerInternal.setHasPriorityChannels(UserHandle.CURRENT,
+                        mCurrentUserHasPriorityChannels);
+            } else {
+                mZenModeHelper.updateHasPriorityChannels(UserHandle.CURRENT,
+                        mCurrentUserHasPriorityChannels);
+            }
         }
     }
 
