@@ -52,4 +52,9 @@
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
+
+    <style name="Theme.SystemUI.KeyboardShortcutHelper" parent="Theme.SystemUI.BottomSheet">
+        <item name="android:backgroundDimAmount">0.64</item>
+    </style>
+
 </resources>

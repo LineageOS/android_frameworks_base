@@ -432,6 +432,10 @@
         <item name="android:windowExitAnimation">@anim/slide_out_down</item>
     </style>
 
+    <style name="Theme.SystemUI.KeyboardShortcutHelper" parent="Theme.SystemUI.BottomSheet">
+        <item name="android:backgroundDimAmount">0.32</item>
+    </style>
+
     <style name="BrightnessDialogContainer" parent="@style/BaseBrightnessDialogContainer" />
 
     <style name="Animation" />
