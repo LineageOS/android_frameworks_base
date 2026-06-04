@@ -407,6 +407,9 @@ public class RestrictedPreferenceHelperTest {
         mHelper.checkRestrictionAndSetDisabled(restriction, UserHandle.myUserId());
 
         assertThat(mHelper.isDisabledByAdmin()).isTrue();
+        assertThat(mHelper.mRestriction).isNotNull();
+        assertThat(mHelper.mRestriction.isUserRestriction()).isTrue();
+        assertThat(mHelper.mRestriction.getRestriction()).isEqualTo(restriction);
     }
 
 
@@ -511,6 +514,9 @@ public class RestrictedPreferenceHelperTest {
         mHelper.checkPolicyAndSetDisabled(restriction, UserHandle.myUserId());
 
         assertThat(mHelper.isDisabledByAdmin()).isTrue();
+        assertThat(mHelper.mRestriction).isNotNull();
+        assertThat(mHelper.mRestriction.isUserRestriction()).isFalse();
+        assertThat(mHelper.mRestriction.getRestriction()).isEqualTo(restriction);
     }
 
     @Test
