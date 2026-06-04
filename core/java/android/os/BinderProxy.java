@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
@@ -51,9 +52,8 @@ import java.util.concurrent.TimeUnit;
  * Java proxy for a native IBinder object.
  * Allocated and constructed by the native javaObjectforIBinder function. Never allocated
  * directly from Java code.
- *
- * @hide
  */
+@Hide
 @RavenwoodKeepPartialClass
 @RavenwoodKeepStaticInitializer
 public final class BinderProxy implements IBinder {
@@ -436,8 +436,8 @@ public final class BinderProxy implements IBinder {
      *
      * @param num maximum number of proxy interface counts to return. Use
      *            Integer.MAX_VALUE to retrieve all
-     * @hide
      */
+    @Hide
     public static InterfaceCount[] getSortedInterfaceCounts(int num) {
         return sProxyMap.getSortedInterfaceCounts(num);
     }
@@ -454,9 +454,8 @@ public final class BinderProxy implements IBinder {
 
     /**
      * Dump proxy debug information.
-     *
-     * @hide
      */
+    @Hide
     public static void dumpProxyDebugInfo() {
         if (Build.IS_DEBUGGABLE) {
             sProxyMap.dumpProxyInterfaceCounts();
@@ -547,7 +546,7 @@ public final class BinderProxy implements IBinder {
         return null;
     }
 
-    /** @hide */
+    @Hide
     @Override
     @RavenwoodKeep
     public native @Nullable IBinder getExtension() throws RemoteException;

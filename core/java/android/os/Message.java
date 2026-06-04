@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -91,9 +92,8 @@ public final class Message implements Parcelable {
 
     /**
      * Indicates that the uid is not set;
-     *
-     * @hide Only for use within the system server.
      */
+    @Hide
     public static final int UID_NONE = -1;
 
     /**
@@ -105,9 +105,8 @@ public final class Message implements Parcelable {
 
     /**
      * Optional field indicating the uid that caused this message to be enqueued.
-     *
-     * @hide Only for use within the system server.
      */
+    @Hide
     public int workSourceUid = UID_NONE;
 
     /**
@@ -153,9 +152,8 @@ public final class Message implements Parcelable {
      * The CAS loop shouldn't fail due to FLAG_IN_USE or FLAG_ASYNCHRONOUS being set because those
      * are only changed when a message is initially created and enqueued. However, we loop anyways
      * in case additional flags that can be modified are added in the future.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public boolean markRemoved() {
         int localFlags;
@@ -175,19 +173,19 @@ public final class Message implements Parcelable {
     /**
      * The targeted delivery time of this message. The time-base is
      * {@link SystemClock#uptimeMillis}.
-     * @hide Only for use within the tests.
      */
+    @Hide
     @UnsupportedAppUsage
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public long when;
 
-    /** @hide */
+    @Hide
     public long insertSeq;
 
-    /** @hide */
+    @Hide
     public int heapIndex = -1;
 
-    /** @hide */
+    @Hide
     public long enqueueTime = -1;
 
     /*package*/ Bundle data;
@@ -211,7 +209,7 @@ public final class Message implements Parcelable {
      */
     /*package*/ volatile long eventId;
 
-    /** @hide */
+    @Hide
     public static final Object sPoolSync = new Object();
     private static Message sPool;
     private static int sPoolSize = 0;
@@ -515,7 +513,7 @@ public final class Message implements Parcelable {
         return ret == NULL_RUNNABLE ? null : ret;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public Message setCallback(Runnable r) {
         callback = r;
@@ -565,9 +563,8 @@ public final class Message implements Parcelable {
 
     /**
      * Chainable setter for {@link #what}
-     *
-     * @hide
      */
+    @Hide
     public Message setWhat(int what) {
         this.what = what;
         return this;
@@ -817,9 +814,8 @@ public final class Message implements Parcelable {
 
     /**
      * Matches handler, what, and object if non-null.
-     *
-     * @hide
      */
+    @Hide
     public static final class MatchHandlerWhatAndObject extends MessageCompare {
         @Override
         public boolean compareMessage(Message m, Handler h, int what, Object object, Runnable r,
@@ -830,7 +826,8 @@ public final class Message implements Parcelable {
             return false;
         }
     }
-    /** @hide */
+
+    @Hide
     public static final MatchHandlerWhatAndObject sMatchHandlerWhatAndObject =
             new MatchHandlerWhatAndObject();
 
@@ -928,9 +925,8 @@ public final class Message implements Parcelable {
 
     /**
      * Matches all messages.
-     *
-     * @hide
      */
+    @Hide
     public static final class MatchAllMessages extends MessageCompare {
         @Override
         public boolean compareMessage(Message m, Handler h, int what, Object object, Runnable r,

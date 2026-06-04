@@ -23,6 +23,7 @@ import static android.os.Flags.FLAG_BATTERY_MANUFACTURER_DIAGNOSTICS_API;
 
 import android.Manifest.permission;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -123,24 +124,24 @@ public class BatteryManager {
      * Extra for {@link android.content.Intent#ACTION_BATTERY_CHANGED}:
      * Int value set to nonzero if an unsupported charger is attached
      * to the device.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static final String EXTRA_INVALID_CHARGER = "invalid_charger";
 
     /**
      * Extra for {@link android.content.Intent#ACTION_BATTERY_CHANGED}:
      * Int value set to the maximum charging current supported by the charger in micro amperes.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final String EXTRA_MAX_CHARGING_CURRENT = "max_charging_current";
 
     /**
      * Extra for {@link android.content.Intent#ACTION_BATTERY_CHANGED}:
      * Int value set to the maximum charging voltage supported by the charger in micro volts.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final String EXTRA_MAX_CHARGING_VOLTAGE = "max_charging_voltage";
 
@@ -148,16 +149,16 @@ public class BatteryManager {
      * Extra for {@link android.content.Intent#ACTION_BATTERY_CHANGED}:
      * integer containing the charge counter present in the battery.
      * It shows the available battery power in µAh
-     * @hide
      */
+    @Hide
      @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
      public static final String EXTRA_CHARGE_COUNTER = "charge_counter";
 
     /**
      * Extra for {@link android.content.Intent#ACTION_BATTERY_CHANGED}:
      * Current int sequence number of the update.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_SEQUENCE = "seq";
 
     /**
@@ -299,7 +300,7 @@ public class BatteryManager {
     /** Power source is dock. */
     public static final int BATTERY_PLUGGED_DOCK = OsProtoEnums.BATTERY_PLUGGED_DOCK; // = 8
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "CHARGING_POLICY_" }, value = {
             CHARGING_POLICY_DEFAULT,
             CHARGING_POLICY_ADAPTIVE_AON,
@@ -351,8 +352,8 @@ public class BatteryManager {
 
     /**
      * Returns true if the policy is some type of adaptive charging policy.
-     * @hide
      */
+    @Hide
     public static boolean isAdaptiveChargingPolicy(int policy) {
         return policy == CHARGING_POLICY_ADAPTIVE_AC
                 || policy == CHARGING_POLICY_ADAPTIVE_AON
@@ -593,7 +594,7 @@ public class BatteryManager {
                 ServiceManager.getService("batteryproperties"));
     }
 
-    /** @hide */
+    @Hide
     public BatteryManager(Context context,
             IBatteryStats batteryStats,
             IBatteryPropertiesRegistrar batteryPropertiesRegistrar) {
@@ -715,8 +716,8 @@ public class BatteryManager {
      *        or {@link #BATTERY_PLUGGED_WIRELESS}
      *
      * @return true if plugType is wired
-     * @hide
      */
+    @Hide
     public static boolean isPlugWired(int plugType) {
         return plugType == BATTERY_PLUGGED_USB || plugType == BATTERY_PLUGGED_AC;
     }

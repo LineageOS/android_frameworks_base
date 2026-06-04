@@ -16,6 +16,7 @@
 
 package android.os.strictmode;
 
+import android.annotation.Hide;
 import android.content.Context;
 
 /**
@@ -31,7 +32,8 @@ import android.content.Context;
  * @see Context#createDeviceProtectedStorageContext()
  */
 public final class CredentialProtectedWhileLockedViolation extends Violation {
-    /** @hide */
+
+    @Hide
     public CredentialProtectedWhileLockedViolation(String message) {
         super(message);
     }

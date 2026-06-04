@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -52,9 +53,8 @@ public class VintfObject {
      * @return = 0 if success (compatible)
      *         > 0 if incompatible
      *         < 0 if any error (mount partition fails, illformed XML, etc.)
-     *
-     * @hide
      */
+    @Hide
     public static native int verifyBuildAtBoot();
 
     /**
@@ -104,9 +104,8 @@ public class VintfObject {
 
     /**
      * Executes a shell command using shell user identity, and return the standard output in string.
-     *
-     * @hide
      */
+    @Hide
     private static @Nullable String runShellCommand(@NonNull String command) throws IOException {
         var activityThread = ActivityThread.currentActivityThread();
         var instrumentation = activityThread.getInstrumentation();

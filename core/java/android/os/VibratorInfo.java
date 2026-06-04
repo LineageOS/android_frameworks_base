@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.vibrator.IVibrator;
@@ -41,14 +42,13 @@ import java.util.TreeMap;
  *
  * <p>This description includes its capabilities, list of supported effects and composition
  * primitives.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class VibratorInfo implements Parcelable {
     private static final String TAG = "VibratorInfo";
 
-    /** @hide */
+    @Hide
     public static final VibratorInfo EMPTY_VIBRATOR_INFO = new VibratorInfo.Builder(-1).build();
 
     private final int mId;
@@ -117,9 +117,8 @@ public class VibratorInfo implements Parcelable {
      * @param maxEnvelopeEffectControlPointDurationMillis   The maximum duration supported
      *                                                      between two control points within an
      *                                                      envelope effect.
-     *
-     * @hide
      */
+    @Hide
     public VibratorInfo(int id, long capabilities, @Nullable SparseBooleanArray supportedEffects,
             @NonNull SparseIntArray supportedPrimitives, int primitiveDelayMax,
             int compositionSizeMax, float qFactor,
@@ -182,9 +181,8 @@ public class VibratorInfo implements Parcelable {
     /**
      * Returns {@code true} only if the properties and capabilities of the provided info, except for
      * the ID, equals to this info. Returns {@code false} otherwise.
-     *
-     * @hide
      */
+    @Hide
     public boolean equalContent(VibratorInfo that) {
         int supportedPrimitivesCount = mSupportedPrimitives.size();
         if (supportedPrimitivesCount != that.mSupportedPrimitives.size()) {
@@ -244,7 +242,7 @@ public class VibratorInfo implements Parcelable {
                 + '}';
     }
 
-    /** @hide */
+    @Hide
     public void dump(IndentingPrintWriter pw) {
         pw.println("VibratorInfo:");
         pw.increaseIndent();
@@ -289,7 +287,7 @@ public class VibratorInfo implements Parcelable {
         return hasCapability(IVibrator.CAP_FREQUENCY_CONTROL);
     }
 
-    /** @hide */
+    @Hide
     public boolean isEffectSupportKnown() {
         return mSupportedEffects != null;
     }
@@ -312,7 +310,7 @@ public class VibratorInfo implements Parcelable {
                 : Vibrator.VIBRATION_EFFECT_SUPPORT_NO;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public SparseBooleanArray getSupportedEffects() {
         if (mSupportedEffects == null) {
@@ -343,9 +341,8 @@ public class VibratorInfo implements Parcelable {
      * @param effect the {@link VibrationEffect} to check if it is supported
      * @return {@code true} if the vibrator can play the given {@code effect} as intended,
      *         {@code false} otherwise.
-     *
-     * @hide
      */
+    @Hide
     public boolean areVibrationFeaturesSupported(@NonNull VibrationEffect effect) {
         return effect.areVibrationFeaturesSupported(this);
     }
@@ -361,7 +358,7 @@ public class VibratorInfo implements Parcelable {
         return mSupportedPrimitives.get(primitiveId);
     }
 
-    /** @hide */
+    @Hide
     public SparseIntArray getSupportedPrimitives() {
         return mSupportedPrimitives.clone();
     }
@@ -444,8 +441,8 @@ public class VibratorInfo implements Parcelable {
      *
      * @param capability one of IVibrator.CAP_*
      * @return true if this vibrator has this capability, false otherwise
-     * @hide
      */
+    @Hide
     public boolean hasCapability(long capability) {
         return (mCapabilities & capability) == capability;
     }
@@ -562,9 +559,8 @@ public class VibratorInfo implements Parcelable {
     /**
      * Describes the maximum output acceleration that can be achieved for each supported
      * frequency in a specific vibrator.
-     *
-     * @hide
      */
+    @Hide
     public static final class FrequencyProfile implements Parcelable {
 
         private final float[] mFrequenciesHz;
@@ -837,9 +833,8 @@ public class VibratorInfo implements Parcelable {
      *     <li>{@code maxFrequencyHz = minFrequencyHz
      *                                     + frequencyResolutionHz * (maxAmplitudes.length-1)}
      * </ol>
-     *
-     * @hide
      */
+    @Hide
     public static final class FrequencyProfileLegacy implements Parcelable {
         @Nullable
         private final Range<Float> mFrequencyRangeHz;
@@ -862,8 +857,8 @@ public class VibratorInfo implements Parcelable {
          * @param maxAmplitudes         The max amplitude supported by each supported frequency,
          *                              starting at minimum frequency with jumps of frequency
          *                              resolution.
-         * @hide
          */
+        @Hide
         public FrequencyProfileLegacy(float resonantFrequencyHz, float minFrequencyHz,
                 float frequencyResolutionHz, float[] maxAmplitudes) {
             mMinFrequencyHz = minFrequencyHz;
@@ -1020,7 +1015,7 @@ public class VibratorInfo implements Parcelable {
                 };
     }
 
-    /** @hide */
+    @Hide
     public static final class Builder {
         private final int mId;
         private long mCapabilities;

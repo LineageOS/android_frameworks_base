@@ -16,6 +16,8 @@
 
 package android.os;
 
+import android.annotation.Hide;
+
 import java.util.Arrays;
 
 /**
@@ -23,14 +25,11 @@ import java.util.Arrays;
  * can synchronize with the app state.
  *
  * The state is static so it can be accessed from HELO handler.
- *
- * @hide
- **/
+ */
+@Hide
 public final class DdmSyncState {
 
-    /**
-     * @hide
-     */
+    @Hide
     public enum Stage {
         // From zygote to attach
         Boot("BOOT"),
@@ -62,8 +61,8 @@ public final class DdmSyncState {
 
         /**
          * To be included in a DDM packet payload, the stage is encoded in a big-endian int
-         * @hide
          */
+        @Hide
         public int toInt() {
             int result = 0;
             for (int i = 0; i < 4; ++i) {
@@ -75,16 +74,12 @@ public final class DdmSyncState {
 
     private static int sCurrentStageIndex = 0;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static synchronized Stage getStage() {
         return Stage.values()[sCurrentStageIndex];
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void reset() {
         sCurrentStageIndex = 0;
     }
@@ -92,9 +87,8 @@ public final class DdmSyncState {
     /**
      * Search for the next level down the list of Stage. Only succeed if the next stage
      * if a later stage (no cycling allowed).
-     *
-     * @hide
      */
+    @Hide
     public static synchronized void next(Stage nextStage) {
         Stage[] stages = Stage.values();
         // Search for the requested next stage
@@ -113,8 +107,8 @@ public final class DdmSyncState {
 
     /**
      * Use to build error messages
-     * @hide
      */
+    @Hide
     private static String getInternalState() {
         StringBuilder sb = new StringBuilder("\n");
         sb.append("level = ").append(sCurrentStageIndex);

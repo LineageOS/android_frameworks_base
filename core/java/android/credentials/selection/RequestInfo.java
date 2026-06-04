@@ -19,6 +19,7 @@ package android.credentials.selection;
 import static android.credentials.flags.Flags.FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StringDef;
@@ -47,9 +48,8 @@ public final class RequestInfo implements Parcelable {
     /**
      * The intent extra key for the {@code RequestInfo} object when launching the UX
      * activities.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static final String EXTRA_REQUEST_INFO =
             "android.credentials.selection.extra.REQUEST_INFO";
@@ -64,11 +64,11 @@ public final class RequestInfo implements Parcelable {
      */
     @NonNull
     public static final String TYPE_GET = "android.credentials.selection.TYPE_GET";
+
     /**
      * Type value for a getCredential request that utilizes the credential registry.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static final String TYPE_GET_VIA_REGISTRY =
             "android.credentials.selection.TYPE_GET_VIA_REGISTRY";
@@ -78,7 +78,7 @@ public final class RequestInfo implements Parcelable {
     @NonNull
     public static final String TYPE_CREATE = "android.credentials.selection.TYPE_CREATE";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(value = {TYPE_GET, TYPE_CREATE, TYPE_UNDEFINED})
     public @interface RequestType {
@@ -149,9 +149,8 @@ public final class RequestInfo implements Parcelable {
 
     /**
      * Returns the request token matching the user request.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public IBinder getToken() {
         return mToken;

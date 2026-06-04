@@ -19,6 +19,7 @@ package android.os;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemService;
 import android.content.Context;
@@ -73,9 +74,7 @@ public class SecurityStateManager {
 
     private final ISecurityStateManager mService;
 
-    /**
-     * @hide
-     */
+    @Hide
     public SecurityStateManager(ISecurityStateManager service) {
         mService = requireNonNull(service, "missing ISecurityStateManager");
     }

@@ -15,10 +15,12 @@
  */
 package android.os.strictmode;
 
+import android.annotation.Hide;
 import android.net.Uri;
 
 public final class ContentUriWithoutPermissionViolation extends Violation {
-    /** @hide */
+
+    @Hide
     public ContentUriWithoutPermissionViolation(Uri uri, String location) {
         super(
                 uri

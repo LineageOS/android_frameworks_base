@@ -16,6 +16,7 @@
 
 package android.os.strictmode;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.Activity;
 
@@ -30,11 +31,11 @@ import android.app.Activity;
  * </ul>
  * Violations may affect the functionality of your app and should be addressed to ensure
  * proper behavior.
- * @hide
  */
+@Hide
 public class BackgroundActivityLaunchViolation extends Violation {
 
-    /** @hide */
+    @Hide
     public BackgroundActivityLaunchViolation(@NonNull String message) {
         super(message);
     }

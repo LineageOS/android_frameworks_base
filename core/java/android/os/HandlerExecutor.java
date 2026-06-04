@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import com.android.internal.util.Preconditions;
@@ -26,9 +27,8 @@ import java.util.concurrent.RejectedExecutionException;
 /**
  * An adapter {@link Executor} that posts all executed tasks onto the given
  * {@link Handler}.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class HandlerExecutor implements Executor {
     private final Handler mHandler;

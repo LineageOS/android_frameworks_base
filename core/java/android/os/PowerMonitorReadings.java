@@ -18,6 +18,7 @@ package android.os;
 
 import android.annotation.ElapsedRealtimeLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -59,7 +60,7 @@ public final class PowerMonitorReadings {
     @SystemApi
     public static final int GRANULARITY_FINE = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"GRANULARITY_"}, value = {
             GRANULARITY_UNSPECIFIED,
             GRANULARITY_FINE
@@ -75,8 +76,8 @@ public final class PowerMonitorReadings {
 
     /**
      * @param powerMonitors array of power monitor, sorted by PowerMonitor.index
-     * @hide
      */
+    @Hide
     public PowerMonitorReadings(@NonNull PowerMonitor[] powerMonitors,
             @NonNull long[] energyUws, @NonNull long[] timestampsMs,
             @PowerMonitorGranularity int granularity) {

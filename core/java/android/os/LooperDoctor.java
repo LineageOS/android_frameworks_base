@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.util.Log;
 
@@ -46,9 +47,8 @@ import java.util.concurrent.locks.LockSupport;
  * <li><b>Actionable Diagnostics:</b> Integrates directly with Perfetto to emit trace triggers
  * and callstacks, providing immediate, actionable trace data rather than unactionable log spam.
  * </li></ul>
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class LooperDoctor {
     private static final String TAG = "LooperDoctor";

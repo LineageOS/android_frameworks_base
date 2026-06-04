@@ -15,12 +15,13 @@
  */
 
 package android.os;
+import android.annotation.Hide;
+
 
 /**
  * Callback interface for binder transaction errors
- *
- * @hide
  */
+@Hide
 public interface IBinderCallback {
     /**
      * Callback function for unexpected binder transaction errors.

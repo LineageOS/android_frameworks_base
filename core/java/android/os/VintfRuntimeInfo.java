@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.TestApi;
 
 /**
@@ -32,9 +33,8 @@ public class VintfRuntimeInfo {
 
     /**
      * @return /sys/fs/selinux/policyvers, via security_policyvers() native call
-     *
-     * @hide
      */
+    @Hide
     public static native long getKernelSepolicyVersion();
 
     /**
@@ -79,16 +79,16 @@ public class VintfRuntimeInfo {
      */
     @TestApi
     public static native String getKernelVersion();
+
     /**
      * @return libavb version in OS. Format is {@code x.y}.
-     *
-     * @hide
      */
+    @Hide
     public static native String getBootAvbVersion();
+
     /**
      * @return libavb version in bootloader. Format is {@code x.y}.
-     *
-     * @hide
      */
+    @Hide
     public static native String getBootVbmetaAvbVersion();
 }

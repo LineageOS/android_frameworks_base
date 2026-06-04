@@ -25,6 +25,7 @@ import static android.os.BatteryConsumer.SCREEN_STATE_ANY;
 import static android.os.BatteryConsumer.SCREEN_STATE_UNSPECIFIED;
 import static android.os.BatteryConsumer.convertMahToDeciCoulombs;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.util.Slog;
@@ -42,9 +43,8 @@ import java.io.PrintWriter;
 /**
  * Contains details of battery attribution data broken down to individual power drain types
  * such as CPU, RAM, GPU etc.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 class PowerComponents {
     private static final String TAG = "PowerComponents";

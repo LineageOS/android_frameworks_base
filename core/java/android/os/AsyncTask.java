@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.Nullable;
 import android.annotation.WorkerThread;
@@ -354,7 +355,7 @@ public abstract class AsyncTask<Params, Progress, Result> {
         return mHandler;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public static void setDefaultExecutor(Executor exec) {
         sDefaultExecutor = exec;
@@ -369,18 +370,16 @@ public abstract class AsyncTask<Params, Progress, Result> {
 
     /**
      * Creates a new asynchronous task. This constructor must be invoked on the UI thread.
-     *
-     * @hide
      */
+    @Hide
     public AsyncTask(@Nullable Handler handler) {
         this(handler != null ? handler.getLooper() : null);
     }
 
     /**
      * Creates a new asynchronous task. This constructor must be invoked on the UI thread.
-     *
-     * @hide
      */
+    @Hide
     public AsyncTask(@Nullable Looper callbackLooper) {
         mHandler = callbackLooper == null || callbackLooper == Looper.getMainLooper()
             ? getMainHandler()

@@ -17,6 +17,7 @@
 package android.os;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -162,7 +163,7 @@ public class UpdateEngine {
         public static final int DEVICE_CORRUPTED = 61;
     }
 
-    /** @hide */
+    @Hide
     @IntDef(value = {
             ErrorCodeConstants.SUCCESS,
             ErrorCodeConstants.ERROR,

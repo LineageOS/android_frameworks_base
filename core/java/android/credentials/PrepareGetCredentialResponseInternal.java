@@ -18,6 +18,7 @@ package android.credentials;
 
 import static android.Manifest.permission.CREDENTIAL_MANAGER_QUERY_CANDIDATE_CREDENTIALS;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -36,9 +37,8 @@ import java.util.concurrent.Executor;
 /**
  * An internal response object that prefetches user app credentials and provides metadata about
  * them.
- *
- * @hide
  */
+@Hide
 public final class PrepareGetCredentialResponseInternal implements Parcelable {
     private static final String TAG = "CredentialManager";
 
@@ -131,8 +131,8 @@ public final class PrepareGetCredentialResponseInternal implements Parcelable {
      *                                 {@link #show(Activity, CancellationSignal, Executor,
      *                                 OutcomeReceiver)}} to
      *                                 finalize the user credential
-     * @hide
      */
+    @Hide
     public PrepareGetCredentialResponseInternal(boolean hasQueryApiPermission,
             @Nullable Set<String> credentialResultTypes,
             boolean hasAuthenticationResults, boolean hasRemoteResults,

@@ -1,5 +1,6 @@
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -137,16 +138,15 @@ public class WorkSource implements Parcelable {
     /**
      * Whether system services should create {@code WorkChains} (wherever possible) in the place
      * of flat UID lists.
-     *
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodReplace
     public static boolean isChainedBatteryAttributionEnabled(Context context) {
         return Settings.Global.getInt(context.getContentResolver(),
                 Global.CHAINED_BATTERY_ATTRIBUTION_ENABLED, 0) == 1;
     }
 
-    /** @hide */
+    @Hide
     public static boolean isChainedBatteryAttributionEnabled$ravenwood(Context context) {
         return false;
     }
@@ -161,8 +161,8 @@ public class WorkSource implements Parcelable {
 
     /**
      * @deprecated use {{@link #getUid(int)}} instead.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @Deprecated
     public int get(int index) {
@@ -182,9 +182,8 @@ public class WorkSource implements Parcelable {
      * Return the UID to which this WorkSource should be attributed to, i.e, the UID that
      * initiated the work and not the UID performing it. If the WorkSource has no UIDs, returns -1
      * instead.
-     *
-     * @hide
      */
+    @Hide
     public int getAttributionUid() {
         if (isEmpty()) {
             return -1;
@@ -195,8 +194,8 @@ public class WorkSource implements Parcelable {
 
     /**
      * @deprecated use {{@link #getPackageName(int)}} instead.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @Deprecated
     public String getName(int index) {
@@ -351,7 +350,7 @@ public class WorkSource implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public void set(int uid) {
         mNum = 1;
         if (mUids.length == 0) mUids = new int[2];
@@ -362,7 +361,7 @@ public class WorkSource implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public void set(int uid, String name) {
         if (name == null) {
             throw new NullPointerException("Name can't be null");
@@ -576,9 +575,8 @@ public class WorkSource implements Parcelable {
     /**
      * DO NOT USE: Hacky API provided solely for {@code GnssLocationProvider}. See
      * {@code setReturningDiffs} as well.
-     *
-     * @hide
      */
+    @Hide
     public void transferWorkChains(WorkSource other) {
         if (mChains != null) {
             mChains.clear();
@@ -946,7 +944,7 @@ public class WorkSource implements Parcelable {
             mTags = new String[4];
         }
 
-        /** @hide */
+        @Hide
         @VisibleForTesting
         public WorkChain(WorkChain other) {
             mSize = other.mSize;
@@ -992,21 +990,21 @@ public class WorkSource implements Parcelable {
             return mTags.length > 0 ? mTags[0] : null;
         }
 
-        /** @hide */
+        @Hide
         public int[] getUids() {
             int[] uids = new int[mSize];
             System.arraycopy(mUids, 0, uids, 0, mSize);
             return uids;
         }
 
-        /** @hide */
+        @Hide
         public String[] getTags() {
             String[] tags = new String[mSize];
             System.arraycopy(mTags, 0, tags, 0, mSize);
             return tags;
         }
 
-        /** @hide */
+        @Hide
         public int getSize() {
             return mSize;
         }
@@ -1092,9 +1090,8 @@ public class WorkSource implements Parcelable {
      * first element is a list of "new" chains, i.e WorkChains present in {@code newWs} but not in
      * {@code oldWs}. The second element is a list of "gone" chains, i.e WorkChains present in
      * {@code oldWs} but not in {@code newWs}.
-     *
-     * @hide
      */
+    @Hide
     public static ArrayList<WorkChain>[] diffChains(WorkSource oldWs, WorkSource newWs) {
         ArrayList<WorkChain> newChains = null;
         ArrayList<WorkChain> goneChains = null;
@@ -1182,7 +1179,7 @@ public class WorkSource implements Parcelable {
         return result.toString();
     }
 
-    /** @hide */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto, long fieldId) {
         final long workSourceToken = proto.start(fieldId);
         for (int i = 0; i < mNum; i++) {

@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -29,9 +30,8 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Temperature values used by IThermalService.
- *
- * @hide
  */
+@Hide
 public final class Temperature implements Parcelable {
     /** Temperature value */
     private final float mValue;

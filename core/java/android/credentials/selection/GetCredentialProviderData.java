@@ -19,6 +19,7 @@ package android.credentials.selection;
 import static android.credentials.flags.Flags.FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -58,9 +59,8 @@ public final class GetCredentialProviderData extends ProviderData implements Par
 
     /**
      * Converts the instance to a {@link GetCredentialProviderInfo}.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public GetCredentialProviderInfo toGetCredentialProviderInfo() {
         return new GetCredentialProviderInfo(

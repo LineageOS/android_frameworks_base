@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -58,12 +59,12 @@ public class SystemProperties {
     /**
      * Android O removed the property name length limit, but com.amazon.kindle 7.8.1.5
      * uses reflection to read this whenever text is selected (http://b/36095274).
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(trackingBug = 172649311)
     public static final int PROP_NAME_MAX = Integer.MAX_VALUE;
 
-    /** @hide */
+    @Hide
     public static final int PROP_VALUE_MAX = 91;
 
     @UnsupportedAppUsage
@@ -217,8 +218,8 @@ public class SystemProperties {
      * 91 characters
      * @throws RuntimeException if the property cannot be set, for example, if it was blocked by
      * SELinux. libc will log the underlying reason.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static void set(@NonNull String key, @Nullable String val) {
         if (val != null && !key.startsWith("ro.") && val.getBytes(StandardCharsets.UTF_8).length
@@ -235,8 +236,8 @@ public class SystemProperties {
      *
      * @param callback The {@link Runnable} that should be executed when a system property
      * changes.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static void addChangeCallback(@NonNull Runnable callback) {
         synchronized (sChangeCallbacks) {
@@ -251,8 +252,8 @@ public class SystemProperties {
      * Remove the target callback.
      *
      * @param callback The {@link Runnable} that should be removed.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static void removeChangeCallback(@NonNull Runnable callback) {
         synchronized (sChangeCallbacks) {
@@ -290,8 +291,8 @@ public class SystemProperties {
 
     /**
      * Clear all callback changes.
-     * @hide
      */
+    @Hide
     public static void clearChangeCallbacksForTest() {
         synchronized (sChangeCallbacks) {
             sChangeCallbacks.clear();
@@ -300,8 +301,8 @@ public class SystemProperties {
 
     /**
      * Notifies listeners that a system property has changed
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static void reportSyspropChanged() {
         native_report_sysprop_change();
@@ -311,9 +312,8 @@ public class SystemProperties {
      * Return a {@code SHA-1} digest of the given keys and their values as a
      * hex-encoded string. The ordering of the incoming keys doesn't change the
      * digest result.
-     *
-     * @hide
      */
+    @Hide
     public static @NonNull String digestOf(@NonNull String... keys) {
         Arrays.sort(keys);
         try {
@@ -336,8 +336,8 @@ public class SystemProperties {
      * Look up a property location by name.
      * @name name of the property
      * @return property handle or {@code null} if property isn't set
-     * @hide
      */
+    @Hide
     @Nullable public static Handle find(@NonNull String name) {
         long nativeHandle = native_find(name);
         if (nativeHandle == 0) {
@@ -349,8 +349,8 @@ public class SystemProperties {
     /**
      * Handle to a pre-located property. Looking up a property handle in advance allows
      * for optimal repeated lookup of a single property.
-     * @hide
      */
+    @Hide
     public static final class Handle {
 
         private final long mNativeHandle;

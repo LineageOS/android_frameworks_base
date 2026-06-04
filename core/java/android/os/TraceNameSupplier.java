@@ -15,13 +15,13 @@
  */
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /**
  * Supplier for custom trace messages.
- *
- * @hide
  */
+@Hide
 public interface TraceNameSupplier {
 
     /**

@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.system.ErrnoException;
 
@@ -83,9 +84,8 @@ public class MemoryFile {
      * Unmaps the memory file from the process's memory space, but does not close it.
      * After this method has been called, read and write operations through this object
      * will fail, but {@link #getFileDescriptor()} will still return a valid file descriptor.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     void deactivate() {
         if (mMapping != null) {
@@ -227,9 +227,8 @@ public class MemoryFile {
      * The returned file descriptor is not duplicated.
      *
      * @throws IOException If the memory file has been closed.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public FileDescriptor getFileDescriptor() throws IOException {
         return mSharedMemory.getFileDescriptor();
@@ -240,9 +239,8 @@ public class MemoryFile {
      * or -1 if the file descriptor does not refer to a memory file.
      *
      * @throws IOException If <code>fd</code> is not a valid file descriptor.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static int getSize(FileDescriptor fd) throws IOException {
         return native_get_size(fd);

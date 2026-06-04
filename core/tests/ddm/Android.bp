@@ -29,6 +29,9 @@ java_test_host {
         "java/android/os/DdmSyncStateTest.java",
         ":framework-android-os-unit-testable-src",
     ],
+    libs: [
+        "framework-annotations-lib",
+    ],
     static_libs: [
         "junit",
     ],

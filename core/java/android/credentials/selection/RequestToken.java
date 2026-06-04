@@ -19,6 +19,7 @@ package android.credentials.selection;
 import static android.credentials.flags.Flags.FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
@@ -42,7 +43,7 @@ public final class RequestToken {
     @NonNull
     private final IBinder mToken;
 
-    /** @hide **/
+    @Hide
     @NonNull
     public IBinder getToken() {
         return mToken;

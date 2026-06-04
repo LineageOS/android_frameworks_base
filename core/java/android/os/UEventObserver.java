@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.ravenwood.annotation.RavenwoodIgnore;
 import android.ravenwood.annotation.RavenwoodKeep;
@@ -40,9 +41,8 @@ import java.util.HashMap;
  * the startObserving() is called for the first time in that process. Once
  * started the UEvent thread will not stop (although it can stop notifying
  * UEventObserver's via stopObserving()).<p>
- *
- * @hide
 */
+@Hide
 @RavenwoodKeepPartialClass(comment = "Support for Linux UEvents are not planned on Ravenwood")
 public abstract class UEventObserver {
     private static final String TAG = "UEventObserver";

@@ -16,12 +16,13 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * Encapsulates the waiting logic of DeliQueue/MessageQueue
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public final class WaitState {
     private static final long IS_COUNTER = 1L  << 63;

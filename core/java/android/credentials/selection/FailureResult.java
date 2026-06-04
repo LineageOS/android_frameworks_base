@@ -19,6 +19,7 @@ package android.credentials.selection;
 import static android.credentials.flags.Flags.FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -59,7 +60,7 @@ public final class FailureResult {
     @NonNull
     private final int mErrorCode;
 
-    /** @hide **/
+    @Hide
     @IntDef(prefix = {"ERROR_CODE_"}, value = {
             ERROR_CODE_DIALOG_CANCELED_BY_USER,
             ERROR_CODE_CANCELED_AND_LAUNCHED_SETTINGS,

@@ -17,6 +17,7 @@
 package android.os;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -191,9 +192,8 @@ public final class SharedMemory implements Parcelable, Closeable {
      * This FileDescriptor is interoperable with the ASharedMemory NDK APIs.
      *
      * @return Returns the FileDescriptor associated with this object.
-     *
-     * @hide Exists only for MemoryFile interop
      */
+    @Hide
     public @NonNull FileDescriptor getFileDescriptor() {
         return mFileDescriptor;
     }
@@ -205,9 +205,8 @@ public final class SharedMemory implements Parcelable, Closeable {
      * This fd is interoperable with the ASharedMemory NDK APIs.
      *
      * @return Returns the native fd associated with this object, or -1 if it is already closed.
-     *
-     * @hide Exposed for native ASharedMemory_dupFromJava()
      */
+    @Hide
     @UnsupportedAppUsage(trackingBug = 171971817)
     public int getFd() {
         return mFileDescriptor.getInt$();
@@ -331,9 +330,8 @@ public final class SharedMemory implements Parcelable, Closeable {
      * original file descriptor.
      * TODO: propose this method as a public or system API for next release to achieve parity with
      *  NDK ASharedMemory_dupFromJava.
-     *
-     * @hide
      */
+    @Hide
     public ParcelFileDescriptor getFdDup() throws IOException {
         return ParcelFileDescriptor.dup(mFileDescriptor);
     }

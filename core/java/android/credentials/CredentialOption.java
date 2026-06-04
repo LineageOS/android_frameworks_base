@@ -20,6 +20,7 @@ import static android.Manifest.permission.CREDENTIAL_MANAGER_SET_ALLOWED_PROVIDE
 
 import static java.util.Objects.requireNonNull;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.content.ComponentName;
@@ -194,9 +195,8 @@ public final class CredentialOption implements Parcelable {
      * @throws IllegalArgumentException If type is empty, or null.
      * @throws NullPointerException If {@code credentialRetrievalData}, or
      * {@code candidateQueryData} is null.
-     *
-     * @hide
      */
+    @Hide
     public CredentialOption(
             @NonNull String type,
             @NonNull Bundle credentialRetrievalData,

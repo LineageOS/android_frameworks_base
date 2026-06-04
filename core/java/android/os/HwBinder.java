@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.util.Log;
@@ -108,8 +109,8 @@ public abstract class HwBinder implements IHwBinder {
      * This allows getService to bypass the VINTF manifest for testing only.
      *
      * Disabled on user builds.
-     * @hide
      */
+    @Hide
     public static native final void setTrebleTestingOverride(
             boolean testingOverride);
 
@@ -167,9 +168,8 @@ public abstract class HwBinder implements IHwBinder {
      * Notifies listeners that a system property has changed
      *
      * TODO(b/72480743): remove this method
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = 30, trackingBug = 170729553)
     public static void reportSyspropChanged() {
         native_report_sysprop_change();

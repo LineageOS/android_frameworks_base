@@ -15,11 +15,13 @@
  */
 
 package android.os.strictmode;
+import android.annotation.Hide;
+
 
 /**
  * Violation for implicit URI permission grant.
- * @hide
  */
+@Hide
 public final class ImplicitUriPermissionGrantViolation extends Violation {
     public ImplicitUriPermissionGrantViolation(String message) {
         super(message);

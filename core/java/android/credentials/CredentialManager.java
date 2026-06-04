@@ -69,7 +69,7 @@ public final class CredentialManager {
             .setPendingIntentBackgroundActivityStartMode(
                     ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle();
 
-    /** @hide */
+    @Hide
     @IntDef(
             flag = true,
             prefix = {"PROVIDER_FILTER_"},
@@ -104,9 +104,8 @@ public final class CredentialManager {
     /**
      * Returns user credential providers only. This will include providers that
      * have been disabled by the device policy.
-     *
-     * @hide
      */
+    @Hide
     public static final int PROVIDER_FILTER_USER_PROVIDERS_INCLUDING_HIDDEN = 3;
 
     private final WeakReference<Context> mContext;
@@ -114,17 +113,15 @@ public final class CredentialManager {
 
     /**
      * Flag to enable and disable Credential Manager.
-     *
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_ENABLE_CREDENTIAL_MANAGER =
             "enable_credential_manager";
 
     /**
      * Flag to enable and disable Credential Description api.
-     *
-     * @hide
      */
+    @Hide
     private static final String DEVICE_CONFIG_ENABLE_CREDENTIAL_DESC_API =
             "enable_credential_description_api";
 
@@ -133,8 +130,9 @@ public final class CredentialManager {
             "android.credentials.AUTOFILL_RESULT_RECEIVER";
 
     /**
-     * @hide instantiated by ContextImpl.
+     * instantiated by ContextImpl.
      */
+    @Hide
     public CredentialManager(Context context, ICredentialManager service) {
         mContext = new WeakReference<>(context);
         mService = service;
@@ -439,8 +437,8 @@ public final class CredentialManager {
      * @param userId the user ID to configure credential manager for
      * @param executor the callback will take place on this {@link Executor}
      * @param callback the callback invoked when the request succeeds or fails
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
     public void setEnabledProviders(
             @NonNull List<String> primaryProviders,
@@ -511,9 +509,8 @@ public final class CredentialManager {
     /**
      * Returns the list of CredentialProviderInfo for all discovered credential providers on this
      * device.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     @RequiresPermission(
       anyOf = {
@@ -548,9 +545,8 @@ public final class CredentialManager {
 
     /**
      * Returns whether the service is enabled.
-     *
-     * @hide
      */
+    @Hide
     private boolean isServiceEnabled() {
         try {
             return mService.isServiceEnabled();
@@ -561,9 +557,8 @@ public final class CredentialManager {
 
     /**
      * Returns whether the credential description api is enabled.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isCredentialDescriptionApiEnabled(Context context) {
         if (context == null) {
             return false;
@@ -669,7 +664,7 @@ public final class CredentialManager {
         }
     }
 
-    /** @hide */
+    @Hide
     protected static class GetCredentialTransportPendingUseCase
             extends IGetCredentialCallback.Stub {
         @Nullable private PrepareGetCredentialResponse.GetPendingCredentialInternalCallback

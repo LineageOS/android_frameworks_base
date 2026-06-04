@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.Printer;
@@ -28,8 +29,8 @@ import java.lang.invoke.VarHandle;
 
 /**
  * Treiber stack of Message objects, used in NewNewMessageQueue.
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public final class MessageStack {
     private static final String TAG = "MessageStack";

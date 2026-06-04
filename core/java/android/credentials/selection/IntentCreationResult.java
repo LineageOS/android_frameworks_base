@@ -16,15 +16,15 @@
 
 package android.credentials.selection;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Intent;
 
 /**
  * Result of creating a Credential Manager UI intent.
- *
- * @hide
  */
+@Hide
 public final class IntentCreationResult {
     @NonNull
     private final Intent mIntent;
@@ -97,9 +97,8 @@ public final class IntentCreationResult {
 
     /**
      * Builder for {@link IntentCreationResult}.
-     *
-     * @hide
      */
+    @Hide
     public static final class Builder {
         @NonNull
         private Intent mIntent;

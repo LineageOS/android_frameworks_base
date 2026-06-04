@@ -17,6 +17,7 @@
 package android.os;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -38,9 +39,8 @@ import java.util.concurrent.Executor;
 
 /**
  * Vibrator implementation that controls the main system vibrator.
- *
- * @hide
  */
+@Hide
 public class SystemVibrator extends Vibrator {
     private static final String TAG = "Vibrator";
 
@@ -368,9 +368,8 @@ public class SystemVibrator extends Vibrator {
      *
      * <p>This registers a listener to all vibrators to merge the callbacks into a single state
      * that is set to true if any individual vibrator is also true, and false otherwise.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static class MultiVibratorStateListener {
         private final Object mLock = new Object();

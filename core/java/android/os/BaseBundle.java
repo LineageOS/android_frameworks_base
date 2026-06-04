@@ -19,6 +19,7 @@ package android.os;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -49,15 +50,15 @@ import java.util.function.BiFunction;
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 @SuppressWarnings("HiddenSuperclass")
 public class BaseBundle implements Parcel.ClassLoaderProvider {
-    /** @hide */
+
+    @Hide
     protected static final String TAG = "Bundle";
     static final boolean DEBUG = false;
 
     /**
      * Keep them in sync with frameworks/native/libs/binder/PersistableBundle.cpp.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     static final int BUNDLE_MAGIC = 0x4C444E42; // 'B' 'N' 'D' 'L'
     private static final int BUNDLE_MAGIC_NATIVE = 0x4C444E44; // 'B' 'N' 'D' 'N'
@@ -86,9 +87,8 @@ public class BaseBundle implements Parcel.ClassLoaderProvider {
      *   <li>If the exception happened during partial deserialization, that is, during the read of
      *   the map and its basic types (while skipping custom types), the map will be left empty.
      * </ul>
-     *
-     * @hide
      */
+    @Hide
     public static void setShouldDefuse(boolean shouldDefuse) {
         sShouldDefuse = shouldDefuse;
     }
@@ -96,7 +96,8 @@ public class BaseBundle implements Parcel.ClassLoaderProvider {
     // A parcel cannot be obtained during compile-time initialization. Put the
     // empty parcel into an inner class that can be initialized separately. This
     // allows to initialize BaseBundle, and classes depending on it.
-    /** @hide */
+
+    @Hide
     static final class NoImagePreloadHolder {
         public static final Parcel EMPTY_PARCEL = Parcel.obtain();
     }
@@ -142,7 +143,7 @@ public class BaseBundle implements Parcel.ClassLoaderProvider {
      */
     private ClassLoader mClassLoader;
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public int mFlags;
     private boolean mHasIntent = false;
@@ -218,9 +219,8 @@ public class BaseBundle implements Parcel.ClassLoaderProvider {
      *
      * @param from The bundle to be copied.
      * @param deep Whether is a deep or shallow copy.
-     *
-     * @hide
      */
+    @Hide
     BaseBundle(BaseBundle from, boolean deep) {
         synchronized (from) {
             mClassLoader = from.mClassLoader;
@@ -266,12 +266,12 @@ public class BaseBundle implements Parcel.ClassLoaderProvider {
         }
     }
 
-    /** @hide */
+    @Hide
     public boolean hasIntent() {
         return mHasIntent;
     }
 
-    /** @hide */
+    @Hide
     public void setHasIntent(boolean hasIntent) {
         mHasIntent = hasIntent;
     }
@@ -282,9 +282,8 @@ public class BaseBundle implements Parcel.ClassLoaderProvider {
      * with a special single-value Map implementation/serialization.
      *
      * Note: value in single-pair Bundle may be null.
-     *
-     * @hide
      */
+    @Hide
     public String getPairValue() {
         unparcel();
         int size = mMap.size();
@@ -314,8 +313,8 @@ public class BaseBundle implements Parcel.ClassLoaderProvider {
 
     /**
      * Return the ClassLoader currently associated with this Bundle.
-     * @hide
      */
+    @Hide
     public ClassLoader getClassLoader() {
         return mClassLoader;
     }
@@ -366,9 +365,8 @@ public class BaseBundle implements Parcel.ClassLoaderProvider {
      *
      * @deprecated Use {@link #getValue(String, Class, Class[])}. This method should only be used in
      *      other deprecated APIs.
-     *
-     * @hide
      */
+    @Hide
     @Deprecated
     @Nullable
     final Object getValue(String key) {
@@ -390,9 +388,8 @@ public class BaseBundle implements Parcel.ClassLoaderProvider {
      *
      * This call should always be made after {@link #unparcel()} or inside a lock after making sure
      * {@code mMap} is not null.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     final <T> T getValue(String key, @Nullable Class<T> clazz, @Nullable Class<?>... itemTypes) {
         int i = mMap.indexOfKey(key);
@@ -401,13 +398,14 @@ public class BaseBundle implements Parcel.ClassLoaderProvider {
 
     /**
      * return true if the value corresponding to this key is still parceled.
-     * @hide
      */
+    @Hide
     public boolean isValueParceled(String key) {
         if (mMap == null) return true;
         int i = mMap.indexOfKey(key);
         return (mMap.valueAt(i) instanceof BiFunction<?, ?, ?>);
     }
+
     /**
      * Returns the value for a certain position in the array map for expected return type {@code
      * clazz} (or pass {@code null} for no type check).
@@ -416,9 +414,8 @@ public class BaseBundle implements Parcel.ClassLoaderProvider {
      *
      * This call should always be made after {@link #unparcel()} or inside a lock after making sure
      * {@code mMap} is not null.
-     *
-     * @hide
      */
+    @Hide
     @SuppressWarnings("unchecked")
     @Nullable
     final <T> T getValueAt(int i, @Nullable Class<T> clazz, @Nullable Class<?>... itemTypes) {
@@ -544,24 +541,18 @@ public class BaseBundle implements Parcel.ClassLoaderProvider {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public boolean isParcelled() {
         return mParcelledData != null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean isEmptyParcel() {
         return isEmptyParcel(mParcelledData);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     private static boolean isEmptyParcel(Parcel p) {
         return p == NoImagePreloadHolder.EMPTY_PARCEL;
     }
@@ -572,9 +563,8 @@ public class BaseBundle implements Parcel.ClassLoaderProvider {
      * <p><b>Warning:</b> This method will deserialize every item on the bundle, including custom
      * types such as {@link Parcelable} and {@link Serializable}, so only use this when you trust
      * the source. Specifically don't use this method on app-provided bundles.
-     *
-     * @hide
      */
+    @Hide
     ArrayMap<String, Object> getItemwiseMap() {
         unparcel(/* itemwise */ true);
         return mMap;
@@ -602,12 +592,11 @@ public class BaseBundle implements Parcel.ClassLoaderProvider {
      * This method returns true when the parcel is 'definitely' empty.
      * That is, it may return false for an empty parcel. But will never return true for a non-empty
      * one.
-     *
-     * @hide this should probably be the implementation of isEmpty().  To do that we
      * need to ensure we always use the special empty parcel form when the bundle is
      * empty.  (This may already be the case, but to be safe we'll do this later when
      * we aren't trying to stabilize.)
      */
+    @Hide
     public boolean isDefinitelyEmpty() {
         if (isParcelled()) {
             return isEmptyParcel();
@@ -626,9 +615,8 @@ public class BaseBundle implements Parcel.ClassLoaderProvider {
      * @return {@code true} if both are the same, {@code false} otherwise
      *
      * @see #kindofEquals(BaseBundle)
-     *
-     * @hide
      */
+    @Hide
     public static boolean kindofEquals(@Nullable BaseBundle a, @Nullable BaseBundle b) {
         return (a == b) || (a != null && a.kindofEquals(b));
     }
@@ -638,9 +626,8 @@ public class BaseBundle implements Parcel.ClassLoaderProvider {
      * returns true than both objects are guaranteed to be equal.
      *
      * The point is that this method is a light-weight check in performance terms.
-     *
-     * @hide
      */
+    @Hide
     public boolean kindofEquals(BaseBundle other) {
         if (other == null) {
             return false;
@@ -819,7 +806,7 @@ public class BaseBundle implements Parcel.ClassLoaderProvider {
         return mMap.keySet();
     }
 
-    /** @hide */
+    @Hide
     public void putObject(@Nullable String key, @Nullable Object value) {
         if (value == null) {
             putString(key, null);
@@ -1953,7 +1940,7 @@ public class BaseBundle implements Parcel.ClassLoaderProvider {
         mHasIntent = parcel.readBoolean();
     }
 
-    /** @hide */
+    @Hide
     public static void dumpStats(IndentingPrintWriter pw, String key, Object value) {
         final Parcel tmp = Parcel.obtain();
         tmp.writeValue(value);
@@ -1971,7 +1958,7 @@ public class BaseBundle implements Parcel.ClassLoaderProvider {
         }
     }
 
-    /** @hide */
+    @Hide
     public static void dumpStats(IndentingPrintWriter pw, SparseArray array) {
         pw.increaseIndent();
         if (array == null) {
@@ -1984,7 +1971,7 @@ public class BaseBundle implements Parcel.ClassLoaderProvider {
         pw.decreaseIndent();
     }
 
-    /** @hide */
+    @Hide
     public static void dumpStats(IndentingPrintWriter pw, BaseBundle bundle) {
         pw.increaseIndent();
         if (bundle == null) {

@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 import com.google.android.collect.Maps;
@@ -25,9 +26,8 @@ import java.util.concurrent.TimeoutException;
 
 /**
  * Controls and utilities for low-level {@code init} services.
- *
- * @hide
  */
+@Hide
 public class SystemService {
 
     private static HashMap<String, State> sStates = Maps.newHashMap();

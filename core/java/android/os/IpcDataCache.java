@@ -17,6 +17,7 @@
 package android.os;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StringDef;
@@ -269,8 +270,8 @@ public class IpcDataCache<Query, Result> extends PropertyInvalidatedCache<Query,
      * The list of cache namespaces.  Each namespace corresponds to an sepolicy domain.  A
      * namespace is owned by a single process, although a single process can have more
      * than one namespace (system_server, as an example).
-     * @hide
      */
+    @Hide
     @StringDef(
         prefix = { "MODULE_"
         },
@@ -410,9 +411,8 @@ public class IpcDataCache<Query, Result> extends PropertyInvalidatedCache<Query,
      *    method of the root config.  All caches that trace back to the root config can be
      *    disabled in the local process by the disableAllForCurrentProcess() method of the
      *    root config.
-     *
-     * @hide
      */
+    @Hide
     public static class Config {
         final Args mArgs;
         final String mName;
@@ -547,24 +547,24 @@ public class IpcDataCache<Query, Result> extends PropertyInvalidatedCache<Query,
 
     /**
      * Create a new cache using a config.
-     * @hide
      */
+    @Hide
     public IpcDataCache(@NonNull Config config, @NonNull QueryHandler<Query, Result> computer) {
         super(config.mArgs, config.mName, computer);
     }
 
     /**
      * An interface suitable for a lambda expression instead of a QueryHandler applying remote call.
-     * @hide
      */
+    @Hide
     public interface RemoteCall<Query, Result> {
         Result apply(Query query) throws RemoteException;
     }
 
     /**
      * An interface suitable for a lambda expression instead of a QueryHandler bypassing the cache.
-     * @hide
      */
+    @Hide
     public interface BypassCall<Query> {
         Boolean apply(Query query);
     }
@@ -596,8 +596,8 @@ public class IpcDataCache<Query, Result> extends PropertyInvalidatedCache<Query,
      * Create a cache using a config and a lambda expression.
      * @param config The configuration for the cache.
      * @param remoteCall The lambda expression that will be invoked to fetch the data.
-     * @hide
      */
+    @Hide
     public IpcDataCache(@NonNull Config config, @NonNull RemoteCall<Query, Result> remoteCall) {
       this(config,
         new QueryHandler<Query, Result>() {
@@ -619,8 +619,8 @@ public class IpcDataCache<Query, Result> extends PropertyInvalidatedCache<Query,
      * @param remoteCall The lambda expression that will be invoked to fetch the data.
      * @param bypass The lambda expression that will be invoked to determine if the cache should be
      *     bypassed.
-     * @hide
      */
+    @Hide
     public IpcDataCache(@NonNull Config config,
             @NonNull RemoteCall<Query, Result> remoteCall,
             @NonNull BypassCall<Query> bypass) {

@@ -19,6 +19,7 @@ package android.credentials.selection;
 import static android.credentials.flags.Flags.FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
 import android.os.Parcel;
@@ -38,9 +39,8 @@ public final class DisabledProviderData extends ProviderData implements Parcelab
 
     /**
      * Converts the instance to a {@link DisabledProviderInfo}.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public DisabledProviderInfo toDisabledProviderInfo() {
         return new DisabledProviderInfo(getProviderFlattenedComponentName());

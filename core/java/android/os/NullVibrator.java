@@ -15,12 +15,13 @@
  */
 
 package android.os;
+import android.annotation.Hide;
+
 
 /**
  * Vibrator implementation that does nothing.
- *
- * @hide
  */
+@Hide
 public class NullVibrator extends Vibrator {
     private static final NullVibrator sInstance = new NullVibrator();
 

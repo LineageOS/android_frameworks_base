@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.util.ArrayList;
@@ -23,9 +24,8 @@ import java.util.List;
 
 /**
  * Snapshot of wake lock stats.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class WakeLockStats implements Parcelable {
 
@@ -91,7 +91,7 @@ public final class WakeLockStats implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static class WakeLock {
 
         public static final String NAME_AGGREGATED = "wakelockstats_aggregated";
@@ -167,7 +167,7 @@ public final class WakeLockStats implements Parcelable {
     private final List<WakeLock> mWakeLocks;
     private final List<WakeLock> mAggregatedWakeLocks;
 
-    /** @hide */
+    @Hide
     public WakeLockStats(
             @NonNull List<WakeLock> wakeLocks, @NonNull List<WakeLock> aggregatedWakeLocks) {
         mWakeLocks = wakeLocks;

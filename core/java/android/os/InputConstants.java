@@ -16,9 +16,10 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
-/** @hide */
+@Hide
 @RavenwoodKeepWholeClass
 public class InputConstants {
     public static final int DEFAULT_DISPATCHING_TIMEOUT_MILLIS =

@@ -17,6 +17,7 @@
 package android.os;
 
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 import java.util.ArrayList;
@@ -55,9 +56,8 @@ import java.util.ArrayList;
  * <p>
  * Structure of results output is up to implementor of
  * {@link PerformanceResultsWriter }.
- *
- * @hide Pending approval for public API.
  */
+@Hide
 public class PerformanceCollector {
 
     /**

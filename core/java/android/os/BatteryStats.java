@@ -20,6 +20,7 @@ import static android.os.BatteryStatsManager.NUM_WIFI_STATES;
 import static android.os.BatteryStatsManager.NUM_WIFI_SUPPL_STATES;
 
 import android.annotation.CurrentTimeMillisLong;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -88,8 +89,8 @@ import java.util.TimeZone;
  * A class providing access to battery usage statistics, including information on
  * wakelocks, processes, packages, and services.  All times are represented in microseconds
  * except where indicated otherwise.
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public abstract class BatteryStats {
 
@@ -102,7 +103,7 @@ public abstract class BatteryStats {
     /** Fetching RPM stats is too slow to do each time screen changes, so disable it. */
     protected static final boolean SCREEN_OFF_RPM_STATS_ENABLED = false;
 
-    /** @hide */
+    @Hide
     public static final String SERVICE_NAME = Context.BATTERY_STATS_SERVICE;
 
     /**
@@ -250,7 +251,7 @@ public abstract class BatteryStats {
     @Deprecated
     public static final int STATS_SINCE_UNPLUGGED = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "STATS_" }, value = {
             STATS_SINCE_CHARGED,
             STATS_CURRENT,
@@ -807,9 +808,7 @@ public abstract class BatteryStats {
         public abstract ControllerActivityCounter getBluetoothControllerActivity();
         public abstract ControllerActivityCounter getModemControllerActivity();
 
-        /**
-         * @hide
-         */
+        @Hide
         @UnsupportedAppUsage
         public abstract int getUid();
 
@@ -2346,32 +2345,28 @@ public abstract class BatteryStats {
     /**
      * Returns the time in microseconds that the screen has been on while the device was
      * running on battery.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public abstract long getScreenOnTime(long elapsedRealtimeUs, int which);
 
     /**
      * Returns the number of times the screen was turned on.
-     *
-     * @hide
      */
+    @Hide
     public abstract int getScreenOnCount(int which);
 
     /**
      * Returns the time in microseconds that the screen has been dozing while the device was
      * running on battery.
-     *
-     * @hide
      */
+    @Hide
     public abstract long getScreenDozeTime(long elapsedRealtimeUs, int which);
 
     /**
      * Returns the number of times the screen was turned dozing.
-     *
-     * @hide
      */
+    @Hide
     public abstract int getScreenDozeCount(int which);
 
     public abstract long getInteractiveTime(long elapsedRealtimeUs, int which);
@@ -2396,65 +2391,57 @@ public abstract class BatteryStats {
     /**
      * Returns the time in microseconds that the screen has been on with
      * the given brightness
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public abstract long getScreenBrightnessTime(int brightnessBin,
             long elapsedRealtimeUs, int which);
 
     /**
      * Returns the {@link Timer} object that tracks the given screen brightness.
-     *
-     * @hide
      */
+    @Hide
     public abstract Timer getScreenBrightnessTimer(int brightnessBin);
 
     /**
      * Returns the number of physical displays on the device.
-     *
-     * @hide
      */
+    @Hide
     public abstract int getDisplayCount();
 
     /**
      * Returns the time in microseconds that the screen has been on for a display while the
      * device was running on battery.
-     *
-     * @hide
      */
+    @Hide
     public abstract long getDisplayScreenOnTime(int display, long elapsedRealtimeUs);
 
     /**
      * Returns the time in microseconds that a display has been dozing while the device was
      * running on battery.
-     *
-     * @hide
      */
+    @Hide
     public abstract long getDisplayScreenDozeTime(int display, long elapsedRealtimeUs);
 
     /**
      * Returns the time in microseconds that a display has been on with the given brightness
      * level while the device was running on battery.
-     *
-     * @hide
      */
+    @Hide
     public abstract long getDisplayScreenBrightnessTime(int display, int brightnessBin,
             long elapsedRealtimeUs);
 
     /**
      * Returns the time in microseconds that power save mode has been enabled while the device was
      * running on battery.
-     *
-     * @hide
      */
+    @Hide
     public abstract long getPowerSaveModeEnabledTime(long elapsedRealtimeUs, int which);
 
     /**
      * Returns the number of times that power save mode was enabled.
-     *
-     * @hide
      */
+    @Hide
     public abstract int getPowerSaveModeEnabledCount(int which);
 
     /**
@@ -2475,16 +2462,14 @@ public abstract class BatteryStats {
     /**
      * Returns the time in microseconds that device has been in idle mode while
      * running on battery.
-     *
-     * @hide
      */
+    @Hide
     public abstract long getDeviceIdleModeTime(int mode, long elapsedRealtimeUs, int which);
 
     /**
      * Returns the number of times that the devie has gone in to idle mode.
-     *
-     * @hide
      */
+    @Hide
     public abstract int getDeviceIdleModeCount(int mode, int which);
 
     /**
@@ -2498,64 +2483,56 @@ public abstract class BatteryStats {
      * battery.  This is broader than {@link #getDeviceIdleModeTime} -- it
      * counts all of the time that we consider the device to be idle, whether or not
      * it is currently in the actual device idle mode.
-     *
-     * @hide
      */
+    @Hide
     public abstract long getDeviceIdlingTime(int mode, long elapsedRealtimeUs, int which);
 
     /**
      * Returns the number of times that the device has started idling.
-     *
-     * @hide
      */
+    @Hide
     public abstract int getDeviceIdlingCount(int mode, int which);
 
     /**
      * Returns the number of times that connectivity state changed.
-     *
-     * @hide
      */
+    @Hide
     public abstract int getNumConnectivityChange(int which);
 
 
     /**
      * Returns the time in microseconds that the phone has been running with
      * the given GPS signal quality level
-     *
-     * @hide
      */
+    @Hide
     public abstract long getGpsSignalQualityTime(int strengthBin,
         long elapsedRealtimeUs, int which);
 
     /**
      * Returns the GPS battery drain in mA-ms
-     *
-     * @hide
      */
+    @Hide
     public abstract long getGpsBatteryDrainMaMs();
 
     /**
      * Returns the time in microseconds that the phone has been on while the device was
      * running on battery.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public abstract long getPhoneOnTime(long elapsedRealtimeUs, int which);
 
     /**
      * Returns the number of times a phone call was activated.
-     *
-     * @hide
      */
+    @Hide
     public abstract int getPhoneOnCount(int which);
 
     /**
      * Returns the time in microseconds that the phone has been running with
      * the given signal strength.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public abstract long getPhoneSignalStrengthTime(int strengthBin,
             long elapsedRealtimeUs, int which);
@@ -2563,25 +2540,22 @@ public abstract class BatteryStats {
     /**
      * Returns the time in microseconds that the phone has been trying to
      * acquire a signal.
-     *
-     * @hide
      */
+    @Hide
     public abstract long getPhoneSignalScanningTime(
             long elapsedRealtimeUs, int which);
 
     /**
      * Returns the {@link Timer} object that tracks how much the phone has been trying to
      * acquire a signal.
-     *
-     * @hide
      */
+    @Hide
     public abstract Timer getPhoneSignalScanningTimer();
 
     /**
      * Returns the number of times the phone has entered the given signal strength.
-     *
-     * @hide
      */
+    @Hide
     public abstract int getPhoneSignalStrengthCount(int strengthBin, int which);
 
     /**
@@ -2593,42 +2567,37 @@ public abstract class BatteryStats {
     /**
      * Returns the time in microseconds that the mobile network has been active
      * (in a high power state).
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public abstract long getMobileRadioActiveTime(long elapsedRealtimeUs, int which);
 
     /**
      * Returns the number of times that the mobile network has transitioned to the
      * active state.
-     *
-     * @hide
      */
+    @Hide
     public abstract int getMobileRadioActiveCount(int which);
 
     /**
      * Returns the time in microseconds that is the difference between the mobile radio
      * time we saw based on the elapsed timestamp when going down vs. the given time stamp
      * from the radio.
-     *
-     * @hide
      */
+    @Hide
     public abstract long getMobileRadioActiveAdjustedTime(int which);
 
     /**
      * Returns the time in microseconds that the mobile network has been active
      * (in a high power state) but not being able to blame on an app.
-     *
-     * @hide
      */
+    @Hide
     public abstract long getMobileRadioActiveUnknownTime(int which);
 
     /**
      * Return count of number of times radio was up that could not be blamed on apps.
-     *
-     * @hide
      */
+    @Hide
     public abstract int getMobileRadioActiveUnknownCount(int which);
 
     static final String[] DATA_CONNECTION_NAMES = {
@@ -2665,18 +2634,16 @@ public abstract class BatteryStats {
     /**
      * Returns the time in microseconds that the phone has been running with
      * the given data connection.
-     *
-     * @hide
      */
+    @Hide
     public abstract long getPhoneDataConnectionTime(int dataType,
             long elapsedRealtimeUs, int which);
 
     /**
      * Returns the number of times the phone has entered the given data
      * connection type.
-     *
-     * @hide
      */
+    @Hide
     public abstract int getPhoneDataConnectionCount(int dataType, int which);
 
     /**
@@ -2687,21 +2654,23 @@ public abstract class BatteryStats {
     /**
      * Returns the time in microseconds that the phone's data connection was in NR NSA mode while
      * on battery.
-     *
-     * @hide
      */
+    @Hide
     public abstract long getNrNsaTime(long elapsedRealtimeUs);
 
-    /** @hide */
+    @Hide
     public static final int RADIO_ACCESS_TECHNOLOGY_OTHER = 0;
-    /** @hide */
+
+    @Hide
     public static final int RADIO_ACCESS_TECHNOLOGY_LTE = 1;
-    /** @hide */
+
+    @Hide
     public static final int RADIO_ACCESS_TECHNOLOGY_NR = 2;
-    /** @hide */
+
+    @Hide
     public static final int RADIO_ACCESS_TECHNOLOGY_COUNT = 3;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "RADIO_ACCESS_TECHNOLOGY_",
             value = {RADIO_ACCESS_TECHNOLOGY_OTHER, RADIO_ACCESS_TECHNOLOGY_LTE,
@@ -2709,7 +2678,7 @@ public abstract class BatteryStats {
     public @interface RadioAccessTechnology {
     }
 
-    /** @hide */
+    @Hide
     public static final String[] RADIO_ACCESS_TECHNOLOGY_NAMES = {"Other", "LTE", "NR"};
 
     /**
@@ -2726,8 +2695,8 @@ public abstract class BatteryStats {
      * @param elapsedRealtimeMs current elapsed realtime
      * @return time (in milliseconds) the mobile radio spent active in the specified state,
      *         while on battery.
-     * @hide
      */
+    @Hide
     public abstract long getActiveRadioDurationMs(@RadioAccessTechnology int rat,
             @ServiceState.FrequencyRange int frequencyRange, int signalStrength,
             long elapsedRealtimeMs);
@@ -2747,8 +2716,8 @@ public abstract class BatteryStats {
      * @return time (in milliseconds) the mobile radio spent actively transmitting data in the
      *         specified state, while on battery. Returns {@link DURATION_UNAVAILABLE} if
      *         data unavailable.
-     * @hide
      */
+    @Hide
     public abstract long getActiveTxRadioDurationMs(@RadioAccessTechnology int rat,
             @ServiceState.FrequencyRange int frequencyRange, int signalStrength,
             long elapsedRealtimeMs);
@@ -2767,8 +2736,8 @@ public abstract class BatteryStats {
      * @return time (in milliseconds) the mobile radio spent actively receiving data in the
      *         specified state, while on battery. Returns {@link DURATION_UNAVAILABLE} if
      *         data unavailable.
-     * @hide
      */
+    @Hide
     public abstract long getActiveRxRadioDurationMs(@RadioAccessTechnology int rat,
             @ServiceState.FrequencyRange int frequencyRange, long elapsedRealtimeMs);
 
@@ -2786,25 +2755,21 @@ public abstract class BatteryStats {
 
     /**
      * Returned value if power data is unavailable.
-     *
-     * @hide
      */
 //    public static final long POWER_DATA_UNAVAILABLE = -1L;
 
     /**
      * Returned value if duration data is unavailable.
-     *
-     * @hide
      */
+    @Hide
     public static final long DURATION_UNAVAILABLE = -1L;
 
     /**
      * Returns the names of all {@link android.hardware.power.stats.EnergyConsumer}'s
      * of (custom) energy consumer type
      * {@link android.hardware.power.stats.EnergyConsumerType#OTHER}).
-     *
-     * @hide
      */
+    @Hide
     public abstract @NonNull String[] getCustomEnergyConsumerNames();
 
     public static final BitDescription[] HISTORY_STATE_DESCRIPTIONS = new BitDescription[] {
@@ -2904,42 +2869,37 @@ public abstract class BatteryStats {
     /**
      * Returns total time for WiFi Multicast Wakelock timer.
      * Note that this may be different from the sum of per uid timer values.
-     *
-     * @hide
      */
+    @Hide
     public abstract long getWifiMulticastWakelockTime(long elapsedRealtimeUs, int which);
 
     /**
      * Returns total time for WiFi Multicast Wakelock timer
      * Note that this may be different from the sum of per uid timer values.
-     *
-     * @hide
      */
+    @Hide
     public abstract int getWifiMulticastWakelockCount(int which);
 
     /**
      * Returns the time in microseconds that wifi has been on while the device was
      * running on battery.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public abstract long getWifiOnTime(long elapsedRealtimeUs, int which);
 
     /**
      * Returns the time in microseconds that wifi has been active while the device was
      * running on battery.
-     *
-     * @hide
      */
+    @Hide
     public abstract long getWifiActiveTime(long elapsedRealtimeUs, int which);
 
     /**
      * Returns the time in microseconds that wifi has been on and the driver has
      * been in the running state while the device was running on battery.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public abstract long getGlobalWifiRunningTime(long elapsedRealtimeUs, int which);
 
@@ -2950,48 +2910,42 @@ public abstract class BatteryStats {
 
     /**
      * Returns the time in microseconds that WiFi has been running in the given state.
-     *
-     * @hide
      */
+    @Hide
     public abstract long getWifiStateTime(@WifiState int wifiState,
             long elapsedRealtimeUs, @StatName int which);
 
     /**
      * Returns the number of times that WiFi has entered the given state.
-     *
-     * @hide
      */
+    @Hide
     public abstract int getWifiStateCount(@WifiState int wifiState, @StatName int which);
 
     /**
      * Returns the {@link Timer} object that tracks the given WiFi state.
-     *
-     * @hide
      */
+    @Hide
     public abstract Timer getWifiStateTimer(@WifiState int wifiState);
 
     /**
      * Returns the time in microseconds that the wifi supplicant has been
      * in a given state.
-     *
-     * @hide
      */
+    @Hide
     public abstract long getWifiSupplStateTime(@WifiSupplState int state, long elapsedRealtimeUs,
             @StatName int which);
 
     /**
      * Returns the number of times that the wifi supplicant has transitioned
      * to a given state.
-     *
-     * @hide
      */
+    @Hide
     public abstract int getWifiSupplStateCount(@WifiSupplState int state, @StatName int which);
 
     /**
      * Returns the {@link Timer} object that tracks the given wifi supplicant state.
-     *
-     * @hide
      */
+    @Hide
     public abstract Timer getWifiSupplStateTimer(@WifiSupplState int state);
 
     public static final int NUM_WIFI_SIGNAL_STRENGTH_BINS = 5;
@@ -2999,56 +2953,49 @@ public abstract class BatteryStats {
     /**
      * Returns the time in microseconds that WIFI has been running with
      * the given signal strength.
-     *
-     * @hide
      */
+    @Hide
     public abstract long getWifiSignalStrengthTime(int strengthBin,
             long elapsedRealtimeUs, int which);
 
     /**
      * Returns the number of times WIFI has entered the given signal strength.
-     *
-     * @hide
      */
+    @Hide
     public abstract int getWifiSignalStrengthCount(int strengthBin, int which);
 
     /**
      * Returns the {@link Timer} object that tracks the given WIFI signal strength.
-     *
-     * @hide
      */
+    @Hide
     public abstract Timer getWifiSignalStrengthTimer(int strengthBin);
 
     /**
      * Returns the time in microseconds that the flashlight has been on while the device was
      * running on battery.
-     *
-     * @hide
      */
+    @Hide
     public abstract long getFlashlightOnTime(long elapsedRealtimeUs, int which);
 
     /**
      * Returns the number of times that the flashlight has been turned on while the device was
      * running on battery.
-     *
-     * @hide
      */
+    @Hide
     public abstract long getFlashlightOnCount(int which);
 
     /**
      * Returns the time in microseconds that the camera has been on while the device was
      * running on battery.
-     *
-     * @hide
      */
+    @Hide
     public abstract long getCameraOnTime(long elapsedRealtimeUs, int which);
 
     /**
      * Returns the time in microseconds that bluetooth scans were running while the device was
      * on battery.
-     *
-     * @hide
      */
+    @Hide
     public abstract long getBluetoothScanTime(long elapsedRealtimeUs, int which);
 
     public static final int NETWORK_MOBILE_RX_DATA = 0;
@@ -7906,8 +7853,8 @@ public abstract class BatteryStats {
     /**
      * Dump #STATS_SINCE_CHARGED batterystats data to a proto. If the flags include
      * DUMP_INCLUDE_HISTORY or DUMP_HISTORY_ONLY, only the history will be dumped.
-     * @hide
      */
+    @Hide
     public void dumpProtoLocked(Context context, FileDescriptor fd, List<ApplicationInfo> apps,
             int flags, long monotonicClockStartTime, BatteryStatsDumpHelper dumpHelper) {
         final ProtoOutputStream proto = new ProtoOutputStream(fd);

@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.os.DdmSyncState.Stage;
 import android.util.Slog;
 
@@ -25,9 +26,7 @@ import org.apache.harmony.dalvik.ddmc.DdmServer;
 
 import java.nio.ByteBuffer;
 
-/**
- * @hide
- */
+@Hide
 // Making it public so ActivityThread can access it.
 public class DdmSyncStageUpdater {
 
@@ -35,15 +34,11 @@ public class DdmSyncStageUpdater {
 
     private static final int CHUNK_STAGE = ChunkHandler.type("STAG");
 
-    /**
-     * @hide
-     */
+    @Hide
     public DdmSyncStageUpdater() {
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     // Making it public so ActivityThread can access it.
     public synchronized void next(Stage stage) {
         try {

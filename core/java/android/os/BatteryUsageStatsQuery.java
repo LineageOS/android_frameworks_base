@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.util.IntArray;
@@ -29,9 +30,8 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Query parameters for the {@link BatteryStatsManager#getBatteryUsageStats()} call.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class BatteryUsageStatsQuery implements Parcelable {
 
@@ -41,8 +41,8 @@ public final class BatteryUsageStatsQuery implements Parcelable {
 
     /**
      * Flags for the {@link BatteryStatsManager#getBatteryUsageStats()} method.
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = { "FLAG_BATTERY_USAGE_STATS_" }, value = {
             FLAG_BATTERY_USAGE_STATS_POWER_PROFILE_MODEL,
             FLAG_BATTERY_USAGE_STATS_INCLUDE_HISTORY,
@@ -56,15 +56,14 @@ public final class BatteryUsageStatsQuery implements Parcelable {
      * Indicates that power estimations should be based on the usage time and
      * average power constants provided in the PowerProfile, even if on-device power monitoring
      * is available.
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_BATTERY_USAGE_STATS_POWER_PROFILE_MODEL = 0x0001;
 
     /**
      * Indicates that battery history should be included in the BatteryUsageStats.
-     * @hide
      */
+    @Hide
     public static final int FLAG_BATTERY_USAGE_STATS_INCLUDE_HISTORY = 0x0002;
 
     public static final int FLAG_BATTERY_USAGE_STATS_INCLUDE_PROCESS_STATE_DATA = 0x0008;

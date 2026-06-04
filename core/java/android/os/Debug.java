@@ -17,6 +17,7 @@
 package android.os;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.AppGlobals;
@@ -133,10 +134,18 @@ public final class Debug
         /** The proportional set size for dalvik heap.  (Doesn't include other Dalvik overhead.) */
         public int dalvikPss;
         /** The proportional set size that is swappable for dalvik heap. */
-        /** @hide We may want to expose this, eventually. */
+
+        /**
+         * We may want to expose this, eventually.
+         */
+        @Hide
         @UnsupportedAppUsage
         public int dalvikSwappablePss;
-        /** @hide The resident set size for dalvik heap.  (Without other Dalvik overhead.) */
+
+        /**
+         * The resident set size for dalvik heap.  (Without other Dalvik overhead.)
+         */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public int dalvikRss;
         /** The private dirty pages used by dalvik heap. */
@@ -144,29 +153,53 @@ public final class Debug
         /** The shared dirty pages used by dalvik heap. */
         public int dalvikSharedDirty;
         /** The private clean pages used by dalvik heap. */
-        /** @hide We may want to expose this, eventually. */
+
+        /**
+         * We may want to expose this, eventually.
+         */
+        @Hide
         @UnsupportedAppUsage
         public int dalvikPrivateClean;
         /** The shared clean pages used by dalvik heap. */
-        /** @hide We may want to expose this, eventually. */
+
+        /**
+         * We may want to expose this, eventually.
+         */
+        @Hide
         @UnsupportedAppUsage
         public int dalvikSharedClean;
         /** The dirty dalvik pages that have been swapped out. */
-        /** @hide We may want to expose this, eventually. */
+
+        /**
+         * We may want to expose this, eventually.
+         */
+        @Hide
         @UnsupportedAppUsage
         public int dalvikSwappedOut;
         /** The dirty dalvik pages that have been swapped out, proportional. */
-        /** @hide We may want to expose this, eventually. */
+
+        /**
+         * We may want to expose this, eventually.
+         */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public int dalvikSwappedOutPss;
 
         /** The proportional set size for the native heap. */
         public int nativePss;
         /** The proportional set size that is swappable for the native heap. */
-        /** @hide We may want to expose this, eventually. */
+
+        /**
+         * We may want to expose this, eventually.
+         */
+        @Hide
         @UnsupportedAppUsage
         public int nativeSwappablePss;
-        /** @hide The resident set size for the native heap. */
+
+        /**
+         * The resident set size for the native heap.
+         */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public int nativeRss;
         /** The private dirty pages used by the native heap. */
@@ -174,29 +207,53 @@ public final class Debug
         /** The shared dirty pages used by the native heap. */
         public int nativeSharedDirty;
         /** The private clean pages used by the native heap. */
-        /** @hide We may want to expose this, eventually. */
+
+        /**
+         * We may want to expose this, eventually.
+         */
+        @Hide
         @UnsupportedAppUsage
         public int nativePrivateClean;
         /** The shared clean pages used by the native heap. */
-        /** @hide We may want to expose this, eventually. */
+
+        /**
+         * We may want to expose this, eventually.
+         */
+        @Hide
         @UnsupportedAppUsage
         public int nativeSharedClean;
         /** The dirty native pages that have been swapped out. */
-        /** @hide We may want to expose this, eventually. */
+
+        /**
+         * We may want to expose this, eventually.
+         */
+        @Hide
         @UnsupportedAppUsage
         public int nativeSwappedOut;
         /** The dirty native pages that have been swapped out, proportional. */
-        /** @hide We may want to expose this, eventually. */
+
+        /**
+         * We may want to expose this, eventually.
+         */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public int nativeSwappedOutPss;
 
         /** The proportional set size for everything else. */
         public int otherPss;
         /** The proportional set size that is swappable for everything else. */
-        /** @hide We may want to expose this, eventually. */
+
+        /**
+         * We may want to expose this, eventually.
+         */
+        @Hide
         @UnsupportedAppUsage
         public int otherSwappablePss;
-        /** @hide The resident set size for everything else. */
+
+        /**
+         * The resident set size for everything else.
+         */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public int otherRss;
         /** The private dirty pages used by everything else. */
@@ -204,170 +261,242 @@ public final class Debug
         /** The shared dirty pages used by everything else. */
         public int otherSharedDirty;
         /** The private clean pages used by everything else. */
-        /** @hide We may want to expose this, eventually. */
+
+        /**
+         * We may want to expose this, eventually.
+         */
+        @Hide
         @UnsupportedAppUsage
         public int otherPrivateClean;
         /** The shared clean pages used by everything else. */
-        /** @hide We may want to expose this, eventually. */
+
+        /**
+         * We may want to expose this, eventually.
+         */
+        @Hide
         @UnsupportedAppUsage
         public int otherSharedClean;
         /** The dirty pages used by anyting else that have been swapped out. */
-        /** @hide We may want to expose this, eventually. */
+
+        /**
+         * We may want to expose this, eventually.
+         */
+        @Hide
         @UnsupportedAppUsage
         public int otherSwappedOut;
         /** The dirty pages used by anyting else that have been swapped out, proportional. */
-        /** @hide We may want to expose this, eventually. */
+
+        /**
+         * We may want to expose this, eventually.
+         */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public int otherSwappedOutPss;
 
         /** Whether the kernel reports proportional swap usage */
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public boolean hasSwappedOutPss;
 
-        /** @hide */
+        @Hide
         public long totalBitmapCount;
-        /** @hide */
+
+        @Hide
         public long totalBitmapSize;
-        /** @hide */
+
+        @Hide
         public long uniqueBitmapCount;
-        /** @hide */
+
+        @Hide
         public long uniqueBitmapSize;
 
         // LINT.IfChange
-        /** @hide */
+
+        @Hide
         public static final int HEAP_UNKNOWN = 0;
-        /** @hide */
+
+        @Hide
         public static final int HEAP_DALVIK = 1;
-        /** @hide */
+
+        @Hide
         public static final int HEAP_NATIVE = 2;
 
-        /** @hide */
+        @Hide
         public static final int OTHER_DALVIK_OTHER = 0;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_STACK = 1;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_CURSOR = 2;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_ASHMEM = 3;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_GL_DEV = 4;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_UNKNOWN_DEV = 5;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_SO = 6;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_JAR = 7;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_APK = 8;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_TTF = 9;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_DEX = 10;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_OAT = 11;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_ART = 12;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_UNKNOWN_MAP = 13;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_GRAPHICS = 14;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_GL = 15;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_OTHER_MEMTRACK = 16;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_MEMFD = 17;
 
         // Needs to be declared here for the DVK_STAT ranges below.
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage
         public static final int NUM_OTHER_STATS = 18;
 
         // Dalvik subsections.
-        /** @hide */
+
+        @Hide
         public static final int OTHER_DALVIK_NORMAL = 18;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_DALVIK_LARGE = 19;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_DALVIK_ZYGOTE = 20;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_DALVIK_NON_MOVING = 21;
         // Section begins and ends for dumpsys, relative to the DALVIK categories.
-        /** @hide */
+
+        @Hide
         public static final int OTHER_DVK_STAT_DALVIK_START =
                 OTHER_DALVIK_NORMAL - NUM_OTHER_STATS;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_DVK_STAT_DALVIK_END =
                 OTHER_DALVIK_NON_MOVING - NUM_OTHER_STATS;
 
         // Dalvik Other subsections.
-        /** @hide */
+
+        @Hide
         public static final int OTHER_DALVIK_OTHER_LINEARALLOC = 22;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_DALVIK_OTHER_ACCOUNTING = 23;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_DALVIK_OTHER_ZYGOTE_CODE_CACHE = 24;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_DALVIK_OTHER_APP_CODE_CACHE = 25;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_DALVIK_OTHER_COMPILER_METADATA = 26;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_DALVIK_OTHER_INDIRECT_REFERENCE_TABLE = 27;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_DVK_STAT_DALVIK_OTHER_START =
                 OTHER_DALVIK_OTHER_LINEARALLOC - NUM_OTHER_STATS;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_DVK_STAT_DALVIK_OTHER_END =
                 OTHER_DALVIK_OTHER_INDIRECT_REFERENCE_TABLE - NUM_OTHER_STATS;
 
         // Dex subsections (Boot vdex, App dex, and App vdex).
-        /** @hide */
+
+        @Hide
         public static final int OTHER_DEX_BOOT_VDEX = 28;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_DEX_APP_DEX = 29;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_DEX_APP_VDEX = 30;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_DVK_STAT_DEX_START = OTHER_DEX_BOOT_VDEX - NUM_OTHER_STATS;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_DVK_STAT_DEX_END = OTHER_DEX_APP_VDEX - NUM_OTHER_STATS;
 
         // Art subsections (App image, boot image).
-        /** @hide */
+
+        @Hide
         public static final int OTHER_ART_APP = 31;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_ART_BOOT = 32;
         // LINT.ThenChange(/system/memory/libmeminfo/include/meminfo/androidprocheaps.h)
-        /** @hide */
+
+        @Hide
         public static final int OTHER_DVK_STAT_ART_START = OTHER_ART_APP - NUM_OTHER_STATS;
-        /** @hide */
+
+        @Hide
         public static final int OTHER_DVK_STAT_ART_END = OTHER_ART_BOOT - NUM_OTHER_STATS;
 
-        /** @hide */
+        @Hide
         @UnsupportedAppUsage
         public static final int NUM_DVK_STATS = OTHER_ART_BOOT + 1 - OTHER_DALVIK_NORMAL;
 
-        /** @hide */
+        @Hide
         public static final int NUM_CATEGORIES = 9;
 
-        /** @hide */
+        @Hide
         public static final int OFFSET_PSS = 0;
-        /** @hide */
+
+        @Hide
         public static final int OFFSET_SWAPPABLE_PSS = 1;
-        /** @hide */
+
+        @Hide
         public static final int OFFSET_RSS = 2;
-        /** @hide */
+
+        @Hide
         public static final int OFFSET_PRIVATE_DIRTY = 3;
-        /** @hide */
+
+        @Hide
         public static final int OFFSET_SHARED_DIRTY = 4;
-        /** @hide */
+
+        @Hide
         public static final int OFFSET_PRIVATE_CLEAN = 5;
-        /** @hide */
+
+        @Hide
         public static final int OFFSET_SHARED_CLEAN = 6;
-        /** @hide */
+
+        @Hide
         public static final int OFFSET_SWAPPED_OUT = 7;
-        /** @hide */
+
+        @Hide
         public static final int OFFSET_SWAPPED_OUT_PSS = 8;
 
         @UnsupportedAppUsage
@@ -377,8 +506,9 @@ public final class Debug
         }
 
         /**
-         * @hide Copy contents from another object.
+         * Copy contents from another object.
          */
+        @Hide
         public void set(MemoryInfo other) {
             dalvikPss = other.dalvikPss;
             dalvikSwappablePss = other.dalvikSwappablePss;
@@ -427,8 +557,9 @@ public final class Debug
         }
 
         /**
-         * @hide Return total PSS memory usage in kB.
+         * Return total PSS memory usage in kB.
          */
+        @Hide
         @UnsupportedAppUsage
         public int getTotalUss() {
             return dalvikPrivateClean + dalvikPrivateDirty
@@ -445,8 +576,9 @@ public final class Debug
         }
 
         /**
-         * @hide Return total RSS memory usage in kB.
+         * Return total RSS memory usage in kB.
          */
+        @Hide
         public int getTotalRss() {
             return dalvikRss + nativeRss + otherRss;
         }
@@ -481,75 +613,75 @@ public final class Debug
 
         /**
          * Return total swapped out memory in kB.
-         * @hide
          */
+        @Hide
         public int getTotalSwappedOut() {
             return dalvikSwappedOut + nativeSwappedOut + otherSwappedOut;
         }
 
         /**
          * Return total swapped out memory in kB, proportional.
-         * @hide
          */
+        @Hide
         public int getTotalSwappedOutPss() {
             return dalvikSwappedOutPss + nativeSwappedOutPss + otherSwappedOutPss;
         }
 
-        /** @hide */
+        @Hide
         @UnsupportedAppUsage
         public int getOtherPss(int which) {
             return otherStats[which * NUM_CATEGORIES + OFFSET_PSS];
         }
 
-        /** @hide */
+        @Hide
         public int getOtherSwappablePss(int which) {
             return otherStats[which * NUM_CATEGORIES + OFFSET_SWAPPABLE_PSS];
         }
 
-        /** @hide */
+        @Hide
         public int getOtherRss(int which) {
             return otherStats[which * NUM_CATEGORIES + OFFSET_RSS];
         }
 
-        /** @hide */
+        @Hide
         @UnsupportedAppUsage
         public int getOtherPrivateDirty(int which) {
             return otherStats[which * NUM_CATEGORIES + OFFSET_PRIVATE_DIRTY];
         }
 
-        /** @hide */
+        @Hide
         @UnsupportedAppUsage
         public int getOtherSharedDirty(int which) {
             return otherStats[which * NUM_CATEGORIES + OFFSET_SHARED_DIRTY];
         }
 
-        /** @hide */
+        @Hide
         public int getOtherPrivateClean(int which) {
             return otherStats[which * NUM_CATEGORIES + OFFSET_PRIVATE_CLEAN];
         }
 
-        /** @hide */
+        @Hide
         @UnsupportedAppUsage
         public int getOtherPrivate(int which) {
           return getOtherPrivateClean(which) + getOtherPrivateDirty(which);
         }
 
-        /** @hide */
+        @Hide
         public int getOtherSharedClean(int which) {
             return otherStats[which * NUM_CATEGORIES + OFFSET_SHARED_CLEAN];
         }
 
-        /** @hide */
+        @Hide
         public int getOtherSwappedOut(int which) {
             return otherStats[which * NUM_CATEGORIES + OFFSET_SWAPPED_OUT];
         }
 
-        /** @hide */
+        @Hide
         public int getOtherSwappedOutPss(int which) {
             return otherStats[which * NUM_CATEGORIES + OFFSET_SWAPPED_OUT_PSS];
         }
 
-        /** @hide */
+        @Hide
         @UnsupportedAppUsage
         public static String getOtherLabel(int which) {
             switch (which) {
@@ -728,8 +860,8 @@ public final class Debug
          *    Overhead and lumped into Private Other.
          *  * We don't include dalvikPrivateClean, because there should be no
          *    such thing as private clean for the Java Heap.
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public int getSummaryJavaHeap() {
             return dalvikPrivateDirty + getOtherPrivate(OTHER_ART);
@@ -741,8 +873,8 @@ public final class Debug
          *  * Includes private dirty malloc space.
          *  * We don't include nativePrivateClean, because there should be no
          *    such thing as private clean for the Native Heap.
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public int getSummaryNativeHeap() {
             return nativePrivateDirty;
@@ -751,8 +883,8 @@ public final class Debug
         /**
          * Pss of code and other static resource bytes in KB due to
          * the application.
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public int getSummaryCode() {
             return getOtherPrivate(OTHER_SO)
@@ -772,8 +904,8 @@ public final class Debug
          *    stack.
          *  * Does not include private clean stack, because there should be no
          *    such thing as private clean for the stack.
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public int getSummaryStack() {
             return getOtherPrivateDirty(OTHER_STACK);
@@ -788,8 +920,8 @@ public final class Debug
          *    shared graphics are likely buffers due to the application
          *    anyway, but it's simpler to implement to just group all shared
          *    memory into the System category.
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public int getSummaryGraphics() {
             return getOtherPrivate(OTHER_GL_DEV)
@@ -800,8 +932,8 @@ public final class Debug
         /**
          * Pss in KB due to the application that haven't otherwise been
          * accounted for.
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public int getSummaryPrivateOther() {
             return getTotalPrivateClean()
@@ -817,8 +949,8 @@ public final class Debug
          * Pss in KB due to the system.
          * Notes:
          *  * Includes all shared memory.
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public int getSummarySystem() {
             return getTotalPss()
@@ -828,16 +960,16 @@ public final class Debug
 
         /**
          * Rss of Java Heap bytes in KB due to the application.
-         * @hide
          */
+        @Hide
         public int getSummaryJavaHeapRss() {
             return dalvikRss + getOtherRss(OTHER_ART);
         }
 
         /**
          * Rss of Native Heap bytes in KB due to the application.
-         * @hide
          */
+        @Hide
         public int getSummaryNativeHeapRss() {
             return nativeRss;
         }
@@ -845,8 +977,8 @@ public final class Debug
         /**
          * Rss of code and other static resource bytes in KB due to
          * the application.
-         * @hide
          */
+        @Hide
         public int getSummaryCodeRss() {
             return getOtherRss(OTHER_SO)
                 + getOtherRss(OTHER_JAR)
@@ -860,16 +992,16 @@ public final class Debug
 
         /**
          * Rss in KB of the stack due to the application.
-         * @hide
          */
+        @Hide
         public int getSummaryStackRss() {
             return getOtherRss(OTHER_STACK);
         }
 
         /**
          * Rss in KB of graphics due to the application.
-         * @hide
          */
+        @Hide
         public int getSummaryGraphicsRss() {
             return getOtherRss(OTHER_GL_DEV)
                 + getOtherRss(OTHER_GRAPHICS)
@@ -879,8 +1011,8 @@ public final class Debug
         /**
          * Rss in KB due to either the application or system that haven't otherwise been
          * accounted for.
-         * @hide
          */
+        @Hide
         public int getSummaryUnknownRss() {
             return getTotalRss()
                 - getSummaryJavaHeapRss()
@@ -892,8 +1024,8 @@ public final class Debug
 
         /**
          * Total Pss in KB.
-         * @hide
          */
+        @Hide
         public int getSummaryTotalPss() {
             return getTotalPss();
         }
@@ -907,8 +1039,8 @@ public final class Debug
          *    For now, just lump all the Swap in one place.
          *    For kernels reporting SwapPss {@link #getSummaryTotalSwapPss()}
          *    will report the application proportional Swap.
-         * @hide
          */
+        @Hide
         public int getSummaryTotalSwap() {
             return getTotalSwappedOut();
         }
@@ -917,8 +1049,8 @@ public final class Debug
          * Total proportional Swap in KB.
          * Notes:
          *  * Always 0 if {@link #hasSwappedOutPss} is false.
-         * @hide
          */
+        @Hide
         public int getSummaryTotalSwapPss() {
             return getTotalSwappedOutPss();
         }
@@ -926,8 +1058,8 @@ public final class Debug
         /**
          * Return true if the kernel is reporting pss swapped out...  that is, if
          * {@link #getSummaryTotalSwapPss()} will return non-0 values.
-         * @hide
          */
+        @Hide
         public boolean hasSwappedOutPss() {
             return hasSwappedOutPss;
         }
@@ -1027,9 +1159,8 @@ public final class Debug
      * Wait until a debugger attaches. As soon as a debugger attaches,
      * suspend all Java threads and send VM_START (a.k.a VM_INIT)
      * packet.
-     *
-     * @hide
      */
+    @Hide
     public static void suspendAllAndSendVmStart() {
         if (!VMDebug.isDebuggingEnabled()) {
             return;
@@ -1137,18 +1268,16 @@ public final class Debug
      * Returns an array of strings that identify VM features.  This is
      * used by DDMS to determine what sorts of operations the VM can
      * perform.
-     *
-     * @hide
      */
+    @Hide
     public static String[] getVmFeatureList() {
         return VMDebug.getVmFeatureList();
     }
 
     /**
      * Set whether the app is waiting for a debugger to connect
-     *
-     * @hide
      */
+    @Hide
     private static void setWaitingForDebugger(boolean waiting) {
         mWaiting = waiting;
         VMDebug.setWaitingForDebugger(waiting);
@@ -1158,9 +1287,8 @@ public final class Debug
      * Returns an array of strings that identify Framework features. This is
      * used by DDMS to determine what sorts of operations the Framework can
      * perform.
-     *
-     * @hide
      */
+    @Hide
     public static String[] getFeatureList() {
         return FRAMEWORK_FEATURES;
     }
@@ -1448,8 +1576,8 @@ public final class Debug
      *
      * Not exposed in the SDK unless we are really comfortable with supporting
      * this and find it would be useful.
-     * @hide
      */
+    @Hide
     public static void startMethodTracing(String traceName, FileDescriptor fd,
         int bufferSize, int flags, boolean streamOutput) {
         VMDebug.startMethodTracing(traceName, fd, bufferSize, flags, false, 0, streamOutput);
@@ -1459,9 +1587,8 @@ public final class Debug
      * Starts method tracing without a backing file.  When stopMethodTracing
      * is called, the result is sent directly to DDMS.  (If DDMS is not
      * attached when tracing ends, the profiling data will be discarded.)
-     *
-     * @hide
      */
+    @Hide
     public static void startMethodTracingDdms(int bufferSize, int flags,
         boolean samplingEnabled, int intervalUs) {
         VMDebug.startMethodTracingDdms(bufferSize, flags, samplingEnabled, intervalUs);
@@ -1470,9 +1597,8 @@ public final class Debug
     /**
      * Determine whether method tracing is currently active and what type is
      * active.
-     *
-     * @hide
      */
+    @Hide
     public static int getMethodTracingMode() {
         return VMDebug.getMethodTracingMode();
     }
@@ -2003,9 +2129,8 @@ public final class Debug
      * as the caller.
      *
      * @return true if the meminfo was read successfully, false if not (i.e., given pid has gone).
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static native boolean getMemoryInfo(int pid, MemoryInfo memoryInfo);
 
@@ -2023,8 +2148,8 @@ public final class Debug
      * total memtrack reported size, memtrack graphics, memtrack gl and memtrack other.
      *
      * @return The PSS memory usage, or 0 if failed to retrieve (i.e., given pid has gone).
-     * @hide
      */
+    @Hide
     public static native long getPss(int pid, long[] outUssSwapPssRss, long[] outMemtrack);
 
     /**
@@ -2039,81 +2164,110 @@ public final class Debug
      * graphics, memtrack gl, and memtrack other.
      *
      * @return The RSS memory usage, or 0 if retrieval failed (i.e. the PID is gone).
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_REMOVE_APP_PROFILER_PSS_COLLECTION)
     public static native long getRss(int pid, long[] outMemtrack);
 
-    /** @hide */
+    @Hide
     public static final int MEMINFO_TOTAL = 0;
-    /** @hide */
+
+    @Hide
     public static final int MEMINFO_FREE = 1;
-    /** @hide */
+
+    @Hide
     public static final int MEMINFO_BUFFERS = 2;
-    /** @hide */
+
+    @Hide
     public static final int MEMINFO_CACHED = 3;
-    /** @hide */
+
+    @Hide
     public static final int MEMINFO_SHMEM = 4;
-    /** @hide */
+
+    @Hide
     public static final int MEMINFO_SLAB = 5;
-     /** @hide */
+
+     @Hide
     public static final int MEMINFO_SLAB_RECLAIMABLE = 6;
-     /** @hide */
+
+     @Hide
     public static final int MEMINFO_SLAB_UNRECLAIMABLE = 7;
-    /** @hide */
+
+    @Hide
     public static final int MEMINFO_SWAP_TOTAL = 8;
-    /** @hide */
+
+    @Hide
     public static final int MEMINFO_SWAP_FREE = 9;
-    /** @hide */
+
+    @Hide
     public static final int MEMINFO_ZRAM_TOTAL = 10;
-    /** @hide */
+
+    @Hide
     public static final int MEMINFO_MAPPED = 11;
-    /** @hide */
+
+    @Hide
     public static final int MEMINFO_VM_ALLOC_USED = 12;
-    /** @hide */
+
+    @Hide
     public static final int MEMINFO_PAGE_TABLES = 13;
-    /** @hide */
+
+    @Hide
     public static final int MEMINFO_KERNEL_STACK = 14;
+
     /**
      * Note: MEMINFO_KRECLAIMABLE includes MEMINFO_SLAB_RECLAIMABLE (see KReclaimable field
      * description in kernel documentation).
-     * @hide
      */
+    @Hide
     public static final int MEMINFO_KRECLAIMABLE = 15;
-    /** @hide */
+
+    @Hide
     public static final int MEMINFO_ACTIVE = 16;
-    /** @hide */
+
+    @Hide
     public static final int MEMINFO_INACTIVE = 17;
-    /** @hide */
+
+    @Hide
     public static final int MEMINFO_UNEVICTABLE = 18;
-    /** @hide */
+
+    @Hide
     public static final int MEMINFO_AVAILABLE = 19;
-    /** @hide */
+
+    @Hide
     public static final int MEMINFO_ACTIVE_ANON = 20;
-    /** @hide */
+
+    @Hide
     public static final int MEMINFO_INACTIVE_ANON = 21;
-    /** @hide */
+
+    @Hide
     public static final int MEMINFO_ACTIVE_FILE = 22;
-    /** @hide */
+
+    @Hide
     public static final int MEMINFO_INACTIVE_FILE = 23;
-    /** @hide */
+
+    @Hide
     public static final int MEMINFO_CMA_TOTAL = 24;
-    /** @hide */
+
+    @Hide
     public static final int MEMINFO_CMA_FREE = 25;
-    /** @hide */
+
+    @Hide
     public static final int MEMINFO_SWAP_CACHED = 26;
-    /** @hide */
+
+    @Hide
     public static final int MEMINFO_SEC_PAGE_TABLES = 27;
-    /** @hide */
+
+    @Hide
     public static final int MEMINFO_PERCPU = 28;
-    /** @hide */
+
+    @Hide
     public static final int MEMINFO_COUNT = 29;
 
     /**
      * Retrieves /proc/meminfo.  outSizes is filled with fields
      * as defined by MEMINFO_* offsets.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static native void getMemInfo(long[] outSizes);
 
@@ -2179,9 +2333,8 @@ public final class Debug
      * supplied simply for logging.  Makes a dup of the file descriptor.
      *
      * Primarily for use by the "am" shell command.
-     *
-     * @hide
      */
+    @Hide
     public static void dumpHprofData(String fileName, FileDescriptor fd)
             throws IOException {
         VMDebug.dumpHprofData(fileName, fd);
@@ -2190,9 +2343,8 @@ public final class Debug
     /**
      * Like dumpHprofData(String), but takes an argument of bitmapFormat,
      * which can be png, jpg, webp, or null (no bitmaps in heapdump).
-     *
-     * @hide
      */
+    @Hide
     public static void dumpHprofData(String fileName, String bitmapFormat)
             throws IOException {
         try {
@@ -2211,9 +2363,8 @@ public final class Debug
      * Like dumpHprofData(String, FileDescriptor), but takes an argument
      * of bitmapFormat, which can be png, jpg, webp, or null (no bitmaps
      * in heapdump).
-     *
-     * @hide
      */
+    @Hide
     public static void dumpHprofData(String fileName, FileDescriptor fd,
             String bitmapFormat) throws IOException {
         try {
@@ -2233,25 +2384,23 @@ public final class Debug
      *
      * @throws UnsupportedOperationException if the VM was built without
      *         HPROF support.
-     * @hide
      */
+    @Hide
     public static void dumpHprofDataDdms() {
         VMDebug.dumpHprofDataDdms();
     }
 
     /**
      * Writes native heap data to the specified file descriptor.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static native void dumpNativeHeap(FileDescriptor fd);
 
     /**
      * Writes malloc info data to the specified file descriptor.
-     *
-     * @hide
      */
+    @Hide
     public static native void dumpNativeMallocInfo(FileDescriptor fd);
 
     /**
@@ -2400,9 +2549,8 @@ public final class Debug
     /**
      * Dumps the contents of VM reference tables (e.g. JNI locals and
      * globals) to the log file.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static final void dumpReferenceTables() {
         VMDebug.dumpReferenceTables();
@@ -2592,9 +2740,8 @@ public final class Debug
      * Equivalent to <code>setFieldsOn(cl, false)</code>.
      *
      * @see #setFieldsOn(Class, boolean)
-     *
-     * @hide
      */
+    @Hide
     public static void setFieldsOn(Class<?> cl) {
         setFieldsOn(cl, false);
     }
@@ -2644,8 +2791,6 @@ public final class Debug
      * These properties are only set during platform debugging, and are not
      * meant to be used as a general-purpose properties store.
      *
-     * @hide
-     *
      * @param cl The class to (possibly) modify
      * @param partial If false, sets all static fields, otherwise, only set
      *        fields with the {@link android.os.Debug.DebugProperty}
@@ -2654,6 +2799,7 @@ public final class Debug
      *         or if the type of the field does not match the type of
      *         the internal debugging property value.
      */
+    @Hide
     public static void setFieldsOn(Class<?> cl, boolean partial) {
         if (false) {
             if (debugProperties != null) {
@@ -2684,9 +2830,8 @@ public final class Debug
     /**
      * Annotation to put on fields you want to set with
      * {@link Debug#setFieldsOn(Class, boolean)}.
-     *
-     * @hide
      */
+    @Hide
     @Target({ ElementType.FIELD })
     @Retention(RetentionPolicy.RUNTIME)
     public @interface DebugProperty {
@@ -2725,8 +2870,8 @@ public final class Debug
      * @param pid pid to dump.
      * @param file path of file to append dump to.
      * @param timeoutSecs time to wait in seconds, or 0 to wait forever.
-     * @hide
      */
+    @Hide
     public static native boolean dumpJavaBacktraceToFileTimeout(int pid, String file,
                                                                 int timeoutSecs);
 
@@ -2736,8 +2881,8 @@ public final class Debug
      * @param pid pid to dump.
      * @param file path of file to append dump to.
      * @param timeoutSecs time to wait in seconds, or 0 to wait forever.
-     * @hide
      */
+    @Hide
     public static native boolean dumpNativeBacktraceToFileTimeout(int pid, String file,
                                                                   int timeoutSecs);
 
@@ -2746,7 +2891,8 @@ public final class Debug
      * @param limit the number of leaks to provide info on, 0 to only get a summary.
      * @param contents true to include a hex dump of the contents of unreachable memory.
      * @return the String containing a description of unreachable memory.
-     * @hide */
+     */
+    @Hide
     public static native String getUnreachableMemory(int limit, boolean contents);
 
     /**
@@ -2768,8 +2914,8 @@ public final class Debug
      * Return a string consisting of methods and locations at multiple call stack levels.
      * @param depth the number of levels to return, starting with the immediate caller.
      * @return a string describing the call stack.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static String getCallers(final int depth) {
         final StackTraceElement[] callStack = Thread.currentThread().getStackTrace();
@@ -2784,8 +2930,8 @@ public final class Debug
      * Return a string consisting of methods and locations at multiple call stack levels.
      * @param depth the number of levels to return, starting with the immediate caller.
      * @return a string describing the call stack.
-     * @hide
      */
+    @Hide
     public static String getCallers(final int start, int depth) {
         final StackTraceElement[] callStack = Thread.currentThread().getStackTrace();
         StringBuilder sb = new StringBuilder();
@@ -2802,8 +2948,8 @@ public final class Debug
      * @param depth the number of levels to return, starting with the immediate caller.
      * @param linePrefix prefix to put in front of each location.
      * @return a string describing the call stack.
-     * @hide
      */
+    @Hide
     public static String getCallers(final int depth, String linePrefix) {
         final StackTraceElement[] callStack = Thread.currentThread().getStackTrace();
         StringBuilder sb = new StringBuilder();
@@ -2815,8 +2961,8 @@ public final class Debug
 
     /**
      * @return a String describing the immediate caller of the calling method.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static String getCaller() {
         return getCaller(Thread.currentThread().getStackTrace(), 0);
@@ -2850,88 +2996,77 @@ public final class Debug
 
     /**
      * Return the current free ZRAM usage in kilobytes.
-     *
-     * @hide
      */
+    @Hide
     public static native long getZramFreeKb();
 
     /**
      * Return total memory size in kilobytes for exported DMA-BUFs or -1 if
      * the DMA-BUF sysfs stats at /sys/kernel/dmabuf/buffers could not be read.
-     *
-     * @hide
      */
+    @Hide
     public static native long getDmabufTotalExportedKb();
 
     /**
      * Return total memory size in kilobytes for DMA-BUFs exported from the DMA-BUF
      * heaps frameworks or -1 in the case of an error.
-     *
-     * @hide
      */
+    @Hide
     public static native long getDmabufHeapTotalExportedKb();
 
     /**
      * Return total DMA-BUF size referenced by all processes.
      * @return a non-negative value or -1 on error.
-     *
-     * @hide
      */
+    @Hide
     public static native long getDmabufUserspaceKb();
 
     /**
      * Return memory size in kilobytes allocated for DMA-BUF heap pools or -1 if
      * /sys/kernel/dma_heap/total_pools_kb could not be read.
-     *
-     * @hide
      */
+    @Hide
     public static native long getDmabufHeapPoolsSizeKb();
 
     /**
      * Returns the global total GPU-private memory in kB or -1 on error.
-     *
-     * @hide
      */
+    @Hide
     public static native long getGpuPrivateMemoryKb();
 
     /**
      * Return DMA-BUF memory mapped by processes in kB.
      * Notes:
      *  * Warning: Might impact performance as it reads /proc/<pid>/maps files for each process.
-     *
-     * @hide
      */
+    @Hide
     public static native long getDmabufMappedSizeKb();
 
     /**
      * Return memory size in kilobytes used by GPU.
-     *
-     * @hide
      */
+    @Hide
     public static native long getGpuTotalUsageKb();
 
     /**
      * Return whether virtually-mapped kernel stacks are enabled (CONFIG_VMAP_STACK).
      * Note: caller needs config_gz read sepolicy permission
-     *
-     * @hide
      */
+    @Hide
     public static native boolean isVmapStack();
 
     /**
      * Log internal statistics about the allocator.
      * @return true if the statistics were logged properly, false if not.
-     *
-     * @hide
      */
+    @Hide
     public static native boolean logAllocatorStats();
 
     /**
      * Return the amount of memory (in kB) allocated by kernel drivers through CMA.
      * @return a non-negative value or -1 on error.
-     *
-     * @hide
      */
+    @Hide
     public static native long getKernelCmaUsageKb();
 
 }

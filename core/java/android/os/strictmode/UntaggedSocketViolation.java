@@ -14,9 +14,12 @@
  * limitations under the License.
  */
 package android.os.strictmode;
+import android.annotation.Hide;
+
 
 public final class UntaggedSocketViolation extends Violation {
-    /** @hide */
+
+    @Hide
     public UntaggedSocketViolation() {
         super("Untagged socket detected; use TrafficStats.setTrafficStatsTag() to "
                 + "track all network usage");

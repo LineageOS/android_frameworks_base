@@ -18,6 +18,7 @@ package android.os;
 
 import static android.os.Process.ZYGOTE_POLICY_FLAG_EMPTY;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.pm.ApplicationInfo;
@@ -39,9 +40,8 @@ import java.util.Map;
  * be used to spawn isolated services from such an application zygote.
  *
  * Note that we'll have only one instance of this per application / uid combination.
- *
- * @hide
  */
+@Hide
 public class AppZygote {
     private static final String LOG_TAG = "AppZygote";
 
