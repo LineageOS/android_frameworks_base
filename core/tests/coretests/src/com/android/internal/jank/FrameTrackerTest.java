@@ -651,6 +651,31 @@ public class FrameTrackerTest {
     }
 
     @Test
+    public void testSurfaceCopyEnabled() {
+        FrameTracker.setCopySurfaceControlEnabled(true);
+        try {
+            final ArgumentCaptor<SurfaceControl> surfaceControlCaptor =
+                    ArgumentCaptor.forClass(SurfaceControl.class);
+            doReturn(mJankStatsRegistration).when(mSurfaceControlWrapper).addJankStatsListener(
+                    any(), surfaceControlCaptor.capture());
+            final FrameTracker tracker = spyFrameTracker(/* surfaceOnly= */ true);
+            when(mChoreographer.getVsyncId()).thenReturn(100L);
+            tracker.begin();
+            mRunnableArgumentCaptor.getValue().run();
+
+            final SurfaceControl captured = surfaceControlCaptor.getValue();
+            assertThat(captured).isNotNull();
+            assertThat(captured).isNotSameInstanceAs(mSurfaceControl);
+            assertThat(captured.isValid()).isTrue();
+
+            tracker.removeObservers();
+            assertThat(captured.isValid()).isFalse();
+        } finally {
+            FrameTracker.setCopySurfaceControlEnabled(false);
+        }
+    }
+
+    @Test
     public void testEndAnimationWithLastFrameSyncId() {
         final long[] expectedLastAnimationFrameVsyncId = { 0 };
         final long[] lastAnimationFrameVsyncId = { 0 };

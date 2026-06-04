@@ -85,6 +85,7 @@ import androidx.annotation.BinderThread;
 
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.jank.FrameTracker;
 import com.android.internal.jank.InteractionJankMonitor;
 import com.android.internal.protolog.ProtoLog;
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
@@ -411,6 +412,11 @@ public class Transitions implements RemoteCallable<Transitions>,
         mHomeTransitionObserver = homeTransitionObserver;
         mFocusTransitionObserver = focusTransitionObserver;
         mTransactionPool = pool;
+
+        if (com.android.window.flags.Flags.releaseAllTransitionSurfacesOnIdle()) {
+            // Enable copy because the surfaces may be released before FrameTracker finishes.
+            FrameTracker.setCopySurfaceControlEnabled(true);
+        }
 
         mTransitionTracer = new PerfettoTransitionTracer();
         if (com.android.window.flags.Flags.transitMixpatcherBase()) {
