@@ -45,6 +45,7 @@ public class NormalizerTest {
     @Mock private CountryDetector mMockCountryDetector;
 
     private Normalizer mNormalizer;
+    private Locale mOriginalLocale;
 
     @Before
     public void setUp() {
@@ -54,7 +55,17 @@ public class NormalizerTest {
         when(mMockContext.getSystemService(Context.COUNTRY_DETECTOR))
                 .thenReturn(mMockCountryDetector);
 
+        Country country = new Country("US", Country.COUNTRY_SOURCE_NETWORK);
+        when(mMockCountryDetector.detectCountry()).thenReturn(country);
+
+        mOriginalLocale = Locale.getDefault();
+
         mNormalizer = new Normalizer(mMockContext);
+    }
+
+    @After
+    public void tearDown() {
+        Locale.setDefault(mOriginalLocale);
     }
 
     @Test
@@ -126,13 +137,11 @@ public class NormalizerTest {
 
     @Test
     public void normalizePhoneNumberOrUseRaw_normalizable() {
-        java.util.Locale.setDefault(java.util.Locale.US);
         assertEquals("+12025550111", mNormalizer.normalizePhoneNumberOrUseRaw("(202) 555-0111"));
     }
 
     @Test
     public void normalizePhoneNumberOrUseRaw_unnormalizable() {
-        java.util.Locale.setDefault(java.util.Locale.US);
         assertEquals("123", mNormalizer.normalizePhoneNumberOrUseRaw("123"));
     }
 
