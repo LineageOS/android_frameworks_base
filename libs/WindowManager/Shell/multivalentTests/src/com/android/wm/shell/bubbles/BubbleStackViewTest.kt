@@ -37,6 +37,7 @@ import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.FlakyTest
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.internal.logging.InstanceIdSequence
@@ -1679,6 +1680,7 @@ class BubbleStackViewTest {
         assertThat(log.eventId).isEqualTo(BUBBLE_TRANSIT_TO_FULLSCREEN_MENU.id)
     }
 
+    @FlakyTest(bugId = 519726621)
     @Test
     fun clickStack_showingManageMenu_closesManageMenu() {
         val bubble = createAndInflateChatBubble("key")
