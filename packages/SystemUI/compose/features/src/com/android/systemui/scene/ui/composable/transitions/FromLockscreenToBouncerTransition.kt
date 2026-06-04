@@ -10,7 +10,7 @@ fun TransitionBuilder.lockscreenToBouncerTransition(
     durationScale: Double = 1.0,
     toBouncerTransitionViewModel: ToBouncerTransitionViewModel,
 ) {
-    lockscreenFadeOutTransition(durationScale = durationScale)
+    lockscreenFadeOutTransition(durationScale = durationScale, fadeBehindScrim = false)
     toBouncerTransition(viewModel = toBouncerTransitionViewModel)
 
     fractionRange(end = 0.3f, easing = Easings.PredictiveBack) {
