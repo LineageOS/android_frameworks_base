@@ -57,6 +57,7 @@ import com.android.systemui.settings.UserTracker
 import com.android.systemui.shade.ShadeViewController
 import com.android.systemui.shade.display.StatusBarTouchShadeDisplayPolicy
 import com.android.systemui.shade.display.domain.interactor.ShadeExpansionTargetDisplayInteractor
+import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.shared.recents.ILauncherProxy
 import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NAVIGATION_BAR_DISABLED
@@ -136,6 +137,7 @@ class LauncherProxyServiceTest : SysuiTestCase() {
     @Mock private lateinit var shellInterface: ShellInterface
     @Mock private lateinit var navBarController: NavigationBarController
     @Mock private lateinit var shadeViewController: ShadeViewController
+    @Mock private lateinit var shadeInteractor: ShadeInteractor
     @Mock private lateinit var sceneInteractor: SceneInteractor
     @Mock private lateinit var screenPinningRequest: ScreenPinningRequest
     @Mock private lateinit var navModeController: NavigationModeController
@@ -485,6 +487,18 @@ class LauncherProxyServiceTest : SysuiTestCase() {
                 .setExpansionIntentForNotificationElement(eq(event.displayId))
         }
 
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_BETTER_DESK_DEACTIVATION_IN_RECENTS_TRANSITION)
+    fun onOverviewShown_dualShade_collapsesShade() {
+        whenever(shadeModeInteractor.isDualShade).thenReturn(true)
+
+        subject.mSysUiProxy.onOverviewShown(Display.DEFAULT_DISPLAY)
+
+        TestableLooper.get(this).processAllMessages()
+
+        verify(shadeInteractor).collapseQuickSettingsShade("opening overview", null, true)
+    }
+
     private fun createLauncherProxyService(ctx: Context): LauncherProxyService {
         whenever(navBarController.canCreateNavBarOrTaskBar(anyInt())).thenReturn(true)
         return LauncherProxyService(
@@ -494,6 +508,7 @@ class LauncherProxyServiceTest : SysuiTestCase() {
             shellInterface,
             { navBarController },
             { shadeViewController },
+            { shadeInteractor },
             screenPinningRequest,
             navModeController,
             statusBarWinController,

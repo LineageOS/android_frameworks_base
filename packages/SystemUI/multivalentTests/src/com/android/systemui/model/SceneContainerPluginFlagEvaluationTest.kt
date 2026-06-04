@@ -180,6 +180,15 @@ class SceneContainerPluginFlagEvaluationTest(private val params: Params) : Sysui
                         ),
                 ),
                 Params(
+                    currentScene = Scenes.Gone,
+                    currentOverlays = setOf(Overlays.QuickSettingsShade),
+                    shadeMode = ShadeMode.Dual,
+                    expectedFlags =
+                        setOf(
+                            SYSUI_STATE_NOTIFICATION_PANEL_VISIBLE,
+                        ),
+                ),
+                Params(
                     currentScene = Scenes.Lockscreen,
                     currentOverlays = setOf(Overlays.NotificationsShade),
                     expectedFlags =

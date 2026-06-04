@@ -115,6 +115,7 @@ import com.android.systemui.settings.UserTracker;
 import com.android.systemui.shade.ShadeViewController;
 import com.android.systemui.shade.display.StatusBarTouchShadeDisplayPolicy;
 import com.android.systemui.shade.display.domain.interactor.ShadeExpansionTargetDisplayInteractor;
+import com.android.systemui.shade.domain.interactor.ShadeInteractor;
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor;
 import com.android.systemui.shared.recents.ILauncherProxy;
 import com.android.systemui.shared.recents.ISystemUiProxy;
@@ -165,6 +166,7 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
     private final Executor mMainExecutor;
     private final ShellInterface mShellInterface;
     private final Lazy<ShadeViewController> mShadeViewControllerLazy;
+    private final Lazy<ShadeInteractor> mShadeInteractorLazy;
     private final PerDisplayRepository<SysUiState> mPerDisplaySysUiStateRepository;
     private final DisplayRepository mDisplayRepository;
     private final HeadlessSystemUserMode mHeadlessSystemUserMode;
@@ -415,6 +417,12 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
                     mConnectionCallbacks.get(i).onOverviewShown();
                 }
                 mShellInterface.onOverviewShown(displayId);
+
+                // Dismiss shade on desktop
+                if (mShadeModeInteractor.isDualShade()) {
+                    mShadeInteractorLazy.get()
+                            .collapseQuickSettingsShade("opening overview", null, true);
+                }
             });
         }
 
@@ -722,6 +730,7 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
             ShellInterface shellInterface,
             Lazy<NavigationBarController> navBarControllerLazy,
             Lazy<ShadeViewController> shadeViewControllerLazy,
+            Lazy<ShadeInteractor> shadeInteractorLazy,
             ScreenPinningRequest screenPinningRequest,
             NavigationModeController navModeController,
             NotificationShadeWindowController statusBarWinController,
@@ -766,6 +775,7 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
         mMainExecutor = mainExecutor;
         mShellInterface = shellInterface;
         mShadeViewControllerLazy = shadeViewControllerLazy;
+        mShadeInteractorLazy = shadeInteractorLazy;
         mHandler = new Handler();
         mNavBarControllerLazy = navBarControllerLazy;
         mScreenPinningRequest = screenPinningRequest;

@@ -174,7 +174,8 @@ constructor(
                             !it.isVisible -> false
                             it.scene == Scenes.QuickSettings -> true
                             it.scene == Scenes.Shade && it.shadeMode is ShadeMode.Split -> true
-                            Overlays.QuickSettingsShade in it.overlays -> true
+                            Overlays.QuickSettingsShade in it.overlays ->
+                                it.shadeMode !is ShadeMode.Dual
                             else -> false
                         }
                     },
