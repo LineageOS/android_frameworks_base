@@ -14,5 +14,7 @@
  * limitations under the License.
  */
 
-/** @hide */
+@Hide
 package com.android.server.usage;
+import android.annotation.Hide;
+

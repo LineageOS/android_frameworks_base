@@ -58,6 +58,7 @@ import static com.android.server.locksettings.UnifiedProfilePasswordCrypto.profi
 import static com.android.server.locksettings.UnifiedProfilePasswordCrypto.removeKeystoreProfileKeyLegacy;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -234,9 +235,8 @@ import javax.crypto.NoSuchPaddingException;
  * The main clients of LockSettingsService are Keyguard (i.e. the lockscreen UI, which is part of
  * System UI), the Settings app (com.android.settings), and other parts of system_server.  Most
  * methods are protected by ACCESS_KEYGUARD_SECURE_STORAGE which only system processes can have.
- *
- * @hide
  */
+@Hide
 public class LockSettingsService extends ILockSettings.Stub {
     private static final String TAG = "LockSettingsService";
     private static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);

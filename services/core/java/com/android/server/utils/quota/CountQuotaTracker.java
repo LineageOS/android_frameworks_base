@@ -20,6 +20,7 @@ import static android.text.format.DateUtils.MINUTE_IN_MILLIS;
 
 import static com.android.server.utils.quota.Uptc.string;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.AlarmManager;
@@ -58,9 +59,8 @@ import java.util.function.Function;
  * Note: all limits are enforced per category unless explicitly stated otherwise.
  *
  * Test: atest com.android.server.utils.quota.CountQuotaTrackerTest
- *
- * @hide
  */
+@Hide
 public class CountQuotaTracker extends QuotaTracker {
     private static final String TAG = CountQuotaTracker.class.getSimpleName();
     private static final boolean DEBUG = false;

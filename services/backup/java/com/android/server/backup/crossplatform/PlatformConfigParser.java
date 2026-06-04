@@ -18,6 +18,7 @@ package com.android.server.backup.crossplatform;
 
 import static com.android.server.backup.BackupManagerService.TAG;
 
+import android.annotation.Hide;
 import android.app.backup.FullBackup;
 import android.app.backup.FullBackup.BackupScheme.PlatformSpecificParams;
 import android.content.pm.ApplicationInfo;
@@ -44,9 +45,8 @@ import java.util.Map;
  *
  * <p>This is similar to {@link FullBackup.BackupScheme}, but it does not require to be called
  * within an application context.
- *
- * @hide
  */
+@Hide
 public class PlatformConfigParser {
     // Supported platforms
     public static final String PLATFORM_IOS = "ios";

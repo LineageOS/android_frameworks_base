@@ -16,6 +16,7 @@
 
 package com.android.server.credentials;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.content.Context;
@@ -31,9 +32,8 @@ import android.util.Slog;
 
 /**
  * Central provider session that listens for provider callbacks, and maintains provider state.
- *
- * @hide
  */
+@Hide
 public final class ProviderClearSession extends ProviderSession<ClearCredentialStateRequest,
         Void>
         implements

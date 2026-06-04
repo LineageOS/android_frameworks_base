@@ -16,6 +16,7 @@
 
 package com.android.server.credentials;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -55,9 +56,8 @@ import java.util.Set;
 /**
  * Central provider session that listens for provider callbacks, and maintains provider state.
  * Will likely split this into remote response state and UI state.
- *
- * @hide
  */
+@Hide
 public final class ProviderGetSession extends ProviderSession<BeginGetCredentialRequest,
         BeginGetCredentialResponse>
         implements

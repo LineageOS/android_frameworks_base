@@ -16,6 +16,7 @@
 
 package com.android.server.om;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.om.OverlayInfo;
 import android.content.om.OverlayableInfo;
@@ -37,9 +38,8 @@ import java.util.Map;
  * Performs verification that a calling UID can act on a target package's overlayable.
  *
  * Actors requirements are specified in {@link android.content.om.OverlayManager}.
- *
- * @hide
  */
+@Hide
 public class OverlayActorEnforcer {
 
     private final PackageManagerHelper mPackageManager;

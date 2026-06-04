@@ -16,6 +16,7 @@
 
 package com.android.server.locksettings;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.util.IndentingPrintWriter;
@@ -30,9 +31,8 @@ import javax.crypto.SecretKey;
  * Provides APIs for {@link RebootEscrowManager} to access and manage the reboot escrow key.
  * Implementations need to find a way to persist the key across a reboot, and securely discards the
  * persisted copy.
- *
- * @hide
  */
+@Hide
 public interface RebootEscrowProviderInterface {
     @IntDef(prefix = {"TYPE_"}, value = {
             TYPE_HAL,

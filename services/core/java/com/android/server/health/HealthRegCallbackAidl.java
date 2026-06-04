@@ -16,6 +16,7 @@
 
 package com.android.server.health;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.health.HealthInfo;
@@ -35,9 +36,8 @@ import com.android.internal.annotations.VisibleForTesting;
  * HealthInfoCallback#update} is called.
  *
  * <p>AIDL variant of {@link HealthHalCallbackHidl}.
- *
- * @hide
  */
+@Hide
 // It is made public so Mockito can access this class. It should have been package private if not
 // for testing.
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)

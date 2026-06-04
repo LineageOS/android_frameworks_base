@@ -35,6 +35,7 @@ import static com.android.server.media.projection.MediaProjectionStopController.
 
 import android.Manifest;
 import android.annotation.EnforcePermission;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -116,8 +117,8 @@ public final class MediaProjectionManagerService extends SystemService
      * user to re-grant consent.
      *
      * <p>Enabled after version 33 (Android T), so applies to target SDK of 34+ (Android U+).
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)

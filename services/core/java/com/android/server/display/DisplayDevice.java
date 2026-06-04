@@ -19,6 +19,7 @@ package com.android.server.display;
 import static android.view.Surface.ROTATION_270;
 import static android.view.Surface.ROTATION_90;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.Context;
 import android.graphics.Point;
@@ -292,8 +293,8 @@ public abstract class DisplayDevice {
     /**
      * Returns the display mode that was being used when this display was first found by
      * display manager.
-     * @hide
      */
+    @Hide
     public Display.Mode getActiveDisplayModeAtStartLocked() {
         return EMPTY_DISPLAY_MODE;
     }

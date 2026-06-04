@@ -16,6 +16,7 @@
 
 package com.android.server.rollback;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.UserHandle;
 
@@ -23,9 +24,8 @@ import java.util.List;
 
 /**
  * A partial interface of IRollbackManager used by the system server only.
- *
- * @hide
  */
+@Hide
 public interface RollbackManagerInternal {
     /**
      * Exposed for use from the system server only. Callback from the package

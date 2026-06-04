@@ -16,6 +16,7 @@
 
 package com.android.server.security.rkp;
 
+import android.annotation.Hide;
 import android.os.CancellationSignal;
 import android.os.IBinder;
 import android.os.OperationCanceledException;
@@ -35,9 +36,8 @@ import java.util.concurrent.Executor;
 /**
  * Implements android.security.rkp.IRegistration as a thin wrapper around the java code
  * exported by com.android.rkp.
- *
- * @hide
  */
+@Hide
 final class RemoteProvisioningRegistration extends IRegistration.Stub {
     static final String TAG = RemoteProvisioningService.TAG;
     private final ConcurrentHashMap<IBinder, CancellationSignal> mGetKeyOperations =

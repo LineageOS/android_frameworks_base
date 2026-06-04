@@ -16,6 +16,7 @@
 
 package com.android.server.contentprotection;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Handler;
@@ -35,9 +36,8 @@ import java.util.stream.Collectors;
 
 /**
  * Manages whether the content protection is enabled for an app using a allowlist.
- *
- * @hide
  */
+@Hide
 public class ContentProtectionAllowlistManager {
 
     private static final String TAG = "ContentProtectionAllowlistManager";
@@ -172,14 +172,14 @@ public class ContentProtectionAllowlistManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     protected PackageMonitor createPackageMonitor() {
         return new ContentProtectionPackageMonitor();
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     protected IContentProtectionAllowlistCallback createAllowlistCallback() {

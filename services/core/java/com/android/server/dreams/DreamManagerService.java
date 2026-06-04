@@ -38,6 +38,7 @@ import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_WAKE
 import static com.android.server.wm.ActivityInterceptorCallback.DREAM_MANAGER_ORDERED_ID;
 
 import android.annotation.EnforcePermission;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -119,9 +120,8 @@ import java.util.function.Consumer;
 
 /**
  * Service api for managing dreams.
- *
- * @hide
  */
+@Hide
 public final class DreamManagerService extends SystemService {
     private static final boolean DEBUG = false;
     private static final String TAG = "DreamManagerService";
@@ -1313,8 +1313,8 @@ public final class DreamManagerService extends SystemService {
 
     /**
      * A helper interface to inject dependencies into {@link DreamManagerService}.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     interface Injector {
         Context getContext();

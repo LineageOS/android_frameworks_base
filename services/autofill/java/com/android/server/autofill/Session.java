@@ -114,6 +114,7 @@ import static com.android.server.autofill.SaveEventLogger.SAVE_UI_SHOWN_REASON_U
 import static com.android.server.wm.ActivityTaskManagerInternal.ASSIST_KEY_RECEIVER_EXTRAS;
 import static com.android.server.wm.ActivityTaskManagerInternal.ASSIST_KEY_STRUCTURE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -7146,9 +7147,8 @@ final class Session
 
     /**
      * The result of checking whether to show the save dialog, when session can be saved.
-     *
-     * @hide
      */
+    @Hide
     static final class SaveResult {
         /** Whether to record the save dialog has been shown. */
         private boolean mLogSaveShown;

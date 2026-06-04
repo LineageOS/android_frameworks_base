@@ -15,6 +15,7 @@
  */
 package com.android.server.accessibility;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.UiModeManager;
@@ -101,18 +102,16 @@ public record ForceInvertOverrideState(
 
     /**
      * Returns the list of force invert always disable apps.
-     *
-     * @hide
      */
+    @Hide
     public List<String> getAllForceInvertAlwaysDisableApps() {
         return packagesToDisable.stream().toList();
     }
 
     /**
      * Sets the ForceInvertOverrideState for a specific package.
-     *
-     * @hide
      */
+    @Hide
     public boolean setForceInvertOverrideStateForPackage(
             ContentResolver resolver,
             @Nullable String packageName,

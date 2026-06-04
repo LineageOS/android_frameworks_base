@@ -17,6 +17,7 @@
 package com.android.server.firewall;
 
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
 import android.app.AppGlobals;
@@ -144,8 +145,8 @@ public class IntentFirewall {
      * Gets the PackageManagerInternal service.
      *
      * @return {@link PackageManagerInternal} instance.
-     * @hide
      */
+    @Hide
     public PackageManagerInternal getPackageManager() {
         if (mPackageManager == null) {
             mPackageManager = LocalServices.getService(PackageManagerInternal.class);

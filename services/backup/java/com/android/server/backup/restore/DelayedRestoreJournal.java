@@ -16,6 +16,8 @@
 
 package com.android.server.backup.restore;
 
+import android.annotation.Hide;
+
 import com.android.internal.annotations.GuardedBy;
 
 import android.annotation.Nullable;
@@ -65,9 +67,8 @@ import java.util.Set;
  * DelayedRestoreRequest}s that cannot be satisfied immediately.
  *
  * <p>This class is thread-safe. All public methods are synchronized on an internal lock.
- *
- * @hide
  */
+@Hide
 public class DelayedRestoreJournal {
     private static final String TAG = "DelayedRestoreJournal";
     private static final String JOURNAL_FILENAME = "delayed-restore-journal";

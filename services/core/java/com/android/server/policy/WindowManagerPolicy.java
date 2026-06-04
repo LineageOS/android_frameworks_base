@@ -69,6 +69,7 @@ import static android.view.WindowManagerPolicyConstants.APPLICATION_MEDIA_SUBLAY
 import static android.view.WindowManagerPolicyConstants.APPLICATION_PANEL_SUBLAYER;
 import static android.view.WindowManagerPolicyConstants.APPLICATION_SUB_PANEL_SUBLAYER;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -162,8 +163,8 @@ public interface WindowManagerPolicy {
     /**
      * Register shortcuts for window manager to dispatch.
      * Shortcut code is packed as (metaState << Integer.SIZE) | keyCode
-     * @hide
      */
+    @Hide
     void registerShortcutKey(long shortcutCode, IShortcutService shortcutKeyReceiver)
             throws RemoteException;
 
@@ -403,7 +404,7 @@ public interface WindowManagerPolicy {
     // NOTE: screen off reasons are in order of significance, with more
     // important ones lower than less important ones.
 
-    /** @hide */
+    @Hide
     @IntDef({USER_ROTATION_FREE, USER_ROTATION_LOCKED})
     @Retention(RetentionPolicy.SOURCE)
     public @interface UserRotationMode {}
@@ -1109,8 +1110,8 @@ public interface WindowManagerPolicy {
      *
      * @param newValue {@code true} if the software keyboard is shown and the back key is expected
      *                 to dismiss the software keyboard.
-     * @hide
      */
+    @Hide
     default void setDismissImeOnBackKeyPressed(boolean newValue) {
         // Default implementation does nothing.
     }
@@ -1118,9 +1119,8 @@ public interface WindowManagerPolicy {
     /**
      * An internal getter to check whether the back key should dismiss the software keyboard (IME)
      * or not. Also see {@link #setDismissImeOnBackKeyPressed}.
-     *
-     * @hide
      */
+    @Hide
     // TODO(b/454308783): remove this and use IMMS's listener once it is ready.
     default boolean getDismissImeOnBackKeyPressed() {
         return false;
@@ -1128,14 +1128,14 @@ public interface WindowManagerPolicy {
 
     /**
      * Show the recents task list app.
-     * @hide
      */
+    @Hide
     public void showRecentApps();
 
     /**
      * Show the global actions dialog.
-     * @hide
      */
+    @Hide
     public void showGlobalActions();
 
     /**

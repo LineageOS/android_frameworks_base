@@ -16,6 +16,7 @@
 
 package com.android.server.timedetector;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.time.TimeCapabilitiesAndConfig;
@@ -31,9 +32,8 @@ import com.android.server.timezonedetector.StateChangeListener;
  *
  * <p>Methods marked with "[For device policy manager only]" are for use by the device policy
  * manager to set device state and must not enforce device policy restrictions.
- *
- * @hide
  */
+@Hide
 public interface TimeDetectorInternal {
 
     /**

@@ -19,6 +19,7 @@ package com.android.server.locksettings;
 import static android.security.Flags.improveRorDebugability;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -52,7 +53,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-/** @hide */
+@Hide
 public class ResumeOnRebootServiceProvider {
 
     private static final String PROVIDER_PACKAGE = DeviceConfig.getString(

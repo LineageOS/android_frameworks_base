@@ -16,6 +16,7 @@
 
 package com.android.server.credentials;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -53,9 +54,8 @@ import java.util.stream.Stream;
 /**
  * Central provider session that utilizes {@link CredentialDescriptionRegistry} and therefor is able
  * to bypass having to use a {@link RemoteCredentialService}.
- *
- * @hide
  */
+@Hide
 public class ProviderRegistryGetSession extends ProviderSession<CredentialOption,
         Set<CredentialDescriptionRegistry.FilterResult>> {
 

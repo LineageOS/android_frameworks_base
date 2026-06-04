@@ -17,6 +17,7 @@
 package com.android.server.pm.permission;
 
 import android.annotation.AppIdInt;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SpecialUsers.CanBeALL;
@@ -430,9 +431,8 @@ public interface PermissionManagerServiceInterface extends PermissionManagerInte
      * @param deviceId id of the persistent device you are checking against
      * @param userId id of the user for which to get permission flags
      * @return mapping of all permission states keyed by their permission names
-     *
-     * @hide
      */
+    @Hide
     Map<String, PermissionState> getAllPermissionStates(@NonNull String packageName,
             @NonNull String deviceId, @UserIdInt int userId);
 

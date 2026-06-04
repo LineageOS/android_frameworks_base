@@ -16,6 +16,7 @@
 
 package com.android.server.health;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.BatteryProperty;
@@ -43,9 +44,8 @@ import java.util.NoSuchElementException;
  * avoid race condition between death notification and new service notification.
  * Hence, a caller must check for transaction errors when calling into the
  * service.
- *
- * @hide Should only be used internally.
  */
+@Hide
 public abstract class HealthServiceWrapper {
     /** @return the handler thread. Exposed for testing. */
     @VisibleForTesting

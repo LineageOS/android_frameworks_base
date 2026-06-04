@@ -17,6 +17,7 @@ package com.android.server.adb;
 
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.UserIdInt;
 import android.content.ContentResolver;
@@ -291,8 +292,8 @@ public class AdbService extends IAdbManager.Stub {
 
     /**
      * @return true if the device supports secure ADB over Wi-Fi or Ethernet.
-     * @hide
      */
+    @Hide
     @Override
     public boolean isAdbWifiSupported() {
         mContext.enforceCallingPermission(
@@ -303,8 +304,8 @@ public class AdbService extends IAdbManager.Stub {
 
     /**
      * @return true if the device supports secure ADB over Wi-Fi and device pairing by QR code.
-     * @hide
      */
+    @Hide
     @Override
     public boolean isAdbWifiQrSupported() {
         mContext.enforceCallingPermission(

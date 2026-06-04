@@ -16,6 +16,7 @@
 
 package android.power;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.power.stats.Channel;
@@ -29,9 +30,8 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Power stats local system service interface.
- *
- * @hide Only for use within Android OS.
  */
+@Hide
 public abstract class PowerStatsInternal {
     /**
      * Returns the energy consumer info for all available {@link EnergyConsumer}

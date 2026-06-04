@@ -16,6 +16,7 @@
 
 package com.android.server.soundtrigger;
 
+import android.annotation.Hide;
 import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
@@ -29,9 +30,8 @@ import java.util.UUID;
 
 /**
  * Helper to manage the database of the sound models that have been registered on the device.
- *
- * @hide
  */
+@Hide
 public class SoundTriggerDbHelper extends SQLiteOpenHelper {
     static final String TAG = "SoundTriggerDbHelper";
     static final boolean DBG = false;

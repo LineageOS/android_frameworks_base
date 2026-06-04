@@ -16,6 +16,7 @@
 
 package com.android.server.security.keychain;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.ServiceSpecificException;
@@ -25,9 +26,8 @@ import android.security.keystore.KeyGenParameterSpec;
 /**
  * Implements {@link KeyChainManagerInternal} to provide APIs for other system_server components
  * like DevicePolicyManagerService. This class routes calls to the {@link KeyChainSystemService}.
- *
- * @hide
  */
+@Hide
 public final class KeyChainLocalService extends KeyChainManagerInternal {
 
     private static final String TAG = "KeyChainLocalService";

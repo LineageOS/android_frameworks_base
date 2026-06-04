@@ -16,6 +16,7 @@
 
 package com.android.server.display;
 
+import android.annotation.Hide;
 import android.util.IndentingPrintWriter;
 
 import java.util.ArrayList;
@@ -24,9 +25,8 @@ import java.util.List;
 /**
  * Represents a collection of {@link LogicalDisplay}s which act in unison for certain behaviors and
  * operations; particularly display-state.
- *
- * @hide
  */
+@Hide
 public class DisplayGroup {
     // Indicates that the display group is adjacent to the default group. Some of the
     // properties that happen for such groups in conjuncture with the default groups are

@@ -28,6 +28,7 @@ import static android.view.Display.DEFAULT_DISPLAY;
 import static com.android.server.policy.PhoneWindowManager.SYSTEM_DIALOG_REASON_ASSIST;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -118,9 +119,8 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
 
     /**
      * Type of process the hotword detection service is running in.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(
             prefix = {"SERVICE_TYPE_"},
             value = {

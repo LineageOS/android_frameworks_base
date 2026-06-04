@@ -16,6 +16,7 @@
 
 package com.android.server.usage;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.usage.UsageEvents;
@@ -90,11 +91,11 @@ import java.util.concurrent.TimeUnit;
  */
 public class UsageStatsDatabase {
     private static final int DEFAULT_CURRENT_VERSION = 5;
+
     /**
      * Current version of the backup schema
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static final int BACKUP_VERSION = 4;
 
@@ -143,9 +144,8 @@ public class UsageStatsDatabase {
     /**
      * UsageStatsDatabase constructor that allows setting the version number.
      * This should only be used for testing.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public UsageStatsDatabase(File dir, int version) {
         mIntervalDirs = new File[]{
@@ -277,7 +277,7 @@ public class UsageStatsDatabase {
         return true;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     void forceIndexFiles() {
         synchronized (mLock) {
@@ -1269,9 +1269,7 @@ public class UsageStatsDatabase {
         return getBackupPayload(key, BACKUP_VERSION);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public byte[] getBackupPayload(String key, int version) {
         if (version >= 1 && version <= 3) {
@@ -1345,9 +1343,7 @@ public class UsageStatsDatabase {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public @NonNull Set<String> applyRestoredPayload(String key, byte[] payload) {
         synchronized (mLock) {

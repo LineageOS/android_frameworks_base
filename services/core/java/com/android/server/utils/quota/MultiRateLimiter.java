@@ -16,6 +16,7 @@
 
 package com.android.server.utils.quota;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -44,9 +45,8 @@ import java.util.List;
  * as an additional constraint: all the user-package-tag combinations (UPTC) are considered to be in
  * the same {@link com.android.server.utils.quota.Category}.
  * </p>
- *
- * @hide
  */
+@Hide
 public class MultiRateLimiter {
     private static final String TAG = "MultiRateLimiter";
 

@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.net.Network;
 
@@ -26,9 +27,8 @@ import java.util.List;
 /**
  * Battery stats local system service interface. This is used to pass internal data out of
  * BatteryStatsImpl, as well as make unchecked calls into BatteryStatsImpl.
- *
- * @hide Only for use within Android OS.
  */
+@Hide
 public abstract class BatteryStatsInternal {
 
     public static final int CPU_WAKEUP_SUBSYSTEM_UNKNOWN = 0x1;
@@ -44,8 +44,8 @@ public abstract class BatteryStatsInternal {
      * bits to facilitate compact storage wherever convenient, this type is explicitly used to
      * denote a single subsystem and not a bitmask. Hence, the {@code flag} specification is
      * deliberately left out.
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"CPU_WAKEUP_SUBSYSTEM_"}, value = {
             CPU_WAKEUP_SUBSYSTEM_UNKNOWN,
             CPU_WAKEUP_SUBSYSTEM_ALARM,

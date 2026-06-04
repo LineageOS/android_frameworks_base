@@ -70,6 +70,7 @@ import static com.android.internal.util.FrameworkStatsLog.write;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -153,7 +154,7 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 
-/** @hide */
+@Hide
 public final class SensorPrivacyService extends SystemService {
 
     private static final String TAG = SensorPrivacyService.class.getSimpleName();
@@ -1000,8 +1001,8 @@ public final class SensorPrivacyService extends SystemService {
          * Sets camera privacy allowlist.
          * @param allowlist List of automotive driver assistance packages for
          * privacy allowlisting.
-         * @hide
          */
+        @Hide
         @Override
         public void setCameraPrivacyAllowlist(List<String> allowlist) {
             enforceManageSensorPrivacyPermission();

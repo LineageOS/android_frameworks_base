@@ -39,6 +39,7 @@ import static android.app.usage.UsageEvents.Event.SYSTEM_INTERACTION;
 import static android.app.usage.UsageEvents.Event.USER_INTERACTION;
 import static android.appwidget.flags.Flags.engagementMetrics;
 
+import android.annotation.Hide;
 import android.app.usage.ConfigurationStats;
 import android.app.usage.EventList;
 import android.app.usage.EventStats;
@@ -79,7 +80,8 @@ public class IntervalStats {
     public final EventTracker keyguardShownTracker = new EventTracker();
     public final EventTracker keyguardHiddenTracker = new EventTracker();
     public final ArrayMap<String, UsageStats> packageStats = new ArrayMap<>();
-    /** @hide */
+
+    @Hide
     public final SparseArray<UsageStats> packageStatsObfuscated = new SparseArray<>();
     public final ArrayMap<Configuration, ConfigurationStats> configurations = new ArrayMap<>();
     public Configuration activeConfiguration;
@@ -310,8 +312,8 @@ public class IntervalStats {
      * @param eventType event type as in {@link Event}
      * @param instanceId if className is an activity, the hashCode of ActivityRecord's appToken.
      *                 if className is not an activity, instanceId is not used.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public void update(String packageName, String className, long timeStamp, int eventType,
             int instanceId) {
@@ -332,9 +334,7 @@ public class IntervalStats {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public void addEvent(Event event) {
         // Cache common use strings
@@ -634,8 +634,8 @@ public class IntervalStats {
      * Parses the obfuscated tokenized data held in this interval stats object.
      *
      * @return {@code true} if any data was omitted while deobfuscating, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public boolean deobfuscateData(PackagesTokenData packagesTokenData) {
         final boolean statsOmitted = deobfuscateUsageStats(packagesTokenData);
         final boolean eventsOmitted = deobfuscateEvents(packagesTokenData);
@@ -826,8 +826,8 @@ public class IntervalStats {
 
     /**
      * Obfuscates the data in this instance of interval stats.
-     * @hide
      */
+    @Hide
     public void obfuscateData(PackagesTokenData packagesTokenData) {
         obfuscateUsageStatsData(packagesTokenData);
         obfuscateEventsData(packagesTokenData);

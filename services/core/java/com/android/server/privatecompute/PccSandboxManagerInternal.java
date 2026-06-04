@@ -30,6 +30,7 @@ import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_BINDER_PR
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_BINDER_PROXY_TRANSACTION_REPORTED__FAILURE_REASON__REMOTE_SERVICE_UNREACHABLE;
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_BINDER_PROXY_TRANSACTION_REPORTED__FAILURE_REASON__UNSAFE_PARCEL;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
@@ -86,9 +87,8 @@ import java.util.concurrent.Future;
 /**
  * Local interface for the PccSandboxManager that is used by other system services to interact with
  * the PCC sandbox.
- *
- * @hide Only for use within system_server.
  */
+@Hide
 public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
     private static final String TAG = "PccSandboxManagerInternal";
 

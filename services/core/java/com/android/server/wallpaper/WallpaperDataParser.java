@@ -28,6 +28,7 @@ import static com.android.server.wallpaper.WallpaperUtils.WALLPAPER_INFO;
 import static com.android.server.wallpaper.WallpaperUtils.getWallpaperDir;
 import static com.android.server.wallpaper.WallpaperUtils.makeWallpaperIdLocked;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.WallpaperColors;
@@ -73,8 +74,8 @@ import java.util.Map;
  * Helper for the wallpaper loading / saving / xml parsing
  * Only meant to be used lock held by WallpaperManagerService
  * Only meant to be instantiated once by WallpaperManagerService
- * @hide
  */
+@Hide
 public class WallpaperDataParser {
 
     private static final String TAG = WallpaperDataParser.class.getSimpleName();

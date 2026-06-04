@@ -16,6 +16,7 @@
 
 package com.android.server.media.quality;
 
+import android.annotation.Hide;
 import android.content.ContentValues;
 import android.database.Cursor;
 import android.hardware.audio.effect.DefaultExtension;
@@ -79,9 +80,8 @@ import java.util.UUID;
 
 /**
  * Utility class for media quality framework.
- *
- * @hide
  */
+@Hide
 public final class MediaQualityUtils {
 
     private static final int MAX_UUID_GENERATION_ATTEMPTS = 10;

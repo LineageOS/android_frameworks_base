@@ -27,6 +27,7 @@ import static com.android.server.wm.utils.DisplayInfoOverrides.WM_OVERRIDE_GROUP
 import static com.android.server.wm.utils.DisplayInfoOverrides.WM_OVERRIDE_GROUPS_ENUMSET;
 import static com.android.server.wm.utils.DisplayInfoOverrides.copyDisplayInfoFields;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Point;
@@ -1308,8 +1309,8 @@ final class LogicalDisplay {
 
     /**
      * A class that holds the display info and the frame rate overrides for a display.
-     * @hide
      */
+    @Hide
     @SuppressWarnings("ArrayRecordComponent")
     public record CachedDisplayInfo(
             boolean isEnabled,

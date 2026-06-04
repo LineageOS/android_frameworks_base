@@ -22,6 +22,7 @@ import static android.security.attestationverification.AttestationVerificationMa
 import static android.security.attestationverification.AttestationVerificationManager.PROFILE_PEER_DEVICE;
 import static android.security.attestationverification.AttestationVerificationManager.PROFILE_SELF_TRUSTED;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -50,9 +51,8 @@ import java.util.ArrayDeque;
 /**
  * A {@link SystemService} which provides functionality related to verifying attestations of
  * (usually) remote computing environments.
- *
- * @hide
  */
+@Hide
 public class AttestationVerificationManagerService extends SystemService {
 
     private static final String TAG = "AVF";

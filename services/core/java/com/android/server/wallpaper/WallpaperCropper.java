@@ -28,6 +28,7 @@ import static com.android.server.wallpaper.WallpaperUtils.RECORD_LOCK_FILE;
 import static com.android.server.wallpaper.WallpaperUtils.WALLPAPER;
 import static com.android.server.wallpaper.WallpaperUtils.getWallpaperDir;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.WallpaperManager;
 import android.content.Context;
@@ -60,8 +61,8 @@ import java.util.Locale;
 /**
  * Helper file for wallpaper cropping
  * Meant to have a single instance, only used internally by system_server
- * @hide
  */
+@Hide
 public class WallpaperCropper {
 
     private static final String TAG = WallpaperCropper.class.getSimpleName();

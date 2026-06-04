@@ -19,6 +19,7 @@ package com.android.server.net;
 import static com.android.server.net.NetworkPolicyManagerService.UidBlockedState.getAllowedReasonsForProcState;
 import static com.android.server.net.NetworkPolicyManagerService.UidBlockedState.getEffectiveBlockedReasons;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.ActivityManager.ProcessState;
 import android.net.Network;
@@ -29,9 +30,8 @@ import java.util.Set;
 
 /**
  * Network Policy Manager local system service interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class NetworkPolicyManagerInternal {
 
     /**

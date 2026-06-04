@@ -16,6 +16,7 @@
 
 package com.android.server.storage;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -35,9 +36,8 @@ import java.io.File;
  * The {@link VolumeInfo} class itself cannot safely implement Watchable, because it has several
  * UnsupportedAppUsage annotations and public fields, which allow it to be modified without
  * notifying watchers.
- *
- * @hide
  */
+@Hide
 public class WatchedVolumeInfo extends WatchableImpl {
     private final VolumeInfo mVolumeInfo;
 

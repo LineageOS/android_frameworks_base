@@ -15,6 +15,7 @@
  */
 package com.android.server.infra;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -27,9 +28,8 @@ import java.util.List;
 /**
  * A helper class used to resolve the name of the app-provided service a
  * {@link AbstractRemoteService} binds to.
- *
- * @hide
  */
+@Hide
 public interface ServiceNameResolver {
     /**
      * Listener for name changes.

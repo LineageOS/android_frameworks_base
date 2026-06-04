@@ -36,6 +36,7 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.TypeEvaluator;
 import android.animation.ValueAnimator;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.Size;
@@ -1832,9 +1833,8 @@ public final class ColorDisplayService extends SystemService {
         /**
          * Gets the computed brightness, in nits, when the reduce bright colors feature is applied
          * at the current strength.
-         *
-         * @hide
          */
+        @Hide
         public float getReduceBrightColorsAdjustedBrightnessNits(float nits) {
             return mReduceBrightColorsTintController.getAdjustedBrightness(nits);
         }

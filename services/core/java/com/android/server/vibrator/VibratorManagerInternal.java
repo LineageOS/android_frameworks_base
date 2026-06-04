@@ -16,6 +16,7 @@
 
 package com.android.server.vibrator;
 
+import android.annotation.Hide;
 import android.os.IBinder;
 import android.os.VibrationEffect;
 import android.os.VibrationAttributes;
@@ -26,9 +27,8 @@ import android.annotation.Nullable;
  * Vibrator manager local system service interface.
  *
  * Only for use within the system server.
- *
- * @hide
  */
+@Hide
 public abstract class VibratorManagerInternal {
 
     /**

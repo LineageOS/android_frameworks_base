@@ -15,6 +15,7 @@
  */
 package com.android.server.contentcapture;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -25,7 +26,7 @@ import com.android.internal.util.FrameworkStatsLog;
 
 import java.util.List;
 
-/** @hide */
+@Hide
 public final class ContentCaptureMetricsLogger {
     /**
      * Class only contains static utility functions, and should not be instantiated
@@ -33,19 +34,19 @@ public final class ContentCaptureMetricsLogger {
     private ContentCaptureMetricsLogger() {
     }
 
-    /** @hide */
+    @Hide
     public static void writeServiceEvent(int eventType, @NonNull String serviceName) {
         // we should not logging the application package name
         FrameworkStatsLog.write(FrameworkStatsLog.CONTENT_CAPTURE_SERVICE_EVENTS, eventType,
                 serviceName, /* componentName= */ null, 0, 0);
     }
 
-    /** @hide */
+    @Hide
     public static void writeServiceEvent(int eventType, @NonNull ComponentName service) {
         writeServiceEvent(eventType, ComponentName.flattenToShortString(service));
     }
 
-    /** @hide */
+    @Hide
     public static void writeSetWhitelistEvent(@Nullable ComponentName service,
             @Nullable List<String> packages, @Nullable List<ComponentName> activities) {
         final String serviceName = ComponentName.flattenToShortString(service);
@@ -58,7 +59,7 @@ public final class ContentCaptureMetricsLogger {
                 serviceName, /* allowListStr= */ null, packageCount, activityCount);
     }
 
-    /** @hide */
+    @Hide
     public static void writeSessionEvent(int sessionId, int event, int flags,
             @NonNull ComponentName service, boolean isChildSession) {
         // we should not logging the application package name
@@ -67,7 +68,7 @@ public final class ContentCaptureMetricsLogger {
             /* componentName= */ null, isChildSession);
     }
 
-    /** @hide */
+    @Hide
     public static void writeSessionFlush(int sessionId, @NonNull ComponentName service,
             @NonNull FlushMetrics fm, @NonNull ContentCaptureOptions options,
             int flushReason) {

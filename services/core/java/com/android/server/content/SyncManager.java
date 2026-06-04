@@ -25,6 +25,7 @@ import android.accounts.Account;
 import android.accounts.AccountAndUser;
 import android.accounts.AccountManager;
 import android.accounts.AccountManagerInternal;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -166,9 +167,8 @@ import java.util.function.Predicate;
  * are rescheduled. A rescheduled sync will get a new jobId.
  *
  * See also {@code SyncManager.md} in the same directory for how app-standby affects sync adapters.
- *
- * @hide
  */
+@Hide
 public class SyncManager {
     static final String TAG = "SyncManager";
 
@@ -2079,9 +2079,7 @@ public class SyncManager {
         return intent;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     class ActiveSyncContext extends ISyncContext.Stub
             implements ServiceConnection, IBinder.DeathRecipient {
         final SyncOperation mSyncOperation;

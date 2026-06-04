@@ -15,6 +15,7 @@
  */
 package com.android.server.contentcapture;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -28,9 +29,8 @@ import android.service.contentcapture.ActivityEvent.ActivityEventType;
 
 /**
  * ContentCapture Manager local system service interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class ContentCaptureManagerInternal {
 
     /**

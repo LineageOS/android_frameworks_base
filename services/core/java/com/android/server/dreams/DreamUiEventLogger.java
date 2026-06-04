@@ -16,6 +16,7 @@
 
 package com.android.server.dreams;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import com.android.internal.logging.UiEvent;
@@ -25,8 +26,8 @@ import com.android.internal.logging.UiEventLogger;
  * Logging interface for Dream UI events. Normal implementation is DreamUiEventLoggerImpl.
  *
  * See DreamUiEventReported atom in atoms.proto for more context.
- * @hide
  */
+@Hide
 public interface DreamUiEventLogger {
     /** Put your Event IDs in enums that implement this interface, and document them using the
      * UiEventEnum annotation.

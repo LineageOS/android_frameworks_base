@@ -16,6 +16,7 @@
 
 package com.android.server.uri;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Intent;
@@ -29,8 +30,8 @@ import java.io.PrintWriter;
 
 /**
  * Uri Grants local system service interface.
- * @hide Only for use within system server
  */
+@Hide
 public interface UriGrantsManagerInternal {
     void onSystemReady();
     void removeUriPermissionIfNeeded(UriPermission perm);

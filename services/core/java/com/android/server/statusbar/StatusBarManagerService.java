@@ -43,6 +43,7 @@ import android.agenticon.AgentTaskEvent;
 import android.agenticon.AgentTaskState;
 import android.agenticon.AgentTaskUpdate;
 import android.annotation.EnforcePermission;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -187,9 +188,7 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.S_V2)
     static final long REQUEST_LISTENING_MUST_MATCH_PACKAGE = 172251878L;
 
-    /**
-     * @hide
-     */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.TIRAMISU)
     static final long REQUEST_LISTENING_OTHER_USER_NOOP = 242194868L;
@@ -2428,9 +2427,8 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
 
     /**
      * Gets the navigation bar mode. Returns default value if no mode is set.
-     *
-     * @hide
      */
+    @Hide
     public @NavBarMode int getNavBarMode() {
         enforceStatusBar();
 
@@ -2518,9 +2516,8 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
      * permission.
      *
      * @param provider the nearby device information provider to register
-     *
-     * @hide
      */
+    @Hide
     @Override
     public void registerNearbyMediaDevicesProvider(
             @NonNull INearbyMediaDevicesProvider provider
@@ -2541,9 +2538,8 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
      * permission.
      *
      * @param provider the nearby device information provider to unregister
-     *
-     * @hide
      */
+    @Hide
     @Override
     public void unregisterNearbyMediaDevicesProvider(
             @NonNull INearbyMediaDevicesProvider provider
@@ -2567,7 +2563,7 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
                 "showRearDisplayDialog");
     }
 
-    /** @hide */
+    @Hide
     public void passThroughShellCommand(String[] args, FileDescriptor fd) {
         enforceStatusBarOrShell();
         runWithStatusBarIfPresent(

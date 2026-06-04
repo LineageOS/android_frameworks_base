@@ -16,6 +16,7 @@
 
 package com.android.server.contentsafety;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.ComponentName;
 import android.os.Binder;
@@ -24,7 +25,7 @@ import android.os.ShellCommand;
 import java.io.PrintWriter;
 import java.util.Objects;
 
-/** @hide */
+@Hide
 final class ContentSafetyShellCommand extends ShellCommand {
     private static final String TAG = "ContentSafetyShellCommand";
 

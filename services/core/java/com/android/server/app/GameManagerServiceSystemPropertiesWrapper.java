@@ -16,14 +16,15 @@
 
 package com.android.server.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.SystemProperties;
+
 /**
  * Wrapper interface to access {@link SystemProperties}.
- *
- * @hide
  */
+@Hide
 interface GameManagerServiceSystemPropertiesWrapper {
     /**
      * Get the String value for the given {@code key}.

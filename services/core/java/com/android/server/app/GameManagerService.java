@@ -30,6 +30,7 @@ import static com.android.server.wm.CompatScaleProvider.COMPAT_SCALE_MODE_GAME;
 
 import android.Manifest;
 import android.annotation.EnforcePermission;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -125,9 +126,8 @@ import java.util.Set;
  *
  * <p>Game service is a core service that monitors, coordinates game related features,
  * as well as collect metrics.</p>
- *
- * @hide
  */
+@Hide
 public final class GameManagerService extends IGameManagerService.Stub {
     public static final String TAG = "GameManagerService";
     // event strings used for logging
@@ -786,9 +786,7 @@ public final class GameManagerService extends IGameManagerService.Stub {
                 mFps = String.valueOf(config.getFpsOverride());
             }
 
-            /**
-             * @hide
-             */
+            @Hide
             public String toString() {
                 return "[Game Mode:" + mGameMode + ",Scaling:" + mScaling + ",Use Angle:"
                         + mUseAngle + ",Fps:" + mFps + ",Loading Boost Duration:"
@@ -967,9 +965,8 @@ public final class GameManagerService extends IGameManagerService.Stub {
 
     /**
      * SystemService lifecycle for GameService.
-     *
-     * @hide
      */
+    @Hide
     public static class Lifecycle extends SystemService {
         private GameManagerService mService;
 
@@ -1877,9 +1874,7 @@ public final class GameManagerService extends IGameManagerService.Stub {
         return listStrSb.toString();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     void updateConfigsForUser(@UserIdInt int userId, boolean checkGamePackage,
             String... packageNames) {
@@ -2027,9 +2022,7 @@ public final class GameManagerService extends IGameManagerService.Stub {
         return new ArrayList<>(packageSet);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public GamePackageConfiguration getConfig(String packageName, int userId) {
         GamePackageConfiguration overrideConfig = null;
         GamePackageConfiguration config;

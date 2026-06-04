@@ -22,6 +22,7 @@ import static android.view.Display.Mode.INVALID_MODE_ID;
 
 import static com.android.server.display.BrightnessMappingStrategy.INVALID_NITS;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.ActivityThread;
 import android.content.Context;
@@ -314,8 +315,8 @@ final class LocalDisplayAdapter extends DisplayAdapter {
 
         /**
          * Returns the boot display mode of this display.
-         * @hide
          */
+        @Hide
         @Override
         public Display.Mode getActiveDisplayModeAtStartLocked() {
             return findMode(findMatchingModeIdLocked(mActiveSfDisplayModeAtStartId));

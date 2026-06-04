@@ -16,6 +16,7 @@
 
 package com.android.server.pm.permission;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -44,9 +45,8 @@ public final class LegacyPermissionState {
      * Copy from another permission state.
      *
      * @param other the other permission state.
-     *
-     * @hide
      */
+    @Hide
     public void copyFrom(@NonNull LegacyPermissionState other) {
         if (other == this) {
             return;
@@ -68,9 +68,8 @@ public final class LegacyPermissionState {
 
     /**
      * Reset this permission state.
-     *
-     * @hide
      */
+    @Hide
     public void reset() {
         mUserStates.clear();
         mMissing.clear();
@@ -109,9 +108,8 @@ public final class LegacyPermissionState {
      * @param permissionName the permission name
      * @param userId the user ID
      * @return the permission state
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public PermissionState getPermissionState(@NonNull String permissionName,
             @UserIdInt int userId) {
@@ -145,9 +143,8 @@ public final class LegacyPermissionState {
      *
      * @param permissionNames the permission names
      * @return whether there are any permission states
-     *
-     * @hide
      */
+    @Hide
     public boolean hasPermissionState(@NonNull Collection<String> permissionNames) {
         final int userStatesSize = mUserStates.size();
         for (int i = 0; i < userStatesSize; i++) {

@@ -16,6 +16,7 @@
 
 package com.android.server.power;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.IActivityManager;
@@ -41,9 +42,8 @@ import java.util.List;
 /**
  * The shutdown check points are a recording of more detailed information of the origin of calls to
  * system shutdown and reboot framework methods.
- *
- * @hide
  */
+@Hide
 public final class ShutdownCheckPoints {
 
     private static final String TAG = "ShutdownCheckPoints";

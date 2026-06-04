@@ -15,6 +15,7 @@
  */
 package com.android.server.power.stats;
 
+import android.annotation.Hide;
 import android.os.Handler;
 import android.util.Slog;
 
@@ -259,8 +260,8 @@ public class CpuCyclePerUidCollector extends CpuPowerStatsCollector {
 
     /**
      * Returns the descriptor of PowerStats produced by this collector.
-     * @hide
      */
+    @Hide
     @com.android.internal.annotations.VisibleForTesting
     public PowerStats.Descriptor getPowerStatsDescriptor() {
         ensureInitialized();

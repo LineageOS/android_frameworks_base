@@ -16,6 +16,7 @@
 
 package com.android.server.soundtrigger;
 
+import android.annotation.Hide;
 import android.telephony.Annotation;
 import android.telephony.SubscriptionInfo;
 import android.telephony.SubscriptionManager;
@@ -34,9 +35,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Handles monitoring telephony call state across active subscriptions.
- *
- * @hide
  */
+@Hide
 public class PhoneCallStateHandler {
 
     public interface Callback {

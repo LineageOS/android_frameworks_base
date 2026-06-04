@@ -16,6 +16,7 @@
 
 package com.android.server.timedetector;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -45,9 +46,8 @@ import java.lang.annotation.Target;
  * <p>Most calls will be handled by a single thread but that is not true for all calls. For example
  * {@link #dump(IndentingPrintWriter, String[])}) may be called on a different thread so
  * implementations must handle thread safety.
- *
- * @hide
  */
+@Hide
 public interface TimeDetectorStrategy extends Dumpable {
 
     @IntDef({ORIGIN_TELEPHONY, ORIGIN_MANUAL, ORIGIN_NETWORK, ORIGIN_GNSS, ORIGIN_EXTERNAL})

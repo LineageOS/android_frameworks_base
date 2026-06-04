@@ -18,6 +18,7 @@ package com.android.server.backup.crossplatform;
 
 import static com.android.server.backup.UserBackupManagerService.CROSS_PLATFORM_MANIFEST_VERSION;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.backup.FullBackup.BackupScheme.PlatformSpecificParams;
 import android.text.TextUtils;
@@ -34,9 +35,8 @@ import java.util.List;
 
 /**
  * Parses a cross-platform manifest file stored in a backup.
- *
- * @hide
  */
+@Hide
 public class CrossPlatformManifestParser {
     /**
      * Takes the contents of a cross platform manifest file and returns a {@link

@@ -16,15 +16,15 @@
 
 package com.android.server.os;
 
+import android.annotation.Hide;
 import android.content.Context;
 
 import com.android.server.SystemService;
 
 /**
  * Service that provides a privileged API to capture and consume bugreports.
- *
- * @hide
  */
+@Hide
 public class BugreportManagerService extends SystemService {
     private static final String TAG = "BugreportManagerService";
 

@@ -17,6 +17,7 @@
 package com.android.server.content;
 
 import android.accounts.Account;
+import android.annotation.Hide;
 import android.app.job.JobInfo;
 import android.content.ContentResolver;
 import android.content.ContentResolver.SyncExemption;
@@ -31,8 +32,8 @@ import android.util.Slog;
  * Value type that represents a sync operation.
  * This holds all information related to a sync operation - both one off and periodic.
  * Data stored in this is used to schedule a job with the JobScheduler.
- * @hide
  */
+@Hide
 public class SyncOperation {
     public static final String TAG = "SyncManager";
 

@@ -18,6 +18,7 @@ package com.android.server.companion.virtual.computercontrol.utils;
 
 import static android.Manifest.permission.ACCESS_COMPUTER_CONTROL;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.companion.virtual.VirtualDeviceManager;
@@ -30,9 +31,8 @@ import com.android.server.pm.permission.PermissionManagerServiceInterface;
 
 /**
  * Utility methods for Computer Control.
- *
- * @hide
  */
+@Hide
 public final class ComputerControlUtils {
 
     private static final String TAG = "ComputerControlUtils";

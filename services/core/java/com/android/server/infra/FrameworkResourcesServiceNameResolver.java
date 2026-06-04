@@ -16,6 +16,7 @@
 package com.android.server.infra;
 
 import android.annotation.ArrayRes;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StringRes;
@@ -26,9 +27,8 @@ import java.io.PrintWriter;
 /**
  * Gets the service name using a framework resources, temporarily changing the service if necessary
  * (typically during CTS tests or service development).
- *
- * @hide
  */
+@Hide
 public final class FrameworkResourcesServiceNameResolver extends ServiceNameBaseResolver {
 
     private final int mStringResourceId;

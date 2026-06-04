@@ -16,6 +16,7 @@
 
 package com.android.server.app;
 
+import android.annotation.Hide;
 import android.app.GameManager;
 import android.os.FileUtils;
 import android.util.ArrayMap;
@@ -41,9 +42,8 @@ import java.io.IOException;
 
 /**
  * Persists all GameService related settings.
- *
- * @hide
  */
+@Hide
 public class GameManagerSettings {
     public static final String TAG = "GameManagerService_GameManagerSettings";
     // The XML file follows the below format:

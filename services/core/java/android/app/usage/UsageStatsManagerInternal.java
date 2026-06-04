@@ -18,6 +18,7 @@ package android.app.usage;
 
 import android.annotation.CurrentTimeMillisLong;
 import android.annotation.ElapsedRealtimeLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -37,9 +38,8 @@ import java.util.Set;
 
 /**
  * UsageStatsManager local system service interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class UsageStatsManagerInternal {
 
     /**
@@ -141,8 +141,8 @@ public abstract class UsageStatsManagerInternal {
      * @param locusId The locusId a unique, stable id that identifies this activity.
      * @param appToken ActivityRecord's appToken.
      * {@link UsageEvents}
-     * @hide
      */
+    @Hide
     public abstract void reportLocusUpdate(@NonNull ComponentName activity, @UserIdInt int userId,
             @Nullable LocusId locusId, @NonNull IBinder appToken);
 

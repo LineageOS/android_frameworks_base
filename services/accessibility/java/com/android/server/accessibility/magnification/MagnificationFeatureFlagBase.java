@@ -16,6 +16,7 @@
 
 package com.android.server.accessibility.magnification;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Binder;
 import android.provider.DeviceConfig;
@@ -29,8 +30,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Abstract base class to encapsulates the feature flags for magnification features.
  *
  * @see DeviceConfig
- * @hide
  */
+@Hide
 abstract class MagnificationFeatureFlagBase {
 
     abstract String getNamespace();
