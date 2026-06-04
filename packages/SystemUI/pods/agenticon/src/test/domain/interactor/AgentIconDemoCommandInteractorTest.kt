@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.agenticon.data.repository
+package com.android.systemui.agenticon.domain.interactor
 
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -22,7 +22,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
-import com.android.systemui.agenticon.shared.model.AgentIconModel
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.res.R
@@ -35,11 +34,11 @@ import org.junit.runner.RunWith
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
-class AgentIconDemoCommandRepositoryTest : SysuiTestCase() {
+class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
 
     private val kosmos = testKosmosNew()
 
-    private val Kosmos.underTest by Kosmos.Fixture { agentIconDemoCommandRepository }
+    private val Kosmos.underTest by Kosmos.Fixture { agentIconDemoCommandInteractor }
 
     @Test
     @DisableFlags(StatusBarAgentIcon.FLAG_NAME)
@@ -67,9 +66,7 @@ class AgentIconDemoCommandRepositoryTest : SysuiTestCase() {
 
             executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello"))
 
-            val state = underTest.demoAgentIconState
-            assertThat(state).isInstanceOf(AgentIconModel.Whisper::class.java)
-            assertThat((state as AgentIconModel.Whisper).text).isEqualTo("Hello")
+            assertThat(kosmos.whisperSceneRepository.text).isEqualTo("Hello")
         }
 
     @Test
@@ -80,43 +77,56 @@ class AgentIconDemoCommandRepositoryTest : SysuiTestCase() {
 
             executeShellCommand(arrayOf(AgentIconCommand.NAME, "--icon", "cake"))
 
-            val state = underTest.demoAgentIconState
-            assertThat(state).isInstanceOf(AgentIconModel.Icon::class.java)
-            assertThat((state as AgentIconModel.Icon).icon.icon.resId).isEqualTo(R.drawable.ic_cake)
+            assertThat(kosmos.iconSceneRepository.icon?.icon?.resId).isEqualTo(R.drawable.ic_cake)
         }
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun execute_unknownIcon_setsGoneState() =
+    fun execute_unknownIcon_clearsState() =
         kosmos.runTest {
             underTest.start()
 
             executeShellCommand(arrayOf(AgentIconCommand.NAME, "--icon", "unknown"))
 
-            assertThat(underTest.demoAgentIconState).isEqualTo(AgentIconModel.Gone)
+            assertThat(kosmos.iconSceneRepository.icon).isNull()
         }
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun execute_noArgs_setsGoneState() =
+    fun execute_noArgs_clearsState() =
         kosmos.runTest {
             underTest.start()
 
             executeShellCommand(arrayOf(AgentIconCommand.NAME))
 
-            assertThat(underTest.demoAgentIconState).isEqualTo(AgentIconModel.Gone)
+            assertThat(kosmos.iconSceneRepository.icon).isNull()
         }
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun execute_bothParams_textTakesPrecedence() =
+    fun execute_clearParam_clearsState() =
+        kosmos.runTest {
+            underTest.start()
+
+            executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello", "--icon", "cake"))
+            assertThat(kosmos.whisperSceneRepository.text).isEqualTo("Hello")
+            assertThat(kosmos.iconSceneRepository.icon?.icon?.resId).isEqualTo(R.drawable.ic_cake)
+
+            executeShellCommand(arrayOf(AgentIconCommand.NAME, "-c"))
+
+            assertThat(kosmos.iconSceneRepository.icon).isNull()
+            assertThat(kosmos.whisperSceneRepository.text).isNull()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun execute_bothParams_updatesBothStateAndEvent() =
         kosmos.runTest {
             underTest.start()
 
             executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello", "--icon", "cake"))
 
-            val state = underTest.demoAgentIconState
-            assertThat(state).isInstanceOf(AgentIconModel.Whisper::class.java)
-            assertThat((state as AgentIconModel.Whisper).text).isEqualTo("Hello")
+            assertThat(kosmos.whisperSceneRepository.text).isEqualTo("Hello")
+            assertThat(kosmos.iconSceneRepository.icon?.icon?.resId).isEqualTo(R.drawable.ic_cake)
         }
 }

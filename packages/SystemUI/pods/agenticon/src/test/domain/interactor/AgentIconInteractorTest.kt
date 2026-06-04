@@ -25,8 +25,6 @@ import android.graphics.drawable.Icon
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.agenticon.data.repository.iconSceneRepository
-import com.android.systemui.agenticon.data.repository.whisperSceneRepository
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.advanceTimeBy
