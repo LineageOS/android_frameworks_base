@@ -16,6 +16,7 @@
 
 package android.filterpacks.videoproc;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.filterfw.core.FilterContext;
 import android.filterfw.core.GenerateFieldPort;
@@ -35,9 +36,7 @@ import java.lang.Math;
 import java.util.Arrays;
 import java.nio.ByteBuffer;
 
-/**
- * @hide
- */
+@Hide
 public class BackDropperFilter extends Filter {
     /** User-visible parameters */
 

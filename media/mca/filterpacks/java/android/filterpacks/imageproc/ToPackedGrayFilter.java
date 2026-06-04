@@ -17,6 +17,7 @@
 
 package android.filterpacks.imageproc;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.filterfw.core.FilterContext;
 import android.filterfw.core.Frame;
@@ -28,9 +29,8 @@ import android.filterfw.core.ShaderProgram;
 import android.filterfw.format.ImageFormat;
 
 import java.lang.Math;
-/**
- * @hide
- */
+
+@Hide
 public class ToPackedGrayFilter extends Filter {
 
     @GenerateFieldPort(name = "owidth", hasDefault = true)

@@ -16,6 +16,7 @@
 
 package android.filterpacks.imageproc;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.filterfw.core.FilterContext;
 import android.filterfw.core.Frame;
@@ -29,9 +30,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 
-/**
- * @hide
- */
+@Hide
 public class RedEyeFilter extends Filter {
 
     private static final float RADIUS_RATIO = 0.06f;

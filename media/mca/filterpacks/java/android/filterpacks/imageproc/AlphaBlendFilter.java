@@ -17,13 +17,12 @@
 
 package android.filterpacks.imageproc;
 
+import android.annotation.Hide;
 import android.filterfw.core.FilterContext;
 import android.filterfw.core.Program;
 import android.filterfw.core.ShaderProgram;
 
-/**
- * @hide
- */
+@Hide
 public class AlphaBlendFilter extends ImageCombineFilter {
 
     private final String mAlphaBlendShader =

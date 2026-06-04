@@ -17,6 +17,7 @@
 
 package android.filterpacks.videosrc;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.filterfw.core.FilterContext;
 import android.filterfw.core.Frame;
@@ -36,9 +37,7 @@ import android.graphics.SurfaceTexture;
 
 import android.util.Log;
 
-/**
- * @hide
- */
+@Hide
 public class SurfaceTextureTarget extends Filter {
 
     private final int RENDERMODE_STRETCH   = 0;

@@ -17,12 +17,11 @@
 
 package android.filterpacks.base;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.filterfw.core.FilterContext;
 
-/**
- * @hide
- */
+@Hide
 public class NullFilter extends Filter {
 
     public NullFilter(String name) {

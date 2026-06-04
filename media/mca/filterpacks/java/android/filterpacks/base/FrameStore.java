@@ -17,14 +17,13 @@
 
 package android.filterpacks.base;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.filterfw.core.FilterContext;
 import android.filterfw.core.Frame;
 import android.filterfw.core.GenerateFieldPort;
 
-/**
- * @hide
- */
+@Hide
 public class FrameStore extends Filter {
 
     @GenerateFieldPort(name = "key")

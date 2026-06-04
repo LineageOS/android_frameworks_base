@@ -16,6 +16,7 @@
 
 package android.service.media;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -88,8 +89,8 @@ public abstract class MediaBrowserService extends Service {
 
     /**
      * A key for passing the MediaItem to the ResultReceiver in getItem.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final String KEY_MEDIA_ITEM = "media_item";
 
@@ -100,7 +101,7 @@ public abstract class MediaBrowserService extends Service {
     private static final int RESULT_OK = 0;
     private final ServiceBinder mBinder;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, value = { RESULT_FLAG_OPTION_NOT_HANDLED,
             RESULT_FLAG_ON_LOAD_ITEM_NOT_IMPLEMENTED })
@@ -614,8 +615,8 @@ public abstract class MediaBrowserService extends Service {
          * <p>When using {@link #EXTRA_RECENT}, this flag is assumed to be set as well.
          *
          * @see android.content.Context#BIND_INCLUDE_CAPABILITIES
-         * @hide
          */
+        @Hide
         public static final String EXTRA_EXCLUDE_CAPABILITIES =
                 "android.service.media.extra.EXCLUDE_CAPABILITIES";
 

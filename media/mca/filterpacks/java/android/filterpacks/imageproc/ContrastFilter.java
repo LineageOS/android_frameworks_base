@@ -17,14 +17,13 @@
 
 package android.filterpacks.imageproc;
 
+import android.annotation.Hide;
 import android.filterfw.core.FilterContext;
 import android.filterfw.core.NativeProgram;
 import android.filterfw.core.Program;
 import android.filterfw.core.ShaderProgram;
 
-/**
- * @hide
- */
+@Hide
 public class ContrastFilter extends SimpleImageFilter {
 
     private static final String mContrastShader =
