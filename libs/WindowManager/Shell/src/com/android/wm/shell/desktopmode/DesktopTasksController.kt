@@ -2260,6 +2260,31 @@ class DesktopTasksController(
         dragToDesktopTransitionHandler.onSplitSelectAnimationStarted(taskId)
     }
 
+    /** Notify the [DesktopTasksController] that split selection has become active. */
+    fun onSplitSelectionActive(displayId: Int) {
+        if (!Flags.enableDesktopFirstPolicySourceAwareLaunchRootBugfix()) {
+            return
+        }
+        val repository = userRepositories.getProfile(shellController.currentUserId)
+        val activeDeskId = repository.getActiveDeskId(displayId)
+        if (activeDeskId != null && activeDeskId != INVALID_DESK_ID) {
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "DesktopTasksController: Split selection active on display=%d, deactivating" +
+                    " desk=%d",
+                displayId,
+                activeDeskId,
+            )
+            deactivateDesk(
+                deskId = activeDeskId,
+                userId = shellController.currentUserId,
+                skipWallpaperAndHomeOrdering = true,
+                exitReason = ExitReason.ENTER_SPLIT,
+                skipReorder = Flags.enablePreserveDesktopZOrderOnExit(),
+            )
+        }
+    }
+
     /**
      * Perform clean up of the desktop wallpaper activity if the closed window task is the last
      * active task.
@@ -6344,6 +6369,7 @@ class DesktopTasksController(
         userId: Int,
         skipWallpaperAndHomeOrdering: Boolean,
         exitReason: ExitReason,
+        skipReorder: Boolean = false,
     ) {
         val repository = userRepositories.getProfile(userId)
         if (deskId !in repository.getAllDeskIds()) {
@@ -6372,6 +6398,7 @@ class DesktopTasksController(
                 removingLastTaskId = null,
                 skipWallpaperAndHomeOrdering = skipWallpaperAndHomeOrdering,
                 exitReason = exitReason,
+                skipReorder = skipReorder,
             )
         val transition = transitions.startTransition(TRANSIT_TO_BACK, wct, /* handler= */ null)
         runOnTransitStart?.invoke(transition)
@@ -7749,6 +7776,12 @@ class DesktopTasksController(
         override fun onSplitSelectAnimationStarted(taskId: Int) {
             executeRemoteCallWithTaskPermission(controller, "onSplitSelectAnimationStarted") { c ->
                 c.onSplitSelectAnimationStarted(taskId)
+            }
+        }
+
+        override fun onSplitSelectionActive(displayId: Int) {
+            executeRemoteCallWithTaskPermission(controller, "onSplitSelectionActive") { c ->
+                c.onSplitSelectionActive(displayId)
             }
         }
 
