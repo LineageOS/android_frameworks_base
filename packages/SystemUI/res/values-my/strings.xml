@@ -501,6 +501,8 @@
     <string name="quick_settings_cast_detail_subtitle" msgid="6406833630052788623">"စက်များကို ရှာနေသည်…"</string>
     <string name="quick_settings_cast_no_network" msgid="3863016850468559522">"Wi-Fi (သို့) အီသာနက်ချိတ်ဆက်မှု မရှိပါ"</string>
     <string name="quick_settings_cast_disconnect" msgid="4836025217838730930">"ချိတ်ဆက်မှုဖြုတ်ရန်"</string>
+    <!-- no translation found for quick_settings_audio_tile_detail_title (6372896496645656134) -->
+    <skip />
     <string name="quick_settings_audio_current_input" msgid="8219735427828862612">"လက်ရှိမိုက်မှာ"</string>
     <string name="quick_settings_audio_output_section_title" msgid="3448300919285193209">"ထုတ်လုပ်ချက်"</string>
     <string name="quick_settings_audio_input_section_title" msgid="9203723659866975215">"ထည့်သွင်းချက်"</string>
@@ -1117,7 +1119,8 @@
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"ဆက်တင်များ ဖွင့်ရန်"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"ဒစ်ဂျစ်တယ်အထောက်အကူ ဖွင့်ရန်"</string>
     <string name="group_system_access_contextual_search" msgid="525635757621336007">"ဆက်စပ်ရှာဖွေမှု"</string>
-    <string name="group_system_access_contextual_cursor" msgid="200587108400598774">"အကြောင်းအရာဆက်စပ် ကာဆာ"</string>
+    <!-- no translation found for group_system_access_contextual_cursor (1326407815108422772) -->
+    <skip />
     <string name="group_system_lock_screen" msgid="7391191300363416543">"လော့ခ်စခရင်"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"မှတ်စုရေးရန်"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"တစ်ပြိုင်နက် များစွာလုပ်ခြင်း"</string>
@@ -1235,7 +1238,6 @@
     <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"ရွေးရန်"</string>
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"ပြန်ဖြုတ်ရန်"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"<xliff:g id="NAME">%1$s</xliff:g> ကို နောက်ဆုံးနေရာသို့ ထည့်ရန်"</string>
-    <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"<xliff:g id="POSITION">%1$d</xliff:g> အနေအထား"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"အကွက်ငယ် ထည့်ပြီးဖြစ်သည်"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"အကွက်ငယ်ကို ထည့်ပြီးပါပြီ"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"အကွက်ငယ်ကို ဖယ်ရှားပြီးပါပြီ"</string>
@@ -1576,6 +1578,9 @@
     <string name="battery_state_unknown_notification_text" msgid="13720937839460899">"နောက်ထပ်အချက်အလက်များအတွက် တို့ပါ"</string>
     <string name="qs_alarm_tile_no_alarm" msgid="4826472008616807923">"နှိုးစက်ပေးမထားပါ"</string>
     <string name="accessibility_bouncer" msgid="5896923685673320070">"ဖန်သားပြင်လော့ခ် ထည့်ရန်"</string>
+    <string name="accessibility_keyguard_enter_pin" msgid="3796294539450879766">"ပင်နံပါတ် ထည့်ရန်"</string>
+    <string name="accessibility_keyguard_enter_password" msgid="8116290189185963440">"စကားဝှက် ထည့်ရန်"</string>
+    <string name="accessibility_keyguard_enter_pattern" msgid="7640644466858596869">"ပုံဖော်ခြင်း ထည့်ရန်"</string>
     <string name="accessibility_side_fingerprint_indicator_label" msgid="1673807833352363712">"လက်ဗွေ အာရုံခံကိရိယာကို တို့ပါ။ ၎င်းသည် ဖုန်းဘေးရှိ ခလုတ်အတို ဖြစ်သည်"</string>
     <string name="accessibility_fingerprint_label" msgid="5255731221854153660">"လက်ဗွေ အာရုံခံကိရိယာ"</string>
     <string name="accessibility_authenticate_hint" msgid="798914151813205721">"အထောက်အထားစိစစ်ရန်"</string>
@@ -1926,11 +1931,16 @@
     <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
     <skip />
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"နောက်သို့"</string>
-    <string name="accessibility_hearing_device_battery_level" msgid="1032601787487328432">"ဘက်ထရီ %s"</string>
-    <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"L ဘက်ထရီ %1$s    R ဘက်ထရီ %2$s"</string>
-    <string name="accessibility_hearing_device_left_battery_level" msgid="327961080394238636">"L ဘက်ထရီ %1$s"</string>
-    <string name="accessibility_hearing_device_right_battery_level" msgid="7598843215226414563">"R ဘက်ထရီ %1$s"</string>
-    <string name="accessibility_hearing_device_notification_channel_name" msgid="7365020777623709400">"နားကြားကိရိယာ အခြေအနေ"</string>
+    <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (4680522439388463991) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_battery_level (5244011098706226930) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_right_battery_level (2150014011257932339) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_notification_channel_name (5647645780274414478) -->
+    <skip />
     <string name="more_options_edit" msgid="6337988646114341329">"ပြင်ရန်"</string>
     <string name="more_options_move" msgid="2226159413422979066">"ရွှေ့ရန်"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"အားလုံး ဖယ်ရှားရန်"</string>

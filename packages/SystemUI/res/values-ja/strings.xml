@@ -503,6 +503,8 @@
     <string name="quick_settings_cast_detail_subtitle" msgid="6406833630052788623">"デバイスを検出しています..."</string>
     <string name="quick_settings_cast_no_network" msgid="3863016850468559522">"Wi-Fi またはイーサネットに接続されていません"</string>
     <string name="quick_settings_cast_disconnect" msgid="4836025217838730930">"接続を解除"</string>
+    <!-- no translation found for quick_settings_audio_tile_detail_title (6372896496645656134) -->
+    <skip />
     <string name="quick_settings_audio_current_input" msgid="8219735427828862612">"現在のマイク入力:"</string>
     <string name="quick_settings_audio_output_section_title" msgid="3448300919285193209">"出力"</string>
     <string name="quick_settings_audio_input_section_title" msgid="9203723659866975215">"入力"</string>
@@ -1119,7 +1121,8 @@
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"設定を開く"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"デジタル アシスタントを開く"</string>
     <string name="group_system_access_contextual_search" msgid="525635757621336007">"コンテキスト検索"</string>
-    <string name="group_system_access_contextual_cursor" msgid="200587108400598774">"コンテキスト カーソル"</string>
+    <!-- no translation found for group_system_access_contextual_cursor (1326407815108422772) -->
+    <skip />
     <string name="group_system_lock_screen" msgid="7391191300363416543">"画面をロックする"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"メモを入力する"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"マルチタスク"</string>
@@ -1237,7 +1240,6 @@
     <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"選択する"</string>
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"選択解除する"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"<xliff:g id="NAME">%1$s</xliff:g> を最後の位置に追加する"</string>
-    <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"位置: <xliff:g id="POSITION">%1$d</xliff:g>"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"タイルはすでに追加されています"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"タイルを追加しました"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"タイルを削除しました"</string>
@@ -1578,6 +1580,9 @@
     <string name="battery_state_unknown_notification_text" msgid="13720937839460899">"タップすると詳細が表示されます"</string>
     <string name="qs_alarm_tile_no_alarm" msgid="4826472008616807923">"アラーム未設定"</string>
     <string name="accessibility_bouncer" msgid="5896923685673320070">"画面ロックを設定"</string>
+    <string name="accessibility_keyguard_enter_pin" msgid="3796294539450879766">"PIN を入力"</string>
+    <string name="accessibility_keyguard_enter_password" msgid="8116290189185963440">"パスワードを入力"</string>
+    <string name="accessibility_keyguard_enter_pattern" msgid="7640644466858596869">"パターンを入力"</string>
     <string name="accessibility_side_fingerprint_indicator_label" msgid="1673807833352363712">"指紋認証センサーに触れてください。スマートフォンの側面にあるボタンのうち、上側の短いボタンです。"</string>
     <string name="accessibility_fingerprint_label" msgid="5255731221854153660">"指紋認証センサー"</string>
     <string name="accessibility_authenticate_hint" msgid="798914151813205721">"認証"</string>
@@ -1928,11 +1933,16 @@
     <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
     <skip />
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"戻る"</string>
-    <string name="accessibility_hearing_device_battery_level" msgid="1032601787487328432">"バッテリー %s"</string>
-    <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"左のバッテリー %1$s    右のバッテリー %2$s"</string>
-    <string name="accessibility_hearing_device_left_battery_level" msgid="327961080394238636">"左のバッテリー %1$s"</string>
-    <string name="accessibility_hearing_device_right_battery_level" msgid="7598843215226414563">"右のバッテリー %1$s"</string>
-    <string name="accessibility_hearing_device_notification_channel_name" msgid="7365020777623709400">"補聴器のステータス"</string>
+    <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (4680522439388463991) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_battery_level (5244011098706226930) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_right_battery_level (2150014011257932339) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_notification_channel_name (5647645780274414478) -->
+    <skip />
     <string name="more_options_edit" msgid="6337988646114341329">"編集"</string>
     <string name="more_options_move" msgid="2226159413422979066">"移動"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"すべて削除"</string>

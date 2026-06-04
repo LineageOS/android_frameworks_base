@@ -501,6 +501,8 @@
     <string name="quick_settings_cast_detail_subtitle" msgid="6406833630052788623">"Төхөөрөмж хайж байна..."</string>
     <string name="quick_settings_cast_no_network" msgid="3863016850468559522">"Ямар ч Wi‑Fi эсвэл Этернэт холболт байхгүй"</string>
     <string name="quick_settings_cast_disconnect" msgid="4836025217838730930">"Салгах"</string>
+    <!-- no translation found for quick_settings_audio_tile_detail_title (6372896496645656134) -->
+    <skip />
     <string name="quick_settings_audio_current_input" msgid="8219735427828862612">"Одоогийн микрофон бол"</string>
     <string name="quick_settings_audio_output_section_title" msgid="3448300919285193209">"Гаралт"</string>
     <string name="quick_settings_audio_input_section_title" msgid="9203723659866975215">"Оролт"</string>
@@ -1117,7 +1119,8 @@
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"Тохиргоог нээх"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"Дижитал туслахыг нээх"</string>
     <string name="group_system_access_contextual_search" msgid="525635757621336007">"Хам сэдэвт хайлт"</string>
-    <string name="group_system_access_contextual_cursor" msgid="200587108400598774">"Хам сэдэвт курсор"</string>
+    <!-- no translation found for group_system_access_contextual_cursor (1326407815108422772) -->
+    <skip />
     <string name="group_system_lock_screen" msgid="7391191300363416543">"Дэлгэц түгжих"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"Тэмдэглэл хөтлөх"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"Олон ажил зэрэг хийх"</string>
@@ -1235,7 +1238,6 @@
     <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"сонгох"</string>
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"сонголтыг болиулах"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"<xliff:g id="NAME">%1$s</xliff:g>-г сүүлийн байрлалд нэмэх"</string>
-    <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"<xliff:g id="POSITION">%1$d</xliff:g> байрлал"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"Хавтан аль хэдийн нэмсэн"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"Хавтан нэмсэн"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"Хавтанг хассан"</string>
@@ -1576,6 +1578,9 @@
     <string name="battery_state_unknown_notification_text" msgid="13720937839460899">"Нэмэлт мэдээлэл авахын тулд товшино уу"</string>
     <string name="qs_alarm_tile_no_alarm" msgid="4826472008616807923">"Сэрүүлэг тавиагүй"</string>
     <string name="accessibility_bouncer" msgid="5896923685673320070">"дэлгэцийн түгжээ оруулах"</string>
+    <string name="accessibility_keyguard_enter_pin" msgid="3796294539450879766">"ПИН оруулах"</string>
+    <string name="accessibility_keyguard_enter_password" msgid="8116290189185963440">"нууц үг оруулах"</string>
+    <string name="accessibility_keyguard_enter_pattern" msgid="7640644466858596869">"хээ оруулах"</string>
     <string name="accessibility_side_fingerprint_indicator_label" msgid="1673807833352363712">"Хурууны хээ мэдрэгчид хүрнэ үү. Энэ нь утасны хажуу талын арай богино товч юм"</string>
     <string name="accessibility_fingerprint_label" msgid="5255731221854153660">"Хурууны хээ мэдрэгч"</string>
     <string name="accessibility_authenticate_hint" msgid="798914151813205721">"баталгаажуулах"</string>
@@ -1926,11 +1931,16 @@
     <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
     <skip />
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"Буцах"</string>
-    <string name="accessibility_hearing_device_battery_level" msgid="1032601787487328432">"Батарей %s"</string>
-    <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"З батарей %1$s    Б батарей %2$s"</string>
-    <string name="accessibility_hearing_device_left_battery_level" msgid="327961080394238636">"З батарей %1$s"</string>
-    <string name="accessibility_hearing_device_right_battery_level" msgid="7598843215226414563">"Б батарей %1$s"</string>
-    <string name="accessibility_hearing_device_notification_channel_name" msgid="7365020777623709400">"Сонсголын төхөөрөмжийн төлөв"</string>
+    <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (4680522439388463991) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_battery_level (5244011098706226930) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_right_battery_level (2150014011257932339) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_notification_channel_name (5647645780274414478) -->
+    <skip />
     <string name="more_options_edit" msgid="6337988646114341329">"Засах"</string>
     <string name="more_options_move" msgid="2226159413422979066">"Зөөх"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"Бүгдийг хасах"</string>

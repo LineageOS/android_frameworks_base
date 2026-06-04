@@ -73,7 +73,7 @@
     <string name="hid_permission_dialog_message" msgid="5712410833213763837">"<xliff:g id="APP_NAME">%1$s</xliff:g>ক তলত উল্লেখিত HIDৰ পোনপটীয়া এক্সেছৰ প্ৰয়োজন। আপুনি এই এপ্‌টো বিশ্বাস কৰাটো নিশ্চিত কৰক। মনত ৰাখিব যে, এবাৰত কেৱল এটা এপেহে আপোনাৰ HID এক্সেছ কৰিব পাৰে।"</string>
     <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"অস্বীকাৰ কৰক"</string>
     <string name="hid_permission_dialog_only_this_time" msgid="3385646393434879665">"কেৱল এইবাৰৰ বাবে"</string>
-    <string name="hid_permission_dialog_always_allow" msgid="1379749020775636064">"সদায় অনুমতি দিয়া হৈছে"</string>
+    <string name="hid_permission_dialog_always_allow" msgid="1379749020775636064">"সদায় অনুমতি দিয়ক"</string>
     <string name="hdmi_cec_set_menu_language_title" msgid="1259765420091503742">"আপুনি ছিষ্টেমৰ ভাষা <xliff:g id="LANGUAGE">%1$s</xliff:g>লৈ সলনি কৰিবলৈ বিচাৰেনে?"</string>
     <string name="hdmi_cec_set_menu_language_description" msgid="8176716678074126619">"অন্য এটা ডিভাইচে ছিষ্টেমৰ ভাষা সলনি কৰাৰ অনুৰোধ কৰিছে"</string>
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"ভাষা সলনি কৰক"</string>
@@ -501,6 +501,8 @@
     <string name="quick_settings_cast_detail_subtitle" msgid="6406833630052788623">"ডিভাইচৰ সন্ধান কৰি থকা হৈছে..."</string>
     <string name="quick_settings_cast_no_network" msgid="3863016850468559522">"কোনো ৱাই-ফাই অথবা ইথাৰনেট সংযোগ নাই"</string>
     <string name="quick_settings_cast_disconnect" msgid="4836025217838730930">"সংযোগ বিচ্ছিন্ন কৰক"</string>
+    <!-- no translation found for quick_settings_audio_tile_detail_title (6372896496645656134) -->
+    <skip />
     <string name="quick_settings_audio_current_input" msgid="8219735427828862612">"বৰ্তমানৰ মাইকটো হৈছে"</string>
     <string name="quick_settings_audio_output_section_title" msgid="3448300919285193209">"আউটপুট"</string>
     <string name="quick_settings_audio_input_section_title" msgid="9203723659866975215">"ইনপুট"</string>
@@ -1117,7 +1119,8 @@
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"ছেটিং খোলক"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"ডিজিটেল সহায়ক খোলক"</string>
     <string name="group_system_access_contextual_search" msgid="525635757621336007">"প্ৰসংগ-ভিত্তিক সন্ধান"</string>
-    <string name="group_system_access_contextual_cursor" msgid="200587108400598774">"প্ৰাসংগিক কাৰ্ছৰ"</string>
+    <!-- no translation found for group_system_access_contextual_cursor (1326407815108422772) -->
+    <skip />
     <string name="group_system_lock_screen" msgid="7391191300363416543">"লক স্ক্ৰীন"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"টোকা লিখক"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"মাল্টিটাস্কিং"</string>
@@ -1235,7 +1238,6 @@
     <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"বাছনি কৰক"</string>
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"বাছনিৰ পৰা আঁতৰাওক"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"অন্তিম স্থানত <xliff:g id="NAME">%1$s</xliff:g> যোগ দিয়ক"</string>
-    <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"<xliff:g id="POSITION">%1$d</xliff:g> নম্বৰ স্থান"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"ইতিমধ্যে টাইল যোগ দিয়া হৈছে"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"টাইল যোগ দিয়া হৈছে"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"টাইল আঁতৰোৱা হৈছে"</string>
@@ -1576,6 +1578,9 @@
     <string name="battery_state_unknown_notification_text" msgid="13720937839460899">"অধিক তথ্যৰ বাবে টিপক"</string>
     <string name="qs_alarm_tile_no_alarm" msgid="4826472008616807923">"কোনো এলাৰ্ম ছেট কৰা হোৱা নাই"</string>
     <string name="accessibility_bouncer" msgid="5896923685673320070">"স্ক্ৰীন লকটো দিয়ক"</string>
+    <string name="accessibility_keyguard_enter_pin" msgid="3796294539450879766">"পিন দিয়ক"</string>
+    <string name="accessibility_keyguard_enter_password" msgid="8116290189185963440">"পাছৱৰ্ড দিয়ক"</string>
+    <string name="accessibility_keyguard_enter_pattern" msgid="7640644466858596869">"আৰ্হিটো দিয়ক"</string>
     <string name="accessibility_side_fingerprint_indicator_label" msgid="1673807833352363712">"ফিংগাৰপ্ৰিণ্ট ছেন্সৰটো স্পৰ্শ কৰক। এইটো হৈছে আপোনাৰ ফ’নটোৰ কাষৰফালে থকা চুটি বুটামটো"</string>
     <string name="accessibility_fingerprint_label" msgid="5255731221854153660">"ফিংগাৰপ্ৰিণ্ট ছেন্সৰ"</string>
     <string name="accessibility_authenticate_hint" msgid="798914151813205721">"বিশ্বাসযোগ্যতা প্ৰমাণ কৰক"</string>
@@ -1926,11 +1931,16 @@
     <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
     <skip />
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"উভতি যাওক"</string>
-    <string name="accessibility_hearing_device_battery_level" msgid="1032601787487328432">"বেটাৰী %s"</string>
-    <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"বাওঁফালৰ বেটাৰী %1$s    সোঁফালৰ বেটাৰী %2$s"</string>
-    <string name="accessibility_hearing_device_left_battery_level" msgid="327961080394238636">"বাওঁফালৰ বেটাৰী %1$s"</string>
-    <string name="accessibility_hearing_device_right_battery_level" msgid="7598843215226414563">"সোঁফালৰ বেটাৰী %1$s"</string>
-    <string name="accessibility_hearing_device_notification_channel_name" msgid="7365020777623709400">"শুনাৰ ডিভাইচৰ স্থিতি"</string>
+    <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (4680522439388463991) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_battery_level (5244011098706226930) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_right_battery_level (2150014011257932339) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_notification_channel_name (5647645780274414478) -->
+    <skip />
     <string name="more_options_edit" msgid="6337988646114341329">"সম্পাদনা কৰক"</string>
     <string name="more_options_move" msgid="2226159413422979066">"স্থানান্তৰ কৰক"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"আটাইবোৰ আঁতৰাওক"</string>

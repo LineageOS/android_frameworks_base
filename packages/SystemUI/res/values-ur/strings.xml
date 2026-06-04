@@ -501,6 +501,8 @@
     <string name="quick_settings_cast_detail_subtitle" msgid="6406833630052788623">"آلات تلاش کیے جا رہے ہیں..."</string>
     <string name="quick_settings_cast_no_network" msgid="3863016850468559522">"‏کوئی Wi‑Fi یا ایتھرنیٹ کنکشن نہیں ہے"</string>
     <string name="quick_settings_cast_disconnect" msgid="4836025217838730930">"منقطع کریں"</string>
+    <!-- no translation found for quick_settings_audio_tile_detail_title (6372896496645656134) -->
+    <skip />
     <string name="quick_settings_audio_current_input" msgid="8219735427828862612">"موجودہ مائیک ہے"</string>
     <string name="quick_settings_audio_output_section_title" msgid="3448300919285193209">"آؤٹ پُٹ"</string>
     <string name="quick_settings_audio_input_section_title" msgid="9203723659866975215">"ان پٹ"</string>
@@ -1117,7 +1119,8 @@
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"ترتیبات کھولیں"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"ڈیجیٹل اسسٹنٹ کھولیں"</string>
     <string name="group_system_access_contextual_search" msgid="525635757621336007">"سیاق و سباق سے متعلق تلاش"</string>
-    <string name="group_system_access_contextual_cursor" msgid="200587108400598774">"سیاق و سباق کا کرسر"</string>
+    <!-- no translation found for group_system_access_contextual_cursor (1326407815108422772) -->
+    <skip />
     <string name="group_system_lock_screen" msgid="7391191300363416543">"اسکرین لاک کریں"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"نوٹ لیں"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"ملٹی ٹاسکنگ"</string>
@@ -1203,10 +1206,8 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"ترمیم کریں"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"لے آؤٹ"</string>
     <string name="qs_layout_media_player" msgid="4124860926864492767">"میڈیا پلیئر"</string>
-    <!-- no translation found for qs_layout_tiles_grid (7184365388752998376) -->
-    <skip />
-    <!-- no translation found for qs_layout_brightness (3700981025322140301) -->
-    <skip />
+    <string name="qs_layout_tiles_grid" msgid="7184365388752998376">"ٹائلز گرڈ"</string>
+    <string name="qs_layout_brightness" msgid="3700981025322140301">"چمکیلے پن کا سلائیڈر"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"ٹائل کی وضع قائم کرنے کے لیے تھپتھپائیں"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"اجزاء کو پوزیشن میں رکھنے کے لیے تھپتھپائیں"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"ٹائلز میں ترمیم کریں"</string>
@@ -1235,7 +1236,6 @@
     <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"منتخب کرنے کیلئے"</string>
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"غیر منتخب کرنے کے لیے"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"آخری پوزیشن میں <xliff:g id="NAME">%1$s</xliff:g> شامل کریں"</string>
-    <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"پوزیشن <xliff:g id="POSITION">%1$d</xliff:g>"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"ٹائل پہلے ہی شامل کر دیا گیا ہے"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"ٹائل کو شامل کیا گیا"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"ٹائل کو ہٹا دیا گیا"</string>
@@ -1484,8 +1484,7 @@
     <string name="controls_media_close_session" msgid="4780485355795635052">"‫<xliff:g id="APP_NAME">%1$s</xliff:g> کے لیے اس میڈیا کنٹرول کو چھپائیں؟"</string>
     <string name="controls_media_active_session" msgid="3146882316024153337">"میڈیا کے موجودہ سیشن کو چھپایا نہیں جا سکتا۔"</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"چھپائیں"</string>
-    <!-- no translation found for controls_media_settings_button (2655026936750090374) -->
-    <skip />
+    <string name="controls_media_settings_button" msgid="2655026936750090374">"میڈیا کی ترتیبات"</string>
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="APP_LABEL">%3$s</xliff:g> سے <xliff:g id="ARTIST_NAME">%2$s</xliff:g> کا <xliff:g id="SONG_NAME">%1$s</xliff:g> چل رہا ہے"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> از <xliff:g id="TOTAL_TIME">%2$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"‫<xliff:g id="APP_NAME">%1$s</xliff:g> چل رہی ہے"</string>
@@ -1576,6 +1575,9 @@
     <string name="battery_state_unknown_notification_text" msgid="13720937839460899">"مزید معلومات کے لیے تھپتھپائیں"</string>
     <string name="qs_alarm_tile_no_alarm" msgid="4826472008616807923">"کوئی الارم سیٹ نہیں ہے"</string>
     <string name="accessibility_bouncer" msgid="5896923685673320070">"اسکرین لاک درج کریں"</string>
+    <string name="accessibility_keyguard_enter_pin" msgid="3796294539450879766">"‏‫PIN درج کریں"</string>
+    <string name="accessibility_keyguard_enter_password" msgid="8116290189185963440">"پاس ورڈ درج کریں"</string>
+    <string name="accessibility_keyguard_enter_pattern" msgid="7640644466858596869">"پیٹرن درج کریں"</string>
     <string name="accessibility_side_fingerprint_indicator_label" msgid="1673807833352363712">"فنگر پرنٹ سینسر کو ٹچ کریں۔ یہ فون کے سائیڈ میں چھوٹا سا بٹن ہے۔"</string>
     <string name="accessibility_fingerprint_label" msgid="5255731221854153660">"فنگر پرنٹ سینسر"</string>
     <string name="accessibility_authenticate_hint" msgid="798914151813205721">"تصدیق کریں"</string>
@@ -1917,20 +1919,23 @@
     <string name="av_studio_mic" msgid="1815195630183143501">"اسٹوڈیو مائیک"</string>
     <string name="av_noise_cancellation" msgid="4893760405892140510">"شور کم کرنا"</string>
     <string name="av_studio_quality_mic" msgid="3498380026463145924">"اسٹوڈیو کوالٹی کا مائیک"</string>
-    <!-- no translation found for av_directional_audio_isolation (7848846108565298373) -->
-    <skip />
+    <string name="av_directional_audio_isolation" msgid="7848846108565298373">"ڈائریکشنل آڈیو علیحدگی"</string>
     <string name="av_studio_look" msgid="631085505786989852">"اسٹوڈیو کا منظر"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"‏‫‎%d ایفیکٹس"</string>
     <string name="av_blur" msgid="405131343487260171">"دھندلا پن"</string>
     <string name="av_live_captions" msgid="802763867449401889">"لائیو کیپشنز"</string>
-    <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
-    <skip />
+    <string name="av_effects_mic_warning" msgid="2976735276728015527">"ہو سکتا ہے کچھ اثرات آپ کے مائیک کے ساتھ کام نہ کریں۔"</string>
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"پیچھے"</string>
-    <string name="accessibility_hearing_device_battery_level" msgid="1032601787487328432">"‏بیٹری %s"</string>
-    <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"‏بائیں بیٹری %1$s    دائیں بیٹری %2$s"</string>
-    <string name="accessibility_hearing_device_left_battery_level" msgid="327961080394238636">"‏بائیں بیٹری %1$s"</string>
-    <string name="accessibility_hearing_device_right_battery_level" msgid="7598843215226414563">"‏R بیٹری %1$s"</string>
-    <string name="accessibility_hearing_device_notification_channel_name" msgid="7365020777623709400">"آلہ سماعت کی صورتحال"</string>
+    <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (4680522439388463991) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_battery_level (5244011098706226930) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_right_battery_level (2150014011257932339) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_notification_channel_name (5647645780274414478) -->
+    <skip />
     <string name="more_options_edit" msgid="6337988646114341329">"ترمیم کریں"</string>
     <string name="more_options_move" msgid="2226159413422979066">"منتقل کریں"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"سبھی ہٹائیں"</string>

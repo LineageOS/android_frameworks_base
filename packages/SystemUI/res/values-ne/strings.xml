@@ -501,6 +501,8 @@
     <string name="quick_settings_cast_detail_subtitle" msgid="6406833630052788623">"डिभाइसहरू खोजिँदै छ…"</string>
     <string name="quick_settings_cast_no_network" msgid="3863016850468559522">"Wi-Fi वा इन्टरनेट कनेक्सन छैन"</string>
     <string name="quick_settings_cast_disconnect" msgid="4836025217838730930">"डिस्कनेक्ट गर्नुहोस्"</string>
+    <!-- no translation found for quick_settings_audio_tile_detail_title (6372896496645656134) -->
+    <skip />
     <string name="quick_settings_audio_current_input" msgid="8219735427828862612">"हालको माइक"</string>
     <string name="quick_settings_audio_output_section_title" msgid="3448300919285193209">"आउटपुट"</string>
     <string name="quick_settings_audio_input_section_title" msgid="9203723659866975215">"इन्पुट"</string>
@@ -1117,7 +1119,8 @@
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"सेटिङ खोल्नुहोस्"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"डिजिटल एसिस्टेन्ट खोल्नुहोस्"</string>
     <string name="group_system_access_contextual_search" msgid="525635757621336007">"सान्दर्भिक खोज"</string>
-    <string name="group_system_access_contextual_cursor" msgid="200587108400598774">"सान्दर्भमा आधारित कर्सर"</string>
+    <!-- no translation found for group_system_access_contextual_cursor (1326407815108422772) -->
+    <skip />
     <string name="group_system_lock_screen" msgid="7391191300363416543">"स्क्रिन लक गर्नुहोस्"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"नोट लेख्नुहोस्"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"मल्टिटास्किङ"</string>
@@ -1203,10 +1206,8 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"सम्पादन गर्नुहोस्"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"लेआउट"</string>
     <string name="qs_layout_media_player" msgid="4124860926864492767">"मिडिया प्लेयर"</string>
-    <!-- no translation found for qs_layout_tiles_grid (7184365388752998376) -->
-    <skip />
-    <!-- no translation found for qs_layout_brightness (3700981025322140301) -->
-    <skip />
+    <string name="qs_layout_tiles_grid" msgid="7184365388752998376">"टाइल्स ग्रिड"</string>
+    <string name="qs_layout_brightness" msgid="3700981025322140301">"चमक घटबढ गर्ने स्लाइडर"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"टाइल राख्न ट्याप गर्नुहोस्"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"कम्पोनेन्टको ठाउँ तय गर्न ट्याप गर्नुहोस्"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"टाइलहरू सम्पादन गर्नुहोस्"</string>
@@ -1235,7 +1236,6 @@
     <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"चयन गर्नुहोस्"</string>
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"चयन रद्द गर्नुहोस्"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"अन्तिम स्थानमा <xliff:g id="NAME">%1$s</xliff:g> हाल्नुहोस्"</string>
-    <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"स्थिति <xliff:g id="POSITION">%1$d</xliff:g>"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"टाइल हालिसकिएको छ"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"टाइल हालियो"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"टाइल हटाइयो"</string>
@@ -1484,8 +1484,7 @@
     <string name="controls_media_close_session" msgid="4780485355795635052">"<xliff:g id="APP_NAME">%1$s</xliff:g> का हकमा यो मिडिया कन्ट्रोल लुकाउने हो?"</string>
     <string name="controls_media_active_session" msgid="3146882316024153337">"हालको मिडिया सत्र लुकाउन मिल्दैन।"</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"लुकाउनुहोस्"</string>
-    <!-- no translation found for controls_media_settings_button (2655026936750090374) -->
-    <skip />
+    <string name="controls_media_settings_button" msgid="2655026936750090374">"मिडियासम्बन्धी सेटिङ"</string>
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="ARTIST_NAME">%2$s</xliff:g> को <xliff:g id="SONG_NAME">%1$s</xliff:g> बोलको गीत <xliff:g id="APP_LABEL">%3$s</xliff:g> मा बज्दै छ"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="TOTAL_TIME">%2$s</xliff:g> मध्ये <xliff:g id="ELAPSED_TIME">%1$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> चलिरहेको छ"</string>
@@ -1576,6 +1575,9 @@
     <string name="battery_state_unknown_notification_text" msgid="13720937839460899">"थप जानकारी प्राप्त गर्न ट्याप गर्नुहोस्"</string>
     <string name="qs_alarm_tile_no_alarm" msgid="4826472008616807923">"अलार्म राखिएको छैन"</string>
     <string name="accessibility_bouncer" msgid="5896923685673320070">"स्क्रिन लक हाल्नुहोस्"</string>
+    <string name="accessibility_keyguard_enter_pin" msgid="3796294539450879766">"PIN हाल्नुहोस्"</string>
+    <string name="accessibility_keyguard_enter_password" msgid="8116290189185963440">"पासवर्ड हाल्नुहोस्"</string>
+    <string name="accessibility_keyguard_enter_pattern" msgid="7640644466858596869">"प्याटर्न हाल्नुहोस्"</string>
     <string name="accessibility_side_fingerprint_indicator_label" msgid="1673807833352363712">"फिंगरप्रिन्ट सेन्सरमा छुनुहोस्। यो फोनको साइडमा भएको अलि सानो चाहिँ बटन हो"</string>
     <string name="accessibility_fingerprint_label" msgid="5255731221854153660">"फिंगरप्रिन्ट सेन्सर"</string>
     <string name="accessibility_authenticate_hint" msgid="798914151813205721">"प्रमाणित गर्नुहोस्"</string>
@@ -1917,20 +1919,23 @@
     <string name="av_studio_mic" msgid="1815195630183143501">"स्टुडियो माइक"</string>
     <string name="av_noise_cancellation" msgid="4893760405892140510">"न्वाइज क्यान्सलेसन"</string>
     <string name="av_studio_quality_mic" msgid="3498380026463145924">"स्टुडियोको गुणस्तरको माइक"</string>
-    <!-- no translation found for av_directional_audio_isolation (7848846108565298373) -->
-    <skip />
+    <string name="av_directional_audio_isolation" msgid="7848846108565298373">"डिरेक्सनल अडियो आइसोलेसन"</string>
     <string name="av_studio_look" msgid="631085505786989852">"स्टुडियो लुक"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"%d वटा इफेक्ट"</string>
     <string name="av_blur" msgid="405131343487260171">"ब्लर गर्नुहोस्"</string>
     <string name="av_live_captions" msgid="802763867449401889">"लाइभ क्याप्सनहरू"</string>
-    <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
-    <skip />
+    <string name="av_effects_mic_warning" msgid="2976735276728015527">"तपाईंको माइकमा केही इफेक्टहरूले काम नगर्न सक्छन्।"</string>
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"पछाडि"</string>
-    <string name="accessibility_hearing_device_battery_level" msgid="1032601787487328432">"ब्याट्री %s"</string>
-    <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"बायाँ हियरिङ डिभाइसको ब्याट्री %1$s    दायाँ हियरिङ डिभाइसको ब्याट्री %2$s"</string>
-    <string name="accessibility_hearing_device_left_battery_level" msgid="327961080394238636">"बायाँ हियरिङ डिभाइसको ब्याट्री %1$s"</string>
-    <string name="accessibility_hearing_device_right_battery_level" msgid="7598843215226414563">"दायाँ हियरिङ डिभाइसको ब्याट्री %1$s"</string>
-    <string name="accessibility_hearing_device_notification_channel_name" msgid="7365020777623709400">"हियरिङ डिभाइसको स्थिति"</string>
+    <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (4680522439388463991) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_battery_level (5244011098706226930) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_right_battery_level (2150014011257932339) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_notification_channel_name (5647645780274414478) -->
+    <skip />
     <string name="more_options_edit" msgid="6337988646114341329">"सम्पादन गर्नुहोस्"</string>
     <string name="more_options_move" msgid="2226159413422979066">"सार्नुहोस्"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"सबै हटाउनुहोस्"</string>

@@ -501,6 +501,8 @@
     <string name="quick_settings_cast_detail_subtitle" msgid="6406833630052788623">"Ieškoma įrenginių..."</string>
     <string name="quick_settings_cast_no_network" msgid="3863016850468559522">"Nėra „Wi‑Fi“ arba eterneto ryšio"</string>
     <string name="quick_settings_cast_disconnect" msgid="4836025217838730930">"Atjungti"</string>
+    <!-- no translation found for quick_settings_audio_tile_detail_title (6372896496645656134) -->
+    <skip />
     <string name="quick_settings_audio_current_input" msgid="8219735427828862612">"Dabartinis mikrofonas yra"</string>
     <string name="quick_settings_audio_output_section_title" msgid="3448300919285193209">"Išvestis"</string>
     <string name="quick_settings_audio_input_section_title" msgid="9203723659866975215">"Įvestis"</string>
@@ -1117,7 +1119,8 @@
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"Atidaryti nustatymus"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"Atidaryti skaitmeninį pagelbiklį"</string>
     <string name="group_system_access_contextual_search" msgid="525635757621336007">"Kontekstinė paieška"</string>
-    <string name="group_system_access_contextual_cursor" msgid="200587108400598774">"Kontekstinis žymeklis"</string>
+    <!-- no translation found for group_system_access_contextual_cursor (1326407815108422772) -->
+    <skip />
     <string name="group_system_lock_screen" msgid="7391191300363416543">"Užrakinti ekraną"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"Sukurti pastabą"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"Kelių užduočių atlikimas"</string>
@@ -1235,7 +1238,6 @@
     <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"pasirinktumėte"</string>
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"atšauktumėte pasirinkimą"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"Pridėti „<xliff:g id="NAME">%1$s</xliff:g>“ į paskutinę poziciją"</string>
-    <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"<xliff:g id="POSITION">%1$d</xliff:g> pozicija"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"Išklotinė jau pridėta"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"Išklotinė pridėta"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"Išklotinė pašalinta"</string>
@@ -1576,6 +1578,9 @@
     <string name="battery_state_unknown_notification_text" msgid="13720937839460899">"Palieskite, kad sužinotumėte daugiau informacijos"</string>
     <string name="qs_alarm_tile_no_alarm" msgid="4826472008616807923">"Nenustatyta signalų"</string>
     <string name="accessibility_bouncer" msgid="5896923685673320070">"įvesti ekrano užraktą"</string>
+    <string name="accessibility_keyguard_enter_pin" msgid="3796294539450879766">"įveskite PIN kodą"</string>
+    <string name="accessibility_keyguard_enter_password" msgid="8116290189185963440">"įveskite slaptažodį"</string>
+    <string name="accessibility_keyguard_enter_pattern" msgid="7640644466858596869">"nubrėžkite atrakinimo piešinį"</string>
     <string name="accessibility_side_fingerprint_indicator_label" msgid="1673807833352363712">"Palieskite piršto atspaudo jutiklį. Tai yra trumpesnis mygtukas telefono šone"</string>
     <string name="accessibility_fingerprint_label" msgid="5255731221854153660">"Kontrolinio kodo jutiklis"</string>
     <string name="accessibility_authenticate_hint" msgid="798914151813205721">"nustatytumėte tapatybę"</string>
@@ -1926,11 +1931,16 @@
     <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
     <skip />
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"Atgal"</string>
-    <string name="accessibility_hearing_device_battery_level" msgid="1032601787487328432">"Akumuliatorius %s"</string>
-    <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"K akumuliatorius %1$s    D akumuliatorius %2$s"</string>
-    <string name="accessibility_hearing_device_left_battery_level" msgid="327961080394238636">"K akumuliatorius %1$s"</string>
-    <string name="accessibility_hearing_device_right_battery_level" msgid="7598843215226414563">"R akumuliatorius %1$s"</string>
-    <string name="accessibility_hearing_device_notification_channel_name" msgid="7365020777623709400">"Klausos įrenginio būsena"</string>
+    <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (4680522439388463991) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_battery_level (5244011098706226930) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_right_battery_level (2150014011257932339) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_notification_channel_name (5647645780274414478) -->
+    <skip />
     <string name="more_options_edit" msgid="6337988646114341329">"Redaguoti"</string>
     <string name="more_options_move" msgid="2226159413422979066">"Perkelti"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"Pašalinti viską"</string>
