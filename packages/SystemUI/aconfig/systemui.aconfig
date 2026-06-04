@@ -1011,13 +1011,6 @@ flag {
 }
 
 flag {
-    name: "map_direct_migration"
-    namespace: "systemui"
-    description: "Gate the migration of mapLatest to mapDirect/map in SystemUI for performance optimization."
-    bug: "461862540"
-}
-
-flag {
     name: "media_compose_compressed_default_transition"
     namespace: "systemui"
     description: "Implement transition form compressed to default and vice versa"
