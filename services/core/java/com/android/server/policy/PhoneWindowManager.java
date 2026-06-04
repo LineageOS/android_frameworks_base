@@ -1079,6 +1079,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                 // Pressing Power while there's a ringing incoming
                 // call should silence the ringer.
                 telecomManager.silenceRinger();
+                NotificationManager nm = getNotificationService();
+                if (nm != null && com.android.server.notification.Flags
+                        .favoritesIncomingCallLights()) {
+                    nm.silenceNotificationSound();
+                }
             } else if ((mIncallPowerBehavior
                     & Settings.Secure.INCALL_POWER_BUTTON_BEHAVIOR_HANGUP) != 0
                     && telecomManager.isInCall() && interactive) {
