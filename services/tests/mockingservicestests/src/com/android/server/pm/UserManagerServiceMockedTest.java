@@ -27,7 +27,9 @@ import static android.content.pm.UserInfo.FLAG_ADMIN;
 import static android.content.pm.UserInfo.FLAG_FULL;
 import static android.content.pm.UserInfo.FLAG_MAIN;
 import static android.multiuser.Flags.FLAG_BLOCK_PRIVATE_SPACE_CREATION;
+import static android.multiuser.Flags.FLAG_HSU_ALLOWLIST_ACTIVITIES;
 import static android.multiuser.Flags.FLAG_HSU_NOT_ADMIN;
+import static android.multiuser.Flags.FLAG_REFACTOR_ACTIVITIES_ALLOWLIST_INITIALIZATION;
 import static android.multiuser.Flags.FLAG_RESTRICTED_PROFILES_FOR_ADMINS;
 import static android.multiuser.Flags.FLAG_USER_FILTER_REFACTORING;
 import static android.os.UserHandle.USER_NULL;
@@ -50,6 +52,7 @@ import static android.os.UserManager.USER_TYPE_PROFILE_SUPERVISING;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doNothing;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
+import static com.android.server.pm.GenericAllowlist.ALLOWLIST_MODE_ENABLED;
 import static com.android.server.pm.UserManagerService.HSUM_BOOT_STRATEGY_TO_HSU_FOR_PROVISIONED_DEVICE;
 import static com.android.server.pm.UserManagerService.HSUM_BOOT_STRATEGY_TO_PREVIOUS_FOREGROUND_USER;
 
@@ -80,6 +83,7 @@ import android.app.PropertyInvalidatedCache;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.DevicePolicyManager.MultiuserManagedDeviceProvisioningState;
 import android.app.admin.DevicePolicyManagerInternal;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.UserInfo;
@@ -106,6 +110,7 @@ import android.util.Xml;
 
 import androidx.test.annotation.UiThreadTest;
 
+import com.android.internal.R;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.server.LocalServices;
@@ -2470,6 +2475,32 @@ public final class UserManagerServiceMockedTest {
                 .that(mUms.canHaveRestrictedProfile(adminUser.id)).isFalse();
     }
 
+    @Test
+    @UiThreadTest
+    @EnableFlags({FLAG_HSU_ALLOWLIST_ACTIVITIES, FLAG_REFACTOR_ACTIVITIES_ALLOWLIST_INITIALIZATION})
+    public void testGetActivitiesAllowlist_hsu() {
+        String[] activities = {"allowed.I.am/.Activity", "me.too/.Activity"};
+        mockGetFwkResource(R.array.hsu_allowlist_activities, activities);
+        mockGetFwkResource(R.integer.config_hsuActivitiesAllowlistMode, ALLOWLIST_MODE_ENABLED);
+
+        // Re-instantiate mUms to pick up new resource values
+        LocalServices.removeServiceForTest(UserManagerInternal.class);
+        mUms = new UserManagerService(mSpiedContext, mMockPms, mMockUserDataPreparer,
+                mUserJourneyLogger, mPackagesLock, mTestDir, mUsers);
+        mUmi = LocalServices.getService(UserManagerInternal.class);
+
+        var allowlist = mUms.getActivitiesAllowlist(USER_SYSTEM);
+
+        assertWithMessage("allowlist").that(allowlist).isNotNull();
+        // Doesn't need to check much - we just want to make sure it was properly loaded
+        assertWithMessage("allowlist mode").that(allowlist.getMode())
+                .isEqualTo(ALLOWLIST_MODE_ENABLED);
+        assertWithMessage("effective allowlist").that(allowlist.getEffectiveAllowlist())
+                .containsExactly(
+                        ComponentName.unflattenFromString(activities[0]),
+                        ComponentName.unflattenFromString(activities[1])).inOrder();
+    }
+
     /**
      * Returns true if the user's XML file has Default restrictions
      * @param userId Id of the user.
@@ -2659,6 +2690,14 @@ public final class UserManagerServiceMockedTest {
         when(mDevicePolicyManagerInternal
                 .getApplicationRestrictionsPerAdminForUser(pkgName, userId))
                         .thenReturn(list);
+    }
+
+    private void mockGetFwkResource(int resourceId, String[] value) {
+        doReturn(value).when(mSpyResources).getStringArray(resourceId);
+    }
+
+    private void mockGetFwkResource(int resourceId, int value) {
+        doReturn(value).when(mSpyResources).getInteger(resourceId);
     }
 
     private void addDefaultProfileAndParent() {

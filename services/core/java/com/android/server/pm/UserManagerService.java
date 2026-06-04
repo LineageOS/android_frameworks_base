@@ -1343,18 +1343,25 @@ public class UserManagerService extends IUserManager.Stub {
                         mUms.setLastEnteredForegroundTimeToNow(user);
                     }
                     if (mUms.mPerUserActivitiesAllowlist != null) {
-                        final String userType = user.info.userType;
-                        final UserActivitiesAllowlist allowlist =
-                                mUms.getActivitiesAllowlist(userType);
-                        if (allowlist != null) {
-                            final int userId = user.info.id;
-                            final UserActivitiesAllowlist existing =
-                                    mUms.mPerUserActivitiesAllowlist.putIfAbsent(userId, allowlist);
-                            if (existing != null) {
-                                Slogf.w(LOG_TAG,
-                                        "onUserStarting(%d): not adding UserActivitiesAllowlist "
-                                        + "%s because there was one already set for that user (%s)",
-                                        userId, allowlist, existing);
+                        if (Flags.refactorActivitiesAllowlistInitialization()) {
+                            if (user.info.id != USER_SYSTEM) { // USER_SYSTEM is set on constructor
+                                mUms.setActivitiesAllowlist(user.info.id, user.info.userType);
+                            }
+                        } else {
+                            final String userType = user.info.userType;
+                            final UserActivitiesAllowlist allowlist =
+                                    mUms.getActivitiesAllowlist(userType);
+                            if (allowlist != null) {
+                                final int userId = user.info.id;
+                                final UserActivitiesAllowlist existing =
+                                        mUms.mPerUserActivitiesAllowlist.putIfAbsent(userId,
+                                                allowlist);
+                                if (existing != null) {
+                                    Slogf.w(LOG_TAG,
+                                            "onUserStarting(%d): not adding UserActivitiesAllowlist"
+                                            + " %s because there was one already set for that user "
+                                            + "(%s)", userId, allowlist, existing);
+                                }
                             }
                         }
                     }
@@ -1459,11 +1466,16 @@ public class UserManagerService extends IUserManager.Stub {
         }
         mSystemPackageInstaller = new UserSystemPackageInstaller(this, mUserTypes);
         mPerUserTypeActivitiesAllowlist = buildActivitiesAllowlists(context, mUserTypes);
-        // Most common sizes would be 1-3 (HSU, full user, profile), so setting to 4 as it's the
-        // closed multiple of 2.
-        mPerUserActivitiesAllowlist = Flags.hsuAllowlistActivities()
-                ? new ConcurrentHashMap<>(4)
-                : null;
+        if (Flags.hsuAllowlistActivities()) {
+            // Most common sizes would be 1-3 (HSU, full user, profile), so setting to 4 as it's the
+            // closed multiple of 2.
+            mPerUserActivitiesAllowlist = new ConcurrentHashMap<>(4);
+            if (Flags.refactorActivitiesAllowlistInitialization()) {
+                setActivitiesAllowlist(USER_SYSTEM, USER_TYPE_SYSTEM_HEADLESS);
+            }
+        } else {
+            mPerUserActivitiesAllowlist = null;
+        }
         LocalServices.addService(UserManagerInternal.class, mLocalService);
         mLockPatternUtils = new LockPatternUtils(mContext);
         mUserStates.put(UserHandle.USER_SYSTEM, UserState.STATE_BOOTING);
@@ -5252,13 +5264,38 @@ public class UserManagerService extends IUserManager.Stub {
         allowlist.setTemporaryAllowlist(componentNames);
     }
 
+    private void setActivitiesAllowlist(@UserIdInt int userId, String userType) {
+        if (mPerUserActivitiesAllowlist == null) {
+            // Shouldn't happen, but better handle it
+            Slogf.wtf(LOG_TAG, "setActivitiesAllowlist(%d, %s): mPerUserActivitiesAllowlist not "
+                    + "set", userId, userType);
+            return;
+        }
+        UserActivitiesAllowlist allowlist = getActivitiesAllowlist(userType);
+        if (allowlist == null) {
+            if (DBG) {
+                Slogf.d(LOG_TAG, "setActivitiesAllowlist(%d, %s): no allowlist for such user type",
+                        userId, userType);
+            }
+            return;
+        }
+        UserActivitiesAllowlist existing =
+                mPerUserActivitiesAllowlist.putIfAbsent(userId, allowlist);
+        if (existing != null) {
+            Slogf.w(LOG_TAG, "setActivitiesAllowlist(%d, %s): not adding UserActivitiesAllowlist %s"
+                    + " because there was one already set for that user (%s)",
+                    userId, userType, allowlist, existing);
+        }
+    }
+
     @Nullable UserActivitiesAllowlist getActivitiesAllowlist(@NonNull String userType) {
         return mPerUserTypeActivitiesAllowlist == null
                 ? null
                 : mPerUserTypeActivitiesAllowlist.get(userType);
     }
 
-    private @Nullable UserActivitiesAllowlist getActivitiesAllowlist(@UserIdInt int userId) {
+    @VisibleForTesting
+    @Nullable UserActivitiesAllowlist getActivitiesAllowlist(@UserIdInt int userId) {
         return mPerUserActivitiesAllowlist == null
                 ? null
                 : mPerUserActivitiesAllowlist.get(userId);

@@ -429,3 +429,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "refactor_activities_allowlist_initialization"
+    namespace: "multiuser"
+    description: "Moves initialization of the HSU activities allowlist to UMS's constructor."
+    bug: "510858489"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
