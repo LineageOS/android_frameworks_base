@@ -17,10 +17,8 @@
 package android.service.personalcontext.insight.destination;
 
 import android.annotation.Hide;
-import android.os.BadParcelableException;
 import android.os.Parcel;
 import android.os.Parcelable;
-import android.util.Log;
 
 import java.util.Objects;
 import java.util.UUID;
@@ -33,6 +31,8 @@ import java.util.UUID;
  * generate an insight, it is provided with a list of available {@link ContextDestination}s. Each
  * destination provides a {@link DestinationSpec} class. This class includes documentation on the
  * expected type and structure of the generated insight.
+ *
+ * @see android.service.personalcontext.understander.ContextUnderstanderService#onUnderstand
  */
 @Hide
 public final class ContextDestination implements Parcelable {
@@ -41,39 +41,31 @@ public final class ContextDestination implements Parcelable {
     private static final String TAG = "ContextDestination";
 
     private final UUID mId;
-    private final Class<? extends DestinationSpec> mDestinationSpecClass;
+    private final DestinationSpec mDestinationSpec;
 
     @Hide
-    public ContextDestination(Class<? extends DestinationSpec> destinationSpecClass) {
+    public ContextDestination(DestinationSpec destinationSpec) {
         mId = UUID.randomUUID();
-        mDestinationSpecClass = destinationSpecClass;
+        mDestinationSpec = destinationSpec;
     }
 
     private ContextDestination(Parcel in) {
         mId = UUID.fromString(in.readString8());
-        final String destinationSpecClass = in.readString8();
-
-        try {
-            mDestinationSpecClass =
-                    (Class<? extends DestinationSpec>) Class.forName(destinationSpecClass);
-        } catch (ClassNotFoundException e) {
-            Log.w(TAG, "Could not find DestinationSpec: " + destinationSpecClass);
-            throw new BadParcelableException(e);
-        }
+        mDestinationSpec = DestinationSpec.readFromParcel(in);
     }
 
     @Override
     public void writeToParcel(Parcel dest, int flags) {
         dest.writeString8(mId.toString());
-        dest.writeString8(mDestinationSpecClass.getCanonicalName());
+        mDestinationSpec.writeToParcel(dest);
     }
 
     /**
      * Gets the class that describes the specification for the insights expected by this
      * destination.
      */
-    public Class<? extends DestinationSpec> getDestinationSpecClass() {
-        return mDestinationSpecClass;
+    public DestinationSpec getDestinationSpec() {
+        return mDestinationSpec;
     }
 
     @Override
@@ -84,13 +76,12 @@ public final class ContextDestination implements Parcelable {
     @Override
     public boolean equals(Object o) {
         if (!(o instanceof ContextDestination that)) return false;
-        return Objects.equals(mId, that.mId) && Objects.equals(
-                mDestinationSpecClass, that.mDestinationSpecClass);
+        return Objects.equals(mId, that.mId);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(mId, mDestinationSpecClass);
+        return Objects.hash(mId);
     }
 
     public static final Creator<ContextDestination> CREATOR = new Creator<>() {
