@@ -19,6 +19,7 @@ import static java.util.Objects.requireNonNull;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -105,9 +106,8 @@ public final class ContextHubManager {
     /**
      * Constants describing if a {@link ContextHubClient} and a {@link NanoApp} are authorized to
      * communicate.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "AUTHORIZATION_" }, value = {
         AUTHORIZATION_DENIED,
@@ -139,8 +139,8 @@ public final class ContextHubManager {
     /**
      * Constants describing the type of events from a Context Hub, as defined in
      * {@link ContextHubClientCallback}.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "EVENT_" }, value = {
         EVENT_NANOAPP_LOADED,
@@ -241,8 +241,8 @@ public final class ContextHubManager {
 
     /**
      * @deprecated Use {@link Callback} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public interface ICallback {
         /**
@@ -518,8 +518,8 @@ public final class ContextHubManager {
      *
      * @param transaction the transaction to unblock when complete
      * @return the callback
-     * @hide
      */
+    @Hide
     private IContextHubTransactionCallback createQueryCallback(
             ContextHubTransaction<List<NanoAppState>> transaction) {
         return new IContextHubTransactionCallback.Stub() {
@@ -986,8 +986,8 @@ public final class ContextHubManager {
 
     /**
      * @deprecated Use {@link #registerCallback(Callback)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public int registerCallback(ICallback callback) {
         if (Flags.removeOldContextHubApis()) {
@@ -1474,8 +1474,8 @@ public final class ContextHubManager {
 
     /**
      * @deprecated Use {@link #unregisterCallback(Callback)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public synchronized int unregisterCallback(ICallback callback) {
         if (Flags.removeOldContextHubApis()) {
@@ -1521,7 +1521,7 @@ public final class ContextHubManager {
         }
     };
 
-    /** @hide */
+    @Hide
     public ContextHubManager(@NonNull IContextHubService service, @NonNull Looper mainLooper) {
         requireNonNull(service, "service cannot be null");
         requireNonNull(mainLooper, "mainLooper cannot be null");

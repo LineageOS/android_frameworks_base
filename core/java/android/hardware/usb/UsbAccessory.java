@@ -16,6 +16,7 @@
 
 package android.hardware.usb;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityThread;
@@ -61,23 +62,28 @@ public class UsbAccessory implements Parcelable {
     private final @Nullable String mUri;
     private final @NonNull IUsbSerialReader mSerialNumberReader;
 
-    /** @hide */
+    @Hide
     public static final int MANUFACTURER_STRING = 0;
-    /** @hide */
+
+    @Hide
     public static final int MODEL_STRING = 1;
-    /** @hide */
+
+    @Hide
     public static final int DESCRIPTION_STRING = 2;
-    /** @hide */
+
+    @Hide
     public static final int VERSION_STRING = 3;
-    /** @hide */
+
+    @Hide
     public static final int URI_STRING = 4;
-    /** @hide */
+
+    @Hide
     public static final int SERIAL_STRING = 5;
 
     /**
      * UsbAccessory should only be instantiated by UsbService implementation
-     * @hide
      */
+    @Hide
     public UsbAccessory(@NonNull String manufacturer, @NonNull String model,
             @Nullable String description, @Nullable String version, @Nullable String uri,
             @NonNull IUsbSerialReader serialNumberReader) {
@@ -97,11 +103,10 @@ public class UsbAccessory implements Parcelable {
     /**
      * DO NOT USE. Only for backwards compatibility with
      * {@link com.android.future.usb.UsbAccessory}.
-     *
-     * @hide
      * @deprecated use {@link UsbAccessory#UsbAccessory(String, String, String, String, String,
      *             IUsbSerialReader) instead}
      */
+    @Hide
     @Deprecated
     public UsbAccessory(@NonNull String manufacturer, @NonNull String model,
             @Nullable String description, @Nullable String version, @Nullable String uri,

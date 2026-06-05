@@ -16,6 +16,7 @@
 
 package android.database;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -61,7 +62,7 @@ public interface Cursor extends Closeable {
     /** Value returned by {@link #getType(int)} if the specified column type is blob */
     static final int FIELD_TYPE_BLOB = 4;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "FIELD_TYPE_" }, value = {
             FIELD_TYPE_NULL,
             FIELD_TYPE_INTEGER,

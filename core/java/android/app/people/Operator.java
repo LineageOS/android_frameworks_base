@@ -16,6 +16,7 @@
 
 package android.app.people;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.FlaggedApi;
@@ -39,9 +40,8 @@ public final class Operator implements Parcelable {
 
     /**
      * Operator types.
-     *
-     * @hide
      */
+    @Hide
     @IntDef({
         IDENTITY,
         PRESENT,

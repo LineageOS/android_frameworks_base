@@ -28,6 +28,7 @@ import android.animation.ObjectAnimator;
 import android.animation.PropertyValuesHolder;
 import android.annotation.DrawableRes;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.StatusBarManager;
 import android.app.StatusBarManager.NavbarFlags;
@@ -48,9 +49,7 @@ import android.widget.FrameLayout;
 
 import java.util.function.Consumer;
 
-/**
- * @hide
- */
+@Hide
 public final class NavigationBarView extends FrameLayout {
     private static final boolean DEBUG = false;
     private static final String TAG = "NavBarView";

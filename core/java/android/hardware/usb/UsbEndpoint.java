@@ -16,6 +16,7 @@
 
 package android.hardware.usb;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -38,8 +39,8 @@ public class UsbEndpoint implements Parcelable {
 
     /**
      * UsbEndpoint should only be instantiated by UsbService implementation
-     * @hide
      */
+    @Hide
     public UsbEndpoint(int address, int attributes, int maxPacketSize, int interval) {
         mAddress = address;
         mAttributes = attributes;

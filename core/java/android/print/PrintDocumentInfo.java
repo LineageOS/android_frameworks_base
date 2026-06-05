@@ -16,6 +16,7 @@
 
 package android.print;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -84,7 +85,7 @@ public final class PrintDocumentInfo implements Parcelable {
      */
     public static final int PAGE_COUNT_UNKNOWN = -1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "CONTENT_TYPE_" }, value = {
             CONTENT_TYPE_UNKNOWN,
@@ -207,9 +208,8 @@ public final class PrintDocumentInfo implements Parcelable {
      * Sets the document data size in bytes.
      *
      * @param dataSize The data size.
-     *
-     * @hide
      */
+    @Hide
     public void setDataSize(@IntRange(from = 0) long dataSize) {
         mDataSize = dataSize;
     }

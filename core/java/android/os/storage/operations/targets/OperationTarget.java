@@ -17,6 +17,7 @@
 package android.os.storage.operations.targets;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -33,14 +34,13 @@ import java.lang.annotation.RetentionPolicy;
 public abstract class OperationTarget {
     private static final String TAG = "OperationTarget";
 
-    /** @hide */
+    @Hide
     static final String KEY_TARGET_TYPE = "key_target_type";
 
     /**
      * Singleton representing an error in unparceling.
-     *
-     * @hide
      */
+    @Hide
     static final @NonNull OperationTarget INVALID_TARGET =
             new OperationTarget() {
                 @Override
@@ -59,53 +59,49 @@ public abstract class OperationTarget {
                 }
             };
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({TYPE_INVALID, TYPE_PCC})
     public @interface TargetType {}
 
     /**
      * Type identifier for {@link #getErrorTarget()}.
-     *
-     * @hide
      */
+    @Hide
     public static final @TargetType int TYPE_INVALID = -1;
 
     /**
      * Type identifier of {@link PccTarget}.
-     *
-     * @hide
      */
+    @Hide
     public static final @TargetType int TYPE_PCC = 1;
 
     /**
      * Default constructor.
-     *
-     * @hide
      */
+    @Hide
     OperationTarget() {}
 
     /**
      * Reconstructs an {@link OperationTarget} from a Bundle.
      *
      * @param b The Bundle containing the target data.
-     * @hide
      */
+    @Hide
     OperationTarget(@NonNull Bundle b) {}
 
     /**
      * Returns the target type associated with this class.
-     *
-     * @hide
      */
+    @Hide
     public abstract @TargetType int getTargetType();
 
     /**
      * Obtain a {@link Bundle} describing this object populated with data.
      *
      * @return a {@link Bundle} containing the data that represents this object.
-     * @hide
      */
+    @Hide
     @NonNull
     Bundle getDataBundle() {
         Bundle b = new Bundle();
@@ -153,8 +149,8 @@ public abstract class OperationTarget {
      *
      * @return {@code true} if the target configuration is syntactically valid; {@code false}
      *     otherwise.
-     * @hide
      */
+    @Hide
     public abstract boolean isValid();
 
     /**
@@ -166,8 +162,8 @@ public abstract class OperationTarget {
      * @param bundle The bundle containing the target data.
      * @return The reconstructed {@link OperationTarget}, or {@link #INVALID_TARGET} if the bundle
      *     is null or invalid.
-     * @hide
      */
+    @Hide
     @NonNull
     public static OperationTarget createTargetFromBundle(@Nullable Bundle bundle) {
         if (bundle == null) {
@@ -191,8 +187,8 @@ public abstract class OperationTarget {
 
     /**
      * @return a singleton {@link OperationTarget} used for indicating an error in unparceling.
-     * @hide
      */
+    @Hide
     @NonNull
     public static OperationTarget getInvalidTarget() {
         return INVALID_TARGET;

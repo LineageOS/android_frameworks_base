@@ -16,13 +16,12 @@
 
 package android.security.keymaster;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Parcel;
 
-/**
- * @hide
- */
+@Hide
 class KeymasterBooleanArgument extends KeymasterArgument {
 
     // Boolean arguments are always true if they exist and false if they don't.

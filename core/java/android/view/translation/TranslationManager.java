@@ -17,6 +17,7 @@
 package android.view.translation;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemService;
@@ -67,21 +68,23 @@ public final class TranslationManager {
      * Timeout for calls to system_server, default 1 minute.
      */
     static final int SYNC_CALLS_TIMEOUT_MS = 60_000;
+
     /**
      * The result code from result receiver success.
-     * @hide
      */
+    @Hide
     public static final int STATUS_SYNC_CALL_SUCCESS = 1;
+
     /**
      * The result code from result receiver fail.
-     * @hide
      */
+    @Hide
     public static final int STATUS_SYNC_CALL_FAIL = 2;
 
     /**
      * Name of the extra used to pass the translation capabilities.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_CAPABILITIES = "translation_capabilities";
 
     @GuardedBy("mLock")
@@ -110,9 +113,7 @@ public final class TranslationManager {
 
     private static final AtomicInteger sAvailableRequestId = new AtomicInteger(1);
 
-    /**
-     * @hide
-     */
+    @Hide
     public TranslationManager(@NonNull Context context, ITranslationManager service) {
         mContext = Objects.requireNonNull(context, "context cannot be null");
         mService = service;

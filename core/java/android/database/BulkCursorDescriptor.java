@@ -16,15 +16,15 @@
 
 package android.database;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 /**
  * Describes the properties of a {@link CursorToBulkCursorAdaptor} that are
  * needed to initialize its {@link BulkCursorToCursorAdaptor} counterpart on the client's end.
- *
- * @hide
  */
+@Hide
 public final class BulkCursorDescriptor implements Parcelable {
     public static final @android.annotation.NonNull Parcelable.Creator<BulkCursorDescriptor> CREATOR =
             new Parcelable.Creator<BulkCursorDescriptor>() {

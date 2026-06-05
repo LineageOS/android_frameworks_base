@@ -19,6 +19,7 @@ package android.app.people;
 import static com.android.internal.util.Preconditions.checkNotNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -64,8 +65,8 @@ public final class FeatureSpec implements Parcelable {
      *
      * @param in The parcel to read from.
      * @param depth The current recursion depth.
-     * @hide
      */
+    @Hide
     public FeatureSpec(@NonNull Parcel in, int depth) {
         depth = ParcelUtils.checkRecursionDepth(depth);
         Expression formula = ParcelUtils.readTypedObject(in, depth, Expression::new);

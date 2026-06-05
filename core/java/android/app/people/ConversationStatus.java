@@ -16,6 +16,7 @@
 
 package android.app.people;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -30,7 +31,7 @@ import java.util.Objects;
 public final class ConversationStatus implements Parcelable {
     private static final String TAG = "ConversationStatus";
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "ACTIVITY_" }, value = {
             ACTIVITY_OTHER,
             ACTIVITY_BIRTHDAY,
@@ -87,7 +88,7 @@ public final class ConversationStatus implements Parcelable {
      */
     public static final int ACTIVITY_UPCOMING_BIRTHDAY = 8;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "AVAILABILITY_" }, value = {
             AVAILABILITY_UNKNOWN,
             AVAILABILITY_AVAILABLE,

@@ -18,6 +18,7 @@ package android.hardware.usb;
 
 import android.Manifest;
 import android.annotation.CheckResult;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
@@ -107,7 +108,7 @@ public final class DisplayPortAltModeInfo implements Parcelable {
      */
     public static final int LINK_TRAINING_STATUS_FAILURE = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "DISPLAYPORT_ALT_MODE_STATUS_" }, value = {
             DISPLAYPORT_ALT_MODE_STATUS_UNKNOWN,
             DISPLAYPORT_ALT_MODE_STATUS_NOT_CAPABLE,
@@ -117,7 +118,7 @@ public final class DisplayPortAltModeInfo implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface DisplayPortAltModeStatus {}
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "LINK_TRAINING_STATUS_" }, value = {
             LINK_TRAINING_STATUS_UNKNOWN,
             LINK_TRAINING_STATUS_SUCCESS,
@@ -126,7 +127,7 @@ public final class DisplayPortAltModeInfo implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface LinkTrainingStatus {}
 
-    /** @hide */
+    @Hide
     public DisplayPortAltModeInfo() {
         mPartnerSinkStatus = DISPLAYPORT_ALT_MODE_STATUS_UNKNOWN;
         mCableStatus = DISPLAYPORT_ALT_MODE_STATUS_UNKNOWN;
@@ -135,7 +136,7 @@ public final class DisplayPortAltModeInfo implements Parcelable {
         mLinkTrainingStatus = LINK_TRAINING_STATUS_UNKNOWN;
     }
 
-    /** @hide */
+    @Hide
     public DisplayPortAltModeInfo(int partnerSinkStatus, int cableStatus,
             int numLanes, boolean hotPlugDetect, int linkTrainingStatus) {
         mPartnerSinkStatus = partnerSinkStatus;

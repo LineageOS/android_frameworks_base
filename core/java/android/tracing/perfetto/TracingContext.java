@@ -16,6 +16,7 @@
 
 package android.tracing.perfetto;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.util.proto.ProtoOutputStream;
 
@@ -28,9 +29,8 @@ import java.util.List;
  * @param <DataSourceInstanceType> The type of the datasource this tracing context is for.
  * @param <TlsStateType> The type of the custom TLS state, if any is used.
  * @param <IncrementalStateType> The type of the custom incremental state, if any is used.
- *
- * @hide
  */
+@Hide
 public class TracingContext<DataSourceInstanceType extends DataSourceInstance, TlsStateType,
         IncrementalStateType> {
 

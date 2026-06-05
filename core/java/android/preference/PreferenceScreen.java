@@ -16,6 +16,7 @@
 
 package android.preference;
 
+import android.annotation.Hide;
 import android.app.Dialog;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
@@ -115,6 +116,7 @@ public final class PreferenceScreen extends PreferenceGroup implements AdapterVi
      * Do NOT use this constructor, use {@link PreferenceManager#createPreferenceScreen(Context)}.
      * @hide-
      */
+    @Hide
     @UnsupportedAppUsage
     public PreferenceScreen(Context context, AttributeSet attrs) {
         super(context, attrs, com.android.internal.R.attr.preferenceScreenStyle);
@@ -142,8 +144,8 @@ public final class PreferenceScreen extends PreferenceGroup implements AdapterVi
      * the {@link PreferenceScreen} instances which have demonstrated an issue with edge to edge.
      *
      * @param dialogFitsSystemWindows value passed to {@link View#setFitsSystemWindows(boolean)}.
-     * @hide
      */
+    @Hide
     public void setDialogFitsSystemWindows(boolean dialogFitsSystemWindows) {
         mDialogFitsSystemWindows = dialogFitsSystemWindows;
     }

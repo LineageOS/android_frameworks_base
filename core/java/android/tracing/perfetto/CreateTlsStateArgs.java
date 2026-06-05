@@ -16,12 +16,13 @@
 
 package android.tracing.perfetto;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 
 /**
- * @hide
  * @param <DataSourceInstanceType> The type of datasource instance this state applied to.
  */
+@Hide
 public class CreateTlsStateArgs<DataSourceInstanceType extends DataSourceInstance> {
     private final DataSource<DataSourceInstanceType, Object, Object> mDataSource;
     private final int mInstanceIndex;

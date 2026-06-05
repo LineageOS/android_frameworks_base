@@ -16,16 +16,17 @@
 
 package android.database;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 
 import java.util.concurrent.Executor;
 
 /**
- * @hide
  *
  * Receives callbacks for changes to content.
  * Must be implemented by objects which are added to a {@link ContentObservable}.
  */
+@Hide
 public abstract class ExecutorContentObserver extends ContentObserver {
     /**
      * Creates a content observer that uses an executor for change handling.

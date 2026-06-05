@@ -16,15 +16,15 @@
 
 package android.database;
 
+import android.annotation.Hide;
 import android.os.Bundle;
 import android.os.RemoteException;
 import android.util.Log;
 
 /**
  * Adapts an {@link IBulkCursor} to a {@link Cursor} for use in the local process.
- *
- * @hide
  */
+@Hide
 public final class BulkCursorToCursorAdaptor extends AbstractWindowedCursor {
     private static final String TAG = "BulkCursor";
 

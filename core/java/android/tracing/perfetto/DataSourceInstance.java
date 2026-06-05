@@ -18,13 +18,13 @@ package android.tracing.perfetto;
 
 import android.annotation.CallSuper;
 
+import android.annotation.Hide;
+
 import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.Set;
 
-/**
- * @hide
- */
+@Hide
 public abstract class DataSourceInstance implements AutoCloseable {
     private final DataSource mDataSource;
     private final int mInstanceIndex;

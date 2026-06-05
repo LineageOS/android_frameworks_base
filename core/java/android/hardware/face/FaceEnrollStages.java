@@ -16,6 +16,7 @@
 
 package android.hardware.face;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -23,18 +24,16 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * A collection of constants representing different stages of face enrollment.
- *
- * @hide
  */
+@Hide
 public final class FaceEnrollStages {
     // Prevent instantiation.
     private FaceEnrollStages() {}
 
     /**
      * A stage that may occur during face enrollment.
-     *
-     * @hide
      */
+    @Hide
     @IntDef({
         UNKNOWN,
         FIRST_FRAME_RECEIVED,

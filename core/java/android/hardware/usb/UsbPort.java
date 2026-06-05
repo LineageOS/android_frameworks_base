@@ -70,6 +70,7 @@ import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.CheckResult;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -144,7 +145,7 @@ public final class UsbPort {
      */
     public static final int ENABLE_USB_DATA_ERROR_OTHER = 4;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "ENABLE_USB_DATA_" }, value = {
             ENABLE_USB_DATA_SUCCESS,
             ENABLE_USB_DATA_ERROR_INTERNAL,
@@ -180,7 +181,7 @@ public final class UsbPort {
      */
     public static final int ENABLE_LIMIT_POWER_TRANSFER_ERROR_OTHER = 4;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "ENABLE_LIMIT_POWER_TRANSFER_" }, value = {
             ENABLE_LIMIT_POWER_TRANSFER_SUCCESS,
             ENABLE_LIMIT_POWER_TRANSFER_ERROR_INTERNAL,
@@ -246,7 +247,7 @@ public final class UsbPort {
      */
     public static final int RESET_USB_PORT_ERROR_OTHER = 4;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "RESET_USB_PORT_" }, value = {
             RESET_USB_PORT_SUCCESS,
             RESET_USB_PORT_ERROR_INTERNAL,
@@ -257,7 +258,7 @@ public final class UsbPort {
     @Retention(RetentionPolicy.SOURCE)
     @interface ResetUsbPortStatus{}
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "ENABLE_USB_DATA_WHILE_DOCKED_" }, value = {
             ENABLE_USB_DATA_WHILE_DOCKED_SUCCESS,
             ENABLE_USB_DATA_WHILE_DOCKED_ERROR_INTERNAL,
@@ -274,14 +275,14 @@ public final class UsbPort {
      */
     public static final int FLAG_ALT_MODE_TYPE_DISPLAYPORT = 1 << 0;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "FLAG_ALT_MODE_TYPE_" }, flag = true, value = {
         FLAG_ALT_MODE_TYPE_DISPLAYPORT,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface AltModeType {}
 
-    /** @hide */
+    @Hide
     public UsbPort(Builder builder) {
         Objects.requireNonNull(builder.mId);
         Preconditions.checkFlagsArgument(builder.mSupportedModes,
@@ -301,7 +302,7 @@ public final class UsbPort {
         mSupportsPowerProfiles = builder.mSupportsPowerProfiles;
     }
 
-    /** @hide */
+    @Hide
     public UsbPort(@NonNull UsbManager usbManager, @NonNull String id, int supportedModes,
             int supportedContaminantProtectionModes,
             boolean supportsEnableContaminantPresenceProtection,
@@ -312,7 +313,7 @@ public final class UsbPort {
                 false, 0);
     }
 
-    /** @hide */
+    @Hide
     public UsbPort(@NonNull UsbManager usbManager, @NonNull String id, int supportedModes,
             int supportedContaminantProtectionModes,
             boolean supportsEnableContaminantPresenceProtection,
@@ -341,9 +342,8 @@ public final class UsbPort {
      * Gets the unique id of the port.
      *
      * @return The unique id of the port; not intended for display.
-     *
-     * @hide
      */
+    @Hide
     public String getId() {
         return mId;
     }
@@ -356,9 +356,8 @@ public final class UsbPort {
      *
      * @return The supported modes: one of {@link UsbPortStatus#MODE_DFP},
      * {@link UsbPortStatus#MODE_UFP}, or {@link UsbPortStatus#MODE_DUAL}.
-     *
-     * @hide
      */
+    @Hide
     public int getSupportedModes() {
         return mSupportedModes;
     }
@@ -368,27 +367,24 @@ public final class UsbPort {
      * <p>
      * The actual mode of the port is decided by the hardware
      * </p>
-     *
-     * @hide
      */
+   @Hide
     public int getSupportedContaminantProtectionModes() {
         return mSupportedContaminantProtectionModes;
     }
 
    /**
      * Tells if UsbService can enable/disable contaminant presence protection.
-     *
-     * @hide
      */
+   @Hide
     public boolean supportsEnableContaminantPresenceProtection() {
         return mSupportsEnableContaminantPresenceProtection;
     }
 
    /**
      * Tells if UsbService can enable/disable contaminant presence detection.
-     *
-     * @hide
      */
+   @Hide
     public boolean supportsEnableContaminantPresenceDetection() {
         return mSupportsEnableContaminantPresenceDetection;
     }
@@ -432,9 +428,8 @@ public final class UsbPort {
 
     /**
      * Returns all Alt Modes supported by the port.
-     *
-     * @hide
      */
+    @Hide
     public @AltModeType int getSupportedAltModesMask() {
         return mSupportedAltModes;
     }
@@ -665,12 +660,11 @@ public final class UsbPort {
         }
     }
 
-    /**
-     * @hide
-     **/
+    @Hide
     public void enableContaminantDetection(boolean enable) {
         mUsbManager.enableContaminantDetection(this, enable);
     }
+
     /**
      * Combines one power and one data role together into a unique value with
      * exactly one bit set.  This can be used to efficiently determine whether
@@ -681,15 +675,15 @@ public final class UsbPort {
      *                  or {@link UsbPortStatus#POWER_ROLE_SINK}, or 0 if no power role.
      * @param dataRole  The desired data role: {@link UsbPortStatus#DATA_ROLE_HOST}
      *                  or {@link UsbPortStatus#DATA_ROLE_DEVICE}, or 0 if no data role.
-     * @hide
      */
+    @Hide
     public static int combineRolesAsBit(int powerRole, int dataRole) {
         checkRoles(powerRole, dataRole);
         final int index = ((powerRole - POWER_ROLE_OFFSET) * NUM_DATA_ROLES) + dataRole;
         return 1 << index;
     }
 
-    /** @hide */
+    @Hide
     public static String modeToString(int mode) {
         StringBuilder modeString = new StringBuilder();
         if (mode == MODE_NONE) {
@@ -718,7 +712,7 @@ public final class UsbPort {
         return modeString.substring(0, modeString.length() - 2);
     }
 
-    /** @hide */
+    @Hide
     public static String powerRoleToString(int role) {
         switch (role) {
             case POWER_ROLE_NONE:
@@ -732,7 +726,7 @@ public final class UsbPort {
         }
     }
 
-    /** @hide */
+    @Hide
     public static String dataRoleToString(int role) {
         switch (role) {
             case DATA_ROLE_NONE:
@@ -746,7 +740,7 @@ public final class UsbPort {
         }
     }
 
-    /** @hide */
+    @Hide
     public static String contaminantPresenceStatusToString(int contaminantPresenceStatus) {
         switch (contaminantPresenceStatus) {
             case CONTAMINANT_DETECTION_NOT_SUPPORTED:
@@ -762,7 +756,7 @@ public final class UsbPort {
         }
     }
 
-    /** @hide */
+    @Hide
     public static String usbDataStatusToString(int usbDataStatus) {
         StringBuilder statusString = new StringBuilder();
 
@@ -807,7 +801,7 @@ public final class UsbPort {
         return statusString.toString().replaceAll(", $", "");
     }
 
-    /** @hide */
+    @Hide
     public static String powerBrickConnectionStatusToString(int powerBrickConnectionStatus) {
         switch (powerBrickConnectionStatus) {
             case POWER_BRICK_STATUS_UNKNOWN:
@@ -821,7 +815,7 @@ public final class UsbPort {
         }
     }
 
-    /** @hide */
+    @Hide
     public static String roleCombinationsToString(int combo) {
         StringBuilder result = new StringBuilder();
         result.append("[");
@@ -846,7 +840,7 @@ public final class UsbPort {
         return result.toString();
     }
 
-    /** @hide */
+    @Hide
     public static String complianceWarningsToString(@NonNull int[] complianceWarnings) {
         StringBuilder complianceWarningString = new StringBuilder();
         complianceWarningString.append("[");
@@ -892,7 +886,7 @@ public final class UsbPort {
         return complianceWarningString.toString().replaceAll(", ]$", "]");
     }
 
-    /** @hide */
+    @Hide
     public static String dpAltModeStatusToString(int dpAltModeStatus) {
         switch (dpAltModeStatus) {
             case DISPLAYPORT_ALT_MODE_STATUS_UNKNOWN:
@@ -908,38 +902,38 @@ public final class UsbPort {
         }
     }
 
-    /** @hide */
+    @Hide
     public static void checkMode(int powerRole) {
         Preconditions.checkArgumentInRange(powerRole, Constants.PortMode.NONE,
                 Constants.PortMode.NUM_MODES - 1, "portMode");
     }
 
-    /** @hide */
+    @Hide
     public static void checkPowerRole(int dataRole) {
         Preconditions.checkArgumentInRange(dataRole, Constants.PortPowerRole.NONE,
                 Constants.PortPowerRole.NUM_POWER_ROLES - 1, "powerRole");
     }
 
-    /** @hide */
+    @Hide
     public static void checkDataRole(int mode) {
         Preconditions.checkArgumentInRange(mode, Constants.PortDataRole.NONE,
                 Constants.PortDataRole.NUM_DATA_ROLES - 1, "powerRole");
     }
 
-    /** @hide */
+    @Hide
     public static void checkRoles(int powerRole, int dataRole) {
         Preconditions.checkArgumentInRange(powerRole, POWER_ROLE_NONE, POWER_ROLE_SINK,
                 "powerRole");
         Preconditions.checkArgumentInRange(dataRole, DATA_ROLE_NONE, DATA_ROLE_DEVICE, "dataRole");
     }
 
-    /** @hide */
+    @Hide
     public boolean isModeSupported(int mode) {
         if ((mSupportedModes & mode) == mode) return true;
         return false;
     }
 
-    /** @hide */
+    @Hide
     public static String bc12TypeToString(int bc12Type) {
         switch (bc12Type) {
             case BC12_TYPE_UNKNOWN:
@@ -974,9 +968,8 @@ public final class UsbPort {
 
     /**
      * Builder is used to create {@link UsbPort} objects.
-     *
-     * @hide
      */
+    @Hide
     public static final class Builder {
         private String mId;
         private int mSupportedModes;

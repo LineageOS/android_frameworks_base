@@ -16,6 +16,7 @@
 
 package android.os.storage.operations.sources;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -25,9 +26,8 @@ import com.android.internal.util.Preconditions;
 
 /**
  * Wrapper for parceling/unparceling {@link OperationSource}.
- *
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public final class OperationSourceWrapper implements Parcelable {
 

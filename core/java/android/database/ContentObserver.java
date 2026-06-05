@@ -16,6 +16,7 @@
 
 package android.database;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -68,21 +69,20 @@ public abstract class ContentObserver {
     }
 
     /**
-     * @hide
      * Creates a content observer with an executor.
      *
      * @param executor The executor to run {@link #onChange} on, or null if none.
      * @param unused a second argument to avoid source incompatibility.
      */
+    @Hide
     public ContentObserver(@Nullable Executor executor, int unused) {
         mExecutor = executor;
     }
 
     /**
      * Gets access to the binder transport object. Not for public consumption.
-     *
-     * @hide
      */
+    @Hide
     public final IContentObserver getContentObserver() {
         synchronized (mLock) {
             if (mTransport == null) {
@@ -95,9 +95,8 @@ public abstract class ContentObserver {
     /**
      * Gets access to the binder transport object, and unlinks the transport object
      * from the ContentObserver. Not for public consumption.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public final IContentObserver releaseContentObserver() {
         synchronized (mLock) {
@@ -222,7 +221,7 @@ public abstract class ContentObserver {
         onChange(selfChange, uris, user.getIdentifier());
     }
 
-    /** @hide */
+    @Hide
     public void onChange(boolean selfChange, @NonNull Collection<Uri> uris,
             @NotifyFlags int flags, @UserIdInt int userId) {
         // There are dozens of people relying on the hidden API inside the
@@ -315,7 +314,7 @@ public abstract class ContentObserver {
         dispatchChange(selfChange, uris, flags, UserHandle.getCallingUserId());
     }
 
-    /** @hide */
+    @Hide
     public final void dispatchChange(boolean selfChange, @NonNull Collection<Uri> uris,
             @NotifyFlags int flags, @UserIdInt int userId) {
         if (mExecutor != null) {

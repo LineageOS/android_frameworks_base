@@ -16,6 +16,7 @@
 
 package android.print;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.content.Loader;
@@ -29,9 +30,8 @@ import java.util.List;
 
 /**
  * Loader for the list of print services. Can be parametrized to select a subset.
- *
- * @hide
  */
+@Hide
 public class PrintServicesLoader extends Loader<List<PrintServiceInfo>> {
     /** What type of services to load. */
     private final int mSelectionFlags;

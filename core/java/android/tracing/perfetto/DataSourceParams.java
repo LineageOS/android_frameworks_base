@@ -16,6 +16,7 @@
 
 package android.tracing.perfetto;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -23,13 +24,11 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * DataSource Parameters
- *
- * @hide
  */
+@Hide
 public class DataSourceParams {
-    /**
-     * @hide
-     */
+
+    @Hide
     @IntDef(value = {
         PERFETTO_DS_BUFFER_EXHAUSTED_POLICY_DROP,
         PERFETTO_DS_BUFFER_EXHAUSTED_POLICY_STALL_AND_ABORT,
@@ -72,9 +71,8 @@ public class DataSourceParams {
 
     /**
      * DataSource Parameters builder
-     *
-     * @hide
      */
+    @Hide
     public static final class Builder {
         /**
          * Specify behavior when running out of shared memory buffer space.
@@ -120,9 +118,8 @@ public class DataSourceParams {
 
         /**
          * Sets the ProtoVM program to be passed at data source registration time.
-         *
-         * @hide
          */
+        @Hide
         public Builder setProtoVmProgram(byte[] program) {
             this.mProtoVmProgram = program;
             return this;

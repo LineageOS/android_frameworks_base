@@ -16,6 +16,7 @@
 
 package android.hardware.face;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.hardware.biometrics.ComponentInfoInternal;
@@ -28,27 +29,20 @@ import java.util.List;
 
 /**
  * Container for face sensor properties.
- * @hide
  */
+@Hide
 public class FaceSensorProperties extends SensorProperties {
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int TYPE_UNKNOWN = 0;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int TYPE_RGB = 1;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int TYPE_IR = 2;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({TYPE_UNKNOWN,
             TYPE_RGB,
             TYPE_IR})
@@ -58,9 +52,7 @@ public class FaceSensorProperties extends SensorProperties {
     @FaceSensorProperties.SensorType
     final int mSensorType;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static FaceSensorProperties from(FaceSensorPropertiesInternal internalProp) {
         final List<ComponentInfo> componentInfo = new ArrayList<>();
         for (ComponentInfoInternal internalComp : internalProp.componentInfo) {
@@ -71,9 +63,8 @@ public class FaceSensorProperties extends SensorProperties {
                 componentInfo,
                 internalProp.sensorType);
     }
-    /**
-     * @hide
-     */
+
+    @Hide
     public FaceSensorProperties(int sensorId, int sensorStrength,
             @NonNull List<ComponentInfo> componentInfo,
             @FaceSensorProperties.SensorType int sensorType) {
@@ -82,9 +73,9 @@ public class FaceSensorProperties extends SensorProperties {
     }
 
     /**
-     * @hide
      * @return The sensor's type.
      */
+    @Hide
     @FaceSensorProperties.SensorType
     public int getSensorType() {
         return mSensorType;

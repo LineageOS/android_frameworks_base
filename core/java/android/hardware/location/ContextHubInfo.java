@@ -15,6 +15,7 @@
  */
 package android.hardware.location;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -56,9 +57,7 @@ public class ContextHubInfo implements Parcelable {
     public ContextHubInfo() {
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public ContextHubInfo(ContextHub contextHub) {
         mId = contextHub.hubId;
         mName = contextHub.name;
@@ -80,9 +79,8 @@ public class ContextHubInfo implements Parcelable {
         mSupportedSensors = new int[0];
         mMemoryRegions = new MemoryRegion[0];
     }
-    /**
-     * @hide
-     */
+
+    @Hide
     public ContextHubInfo(android.hardware.contexthub.ContextHubInfo contextHub) {
         mId = contextHub.id;
         mName = contextHub.name;
@@ -328,9 +326,8 @@ public class ContextHubInfo implements Parcelable {
      *
      * If the output belongs to a sub message, the caller is responsible for wrapping this function
      * between {@link ProtoOutputStream#start(long)} and {@link ProtoOutputStream#end(long)}.
-     *
-     * @hide
      */
+    @Hide
     public void dump(ProtoOutputStream proto) {
         proto.write(ContextHubInfoProto.ID, mId);
         proto.write(ContextHubInfoProto.NAME, mName);

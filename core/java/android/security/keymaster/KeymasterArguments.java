@@ -16,6 +16,7 @@
 
 package android.security.keymaster;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Parcel;
@@ -30,8 +31,8 @@ import java.util.List;
  * Utility class for the java side of user specified Keymaster arguments.
  * <p>
  * Serialization code for this and subclasses must be kept in sync with system/security/keystore
- * @hide
  */
+@Hide
 public class KeymasterArguments implements Parcelable {
 
     private static final long UINT32_RANGE = 1L << 32;

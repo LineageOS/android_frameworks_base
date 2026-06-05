@@ -19,6 +19,7 @@ package android.app.people;
 import static com.android.internal.util.Preconditions.checkNotNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -47,9 +48,8 @@ public final class Feature implements Parcelable {
 
     /**
      * Supported feature data types.
-     *
-     * @hide
      */
+    @Hide
     @IntDef({
         KIND_BOOLEAN,
         KIND_LONG,

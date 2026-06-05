@@ -16,6 +16,7 @@
 
 package android.database;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ContentResolver;
@@ -151,7 +152,7 @@ public abstract class AbstractCursor implements CrossProcessCursor {
         onDeactivateOrClose();
     }
 
-    /** @hide */
+    @Hide
     protected void onDeactivateOrClose() {
         if (mSelfObserver != null) {
             mContentResolver.unregisterContentObserver(mSelfObserver);
@@ -447,8 +448,8 @@ public abstract class AbstractCursor implements CrossProcessCursor {
      * disabling the use of a self observer, which is sensible if either
      * a) the cursor's owner calls {@link #onChange(boolean)} whenever the content changes, or
      * b) the cursor is known not to have any content observers.
-     * @hide
      */
+    @Hide
     public void setNotificationUris(ContentResolver cr, List<Uri> notifyUris, int userHandle,
             boolean registerSelfObserver) {
         synchronized (mSelfObserverLock) {

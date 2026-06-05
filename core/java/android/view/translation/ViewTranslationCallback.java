@@ -16,6 +16,7 @@
 
 package android.view.translation;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.UiThread;
 import android.view.View;
@@ -89,16 +90,14 @@ public interface ViewTranslationCallback {
      * {@link android.text.method.TransformationMethod}. If the app misbehaves when the displayed
      * translation and the underlying content have different sizes, the platform intelligence can
      * request that the original content be padded to make the sizes match.
-     *
-     * @hide
      */
+    @Hide
     default void enableContentPadding() {}
 
     /**
      * Sets the duration for animations while transitioning the view between the original and
      * translated contents.
-     *
-     * @hide
      */
+    @Hide
     default void setAnimationDurationMillis(int durationMillis) {}
 }

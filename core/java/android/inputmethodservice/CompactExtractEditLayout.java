@@ -16,6 +16,7 @@
 
 package android.inputmethodservice;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
@@ -32,9 +33,8 @@ import android.widget.LinearLayout;
  * A special purpose layout for the editor extract view for tiny (sub 250dp) screens.
  * The layout is based on sizes proportional to screen pixel size to provide for the
  * best layout fidelity on varying pixel sizes and densities.
- *
- * @hide
  */
+@Hide
 public class CompactExtractEditLayout extends LinearLayout {
     private View mInputExtractEditText;
     private View mInputExtractAccessories;

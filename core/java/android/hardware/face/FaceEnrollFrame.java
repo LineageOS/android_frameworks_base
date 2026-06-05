@@ -16,6 +16,7 @@
 
 package android.hardware.face;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.face.FaceEnrollStages.FaceEnrollStage;
@@ -24,9 +25,8 @@ import android.os.Parcelable;
 
 /**
  * Data model for a frame captured during face enrollment.
- *
- * @hide
  */
+@Hide
 public final class FaceEnrollFrame implements Parcelable {
     @Nullable private final FaceEnrollCell mCell;
     @FaceEnrollStage private final int mStage;

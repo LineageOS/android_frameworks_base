@@ -24,6 +24,7 @@ import static android.hardware.face.FaceManager.getAuthHelpMessage;
 import static android.hardware.face.FaceManager.getEnrollHelpMessage;
 import static android.hardware.face.FaceManager.getErrorString;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.hardware.biometrics.CryptoObject;
 import android.hardware.face.FaceManager.AuthenticationCallback;
@@ -40,8 +41,8 @@ import androidx.annotation.Nullable;
 
 /**
  * Encapsulates callbacks and client specific information for each face related request.
- * @hide
  */
+@Hide
 public class FaceCallback {
     private static final String TAG = " FaceCallback";
 

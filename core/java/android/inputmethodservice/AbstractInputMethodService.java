@@ -19,6 +19,7 @@ package android.inputmethodservice;
 import static android.view.inputmethod.Flags.FLAG_VERIFY_KEY_EVENT;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -75,8 +76,8 @@ public abstract class AbstractInputMethodService extends WindowProviderService
     /**
      * @return {@link InputMethod} instance returned from {@link #onCreateInputMethodInterface()}.
      *         {@code null} if {@link #onCreateInputMethodInterface()} is not yet called.
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     @Nullable
     public final InputMethod getInputMethodInternal() {
@@ -324,13 +325,13 @@ public abstract class AbstractInputMethodService extends WindowProviderService
         return false;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public final int getWindowType() {
         return WindowManager.LayoutParams.TYPE_INPUT_METHOD;
     }
 
-    /** @hide */
+    @Hide
     @Override
     @Nullable
     public final Bundle getWindowContextOptions() {
@@ -342,7 +343,7 @@ public abstract class AbstractInputMethodService extends WindowProviderService
         return options;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public final int getInitialDisplayId() {
         try {

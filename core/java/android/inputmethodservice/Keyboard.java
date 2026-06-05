@@ -16,6 +16,7 @@
 
 package android.inputmethodservice;
 
+import android.annotation.Hide;
 import android.annotation.XmlRes;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
@@ -735,9 +736,7 @@ public class Keyboard {
         return mShifted;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int[] getShiftKeyIndices() {
         return mShiftKeyIndices;
     }

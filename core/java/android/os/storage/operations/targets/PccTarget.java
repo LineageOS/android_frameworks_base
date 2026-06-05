@@ -17,6 +17,7 @@
 package android.os.storage.operations.targets;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Bundle;
@@ -88,20 +89,20 @@ public final class PccTarget extends OperationTarget {
      * Reconstructs a {@link PccTarget} from a Bundle.
      *
      * @param b The Bundle containing the target data.
-     * @hide
      */
+    @Hide
     PccTarget(@NonNull Bundle b) {
         super(b);
         mPathPrefix = b.getString(KEY_PATH_PREFIX);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int getTargetType() {
         return TYPE_PCC;
     }
 
-    /** @hide */
+    @Hide
     @Override
     @NonNull
     Bundle getDataBundle() {
@@ -117,8 +118,8 @@ public final class PccTarget extends OperationTarget {
      * traversal elements, and does not contain unsafe characters.
      *
      * @return {@code true} if the prefix is valid; {@code false} otherwise.
-     * @hide
      */
+    @Hide
     @Override
     public boolean isValid() {
         if (mPathPrefix == null) {
@@ -164,8 +165,8 @@ public final class PccTarget extends OperationTarget {
      * @param userId The user ID.
      * @param packageName The package name.
      * @return The resolved target directory.
-     * @hide
      */
+    @Hide
     public @NonNull File getTargetPath(
             @Nullable String volumeUuid,
             boolean isDeviceEncrypted,

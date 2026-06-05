@@ -62,6 +62,7 @@ import android.annotation.CallSuper;
 import android.annotation.DrawableRes;
 import android.annotation.DurationMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
@@ -473,9 +474,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
     /**
      * The disposition mode that indicates the expected affordance for the back button.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "BACK_DISPOSITION_" }, value = {
             BACK_DISPOSITION_DEFAULT,
             BACK_DISPOSITION_WILL_NOT_DISMISS,
@@ -487,23 +487,20 @@ public class InputMethodService extends AbstractInputMethodService {
 
     /**
      * The IME is active, and ready to accept touch/key events. It may or may not be visible.
-     *
-     * @hide
      */
+    @Hide
     public static final int IME_ACTIVE = 1 << 0;
 
     /**
      * The IME is visible.
-     *
-     * @hide
      */
+    @Hide
     public static final int IME_VISIBLE = 1 << 1;
 
     /**
      * The IME window visibility state.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = { "IME_" }, value = {
             IME_ACTIVE,
             IME_VISIBLE,
@@ -562,8 +559,8 @@ public class InputMethodService extends AbstractInputMethodService {
      * receive back events, it can do so by registering a custom back callback
      * through {@code getWindow().getOnBackInvokedDispatcher()
      * .registerOnBackInvokedCallback(...)}.</p>
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.CINNAMON_BUN)
     public static final long BACK_DISPOSITION_CONTROLS_BACK_INTERCEPTION = 454542168L;
@@ -771,8 +768,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @MainThread
         @Override
         public final void initializeInternal(@NonNull IInputMethod.InitParams params) {
@@ -786,8 +783,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @MainThread
         @Override
         public void onCreateInlineSuggestionsRequest(
@@ -878,8 +875,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @MainThread
         @Override
         public final void dispatchStartInput(@Nullable InputConnection inputConnection,
@@ -914,8 +911,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @MainThread
         @Override
         public void onNavButtonFlagsChanged(@InputMethodNavButtonFlags int navButtonFlags) {
@@ -924,8 +921,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @MainThread
         @Override
         public void hideSoftInputWithToken(@NonNull ImeTracker.Token statsToken) {
@@ -981,8 +978,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @MainThread
         @Override
         public void showSoftInputWithToken(@NonNull ImeTracker.Token statsToken) {
@@ -1039,8 +1036,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @Override
         public void updateEditorToolType(@ToolType int toolType) {
             updateEditorToolTypeInternal(toolType);
@@ -1048,8 +1045,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @Override
         public void canStartStylusHandwriting(int requestId,
                 @Nullable IConnectionlessHandwritingCallback connectionlessCallback,
@@ -1099,8 +1096,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @MainThread
         @Override
         public void startStylusHandwriting(
@@ -1179,8 +1176,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @Override
         public void commitHandwritingDelegationTextIfAvailable() {
             InputMethodService.this.commitHandwritingDelegationTextIfAvailable();
@@ -1188,8 +1185,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @Override
         public void discardHandwritingDelegationText() {
             InputMethodService.this.discardHandwritingDelegationText();
@@ -1197,8 +1194,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @Override
         public void initInkWindow() {
             maybeCreateAndInitInkWindow();
@@ -1219,8 +1216,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @Override
         public void finishStylusHandwriting() {
             InputMethodService.this.finishStylusHandwriting();
@@ -1228,8 +1225,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @Override
         public void removeStylusHandwritingWindow() {
             InputMethodService.this.finishAndRemoveStylusHandwritingWindow();
@@ -1237,8 +1234,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @Override
         public void setStylusWindowIdleTimeoutForTest(@DurationMillisLong long timeout) {
             mStylusWindowIdleTimeoutForTest = timeout;
@@ -1492,16 +1489,16 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * Notify IME that surface can be now removed.
-         * @hide
          */
+        @Hide
         public final void removeImeSurface() {
             InputMethodService.this.scheduleImeSurfaceRemoval();
         }
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @Override
         public final void invalidateInputInternal(@NonNull EditorInfo editorInfo,
                 @NonNull IRemoteInputConnection inputConnection, int sessionId) {
@@ -1704,9 +1701,8 @@ public class InputMethodService extends AbstractInputMethodService {
      * Checks whether the IME should be shown when a hardware keyboard is connected, as configured
      * through {@link Settings.Secure#SHOW_IME_WITH_HARD_KEYBOARD}, for testing purposes only. If
      * {@link #mSettingsObserver} is {@code null}, this will also return {@code null}.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public final Boolean getShouldShowImeWithHardKeyboardForTesting() {
         return mSettingsObserver != null ? mSettingsObserver.shouldShowImeWithHardKeyboard() : null;
@@ -4100,9 +4096,7 @@ public class InputMethodService extends AbstractInputMethodService {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public void onExtractedDeleteText(int start, int end) {
         InputConnection conn = getCurrentInputConnection();
@@ -4113,9 +4107,7 @@ public class InputMethodService extends AbstractInputMethodService {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public void onExtractedReplaceText(int start, int end, CharSequence text) {
         InputConnection conn = getCurrentInputConnection();
@@ -4125,9 +4117,7 @@ public class InputMethodService extends AbstractInputMethodService {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public void onExtractedSetSpan(Object span, int start, int end, int flags) {
         InputConnection conn = getCurrentInputConnection();
@@ -4478,9 +4468,8 @@ public class InputMethodService extends AbstractInputMethodService {
      * Called when the IME switch button was clicked from the client. Depending on the number of
      * enabled IME subtypes, this will either switch to the next IME/subtype, or show the input
      * method picker dialog.
-     *
-     * @hide
      */
+    @Hide
     final void onImeSwitchButtonClickFromClient() {
         mPrivOps.onImeSwitchButtonClickFromClient(getDisplayId());
     }

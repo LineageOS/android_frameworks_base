@@ -16,6 +16,7 @@
 
 package android.preference;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.annotation.XmlRes;
@@ -179,9 +180,7 @@ public class PreferenceManager {
     @UnsupportedAppUsage
     private OnPreferenceTreeClickListener mOnPreferenceTreeClickListener;
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public PreferenceManager(Activity activity, int firstRequestCode) {
         mActivity = activity;
@@ -334,8 +333,8 @@ public class PreferenceManager {
      *            hierarchies into.
      * @return The root hierarchy (if one was not provided, the new hierarchy's
      *         root).
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public PreferenceScreen inflateFromResource(Context context, @XmlRes int resId,
             PreferenceScreen rootPreferences) {
@@ -824,8 +823,8 @@ public class PreferenceManager {
      * Registers a listener.
      *
      * @see OnActivityStopListener
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void registerOnActivityStopListener(OnActivityStopListener listener) {
         synchronized (this) {
@@ -843,8 +842,8 @@ public class PreferenceManager {
      * Unregisters a listener.
      *
      * @see OnActivityStopListener
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void unregisterOnActivityStopListener(OnActivityStopListener listener) {
         synchronized (this) {
@@ -1014,14 +1013,13 @@ public class PreferenceManager {
      * {@link Preference} in the hierarchy rooted at this {@link PreferenceScreen} is
      * clicked.
      *
-     * @hide
-     *
      * @deprecated Use the <a href="{@docRoot}jetpack/androidx.html">AndroidX</a>
      *      <a href="{@docRoot}reference/androidx/preference/package-summary.html">
      *      Preference Library</a> for consistent behavior across all devices.
      *      For more information on using the AndroidX Preference Library see
      *      <a href="{@docRoot}guide/topics/ui/settings.html">Settings</a>.
      */
+    @Hide
     @Deprecated
     public interface OnPreferenceTreeClickListener {
         /**

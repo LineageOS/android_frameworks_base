@@ -17,6 +17,7 @@
 package android.os.storage.operations.sources;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -33,14 +34,13 @@ import java.lang.annotation.RetentionPolicy;
 public abstract class OperationSource {
     private static final String TAG = "OperationSource";
 
-    /** @hide */
+    @Hide
     static final String KEY_SOURCE_TYPE = "key_source_type";
 
     /**
      * Singleton representing an error in unparceling.
-     *
-     * @hide
      */
+    @Hide
     static final @NonNull OperationSource INVALID_SOURCE =
             new OperationSource() {
                 @Override
@@ -59,53 +59,49 @@ public abstract class OperationSource {
                 }
             };
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({TYPE_INVALID, TYPE_APP_DATA_FILE})
     public @interface SourceType {}
 
     /**
      * Type identifier for {@link #getInvalidSource()}.
-     *
-     * @hide
      */
+    @Hide
     public static final @SourceType int TYPE_INVALID = -1;
 
     /**
      * Type identifier of {@link AppDataFileSource}.
-     *
-     * @hide
      */
+    @Hide
     public static final @SourceType int TYPE_APP_DATA_FILE = 1;
 
     /**
      * Default constructor.
-     *
-     * @hide
      */
+    @Hide
     OperationSource() {}
 
     /**
      * Reconstructs an {@link OperationSource} from a Bundle.
      *
      * @param b The Bundle containing the source data.
-     * @hide
      */
+    @Hide
     OperationSource(@NonNull Bundle b) {}
 
     /**
      * Returns the source type associated with this class.
-     *
-     * @hide
      */
+    @Hide
     public abstract @SourceType int getSourceType();
 
     /**
      * Obtain a {@link Bundle} describing this object populated with data.
      *
      * @return a {@link Bundle} containing the data that represents this object.
-     * @hide
      */
+    @Hide
     @NonNull
     Bundle getDataBundle() {
         Bundle b = new Bundle();
@@ -150,8 +146,8 @@ public abstract class OperationSource {
      *
      * @return {@code true} if the source is syntactically valid and safe to queue; {@code false}
      *     otherwise.
-     * @hide
      */
+    @Hide
     public abstract boolean isValid();
 
     /**
@@ -163,8 +159,8 @@ public abstract class OperationSource {
      * @param bundle The bundle containing the source data.
      * @return The reconstructed {@link OperationSource}, or {@link #INVALID_SOURCE} if the bundle
      *     is null or invalid.
-     * @hide
      */
+    @Hide
     @NonNull
     public static OperationSource createSourceFromBundle(@Nullable Bundle bundle) {
         if (bundle == null) {
@@ -188,8 +184,8 @@ public abstract class OperationSource {
 
     /**
      * @return a singleton {@link OperationSource} used for indicating an error in unparceling.
-     * @hide
      */
+    @Hide
     @NonNull
     public static OperationSource getInvalidSource() {
         return INVALID_SOURCE;

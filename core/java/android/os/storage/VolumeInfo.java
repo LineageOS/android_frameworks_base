@@ -16,6 +16,7 @@
 
 package android.os.storage;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -65,9 +66,8 @@ import java.util.UUID;
  * <em>should not</em> be marked as visible; their contents should be surfaced
  * to apps through the Storage Access Framework.
  * </ul>
- *
- * @hide
  */
+@Hide
 public class VolumeInfo implements Parcelable {
     public static final String ACTION_VOLUME_STATE_CHANGED =
             "android.os.storage.action.VOLUME_STATE_CHANGED";

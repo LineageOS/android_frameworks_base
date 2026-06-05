@@ -17,6 +17,7 @@
 package android.preference;
 
 import android.annotation.ArrayRes;
+import android.annotation.Hide;
 import android.app.AlertDialog.Builder;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -28,7 +29,6 @@ import android.util.AttributeSet;
 import java.util.Arrays;
 
 /**
- * @hide
  * A {@link Preference} that displays a list of entries as
  * a dialog which allow the user to toggle each individually on and off.
  * 
@@ -41,6 +41,7 @@ import java.util.Arrays;
  *      using the AndroidX Preference Library see
  *      <a href="{@docRoot}guide/topics/ui/settings.html">Settings</a>.
  */
+@Hide
 @Deprecated
 public class MultiCheckPreference extends DialogPreference {
     private CharSequence[] mEntries;

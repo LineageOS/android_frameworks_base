@@ -16,6 +16,7 @@
 
 package android.os.storage.operations.targets;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -25,9 +26,8 @@ import com.android.internal.util.Preconditions;
 
 /**
  * Wrapper for parceling/unparceling {@link OperationTarget}.
- *
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public final class OperationTargetWrapper implements Parcelable {
 
@@ -43,7 +43,7 @@ public final class OperationTargetWrapper implements Parcelable {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public OperationTarget getWrappedTarget() {
         return mOperationTarget;

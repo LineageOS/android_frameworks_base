@@ -15,12 +15,13 @@
  */
 
 package android.tracing;
+import android.annotation.Hide;
+
 
 /**
  * Helper class to store helper methods for tracing.
- *
- * @hide
  */
+@Hide
 public class TracingUtils {
     public static String uiTracingSliceName(String name) {
         return "UiTracing::" + name;

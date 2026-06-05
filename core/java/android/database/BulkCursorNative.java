@@ -16,6 +16,7 @@
 
 package android.database;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Binder;
 import android.os.Bundle;
@@ -27,9 +28,8 @@ import android.os.RemoteException;
 /**
  * Native implementation of the bulk cursor. This is only for use in implementing
  * IPC, application code should use the Cursor interface.
- *
- * @hide
  */
+@Hide
 public abstract class BulkCursorNative extends Binder implements IBulkCursor
 {
     public BulkCursorNative()

@@ -16,21 +16,18 @@
 
 package android.tracing.perfetto;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
-/**
- * @hide
- */
+@Hide
 public class InitArguments {
     public final @PerfettoBackend int backends;
     public final int shmemSizeHintKb;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(value = {
             PERFETTO_BACKEND_IN_PROCESS,
             PERFETTO_BACKEND_SYSTEM,

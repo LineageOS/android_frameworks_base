@@ -25,6 +25,7 @@ import android.Manifest;
 import android.annotation.BroadcastBehavior;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
@@ -250,9 +251,8 @@ public class UsbManager {
     /**
      * Boolean extra indicating whether USB is connected or disconnected as host.
      * Used in extras for the {@link #ACTION_USB_STATE} broadcast.
-     *
-     * @hide
      */
+    @Hide
     public static final String USB_HOST_CONNECTED = "host_connected";
 
     /**
@@ -267,27 +267,24 @@ public class UsbManager {
      * made available on the USB connection. This variable will only be set when the user
      * has explicitly asked for this data to be unlocked.
      * Used in extras for the {@link #ACTION_USB_STATE} broadcast.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final String USB_DATA_UNLOCKED = "unlocked";
 
     /**
      * A placeholder indicating that no USB function is being specified.
      * Used for compatibility with old init scripts to indicate no functions vs. charging function.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static final String USB_FUNCTION_NONE = "none";
 
     /**
      * Name of the adb USB function.
      * Used in extras for the {@link #ACTION_USB_STATE} broadcast
-     *
-     * @hide
      */
+    @Hide
     public static final String USB_FUNCTION_ADB = "adb";
 
     /**
@@ -300,41 +297,36 @@ public class UsbManager {
     /**
      * Name of the MTP USB function.
      * Used in extras for the {@link #ACTION_USB_STATE} broadcast
-     *
-     * @hide
      */
+    @Hide
     public static final String USB_FUNCTION_MTP = "mtp";
 
     /**
      * Name of the PTP USB function.
      * Used in extras for the {@link #ACTION_USB_STATE} broadcast
-     *
-     * @hide
      */
+    @Hide
     public static final String USB_FUNCTION_PTP = "ptp";
 
     /**
      * Name of the audio source USB function.
      * Used in extras for the {@link #ACTION_USB_STATE} broadcast
-     *
-     * @hide
      */
+    @Hide
     public static final String USB_FUNCTION_AUDIO_SOURCE = "audio_source";
 
     /**
      * Name of the MIDI USB function.
      * Used in extras for the {@link #ACTION_USB_STATE} broadcast
-     *
-     * @hide
      */
+    @Hide
     public static final String USB_FUNCTION_MIDI = "midi";
 
     /**
      * Name of the Accessory USB function.
      * Used in extras for the {@link #ACTION_USB_STATE} broadcast
-     *
-     * @hide
      */
+    @Hide
     public static final String USB_FUNCTION_ACCESSORY = "accessory";
 
     /**
@@ -347,61 +339,53 @@ public class UsbManager {
     /**
      * Name of the UVC USB function.
      * Used in extras for the {@link #ACTION_USB_STATE} broadcast
-     *
-     * @hide
      */
+    @Hide
     public static final String USB_FUNCTION_UVC = "uvc";
 
     /**
      * Name of Gadget Hal Not Present;
-     *
-     * @hide
      */
+    @Hide
     public static final String GADGET_HAL_UNKNOWN = "unknown";
 
     /**
      * Name of the USB Gadget Hal Version v1.0;
-     *
-     * @hide
      */
+    @Hide
     public static final String GADGET_HAL_VERSION_1_0 = "V1_0";
 
     /**
      * Name of the USB Gadget Hal Version v1.1;
-     *
-     * @hide
      */
+    @Hide
     public static final String GADGET_HAL_VERSION_1_1 = "V1_1";
 
     /**
      * Name of the USB Gadget Hal Version v1.2;
-     *
-     * @hide
      */
+    @Hide
     public static final String GADGET_HAL_VERSION_1_2 = "V1_2";
 
     /**
      * Name of the USB Gadget Hal Version v2.0;
-     *
-     * @hide
      */
+    @Hide
     public static final String GADGET_HAL_VERSION_2_0 = "V2_0";
 
     /**
      * Name of extra for {@link #ACTION_USB_PORT_CHANGED}
      * containing the {@link UsbPort} object for the port.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_PORT = "port";
 
     /**
      * Name of extra for {@link #ACTION_USB_PORT_CHANGED}
      * containing the {@link UsbPortStatus} object for the port, or null if the port
      * was removed.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_PORT_STATUS = "portStatus";
 
     /**
@@ -468,18 +452,16 @@ public class UsbManager {
     /**
      * Name of extra added to start systemui.usb.UsbPermissionActivity
      * containing package name of the app which requests USB permission.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_PACKAGE = "android.hardware.usb.extra.PACKAGE";
 
     /**
      * Name of extra added to start systemui.usb.UsbPermissionActivity
      * containing the whether the app which requests USB permission can be set as default handler
      * for USB device attach event or USB accessory attach event or not.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_CAN_BE_DEFAULT = "android.hardware.usb.extra.CAN_BE_DEFAULT";
 
     /**
@@ -738,7 +720,7 @@ public class UsbManager {
         FUNCTION_NAME_TO_CODE.put(UsbManager.USB_FUNCTION_UVC, FUNCTION_UVC);
     }
 
-    /** @hide */
+    @Hide
     @LongDef(flag = true, prefix = { "FUNCTION_" }, value = {
             FUNCTION_NONE,
             FUNCTION_MTP,
@@ -754,7 +736,7 @@ public class UsbManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface UsbFunctionMode {}
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "GADGET_HAL_" }, value = {
             GADGET_HAL_NOT_SUPPORTED,
             GADGET_HAL_V1_0,
@@ -765,7 +747,7 @@ public class UsbManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface UsbGadgetHalVersion {}
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "USB_HAL_" }, value = {
             USB_HAL_NOT_SUPPORTED,
             USB_HAL_V1_0,
@@ -777,7 +759,7 @@ public class UsbManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface UsbHalVersion {}
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"PCI_TUNNEL_CTRL_"},
             value = {
@@ -1214,9 +1196,7 @@ public class UsbManager {
     private ArrayMap<UsbAccessory, AccessoryHandle> mAccessoryHandleMap;
 
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public UsbManager(Context context, IUsbManager service) {
         mContext = context;
@@ -1434,9 +1414,8 @@ public class UsbManager {
      * @param function to get control fd for. Currently {@link #FUNCTION_MTP} and
      * {@link #FUNCTION_PTP} are supported.
      * @return A ParcelFileDescriptor holding the valid fd, or null if the fd was not found.
-     *
-     * @hide
      */
+    @Hide
     public ParcelFileDescriptor getControlFd(long function) {
         try {
             return mService.getControlFd(function);
@@ -1481,8 +1460,8 @@ public class UsbManager {
      * @param uid of package to check
      *
      * @return true if provided package/uid/pid has permission for device
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_USB)
     @RequiresFeature(PackageManager.FEATURE_USB_HOST)
     public boolean hasPermission(@NonNull UsbDevice device, @NonNull String packageName,
@@ -1530,8 +1509,8 @@ public class UsbManager {
      * @param uid of package to check
      *
      * @return true if provided package/uid/pid has permission for accessory
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_USB)
     @RequiresFeature(PackageManager.FEATURE_USB_ACCESSORY)
     public boolean hasPermission(
@@ -1608,9 +1587,8 @@ public class UsbManager {
      * Grants permission for USB device without showing system dialog.
      * Only system components can call this function.
      * @param device to request permissions for
-     *
-     * @hide
      */
+    @Hide
     public void grantPermission(UsbDevice device) {
         grantPermission(device, mContext.getPackageName(), Process.myUid());
     }
@@ -1622,8 +1600,8 @@ public class UsbManager {
      * @param device to request permissions for
      * @param packageName to give permission
      * @param uid to give permission
-     * @hide
      */
+    @Hide
     public void grantPermission(UsbDevice device, String packageName, int uid) {
         try {
             mService.grantDevicePermission(device, packageName, uid, /* isPersistent= */ false);
@@ -1684,8 +1662,8 @@ public class UsbManager {
      *
      * @param device - USB device to check for permissions.
      * @return List of package names.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_USB)
     public @NonNull List<String> getPackagesWithPermission(@NonNull UsbDevice device) {
         try {
@@ -1705,9 +1683,8 @@ public class UsbManager {
      * @deprecated use getCurrentFunctions() instead.
      * @param function name of the USB function
      * @return true if the USB function is enabled
-     *
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public boolean isFunctionEnabled(String function) {
@@ -1771,9 +1748,8 @@ public class UsbManager {
      * @deprecated use setCurrentFunctions(long) instead.
      * @param functions the USB function(s) to set.
      * @param usbDataUnlocked unused
-
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public void setCurrentFunction(String functions, boolean usbDataUnlocked) {
@@ -1820,9 +1796,8 @@ public class UsbManager {
      *
      * @param functions functions to set, in a bitwise mask.
      *                  Must satisfy {@link UsbManager#areSettableFunctions}
-     *
-     * @hide
      */
+    @Hide
     public void setScreenUnlockedFunctions(long functions) {
         try {
             mService.setScreenUnlockedFunctions(functions);
@@ -1836,9 +1811,8 @@ public class UsbManager {
      *
      * @return The currently set screen enabled functions.
      * A zero mask indicates that the screen unlocked functions feature is not enabled.
-     *
-     * @hide
      */
+    @Hide
     public long getScreenUnlockedFunctions() {
         try {
             return mService.getScreenUnlockedFunctions();
@@ -1951,9 +1925,8 @@ public class UsbManager {
      * @param enable enable or disable USB data signaling
      * @return true enable or disable USB data successfully
      *         false if something wrong
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_USB)
     public boolean enableUsbDataSignal(boolean enable) {
         return setUsbDataSignal(getPorts(), !enable, /* revertOnFailure= */ true);
@@ -2023,9 +1996,8 @@ public class UsbManager {
 
     /**
      * Should only be called by {@link UsbPort#getStatus}.
-     *
-     * @hide
      */
+    @Hide
     UsbPortStatus getPortStatus(UsbPort port) {
         try {
             return mService.getPortStatus(port.getId());
@@ -2037,9 +2009,8 @@ public class UsbManager {
     /**
      * Checks if the given port supports mode change. Should only be called by
      * {@link UsbPort#isModeChangeSupported}.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_USB)
     boolean isModeChangeSupported(UsbPort port) {
         try {
@@ -2051,9 +2022,8 @@ public class UsbManager {
 
     /**
      * Should only be called by {@link UsbPort#setRoles}.
-     *
-     * @hide
      */
+    @Hide
     void setPortRoles(UsbPort port, int powerRole, int dataRole) {
         Log.d(TAG, "setPortRoles Package:" + mContext.getPackageName());
         try {
@@ -2065,9 +2035,8 @@ public class UsbManager {
 
     /**
      * Enables USB port contaminant detection algorithm.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_USB)
     void enableContaminantDetection(@NonNull UsbPort port, boolean enable) {
         try {
@@ -2087,9 +2056,8 @@ public class UsbManager {
      *              relax power transfer restrictions when false.
      * @param operationId operationId for the request.
      * @param callback callback object to be invoked when the operation is complete.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_USB)
     void enableLimitPowerTransfer(@NonNull UsbPort port, boolean limit, int operationId,
             IUsbOperationInternal callback) {
@@ -2124,9 +2092,8 @@ public class UsbManager {
      *         false if something wrong
      *
      * Should only be called by {@link UsbPort#resetUsbPort}.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_USB)
     void resetUsbPort(@NonNull UsbPort port, int operationId,
             IUsbOperationInternal callback) {
@@ -2160,8 +2127,8 @@ public class UsbManager {
      *         the result.
      *         False when the operation is synchronous. Caller can proceed reading the result
      *         through {@link UsbOperationInternal#getStatus}
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_USB)
     boolean enableUsbData(@NonNull UsbPort port, boolean enable, int operationId,
             IUsbOperationInternal callback) {
@@ -2188,8 +2155,8 @@ public class UsbManager {
      * @param port USB port for which USB data needs to be enabled.
      * @param operationId operationId for the request.
      * @param callback callback object to be invoked when the operation is complete.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_USB)
     void enableUsbDataWhileDocked(@NonNull UsbPort port, int operationId,
             IUsbOperationInternal callback) {
@@ -2514,9 +2481,8 @@ public class UsbManager {
      *
      * @param usbDeviceConnectionHandler The component to handle usb connections,
      * {@code null} to unset.
-     *
-     * @hide
      */
+    @Hide
     public void setUsbDeviceConnectionHandler(@Nullable ComponentName usbDeviceConnectionHandler) {
         try {
             mService.setUsbDeviceConnectionHandler(usbDeviceConnectionHandler);
@@ -2533,9 +2499,8 @@ public class UsbManager {
      * because from a user perspective they are the same function (tethering).
      *
      * @return Whether the mask is settable.
-     *
-     * @hide
      */
+    @Hide
     public static boolean areSettableFunctions(long functions) {
         return functions == FUNCTION_NONE
                 || ((~SETTABLE_FUNCTIONS & functions) == 0
@@ -2547,9 +2512,8 @@ public class UsbManager {
      * Converts the given function mask to string. Maintains ordering with respect to init scripts.
      *
      * @return String representation of given mask
-     *
-     * @hide
      */
+    @Hide
     public static String usbFunctionsToString(long functions) {
         StringJoiner joiner = new StringJoiner(",");
         if ((functions & FUNCTION_MTP) != 0) {
@@ -2586,9 +2550,8 @@ public class UsbManager {
      * Parses a string of usb functions that are comma separated.
      *
      * @return A mask of all valid functions in the string
-     *
-     * @hide
      */
+    @Hide
     public static long usbFunctionsFromString(String functions) {
         if (functions == null || functions.equals(USB_FUNCTION_NONE)) {
             return FUNCTION_NONE;
@@ -2608,9 +2571,8 @@ public class UsbManager {
      * Converts the given integer of USB speed to corresponding bandwidth.
      *
      * @return a value of USB bandwidth
-     *
-     * @hide
      */
+    @Hide
     public static int usbSpeedToBandwidth(int speed) {
         switch (speed) {
             case UsbSpeed.USB4_GEN3_40Gb:
@@ -2642,9 +2604,8 @@ public class UsbManager {
      * Converts the given usb gadgdet hal version to String
      *
      * @return String representation of Usb Gadget Hal Version
-     *
-     * @hide
      */
+    @Hide
     public static @NonNull String usbGadgetHalVersionToString(int version) {
         String halVersion;
 

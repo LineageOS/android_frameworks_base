@@ -16,6 +16,7 @@
 
 package android.hardware.location;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -51,9 +52,7 @@ public class NanoAppInstanceInfo implements Parcelable {
     public NanoAppInstanceInfo() {
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public NanoAppInstanceInfo(int handle, long appId, int appVersion, int contextHubId) {
         mHandle = handle;
         mAppId = appId;

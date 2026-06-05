@@ -16,6 +16,7 @@
 
 package android.print;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -44,11 +45,11 @@ import java.util.function.IntConsumer;
  * etc.
  */
 public final class PrinterCapabilitiesInfo implements Parcelable {
+
     /**
      * Undefined default value.
-     *
-     * @hide
      */
+    @Hide
     public static final int DEFAULT_UNDEFINED = -1;
 
     private static final int PROPERTY_MEDIA_SIZE = 0;
@@ -68,23 +69,17 @@ public final class PrinterCapabilitiesInfo implements Parcelable {
 
     private final int[] mDefaults = new int[PROPERTY_COUNT];
 
-    /**
-     * @hide
-     */
+    @Hide
     public PrinterCapabilitiesInfo() {
         Arrays.fill(mDefaults, DEFAULT_UNDEFINED);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public PrinterCapabilitiesInfo(PrinterCapabilitiesInfo prototype) {
         copyFrom(prototype);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void copyFrom(PrinterCapabilitiesInfo other) {
         if (this == other) {
             return;

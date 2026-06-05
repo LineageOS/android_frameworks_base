@@ -16,6 +16,7 @@
 
 package android.hardware.location;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -26,9 +27,8 @@ import java.util.List;
 
 /**
  * A class representing an event for Activity changes.
- *
- * @hide
  */
+@Hide
 public class ActivityChangedEvent implements Parcelable {
     private final List<ActivityRecognitionEvent> mActivityRecognitionEvents;
 

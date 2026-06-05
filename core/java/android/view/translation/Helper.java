@@ -15,8 +15,10 @@
  */
 
 package android.view.translation;
+import android.annotation.Hide;
 
-/** @hide */
+
+@Hide
 public class Helper {
 
     // Debug-level flags are defined when service is bound.

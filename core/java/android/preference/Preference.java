@@ -18,6 +18,7 @@ package android.preference;
 
 import android.annotation.CallSuper;
 import android.annotation.DrawableRes;
+import android.annotation.Hide;
 import android.annotation.LayoutRes;
 import android.annotation.Nullable;
 import android.annotation.StringRes;
@@ -1151,8 +1152,8 @@ public class Preference implements Comparable<Preference> {
      * @param preferenceScreen A {@link PreferenceScreen} whose hierarchy click
      *            listener should be called in the proper order (between other
      *            processing). May be {@code null}.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void performClick(PreferenceScreen preferenceScreen) {
 
@@ -1187,8 +1188,8 @@ public class Preference implements Comparable<Preference> {
      * For example, SeekBarPreference uses this to intercept +/- to adjust
      * the progress.
      * @return True if the Preference handled the key. Returns false by default.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public boolean onKey(View v, int keyCode, KeyEvent event) {
         return false;

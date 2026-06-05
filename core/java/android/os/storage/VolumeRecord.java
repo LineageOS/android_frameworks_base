@@ -16,6 +16,7 @@
 
 package android.os.storage;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
@@ -36,9 +37,8 @@ import java.util.Objects;
 
 /**
  * Metadata for a storage volume which may not be currently present.
- *
- * @hide
  */
+@Hide
 public class VolumeRecord implements Parcelable {
     public static final String EXTRA_FS_UUID =
             "android.os.storage.extra.FS_UUID";
