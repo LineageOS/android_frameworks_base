@@ -21,6 +21,7 @@ import static android.service.autofill.FillRequest.INVALID_REQUEST_ID;
 import static android.view.autofill.Helper.sDebug;
 
 import android.annotation.DrawableRes;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -83,12 +84,10 @@ public final class FillResponse implements Parcelable {
      */
     public static final int FLAG_DELAY_FILL = 0x4;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int FLAG_CREDENTIAL_MANAGER_RESPONSE = 0x8;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "FLAG_" }, value = {
             FLAG_TRACK_CONTEXT_COMMITED,
             FLAG_DISABLE_ACTIVITY_ONLY,
@@ -128,9 +127,8 @@ public final class FillResponse implements Parcelable {
 
     /**
     * Creates a shollow copy of the provided FillResponse.
-    *
-    * @hide
     */
+    @Hide
     public static FillResponse shallowCopy(
             FillResponse r, List<Dataset> datasets, SaveInfo saveInfo) {
         return new FillResponse(
@@ -239,107 +237,107 @@ public final class FillResponse implements Parcelable {
         return Set.of(mDetectedFieldTypes);
     }
 
-    /** @hide */
+    @Hide
     public @Nullable Bundle getClientState() {
         return mClientState;
     }
 
-    /** @hide */
+    @Hide
     public @Nullable List<Dataset> getDatasets() {
         return (mDatasets != null) ? mDatasets.getList() : null;
     }
 
-    /** @hide */
+    @Hide
     public @Nullable SaveInfo getSaveInfo() {
         return mSaveInfo;
     }
 
-    /** @hide */
+    @Hide
     public @Nullable RemoteViews getPresentation() {
         return mPresentation;
     }
 
-    /** @hide */
+    @Hide
     public @Nullable InlinePresentation getInlinePresentation() {
         return mInlinePresentation;
     }
 
-    /** @hide */
+    @Hide
     public @Nullable InlinePresentation getInlineTooltipPresentation() {
         return mInlineTooltipPresentation;
     }
 
-    /** @hide */
+    @Hide
     public @Nullable RemoteViews getDialogPresentation() {
         return mDialogPresentation;
     }
 
-    /** @hide */
+    @Hide
     public @Nullable RemoteViews getDialogHeader() {
         return mDialogHeader;
     }
 
-    /** @hide */
+    @Hide
     public @Nullable RemoteViews getHeader() {
         return mHeader;
     }
 
-    /** @hide */
+    @Hide
     public @Nullable RemoteViews getFooter() {
         return mFooter;
     }
 
-    /** @hide */
+    @Hide
     public @Nullable IntentSender getAuthentication() {
         return mAuthentication;
     }
 
-    /** @hide */
+    @Hide
     public @Nullable AutofillId[] getAuthenticationIds() {
         return mAuthenticationIds;
     }
 
-    /** @hide */
+    @Hide
     public @Nullable AutofillId[] getFillDialogTriggerIds() {
         return mFillDialogTriggerIds;
     }
 
-    /** @hide */
+    @Hide
     public @Nullable AutofillId[] getIgnoredIds() {
         return mIgnoredIds;
     }
 
-    /** @hide */
+    @Hide
     public long getDisableDuration() {
         return mDisableDuration;
     }
 
-    /** @hide */
+    @Hide
     public @Nullable AutofillId[] getFieldClassificationIds() {
         return mFieldClassificationIds;
     }
 
-    /** @hide */
+    @Hide
     public @Nullable UserData getUserData() {
         return mUserData;
     }
 
-    /** @hide */
+    @Hide
     public @DrawableRes int getIconResourceId() {
         return mIconResourceId;
     }
 
-    /** @hide */
+    @Hide
     public @StringRes int getServiceDisplayNameResourceId() {
         return mServiceDisplayNameResourceId;
     }
 
-    /** @hide */
+    @Hide
     public boolean getShowFillDialogIcon() {
         return mShowFillDialogIcon;
     }
 
-    /** @hide */
+    @Hide
     public boolean getShowSaveDialogIcon() {
         return mShowSaveDialogIcon;
     }
@@ -355,25 +353,24 @@ public final class FillResponse implements Parcelable {
      * <p>Set inside of the {@link FillCallback} code, not the {@link AutofillService}.
      *
      * @param requestId The id of the request to associate the response to.
-     *
-     * @hide
      */
+    @Hide
     public void setRequestId(int requestId) {
         mRequestId = requestId;
     }
 
-    /** @hide */
+    @Hide
     public int getRequestId() {
         return mRequestId;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public int[] getCancelIds() {
         return mCancelIds;
     }
 
-    /** @hide */
+    @Hide
     public boolean supportsInlineSuggestions() {
         return mSupportsInlineSuggestions;
     }
@@ -763,9 +760,7 @@ public final class FillResponse implements Parcelable {
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @NonNull
         public Builder setDatasets(ArrayList<Dataset> dataset) {
             mDatasets = dataset;
@@ -1101,9 +1096,8 @@ public final class FillResponse implements Parcelable {
          *
          * @throws IllegalStateException if {@link #build()} was already called.
          * @throws NullPointerException if {@code pendingIntent} is {@code null}.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setDialogPendingIntent(@NonNull PendingIntent pendingIntent) {
             throwIfDestroyed();

@@ -17,6 +17,7 @@
 package android.provider;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -146,7 +147,7 @@ public final class PeopleContract {
      */
     public static final String QUERY_ARG_SELECTION_VALUE = "android:query-arg-selection-value";
 
-    /** @hide */
+    @Hide
     public static final String QUERY_ARG_DEPENDENCY_URI = "android:query-arg-dependency-uri";
 
     /**
@@ -686,17 +687,15 @@ public final class PeopleContract {
         /**
          * Method for {@link android.content.ContentResolver#call} to securely request and mint the
          * intent sender required to start a 3P people interaction.
-         *
-         * @hide
          */
+        @Hide
         public static final String METHOD_CREATE_INTERACTION_INTENT = "create_interaction_intent";
 
         /**
          * Extra key returned in the {@link android.content.ContentResolver#call} response Bundle,
          * containing the securely minted {@link android.app.PendingIntent} for the interaction.
-         *
-         * @hide
          */
+        @Hide
         public static final String EXTRA_PEOPLE_INTERACTION_PENDING_INTENT =
                 "android.provider.extra.PEOPLE_INTERACTION_PENDING_INTENT";
 

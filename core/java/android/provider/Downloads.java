@@ -16,6 +16,7 @@
 
 package android.provider;
 
+import android.annotation.Hide;
 import android.app.DownloadManager;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
@@ -25,9 +26,8 @@ import android.os.Build;
 
 /**
  * The Download Manager
- *
- * @hide pending
  */
+@Hide
 public final class Downloads {
     private Downloads() {}
 
@@ -37,9 +37,8 @@ public final class Downloads {
      * Exposes constants used to interact with the download manager's
      * content provider.
      * The constants URI ... STATUS are the names of columns in the downloads table.
-     *
-     * @hide
      */
+    @Hide
     public static final class Impl implements BaseColumns {
         private Impl() {}
 
@@ -766,15 +765,14 @@ public final class Downloads {
         /**
          * This download has failed because requesting application has been
          * blocked by {@link NetworkPolicyManager}.
-         *
-         * @hide
          * @deprecated since behavior now uses
          *             {@link #STATUS_WAITING_FOR_NETWORK}
          */
+        @Hide
         @Deprecated
         public static final int STATUS_BLOCKED = 498;
 
-        /** @hide */
+        @Hide
         public static String statusToString(int status) {
             switch (status) {
                 case STATUS_PENDING: return "PENDING";
@@ -846,18 +844,22 @@ public final class Downloads {
         }
     }
 
-    /** @hide */
+    @Hide
     public static final String CALL_MEDIASTORE_DOWNLOADS_DELETED = "mediastore_downloads_deleted";
-    /** @hide */
+
+    @Hide
     public static final String CALL_CREATE_EXTERNAL_PUBLIC_DIR = "create_external_public_dir";
-    /** @hide */
+
+    @Hide
     public static final String CALL_REVOKE_MEDIASTORE_URI_PERMS = "revoke_mediastore_uri_perms";
 
-    /** @hide */
+    @Hide
     public static final String EXTRA_IDS = "ids";
-    /** @hide */
+
+    @Hide
     public static final String EXTRA_MIME_TYPES = "mime_types";
-    /** @hide */
+
+    @Hide
     public static final String DIR_TYPE = "dir_type";
 
     /**

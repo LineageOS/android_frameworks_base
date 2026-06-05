@@ -16,6 +16,7 @@
 
 package android.net.annotations;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.net.IpSecManager;
 
@@ -24,8 +25,8 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * IPsec traffic direction.
- * @hide
  */
+@Hide
 @IntDef(value = {IpSecManager.DIRECTION_IN, IpSecManager.DIRECTION_OUT})
 @Retention(RetentionPolicy.SOURCE)
 public @interface PolicyDirection {}

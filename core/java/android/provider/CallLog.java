@@ -20,6 +20,7 @@ package android.provider;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
@@ -70,10 +71,10 @@ public class CallLog {
     public static final Uri CONTENT_URI =
         Uri.parse("content://" + AUTHORITY);
 
-    /** @hide */
+    @Hide
     public static final String CALL_COMPOSER_SEGMENT = "call_composer";
 
-    /** @hide */
+    @Hide
     public static final Uri CALL_COMPOSER_PICTURE_URI =
             CONTENT_URI.buildUpon().appendPath(CALL_COMPOSER_SEGMENT).build();
 
@@ -82,12 +83,11 @@ public class CallLog {
      * real provider will alter copy from it when it starts, and remove the entries in the shadow.
      *
      * <p>See the comment in {@link Calls#addCall} for the details.
-     *
-     * @hide
      */
+    @Hide
     public static final String SHADOW_AUTHORITY = "call_log_shadow";
 
-    /** @hide */
+    @Hide
     public static final Uri SHADOW_CALL_COMPOSER_PICTURE_URI = CALL_COMPOSER_PICTURE_URI.buildUpon()
             .authority(SHADOW_AUTHORITY).build();
 
@@ -361,9 +361,7 @@ public class CallLog {
             return "CallComposerLoggingException: " + errorString;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @IntDef(prefix = {"ERROR_"}, value = {
             ERROR_UNKNOWN,
             ERROR_REMOTE_END_CLOSED,
@@ -405,9 +403,7 @@ public class CallLog {
          */
         public static final Uri CONTENT_URI = Uri.parse("content://call_log/calls");
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final Uri SHADOW_CONTENT_URI = Uri.parse("content://call_log_shadow/calls");
 
         /**
@@ -436,6 +432,7 @@ public class CallLog {
          * TYPE: integer
          */
         public static final String OFFSET_PARAM_KEY = "offset";
+
         /**
          * An optional URI parameter which instructs the provider to allow the operation to be
          * applied to voicemail records as well.
@@ -444,9 +441,8 @@ public class CallLog {
          * <p>
          * Using this parameter with a value of {@code true} will result in a security error if the
          * calling package does not have appropriate permissions to access voicemails.
-         *
-         * @hide
          */
+        @Hide
         public static final String ALLOW_VOICEMAILS_PARAM_KEY = "allow_voicemails";
         /**
          * An optional URI parameter which instructs the provider to allow the operation to be
@@ -743,12 +739,12 @@ public class CallLog {
          * entries of type {@link #VOICEMAIL_TYPE} that have valid transcriptions.
          */
         public static final String TRANSCRIPTION = "transcription";
+
         /**
          * State of voicemail transcription entry. This will only be populated for call log entries
          * of type {@link #VOICEMAIL_TYPE}.
-         *
-         * @hide
          */
+        @Hide
         public static final String TRANSCRIPTION_STATE = "transcription_state";
         /**
          * Whether this item has been read or otherwise consumed by the user.
@@ -833,23 +829,24 @@ public class CallLog {
          * <P>Type: TEXT</P>
          */
         public static final String PHONE_ACCOUNT_ID = "subscription_id";
+
         /**
          * The address associated with the account used to place or receive the call; in string
          * form. For SIM-based calls, this is the user's own phone number.
          * <P>Type: TEXT</P>
-         *
-         * @hide
          */
+        @Hide
         // TODO(b/469123257) - make this a system API.
         public static final String PHONE_ACCOUNT_ADDRESS = "phone_account_address";
+
         /**
          * Indicates that the entry will be hidden from all queries until the associated
          * {@link android.telecom.PhoneAccount} is registered with the system.
          * <P>Type: INTEGER</P>
-         *
-         * @hide
          */
+        @Hide
         public static final String PHONE_ACCOUNT_HIDDEN = "phone_account_hidden";
+
         /**
          * The subscription ID used to place this call.  This is no longer used and has been
          * replaced with PHONE_ACCOUNT_COMPONENT_NAME/PHONE_ACCOUNT_ID. For ContactsProvider
@@ -857,8 +854,8 @@ public class CallLog {
          * <P>Type: INTEGER</P>
          *
          * @Deprecated
-         * @hide
          */
+        @Hide
         public static final String SUB_ID = "sub_id";
         /**
          * The post-dial portion of a dialed number, including any digits dialed after a
@@ -873,12 +870,12 @@ public class CallLog {
          * numbers associated with the SIM was called.
          */
         public static final String VIA_NUMBER = "via_number";
+
         /**
          * Indicates that the entry will be copied from primary user to other users.
          * <P>Type: INTEGER</P>
-         *
-         * @hide
          */
+        @Hide
         // TODO(b/469123257) - make this a system API.
         public static final String ADD_FOR_ALL_USERS = "add_for_all_users";
         /**
@@ -1030,12 +1027,12 @@ public class CallLog {
          * the call filters timed out.
          */
         public static final long USER_MISSED_CALL_FILTERS_TIMEOUT = 1 << 22;
+
         /**
          * When {@link CallLog.Calls#TYPE} is {@link CallLog.Calls#MISSED_TYPE}, set this bit when
          * the call ended before ringing.
-         *
-         * @hide
          */
+        @Hide
         // TODO(b/469123257) - expose as a public API.
         public static final long USER_MISSED_NEVER_RANG = 1 << 23;
 
@@ -1145,6 +1142,7 @@ public class CallLog {
          * <p>Type: TEXT</p>
          */
         public static final String LOCATION = "location";
+
         /**
          * A reference to indicate whether phone account migration process is pending.
          *
@@ -1155,9 +1153,8 @@ public class CallLog {
          * CallLog database.
          *
          * <p>Type: INTEGER</p>
-         *
-         * @hide
          */
+        @Hide
         // TODO(b/469123257) - expose as a system API.
         public static final String IS_PHONE_ACCOUNT_MIGRATION_PENDING =
                 "is_call_log_phone_account_migration_pending";
@@ -1180,9 +1177,7 @@ public class CallLog {
                 .appendQueryParameter(LIMIT_PARAM_KEY, "1")
                 .build();
 
-        /**
-         * @hide
-         */
+        @Hide
         public static boolean shouldHaveSharedCallLogEntries(Context context,
                 UserManager userManager, int userId) {
             if (userManager.hasUserRestriction(UserManager.DISALLOW_OUTGOING_CALLS,
@@ -1226,15 +1221,13 @@ public class CallLog {
          *
          * @param missedReason The result is true if the call was user missed, false if the call
          *     was automatically rejected by system.
-         * @hide
          */
+        @Hide
         public static boolean isUserMissed(long missedReason) {
             return missedReason >= (USER_MISSED_NO_ANSWER);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @LongDef(flag = true, value = {
             MISSED_REASON_NOT_MISSED,
             AUTO_MISSED_EMERGENCY_CALL,

@@ -18,6 +18,7 @@ package android.app.servertransaction;
 
 import static android.os.Trace.TRACE_TAG_ACTIVITY_MANAGER;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityClient;
@@ -31,9 +32,8 @@ import android.os.Trace;
 
 /**
  * Request to move an activity to resumed state.
- *
- * @hide
  */
+@Hide
 public class ResumeActivityItem extends ActivityLifecycleItem {
 
     @ProcessState

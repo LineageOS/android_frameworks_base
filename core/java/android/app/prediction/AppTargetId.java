@@ -15,6 +15,7 @@
  */
 package android.app.prediction;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -44,9 +45,8 @@ public final class AppTargetId implements Parcelable {
 
     /**
      * Returns the id.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public String getId() {
         return mId;

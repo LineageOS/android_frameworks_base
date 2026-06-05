@@ -16,6 +16,7 @@
 
 package android.service.autofill;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Bundle;
@@ -37,7 +38,7 @@ public final class SaveRequest implements Parcelable {
     private final @Nullable Bundle mClientState;
     private final @Nullable ArrayList<String> mDatasetIds;
 
-    /** @hide */
+    @Hide
     public SaveRequest(@NonNull ArrayList<FillContext> fillContexts,
             @Nullable Bundle clientState, @Nullable ArrayList<String> datasetIds) {
         mFillContexts = Objects.requireNonNull(fillContexts, "fillContexts");

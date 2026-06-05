@@ -16,6 +16,7 @@
 
 package android.net.metrics;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -55,7 +56,7 @@ public final class NetworkEvent implements IpConnectivityLog.Event {
 
     public static final int NETWORK_PARTIAL_CONNECTIVITY = 13;
 
-    /** @hide */
+    @Hide
     @IntDef(value = {
             NETWORK_CONNECTED,
             NETWORK_VALIDATED,
@@ -74,9 +75,10 @@ public final class NetworkEvent implements IpConnectivityLog.Event {
     @Retention(RetentionPolicy.SOURCE)
     public @interface EventType {}
 
-    /** @hide */
+    @Hide
     public final @EventType int eventType;
-    /** @hide */
+
+    @Hide
     public final long durationMs;
 
     public NetworkEvent(@EventType int eventType, long durationMs) {
@@ -93,20 +95,20 @@ public final class NetworkEvent implements IpConnectivityLog.Event {
         durationMs = in.readLong();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcel(Parcel out, int flags) {
         out.writeInt(eventType);
         out.writeLong(durationMs);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int describeContents() {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     public static final @android.annotation.NonNull Parcelable.Creator<NetworkEvent> CREATOR
         = new Parcelable.Creator<NetworkEvent>() {
         public NetworkEvent createFromParcel(Parcel in) {

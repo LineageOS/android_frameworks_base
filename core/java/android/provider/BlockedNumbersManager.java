@@ -35,6 +35,7 @@ import static android.provider.BlockedNumberContract.SystemContract.RES_IS_BLOCK
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
@@ -68,9 +69,7 @@ public final class BlockedNumbersManager {
 
     private Context mContext;
 
-    /**
-     * @hide
-     */
+    @Hide
     public BlockedNumbersManager(Context context) {
         mContext = context;
     }

@@ -15,6 +15,7 @@
  */
 package android.content;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -114,7 +115,7 @@ public final class LocusId implements Parcelable {
         return "LocusId[" + getSanitizedId() + "]";
     }
 
-    /** @hide */
+    @Hide
     public void dump(@NonNull PrintWriter pw) {
         pw.print("id:"); pw.println(getSanitizedId());
     }

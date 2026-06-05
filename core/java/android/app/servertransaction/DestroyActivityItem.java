@@ -18,6 +18,7 @@ package android.app.servertransaction;
 
 import static android.os.Trace.TRACE_TAG_ACTIVITY_MANAGER;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityClient;
@@ -29,9 +30,8 @@ import android.os.Trace;
 
 /**
  * Request to destroy an activity.
- *
- * @hide
  */
+@Hide
 public class DestroyActivityItem extends ActivityLifecycleItem {
 
     private final boolean mFinished;

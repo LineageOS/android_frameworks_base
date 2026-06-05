@@ -17,6 +17,8 @@
 package android.content;
 
 
+import android.annotation.Hide;
+
 import org.xml.sax.ContentHandler;
 import org.xml.sax.SAXException;
 
@@ -25,8 +27,8 @@ import java.io.InputStream;
 
 /**
  * Interface to insert data to ContentResolver
- * @hide
  */
+@Hide
 public interface ContentInsertHandler extends ContentHandler {
     /**
      * insert data from InputStream to ContentResolver

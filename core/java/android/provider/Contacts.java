@@ -16,6 +16,8 @@
 
 package android.provider;
 
+import android.annotation.Hide;
+
 import com.android.internal.R;
 
 import android.annotation.SdkConstant;
@@ -270,9 +272,9 @@ public class Contacts {
          * The field for sorting list phonetically. The content of this field
          * may not be human readable but phonetically sortable.
          * <P>Type: TEXT</p>
-         * @hide Used only in Contacts application for now.
          * @deprecated see {@link android.provider.ContactsContract}
          */
+        @Hide
         @Deprecated
         public static final String SORT_STRING = "sort_string";
 
@@ -383,9 +385,9 @@ public class Contacts {
          *
          * Not exposed because we expect significant changes in the contacts
          * schema and do not want to have to support this.
-         * @hide
          * @deprecated see {@link android.provider.ContactsContract}
          */
+        @Hide
         @Deprecated
         public static final Uri WITH_EMAIL_OR_IM_FILTER_URI =
             Uri.parse("content://contacts/people/with_email_or_im_filter");
@@ -448,9 +450,9 @@ public class Contacts {
         }
 
         /**
-         * @hide Used in vCard parser code.
          * @deprecated see {@link android.provider.ContactsContract}
          */
+        @Hide
         @Deprecated
         public static long tryGetMyContactsGroupId(ContentResolver resolver) {
             Cursor groupsCursor = resolver.query(Groups.CONTENT_URI, GROUPS_PROJECTION,
@@ -1171,17 +1173,17 @@ public class Contacts {
         public static final int TYPE_OTHER = 3;
 
         /**
-         * @hide This is temporal. TYPE_MOBILE should be added to TYPE in the future.
          * @deprecated see {@link android.provider.ContactsContract}
          */
+        @Hide
         @Deprecated
         public static final int MOBILE_EMAIL_TYPE_INDEX = 2;
 
         /**
-         * @hide This is temporal. TYPE_MOBILE should be added to TYPE in the future.
          * This is not "mobile" but "CELL" since vCard uses it for identifying mobile phone.
          * @deprecated see {@link android.provider.ContactsContract}
          */
+        @Hide
         @Deprecated
         public static final String MOBILE_EMAIL_TYPE_NAME = "_AUTO_CELL";
 
@@ -1353,8 +1355,8 @@ public class Contacts {
          * @return the provider name the IM app uses for the given protocol, or null if no
          * provider is defined for the given protocol
          * @deprecated see {@link android.provider.ContactsContract}
-         * @hide
          */
+        @Hide
         @Deprecated
         public static String lookupProviderNameFromId(int protocol) {
             switch (protocol) {
@@ -1602,9 +1604,9 @@ public class Contacts {
 
     /**
      * Contains presence information about contacts.
-     * @hide
      * @deprecated see {@link android.provider.ContactsContract}
      */
+    @Hide
     @Deprecated
     public static final class Presence
             implements BaseColumns, PresenceColumns, PeopleColumns {
@@ -2062,10 +2064,9 @@ public class Contacts {
          * Optional extra used with {@link #SHOW_OR_CREATE_CONTACT} to specify a
          * dialog location using screen coordinates. When not specified, the
          * dialog will be centered.
-         *
-         * @hide pending API council review
          * @deprecated see {@link android.provider.ContactsContract}
          */
+        @Hide
         @Deprecated
         public static final String EXTRA_TARGET_RECT = ContactsContract.Intents.EXTRA_TARGET_RECT;
 

@@ -16,6 +16,8 @@
 
 package android.net;
 
+import android.annotation.Hide;
+
 import java.net.URISyntaxException;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
@@ -25,9 +27,8 @@ import java.nio.charset.CodingErrorAction;
 
 /**
  * Decodes “application/x-www-form-urlencoded” content.
- *
- * @hide
  */
+@Hide
 public final class UriCodec {
 
     private UriCodec() {}

@@ -16,6 +16,7 @@
 
 package android.net.metrics;
 
+import android.annotation.Hide;
 import android.net.MacAddress;
 import android.os.Process;
 import android.os.SystemClock;
@@ -25,8 +26,8 @@ import java.util.StringJoiner;
 
 /**
  * An event logged per interface and that aggregates WakeupEvents for that interface.
- * @hide
  */
+@Hide
 public class WakeupStats {
 
     private static final int NO_UID = -1;

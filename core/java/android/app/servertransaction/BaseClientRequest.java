@@ -16,15 +16,15 @@
 
 package android.app.servertransaction;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.ClientTransactionHandler;
 
 /**
  * Base interface for individual requests from server to client.
  * Each of them can be prepared before scheduling and, eventually, executed.
- *
- * @hide
  */
+@Hide
 public interface BaseClientRequest {
 
     /**

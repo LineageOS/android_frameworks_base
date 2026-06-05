@@ -15,6 +15,7 @@
  */
 package android.provider;
 
+import android.annotation.Hide;
 import android.app.admin.DevicePolicyManager;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ActivityNotFoundException;
@@ -31,9 +32,8 @@ import java.util.List;
 
 /**
  * Contacts related internal methods.
- *
- * @hide
  */
+@Hide
 public class ContactsInternal {
     private ContactsInternal() {
     }

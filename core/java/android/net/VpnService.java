@@ -19,6 +19,7 @@ package android.net;
 import static android.system.OsConstants.AF_INET;
 import static android.system.OsConstants.AF_INET6;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -295,9 +296,8 @@ public class VpnService extends Service {
      *
      * @return {@code true} on success.
      * @see Builder#addAddress
-     *
-     * @hide
      */
+    @Hide
     public boolean addAddress(InetAddress address, int prefixLength) {
         check(address, prefixLength);
         try {
@@ -325,9 +325,8 @@ public class VpnService extends Service {
      * @param prefixLength The prefix length of the address.
      *
      * @return {@code true} on success.
-     *
-     * @hide
      */
+    @Hide
     public boolean removeAddress(InetAddress address, int prefixLength) {
         check(address, prefixLength);
         try {
@@ -988,8 +987,8 @@ public class VpnService extends Service {
 
         /**
          * Method for testing, to observe mRoutes while builder is being used.
-         * @hide
          */
+        @Hide
         @VisibleForTesting
         public List<RouteInfo> routes() {
             return Collections.unmodifiableList(mRoutes);

@@ -21,6 +21,7 @@ import static android.app.servertransaction.ActivityLifecycleItem.UNDEFINED;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PACKAGE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ClientTransactionHandler;
@@ -38,8 +39,8 @@ import java.io.PrintWriter;
  *
  * @see ClientTransaction
  * @see com.android.server.wm.ClientLifecycleManager
- * @hide
  */
+@Hide
 public abstract class ClientTransactionItem implements BaseClientRequest, Parcelable {
 
     /** Get the state that must follow this callback. */

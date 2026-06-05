@@ -16,6 +16,7 @@
 
 package android.content;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.res.AssetFileDescriptor;
@@ -36,9 +37,8 @@ import java.util.Arrays;
 /**
  * Instance of {@link ContentInterface} that logs all inputs and outputs while
  * delegating to another {@link ContentInterface}.
- *
- * @hide
  */
+@Hide
 public class LoggingContentInterface implements ContentInterface {
     private final String tag;
     private final ContentInterface delegate;

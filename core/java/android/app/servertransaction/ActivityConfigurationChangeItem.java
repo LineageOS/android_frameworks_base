@@ -21,6 +21,7 @@ import static android.view.Display.INVALID_DISPLAY;
 
 import static java.util.Objects.requireNonNull;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityThread.ActivityClientRecord;
@@ -36,9 +37,8 @@ import java.util.Objects;
 
 /**
  * Activity configuration changed callback.
- *
- * @hide
  */
+@Hide
 public class ActivityConfigurationChangeItem extends ActivityTransactionItem {
 
     @NonNull

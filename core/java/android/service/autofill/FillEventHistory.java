@@ -21,6 +21,7 @@ import static android.service.personalcontext.Flags.FLAG_ENABLE_PERSONAL_CONTEXT
 import static android.view.autofill.Helper.sVerbose;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -112,9 +113,7 @@ public final class FillEventHistory implements Parcelable {
         return mEvents;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void addEvent(Event event) {
         if (mEvents == null) {
             mEvents = new ArrayList<>(1);
@@ -299,7 +298,7 @@ public final class FillEventHistory implements Parcelable {
         @FlaggedApi(FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
         public static final int TYPE_RESPONSE_DISCARDED = 7;
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = { "TYPE_" }, value = {
                 TYPE_DATASET_SELECTED,
                 TYPE_DATASET_AUTHENTICATION_SELECTED,
@@ -341,7 +340,7 @@ public final class FillEventHistory implements Parcelable {
         @FlaggedApi(FLAG_AUTOFILL_W_METRICS)
         public static final int NO_SAVE_UI_REASON_USING_CREDMAN = 7;
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = { "NO_SAVE_UI_REASON_" }, value = {
                 NO_SAVE_UI_REASON_NONE,
                 NO_SAVE_UI_REASON_NO_SAVE_INFO,
@@ -373,16 +372,15 @@ public final class FillEventHistory implements Parcelable {
          * <p>Note, this was introduced as bottom sheet even though it applies to all credman UI
          * types. Instead of exposing this directly to the public, the generic UI_TYPE_CREDMAN is
          * introduced with the same number.
-         *
-         * @hide
          */
+        @Hide
         public static final int UI_TYPE_CREDMAN_BOTTOM_SHEET = 4;
 
         /** Credential Manager suggestions are shown instead of Autofill suggestion */
         @FlaggedApi(FLAG_AUTOFILL_W_METRICS)
         public static final int UI_TYPE_CREDENTIAL_MANAGER = 4;
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = { "UI_TYPE_" }, value = {
                 UI_TYPE_UNKNOWN,
                 UI_TYPE_MENU,
@@ -676,9 +674,8 @@ public final class FillEventHistory implements Parcelable {
          * {@code changedDatasetIds} doesn't match.
          * @throws IllegalArgumentException If the length of {@code manuallyFilledFieldIds} and
          * {@code manuallyFilledDatasetIds} doesn't match.
-         *
-         * @hide
          */
+        @Hide
         public Event(int eventType, @Nullable String datasetId, @Nullable Bundle clientState,
                 @Nullable List<String> selectedDatasetIds,
                 @Nullable ArraySet<String> ignoredDatasetIds,
@@ -819,9 +816,8 @@ public final class FillEventHistory implements Parcelable {
 
         /**
          * Builder for {@link Event}.
-         *
-         * @hide
          */
+        @Hide
         public static final class Builder {
             private final int mEventType;
             @Nullable private String mDatasetId;

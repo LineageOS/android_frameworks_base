@@ -16,6 +16,7 @@
 
 package android.service.autofill;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 
@@ -35,7 +36,7 @@ import java.util.Set;
  */
 public interface SavedDatasetsInfoCallback {
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"ERROR_"}, value = {
             ERROR_OTHER,
             ERROR_UNSUPPORTED,

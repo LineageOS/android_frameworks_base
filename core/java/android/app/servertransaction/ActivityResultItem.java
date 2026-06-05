@@ -20,6 +20,7 @@ import static android.app.servertransaction.ActivityLifecycleItem.ON_RESUME;
 import static android.app.servertransaction.ActivityLifecycleItem.UNDEFINED;
 import static android.os.Trace.TRACE_TAG_ACTIVITY_MANAGER;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityThread.ActivityClientRecord;
@@ -41,9 +42,8 @@ import java.util.Objects;
 
 /**
  * Activity result delivery callback.
- *
- * @hide
  */
+@Hide
 public class ActivityResultItem extends ActivityTransactionItem {
 
     // TODO(b/170729553): Mark this with @NonNull and final once @UnsupportedAppUsage removed.

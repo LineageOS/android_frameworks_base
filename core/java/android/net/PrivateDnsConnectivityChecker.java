@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.util.Log;
 
@@ -28,8 +29,8 @@ import javax.net.ssl.SSLSocketFactory;
 
 /**
  * Class for testing connectivity to DNS-over-TLS servers.
- * @hide
  */
+@Hide
 public class PrivateDnsConnectivityChecker {
     private static final String TAG = "NetworkUtils";
 

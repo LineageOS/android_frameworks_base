@@ -16,6 +16,7 @@
 
 package android.content;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.database.Cursor;
 import android.os.RemoteException;
@@ -23,8 +24,8 @@ import android.os.RemoteException;
 /**
  * Abstract implementation of EntityIterator that makes it easy to wrap a cursor
  * that can contain several consecutive rows for an entity.
- * @hide
  */
+@Hide
 public abstract class CursorEntityIterator implements EntityIterator {
     private final Cursor mCursor;
     private boolean mIsClosed;

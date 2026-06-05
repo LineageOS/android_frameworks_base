@@ -17,6 +17,7 @@
 package android.content;
 
 import android.accounts.Account;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.Bundle;
 import android.os.Parcel;
@@ -36,10 +37,11 @@ public class PeriodicSync implements Parcelable {
     public final Bundle extras;
     /** How frequently the sync should be scheduled, in seconds. Kept around for API purposes. */
     public final long period;
+
     /**
      * How much flexibility can be taken in scheduling the sync, in seconds.
-     * @hide
      */
+    @Hide
     public final long flexTime;
 
       /**
@@ -60,8 +62,8 @@ public class PeriodicSync implements Parcelable {
 
     /**
      * Create a copy of a periodic sync.
-     * @hide
      */
+    @Hide
     public PeriodicSync(PeriodicSync other) {
         this.account = other.account;
         this.authority = other.authority;
@@ -72,8 +74,8 @@ public class PeriodicSync implements Parcelable {
 
     /**
      * A PeriodicSync for a sync with a specified provider.
-     * @hide
      */
+    @Hide
     public PeriodicSync(Account account, String authority, Bundle extras,
             long period, long flexTime) {
         this.account = account;
@@ -134,8 +136,8 @@ public class PeriodicSync implements Parcelable {
 
     /**
      * Periodic sync extra comparison function.
-     * @hide
      */
+    @Hide
     public static boolean syncExtrasEquals(Bundle b1, Bundle b2) {
         if (b1.size() != b2.size()) {
             return false;

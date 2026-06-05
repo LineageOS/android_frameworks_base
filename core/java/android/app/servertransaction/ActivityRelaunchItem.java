@@ -20,6 +20,7 @@ import static android.app.ActivityThread.DEBUG_ORDER;
 
 import static java.util.Objects.requireNonNull;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityThread.ActivityClientRecord;
@@ -41,9 +42,8 @@ import java.util.Objects;
 
 /**
  * Activity relaunch callback.
- *
- * @hide
  */
+@Hide
 public class ActivityRelaunchItem extends ActivityTransactionItem {
 
     private static final String TAG = "ActivityRelaunchItem";

@@ -18,6 +18,7 @@ package android.app.servertransaction;
 
 import static java.util.Objects.requireNonNull;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ClientTransactionHandler;
@@ -29,9 +30,8 @@ import java.util.Objects;
 
 /**
  * App configuration change message.
- *
- * @hide
  */
+@Hide
 public class ConfigurationChangeItem extends ClientTransactionItem {
 
     @NonNull

@@ -21,6 +21,7 @@ import static com.android.internal.util.function.pooled.PooledLambda.obtainMessa
 
 import android.annotation.CallSuper;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SdkConstant;
@@ -590,23 +591,20 @@ public abstract class AutofillService extends Service {
 
     /**
      * Name of the {@link IResultReceiver} extra used to return the primary result of a request.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_RESULT = "result";
 
     /**
      * Name of the {@link IResultReceiver} extra used to return the error reason of a request.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_ERROR = "error";
 
     /**
      * Name of the key used to mark whether the fill response is for a webview.
-     *
-     * @hide
      */
+    @Hide
     public static final String WEBVIEW_REQUESTED_CREDENTIAL_KEY = "webview_requested_credential";
 
 
@@ -729,9 +727,8 @@ public abstract class AutofillService extends Service {
 
     /**
      * Variant of onFillRequest for internal credential manager proxy autofill service only.
-     *
-     * @hide
      */
+    @Hide
     public void onFillCredentialRequest(@NonNull FillRequest request,
             @NonNull CancellationSignal cancellationSignal, @NonNull FillCallback callback,
             @NonNull IBinder autofillClientCallback) {}
@@ -741,9 +738,8 @@ public abstract class AutofillService extends Service {
      *
      * @param convertCredentialRequest the request that has the original credential manager response
      * @param convertCredentialCallback callback used to notify the result of the request.
-     *
-     * @hide
      */
+    @Hide
     public void onConvertCredentialRequest(
             @NonNull ConvertCredentialRequest convertCredentialRequest,
             @NonNull ConvertCredentialCallback convertCredentialCallback){}

@@ -16,6 +16,8 @@
 
 package android.net.metrics;
 
+import android.annotation.Hide;
+
 import com.android.internal.util.TokenBucket;
 
 import java.util.BitSet;
@@ -27,9 +29,8 @@ import java.util.StringJoiner;
  *
  * This class also accumulates running sums of dns and connect latency stats and
  * error counts for bug report logging.
- *
- * @hide
  */
+@Hide
 public class NetworkMetrics {
 
     private static final int INITIAL_DNS_BATCH_SIZE = 100;

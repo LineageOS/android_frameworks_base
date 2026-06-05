@@ -23,6 +23,7 @@ import static android.provider.SimPhonebookContract.ElementaryFiles.PATH_SEGMENT
 import static android.provider.SimPhonebookContract.ElementaryFiles.PATH_SEGMENT_EF_FDN;
 import static android.provider.SimPhonebookContract.ElementaryFiles.PATH_SEGMENT_EF_SDN;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -58,12 +59,12 @@ public final class SimPhonebookContract {
     /** The content:// style uri to the authority for the SIM phonebook provider. */
     @NonNull
     public static final Uri AUTHORITY_URI = Uri.parse("content://com.android.simphonebook");
+
     /**
      * The Uri path element used to indicate that the following path segment is a subscription ID
      * for the SIM card that will be operated on.
-     *
-     * @hide
      */
+    @Hide
     public static final String SUBSCRIPTION_ID_PATH_SEGMENT = "subid";
 
     private SimPhonebookContract() {
@@ -72,9 +73,8 @@ public final class SimPhonebookContract {
     /**
      * Returns the Uri path segment used to reference the specified elementary file type for Uris
      * returned by this API.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static String getEfUriPath(@ElementaryFiles.EfType int efType) {
         switch (efType) {
@@ -222,21 +222,19 @@ public final class SimPhonebookContract {
         /**
          * The method name used to get the encoded length of a value for {@link SimRecords#NAME}
          * column.
-         *
-         * @hide
          * @see #getEncodedNameLength(ContentResolver, String)
          * @see ContentResolver#call(String, String, String, Bundle)
          */
+        @Hide
         public static final String GET_ENCODED_NAME_LENGTH_METHOD_NAME = "get_encoded_name_length";
 
         /**
          * Extra key used for an integer value that contains the length in bytes of an encoded
          * name.
-         *
-         * @hide
          * @see #getEncodedNameLength(ContentResolver, String)
          * @see #GET_ENCODED_NAME_LENGTH_METHOD_NAME
          */
+        @Hide
         public static final String EXTRA_ENCODED_NAME_LENGTH =
                 "android.provider.extra.ENCODED_NAME_LENGTH";
 
@@ -443,37 +441,37 @@ public final class SimPhonebookContract {
          * methods operating on this Uri will throw UnsupportedOperationException
          */
         public static final int EF_SDN = 3;
+
         /**
          * The Uri path segment used to target the ADN elementary file for SimPhonebookProvider
          * content operations.
-         *
-         * @hide
          */
+        @Hide
         public static final String PATH_SEGMENT_EF_ADN = "adn";
+
         /**
          * The Uri path segment used to target the FDN elementary file for SimPhonebookProvider
          * content operations.
-         *
-         * @hide
          */
+        @Hide
         public static final String PATH_SEGMENT_EF_FDN = "fdn";
+
         /**
          * The Uri path segment used to target the SDN elementary file for SimPhonebookProvider
          * content operations.
-         *
-         * @hide
          */
+        @Hide
         public static final String PATH_SEGMENT_EF_SDN = "sdn";
         /** The MIME type of CONTENT_URI providing a directory of ADN-like elementary files. */
         public static final String CONTENT_TYPE = "vnd.android.cursor.dir/sim-elementary-file";
         /** The MIME type of a CONTENT_URI subdirectory of a single ADN-like elementary file. */
         public static final String CONTENT_ITEM_TYPE =
                 "vnd.android.cursor.item/sim-elementary-file";
+
         /**
          * The Uri path segment used to construct Uris for the metadata defined in this class.
-         *
-         * @hide
          */
+        @Hide
         public static final String ELEMENTARY_FILES_PATH_SEGMENT = "elementary_files";
 
         /** Content URI for the ADN-like elementary files available on the device. */
@@ -501,9 +499,8 @@ public final class SimPhonebookContract {
 
         /**
          * Annotation for the valid elementary file types.
-         *
-         * @hide
          */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(
                 prefix = {"EF"},

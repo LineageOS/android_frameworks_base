@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.util.Log;
@@ -53,9 +54,8 @@ public final class SSLSessionCache {
      * @param context the context to install it on.
      * @throws IllegalArgumentException if the context does not support a session
      *         cache.
-     *
-     * @hide candidate for public API
      */
+    @Hide
     public static void install(SSLSessionCache cache, SSLContext context) {
         SSLSessionContext clientContext = context.getClientSessionContext();
         if (clientContext instanceof ClientSessionContext) {
@@ -70,9 +70,8 @@ public final class SSLSessionCache {
      * NOTE: This needs to be Object (and not SSLClientSessionCache) because apps
      * that build directly against the framework (and not the SDK) might not declare
      * a dependency on conscrypt. Javac will then has fail while resolving constructors.
-     *
-     * @hide For unit test use only
      */
+    @Hide
     public SSLSessionCache(Object cache) {
         mSessionCache = (SSLClientSessionCache) cache;
     }

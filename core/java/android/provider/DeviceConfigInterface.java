@@ -18,6 +18,7 @@ package android.provider;
 
 import static android.provider.Settings.ResetMode;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.provider.DeviceConfig.BadConfigException;
@@ -27,100 +28,98 @@ import java.util.concurrent.Executor;
 
 /**
  * Abstraction around {@link DeviceConfig} to allow faking device configuration in tests.
- *
- * @hide
  */
+@Hide
 public interface DeviceConfigInterface {
 
     /**
-     * @hide
      * @see DeviceConfig#getProperty
      */
+    @Hide
     @Nullable
     String getProperty(@NonNull String namespace, @NonNull String name);
 
     /**
-     * @hide
      * @see DeviceConfig#getProperties
      */
+    @Hide
     @NonNull
     Properties getProperties(@NonNull String namespace, @NonNull String... names);
 
     /**
-     * @hide
      * @see DeviceConfig#setProperty
      */
+    @Hide
     boolean setProperty(@NonNull String namespace, @NonNull String name, @Nullable String value,
             boolean makeDefault);
 
     /**
-     * @hide
      * @see DeviceConfig#setProperties
      */
+    @Hide
     boolean setProperties(@NonNull Properties properties) throws BadConfigException;
 
     /**
-     * @hide
      * @see DeviceConfig#deleteProperty
      */
+    @Hide
     boolean deleteProperty(@NonNull String namespace, @NonNull String name);
 
     /**
-     * @hide
      * @see DeviceConfig#resetToDefaults
      */
+    @Hide
     void resetToDefaults(@ResetMode int resetMode, @Nullable String namespace);
 
     /**
-     * @hide
      * @see DeviceConfig#getString
      */
+    @Hide
     @NonNull
     String getString(@NonNull String namespace, @NonNull String name, @NonNull String defaultValue);
 
     /**
-     * @hide
      * @see DeviceConfig#getInt
      */
+    @Hide
     int getInt(@NonNull String namespace, @NonNull String name, int defaultValue);
 
     /**
-     * @hide
      * @see DeviceConfig#getLong
      */
+    @Hide
     long getLong(@NonNull String namespace, @NonNull String name, long defaultValue);
 
     /**
-     * @hide
      * @see DeviceConfig#getBoolean
      */
+    @Hide
     boolean getBoolean(@NonNull String namespace, @NonNull String name, boolean defaultValue);
 
     /**
-     * @hide
      * @see DeviceConfig#getFloat
      */
+    @Hide
     float getFloat(@NonNull String namespace, @NonNull String name, float defaultValue);
 
     /**
-     * @hide
      * @see DeviceConfig#addOnPropertiesChangedListener
      */
+    @Hide
     void addOnPropertiesChangedListener(@NonNull String namespace, @NonNull Executor executor,
             @NonNull DeviceConfig.OnPropertiesChangedListener listener);
 
     /**
-     * @hide
      * @see DeviceConfig#removeOnPropertiesChangedListener
      */
+    @Hide
     void removeOnPropertiesChangedListener(
             @NonNull DeviceConfig.OnPropertiesChangedListener listener);
 
     /**
      * Calls through to the real {@link DeviceConfig}.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     DeviceConfigInterface REAL = new DeviceConfigInterface() {
         @Override

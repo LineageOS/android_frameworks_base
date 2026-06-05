@@ -16,6 +16,7 @@
 package android.service.autofill;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -54,9 +55,8 @@ import java.util.List;
 
 /**
  * {@link ServiceInfo} and meta-data about an {@link AutofillService}.
- *
- * @hide
  */
+@Hide
 public final class AutofillServiceInfo {
     private static final String TAG = "AutofillServiceInfo";
 

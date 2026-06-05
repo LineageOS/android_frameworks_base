@@ -22,6 +22,7 @@ import static com.android.internal.annotations.VisibleForTesting.Visibility.PACK
 
 import static java.util.Objects.requireNonNull;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityClient;
@@ -55,9 +56,8 @@ import java.util.Objects;
 
 /**
  * Request to launch an activity.
- *
- * @hide
  */
+@Hide
 public class LaunchActivityItem extends ClientTransactionItem {
 
     @NonNull

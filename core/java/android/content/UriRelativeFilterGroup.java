@@ -17,6 +17,7 @@
 package android.content;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -76,7 +77,7 @@ public final class UriRelativeFilterGroup {
      */
     public static final int ACTION_BLOCK = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(value = {
             ACTION_ALLOW,
             ACTION_BLOCK
@@ -87,7 +88,7 @@ public final class UriRelativeFilterGroup {
     private final @Action int mAction;
     private final ArraySet<UriRelativeFilter> mUriRelativeFilters = new ArraySet<>();
 
-    /** @hide */
+    @Hide
     public static boolean matchGroupsToUri(List<UriRelativeFilterGroup> groups, Uri uri) {
         for (int i = 0; i < groups.size(); i++) {
             if (groups.get(i).matchData(uri)) {
@@ -97,7 +98,7 @@ public final class UriRelativeFilterGroup {
         return false;
     }
 
-    /** @hide */
+    @Hide
     public static List<UriRelativeFilterGroup> parcelsToGroups(
             @Nullable List<UriRelativeFilterGroupParcel> parcels) {
         List<UriRelativeFilterGroup> groups = new ArrayList<>();
@@ -109,7 +110,7 @@ public final class UriRelativeFilterGroup {
         return groups;
     }
 
-    /** @hide */
+    @Hide
     public static List<UriRelativeFilterGroupParcel> groupsToParcels(
             @Nullable List<UriRelativeFilterGroup> groups) {
         List<UriRelativeFilterGroupParcel> parcels = new ArrayList<>();
@@ -130,7 +131,7 @@ public final class UriRelativeFilterGroup {
         mAction = action;
     }
 
-    /** @hide */
+    @Hide
     public UriRelativeFilterGroup(XmlPullParser parser) throws XmlPullParserException, IOException {
         mAction = Integer.parseInt(parser.getAttributeValue(null, ALLOW_STR));
 
@@ -199,7 +200,7 @@ public final class UriRelativeFilterGroup {
         return true;
     }
 
-    /** @hide */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto, long fieldId) {
         long token = proto.start(fieldId);
         proto.write(UriRelativeFilterGroupProto.ACTION, mAction);
@@ -210,7 +211,7 @@ public final class UriRelativeFilterGroup {
         proto.end(token);
     }
 
-    /** @hide */
+    @Hide
     public void writeToXml(XmlSerializer serializer) throws IOException {
         serializer.startTag(null, URI_RELATIVE_FILTER_GROUP_STR);
         serializer.attribute(null, ALLOW_STR, Integer.toString(mAction));
@@ -228,7 +229,7 @@ public final class UriRelativeFilterGroup {
                 + ", uri_filters = " + mUriRelativeFilters + ",  }";
     }
 
-    /** @hide */
+    @Hide
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mAction);
         final int n = mUriRelativeFilters.size();
@@ -268,7 +269,7 @@ public final class UriRelativeFilterGroup {
         return _hash;
     }
 
-    /** @hide */
+    @Hide
     public UriRelativeFilterGroupParcel toParcel() {
         UriRelativeFilterGroupParcel parcel = new UriRelativeFilterGroupParcel();
         parcel.action = mAction;
@@ -279,7 +280,7 @@ public final class UriRelativeFilterGroup {
         return parcel;
     }
 
-    /** @hide */
+    @Hide
     UriRelativeFilterGroup(@NonNull Parcel src) {
         mAction = src.readInt();
         final int n = src.readInt();
@@ -288,7 +289,7 @@ public final class UriRelativeFilterGroup {
         }
     }
 
-    /** @hide */
+    @Hide
     public UriRelativeFilterGroup(UriRelativeFilterGroupParcel parcel) {
         mAction = parcel.action;
         for (int i = 0; i < parcel.filters.size(); i++) {

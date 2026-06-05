@@ -15,6 +15,7 @@
  */
 package android.app.prediction;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -43,8 +44,8 @@ public final class AppTarget implements Parcelable {
 
     /**
      * @deprecated use the Builder class
-     * @hide
      */
+    @Hide
     @Deprecated
     public AppTarget(@NonNull AppTargetId id, @NonNull String packageName,
             @Nullable String className, @NonNull UserHandle user) {
@@ -59,8 +60,8 @@ public final class AppTarget implements Parcelable {
 
     /**
      * @deprecated use the Builder class
-     * @hide
      */
+    @Hide
     @Deprecated
     public AppTarget(@NonNull AppTargetId id, @NonNull ShortcutInfo shortcutInfo,
             @Nullable String className) {

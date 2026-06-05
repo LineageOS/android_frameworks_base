@@ -17,6 +17,7 @@
 package android.content;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -111,14 +112,14 @@ public final class AttributionSource implements Parcelable {
         this(uid, Process.INVALID_PID, packageName, attributionTag, sDefaultToken);
     }
 
-    /** @hide */
+    @Hide
     public AttributionSource(int uid, @Nullable String packageName,
             @Nullable String attributionTag, int virtualDeviceId) {
         this(uid, Process.INVALID_PID, packageName, attributionTag, sDefaultToken, null,
                 virtualDeviceId, null);
     }
 
-    /** @hide */
+    @Hide
     public AttributionSource(int uid, int pid, @Nullable String packageName,
             @Nullable String attributionTag) {
         this(uid, pid, packageName, attributionTag, sDefaultToken);
@@ -131,7 +132,7 @@ public final class AttributionSource implements Parcelable {
                 /*renouncedPermissions*/ null, Context.DEVICE_ID_DEFAULT, /*next*/ null);
     }
 
-    /** @hide */
+    @Hide
     public AttributionSource(int uid, int pid, @Nullable String packageName,
             @Nullable String attributionTag, @NonNull IBinder token) {
         this(uid, pid, packageName, attributionTag, token, /*renouncedPermissions*/ null,
@@ -148,14 +149,14 @@ public final class AttributionSource implements Parcelable {
                 /*next*/ next);
     }
 
-    /** @hide */
+    @Hide
     public AttributionSource(@NonNull AttributionSource current, @Nullable AttributionSource next) {
         this(current.getUid(), current.getPid(), current.getPackageName(),
                 current.getAttributionTag(), current.getToken(),
                 current.mAttributionSourceState.renouncedPermissions, current.getDeviceId(), next);
     }
 
-    /** @hide */
+    @Hide
     public AttributionSource(int uid, int pid, @Nullable String packageName,
             @Nullable String attributionTag, @Nullable String[] renouncedPermissions, int deviceId,
             @Nullable AttributionSource next) {
@@ -204,52 +205,52 @@ public final class AttributionSource implements Parcelable {
         enforceCallingPid();
     }
 
-    /** @hide */
+    @Hide
     public AttributionSource(@NonNull AttributionSourceState attributionSourceState) {
         mAttributionSourceState = attributionSourceState;
     }
 
-    /** @hide */
+    @Hide
     public AttributionSource withNextAttributionSource(@Nullable AttributionSource next) {
         return new AttributionSource(getUid(), getPid(), getPackageName(), getAttributionTag(),
                 getToken(), mAttributionSourceState.renouncedPermissions, getDeviceId(), next);
     }
 
-    /** @hide */
+    @Hide
     public AttributionSource withPackageName(@Nullable String packageName) {
         return new AttributionSource(getUid(), getPid(), packageName, getAttributionTag(),
                getToken(), mAttributionSourceState.renouncedPermissions, getDeviceId(), getNext());
     }
 
-    /** @hide */
+    @Hide
     public AttributionSource withToken(@NonNull IBinder token) {
         return new AttributionSource(getUid(), getPid(), getPackageName(), getAttributionTag(),
                 token, mAttributionSourceState.renouncedPermissions, getDeviceId(), getNext());
     }
 
-    /** @hide */
+    @Hide
     public AttributionSource withDefaultToken() {
         return withToken(sDefaultToken);
     }
 
-    /** @hide */
+    @Hide
     public AttributionSource withPid(int pid) {
         return new AttributionSource(getUid(), pid, getPackageName(), getAttributionTag(),
                 getToken(), mAttributionSourceState.renouncedPermissions, getDeviceId(), getNext());
     }
 
-    /** @hide */
+    @Hide
     public AttributionSource withDeviceId(int deviceId) {
         return new AttributionSource(getUid(), getPid(), getPackageName(), getAttributionTag(),
                 getToken(), mAttributionSourceState.renouncedPermissions, deviceId, getNext());
     }
 
-    /** @hide */
+    @Hide
     public @NonNull AttributionSourceState asState() {
         return mAttributionSourceState;
     }
 
-    /** @hide */
+    @Hide
     public @NonNull ScopedParcelState asScopedParcelState() {
         return new ScopedParcelState(this);
     }
@@ -307,9 +308,8 @@ public final class AttributionSource implements Parcelable {
      * as attribution source evolves. This way we use the same logic for passing
      * to native as the ones for passing in an IPC - in both cases this is the
      * same auto generated code.
-     *
-     * @hide
      */
+    @Hide
     public static class ScopedParcelState implements AutoCloseable {
         private final Parcel mParcel;
 
@@ -416,9 +416,8 @@ public final class AttributionSource implements Parcelable {
 
     /**
      * @return The next UID that would receive the permission protected data.
-     *
-     * @hide
      */
+    @Hide
     public int getNextUid() {
         if (mAttributionSourceState.next != null
                 && mAttributionSourceState.next.length > 0) {
@@ -429,9 +428,8 @@ public final class AttributionSource implements Parcelable {
 
     /**
      * @return The next package that would receive the permission protected data.
-     *
-     * @hide
      */
+    @Hide
     public @Nullable String getNextPackageName() {
         if (mAttributionSourceState.next != null
                 && mAttributionSourceState.next.length > 0) {
@@ -443,9 +441,8 @@ public final class AttributionSource implements Parcelable {
     /**
      * @return The next package's attribution tag that would receive
      * the permission protected data.
-     *
-     * @hide
      */
+    @Hide
     public @Nullable String getNextAttributionTag() {
         if (mAttributionSourceState.next != null
                 && mAttributionSourceState.next.length > 0) {
@@ -457,9 +454,8 @@ public final class AttributionSource implements Parcelable {
     /**
      * @return The next package's token that would receive
      * the permission protected data.
-     *
-     * @hide
      */
+    @Hide
     public @Nullable IBinder getNextToken() {
         if (mAttributionSourceState.next != null
                 && mAttributionSourceState.next.length > 0) {
@@ -471,9 +467,8 @@ public final class AttributionSource implements Parcelable {
     /**
      * @return The next package's device Id from its context.
      * This device ID is used for permissions checking during attribution source validation.
-     *
-     * @hide
      */
+    @Hide
     public int getNextDeviceId() {
         if (mAttributionSourceState.next != null
                 && mAttributionSourceState.next.length > 0) {
@@ -555,9 +550,8 @@ public final class AttributionSource implements Parcelable {
 
     /**
      * Unique token for that source.
-     *
-     * @hide
      */
+    @Hide
     public @NonNull IBinder getToken() {
         return mAttributionSourceState.token;
     }
@@ -587,9 +581,8 @@ public final class AttributionSource implements Parcelable {
      * to avoid having a strong reference to the token. This means, when checking the equality of a
      * supplied AttributionSource in PermissionManagerService.isTrustedAttributionSource, we want to
      * compare everything except the token.
-     *
-     * @hide
      */
+    @Hide
     public boolean equalsExceptToken(@Nullable AttributionSource o) {
         if (o == null) return false;
         return mAttributionSourceState.uid == o.mAttributionSourceState.uid

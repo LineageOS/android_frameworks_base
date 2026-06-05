@@ -20,6 +20,7 @@ import static android.app.servertransaction.ActivityLifecycleItem.LifecycleState
 import static android.app.servertransaction.ActivityLifecycleItem.ON_PAUSE;
 import static android.app.servertransaction.ActivityLifecycleItem.ON_STOP;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityThread.ActivityClientRecord;
@@ -36,9 +37,8 @@ import android.os.Parcel;
  * for camera compatibility treatment that handles orientation mismatch between camera buffers and
  * an app window. This allows to clear cached values in apps (e.g. display or camera rotation) that
  * influence camera preview and can lead to sideways or stretching issues.
- *
- * @hide
  */
+@Hide
 public class RefreshCallbackItem extends ActivityTransactionItem {
 
     // Whether refresh should happen using the "stopped -> resumed" cycle or

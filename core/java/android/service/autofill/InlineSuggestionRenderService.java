@@ -17,6 +17,7 @@ package android.service.autofill;
 
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -322,7 +323,7 @@ public abstract class InlineSuggestionRenderService extends Service {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected final void dump(@NonNull FileDescriptor fd, @NonNull PrintWriter pw,
             @NonNull String[] args) {

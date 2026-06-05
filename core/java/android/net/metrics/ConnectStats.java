@@ -16,6 +16,7 @@
 
 package android.net.metrics;
 
+import android.annotation.Hide;
 import android.system.OsConstants;
 import android.util.IntArray;
 import android.util.SparseIntArray;
@@ -26,8 +27,8 @@ import java.util.BitSet;
 
 /**
  * A class that aggregates connect() statistics.
- * @hide
  */
+@Hide
 public class ConnectStats {
     private final static int EALREADY     = OsConstants.EALREADY;
     private final static int EINPROGRESS  = OsConstants.EINPROGRESS;

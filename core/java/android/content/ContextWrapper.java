@@ -18,6 +18,7 @@ package android.content;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -83,9 +84,8 @@ public class ContextWrapper extends Context {
      * {@link #attachBaseContext(Context)}.
      * It is to provide compatibility behavior for Application targeted prior to
      * {@link Build.VERSION_CODES#TIRAMISU}.
-     *
-     * @hide
      */
+    @Hide
     @GuardedBy("mLock")
     @VisibleForTesting
     public List<ComponentCallbacks> mCallbacksRegisteredToSuper;
@@ -157,7 +157,7 @@ public class ContextWrapper extends Context {
         mBase.setTheme(resid);
     }
 
-    /** @hide */
+    @Hide
     @Override
     @UnsupportedAppUsage
     public int getThemeResId() {
@@ -179,20 +179,20 @@ public class ContextWrapper extends Context {
         return mBase.getPackageName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     @UnsupportedAppUsage
     public String getBasePackageName() {
         return mBase.getBasePackageName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public String getOpPackageName() {
         return mBase.getOpPackageName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public @Nullable String getAttributionTag() {
         return mBase.getAttributionTag();
@@ -229,7 +229,7 @@ public class ContextWrapper extends Context {
         return mBase.getSharedPreferences(file, mode);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void reloadSharedPreferences() {
         mBase.reloadSharedPreferences();
@@ -290,8 +290,8 @@ public class ContextWrapper extends Context {
 
     /**
      * {@inheritDoc Context#getCrateDir()}
-     * @hide
      */
+    @Hide
     @NonNull
     @Override
     public File getCrateDir(@NonNull String cratedId) {
@@ -354,7 +354,7 @@ public class ContextWrapper extends Context {
     }
 
 
-    /** @hide **/
+    @Hide
     @Override
     public @Nullable File getPreloadsFileCache() {
         return mBase.getPreloadsFileCache();
@@ -438,20 +438,20 @@ public class ContextWrapper extends Context {
         mBase.startActivity(intent);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void startActivityAsUser(Intent intent, UserHandle user) {
         mBase.startActivityAsUser(intent, user);
     }
 
-    /** @hide **/
+    @Hide
     @Override
     public void startActivityForResult(
             String who, Intent intent, int requestCode, @Nullable Bundle options) {
         mBase.startActivityForResult(who, intent, requestCode, options);
     }
 
-    /** @hide **/
+    @Hide
     @Override
     public boolean canStartActivityForResult() {
         return mBase.canStartActivityForResult();
@@ -462,7 +462,7 @@ public class ContextWrapper extends Context {
         mBase.startActivity(intent, options);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void startActivityAsUser(Intent intent, @Nullable Bundle options, UserHandle user) {
         mBase.startActivityAsUser(intent, options, user);
@@ -478,7 +478,7 @@ public class ContextWrapper extends Context {
         mBase.startActivities(intents, options);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int startActivitiesAsUser(Intent[] intents, @Nullable Bundle options,
             UserHandle userHandle) {
@@ -513,14 +513,14 @@ public class ContextWrapper extends Context {
         mBase.sendBroadcast(intent, receiverPermission);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void sendBroadcastMultiplePermissions(@NonNull Intent intent,
             @NonNull String[] receiverPermissions) {
         mBase.sendBroadcastMultiplePermissions(intent, receiverPermissions);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void sendBroadcastMultiplePermissions(@NonNull Intent intent,
             @NonNull String[] receiverPermissions, @Nullable String[] excludedPermissions,
@@ -529,14 +529,14 @@ public class ContextWrapper extends Context {
                 excludedPackages, options);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void sendBroadcastMultiplePermissions(@NonNull Intent intent,
             @NonNull String[] receiverPermissions, @Nullable Bundle options) {
         mBase.sendBroadcastMultiplePermissions(intent, receiverPermissions, options);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void sendBroadcastAsUserMultiplePermissions(Intent intent, UserHandle user,
             String[] receiverPermissions) {
@@ -549,7 +549,7 @@ public class ContextWrapper extends Context {
         mBase.sendBroadcast(intent, receiverPermission, options);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void sendBroadcast(Intent intent, @Nullable String receiverPermission, int appOp) {
         mBase.sendBroadcast(intent, receiverPermission, appOp);
@@ -589,7 +589,7 @@ public class ContextWrapper extends Context {
                 initialData, initialExtras);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void sendOrderedBroadcast(
             Intent intent, @Nullable String receiverPermission, int appOp,
@@ -611,14 +611,14 @@ public class ContextWrapper extends Context {
         mBase.sendBroadcastAsUser(intent, user, receiverPermission);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void sendBroadcastAsUser(Intent intent, UserHandle user,
             @Nullable String receiverPermission, @Nullable Bundle options) {
         mBase.sendBroadcastAsUser(intent, user, receiverPermission, options);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void sendBroadcastAsUser(Intent intent, UserHandle user,
             @Nullable String receiverPermission, int appOp) {
@@ -634,7 +634,7 @@ public class ContextWrapper extends Context {
                 scheduler, initialCode, initialData, initialExtras);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void sendOrderedBroadcastAsUser(Intent intent, UserHandle user,
             @Nullable String receiverPermission, int appOp,
@@ -644,7 +644,7 @@ public class ContextWrapper extends Context {
                 scheduler, initialCode, initialData, initialExtras);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void sendOrderedBroadcastAsUser(Intent intent, UserHandle user,
             @Nullable String receiverPermission, int appOp, @Nullable Bundle options,
@@ -654,7 +654,7 @@ public class ContextWrapper extends Context {
                 resultReceiver, scheduler, initialCode, initialData, initialExtras);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void sendOrderedBroadcastAsUserMultiplePermissions(Intent intent, UserHandle user,
             @Nullable String[] receiverPermission, int appOp, @Nullable Bundle options,
@@ -673,7 +673,7 @@ public class ContextWrapper extends Context {
                 scheduler, initialCode, initialData, initialExtras);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void sendOrderedBroadcastMultiplePermissions(
             @NonNull Intent intent, @NonNull String[] receiverPermissions,
@@ -684,7 +684,7 @@ public class ContextWrapper extends Context {
                 resultReceiver, scheduler, initialCode, initialData, initialExtras, options);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void sendOrderedBroadcastMultiplePermissions(
             @NonNull Intent intent, @NonNull String[] receiverPermissions,
@@ -764,7 +764,7 @@ public class ContextWrapper extends Context {
         mBase.sendStickyBroadcastAsUser(intent, user);
     }
 
-    /** @hide */
+    @Hide
     @Override
     @Deprecated
     public void sendStickyBroadcastAsUser(Intent intent, UserHandle user,
@@ -813,7 +813,7 @@ public class ContextWrapper extends Context {
                 scheduler, flags);
     }
 
-    /** @hide */
+    @Hide
     @Override
     @Nullable
     public Intent registerReceiverForAllUsers(@Nullable BroadcastReceiver receiver,
@@ -823,7 +823,7 @@ public class ContextWrapper extends Context {
                 scheduler);
     }
 
-    /** @hide */
+    @Hide
     @Override
     @Nullable
     public Intent registerReceiverForAllUsers(@Nullable BroadcastReceiver receiver,
@@ -833,7 +833,7 @@ public class ContextWrapper extends Context {
                 scheduler, flags);
     }
 
-    /** @hide */
+    @Hide
     @Override
     @UnsupportedAppUsage
     public Intent registerReceiverAsUser(@Nullable BroadcastReceiver receiver, UserHandle user,
@@ -843,7 +843,7 @@ public class ContextWrapper extends Context {
                 scheduler);
     }
 
-    /** @hide */
+    @Hide
     @Override
     @UnsupportedAppUsage
     public Intent registerReceiverAsUser(@Nullable BroadcastReceiver receiver, UserHandle user,
@@ -858,7 +858,7 @@ public class ContextWrapper extends Context {
         mBase.unregisterReceiver(receiver);
     }
 
-    /** @hide */
+    @Hide
     @Override
     @NonNull
     public List<IntentFilter> getRegisteredIntentFilters(@NonNull BroadcastReceiver receiver) {
@@ -880,21 +880,21 @@ public class ContextWrapper extends Context {
         return mBase.stopService(name);
     }
 
-    /** @hide */
+    @Hide
     @Override
     @UnsupportedAppUsage
     public @Nullable ComponentName startServiceAsUser(Intent service, UserHandle user) {
         return mBase.startServiceAsUser(service, user);
     }
 
-    /** @hide */
+    @Hide
     @Override
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public @Nullable ComponentName startForegroundServiceAsUser(Intent service, UserHandle user) {
         return mBase.startForegroundServiceAsUser(service, user);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean stopServiceAsUser(Intent name, UserHandle user) {
         return mBase.stopServiceAsUser(name, user);
@@ -930,28 +930,28 @@ public class ContextWrapper extends Context {
         return mBase.bindIsolatedService(service, flags, instanceName, executor, conn);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean bindServiceAsUser(Intent service, ServiceConnection conn, int flags,
             UserHandle user) {
         return mBase.bindServiceAsUser(service, conn, flags, user);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean bindServiceAsUser(Intent service, ServiceConnection conn,
             @NonNull BindServiceFlags flags, UserHandle user) {
         return mBase.bindServiceAsUser(service, conn, flags, user);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean bindServiceAsUser(Intent service, ServiceConnection conn, int flags,
             Handler handler, UserHandle user) {
         return mBase.bindServiceAsUser(service, conn, flags, handler, user);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean bindServiceAsUser(Intent service, ServiceConnection conn,
             @NonNull BindServiceFlags flags, Handler handler, UserHandle user) {
@@ -1001,7 +1001,7 @@ public class ContextWrapper extends Context {
         return mBase.checkPermission(permission, pid, uid);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int checkPermission(String permission, int pid, int uid, IBinder callerToken) {
         return mBase.checkPermission(permission, pid, uid, callerToken);
@@ -1039,7 +1039,7 @@ public class ContextWrapper extends Context {
         mBase.enforceCallingOrSelfPermission(permission, message);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int getPermissionRequestState(String permission) {
         return mBase.getPermissionRequestState(permission);
@@ -1083,7 +1083,7 @@ public class ContextWrapper extends Context {
         return mBase.checkUriPermissions(uris, pid, uid, modeFlags);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int checkUriPermission(Uri uri, int pid, int uid, int modeFlags, IBinder callerToken) {
         return mBase.checkUriPermission(uri, pid, uid, modeFlags, callerToken);
@@ -1156,20 +1156,20 @@ public class ContextWrapper extends Context {
         return mBase.createPackageContext(packageName, flags);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public Context createPackageContextAsUser(String packageName, int flags, UserHandle user)
             throws PackageManager.NameNotFoundException {
         return mBase.createPackageContextAsUser(packageName, flags, user);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public Context createContextAsUser(UserHandle user, @CreatePackageOptions int flags) {
         return mBase.createContextAsUser(user, flags);
     }
 
-    /** @hide */
+    @Hide
     @Override
     @UnsupportedAppUsage(trackingBug = 175981568)
     public Context createApplicationContext(ApplicationInfo application,
@@ -1185,20 +1185,20 @@ public class ContextWrapper extends Context {
         return mBase.createContextForSdkInSandbox(sdkInfo, flags);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public Context createContextForSplit(String splitName)
             throws PackageManager.NameNotFoundException {
         return mBase.createContextForSplit(splitName);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int getUserId() {
         return mBase.getUserId();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public UserHandle getUser() {
         return mBase.getUser();
@@ -1254,7 +1254,7 @@ public class ContextWrapper extends Context {
         return mBase.isRestricted();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public DisplayAdjustments getDisplayAdjustments(int displayId) {
         return mBase.getDisplayAdjustments(displayId);
@@ -1265,39 +1265,31 @@ public class ContextWrapper extends Context {
         return mBase.getDisplay();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public final @Nullable Display getDisplayNoVerify() {
         return mBase.getDisplayNoVerify();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public int getDisplayId() {
         return mBase.getDisplayId();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public int getAssociatedDisplayId() {
         return mBase.getAssociatedDisplayId();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void updateDisplay(int displayId) {
         mBase.updateDisplay(displayId);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void updateDeviceId(int deviceId) {
         mBase.updateDeviceId(deviceId);
@@ -1330,7 +1322,7 @@ public class ContextWrapper extends Context {
         return mBase.createCredentialProtectedStorageContext();
     }
 
-    /** @hide */
+    @Hide
     @UiContext
     @NonNull
     @Override
@@ -1349,92 +1341,74 @@ public class ContextWrapper extends Context {
         return mBase.isCredentialProtectedStorage();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public final boolean canLoadUnsafeResources() {
         return mBase.canLoadUnsafeResources();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public @Nullable IBinder getActivityToken() {
         return mBase.getActivityToken();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public @Nullable IBinder getWindowContextToken() {
         return mBase != null ? mBase.getWindowContextToken() : null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public final @Nullable IServiceConnection getServiceDispatcher(ServiceConnection conn,
             Handler handler, long flags) {
         return mBase.getServiceDispatcher(conn, handler, flags);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public final IApplicationThread getIApplicationThread() {
         return mBase.getIApplicationThread();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public IBinder getProcessToken() {
         return mBase.getProcessToken();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public Handler getMainThreadHandler() {
         return mBase.getMainThreadHandler();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public int getNextAutofillId() {
         return mBase.getNextAutofillId();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public AutofillClient getAutofillClient() {
         return mBase.getAutofillClient();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void setAutofillClient(AutofillClient client) {
         mBase.setAutofillClient(client);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public AutofillOptions getAutofillOptions() {
         return mBase == null ? null : mBase.getAutofillOptions();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void setAutofillOptions(AutofillOptions options) {
         if (mBase != null) {
@@ -1442,9 +1416,7 @@ public class ContextWrapper extends Context {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public @Nullable ContentCaptureOptions getContentCaptureOptions() {
         return mBase == null ? null : mBase.getContentCaptureOptions();
@@ -1458,9 +1430,7 @@ public class ContextWrapper extends Context {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public boolean isUiContext() {
         if (mBase == null) {
@@ -1469,9 +1439,7 @@ public class ContextWrapper extends Context {
         return mBase.isUiContext();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public boolean isConfigurationContext() {
         if (mBase == null) {
@@ -1558,9 +1526,8 @@ public class ContextWrapper extends Context {
     /**
      * Closes temporary system dialogs. Some examples of temporary system dialogs are the
      * notification window-shade and the recent tasks dialog.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.BROADCAST_CLOSE_SYSTEM_DIALOGS)
     @Override
     public void closeSystemDialogs() {

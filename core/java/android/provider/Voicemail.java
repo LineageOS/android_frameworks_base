@@ -16,6 +16,7 @@
 
 package android.provider;
 
+import android.annotation.Hide;
 import android.net.Uri;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -23,9 +24,8 @@ import android.telecom.PhoneAccountHandle;
 
 /**
  * Represents a single voicemail stored in the voicemail content provider.
- *
- * @hide
  */
+@Hide
 public class Voicemail implements Parcelable {
     private final Long mTimestamp;
     private final String mNumber;

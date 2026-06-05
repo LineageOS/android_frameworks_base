@@ -16,6 +16,7 @@
 
 package android.net.metrics;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -44,7 +45,8 @@ public final class DhcpErrorEvent implements IpConnectivityLog.Event {
     // byte 1: error subtype
     // byte 2: unused
     // byte 3: optional code
-    /** @hide */
+
+    @Hide
     public final int errorCode;
 
     private static final int L2_ERROR_TYPE = L2_ERROR << 8;
@@ -82,19 +84,19 @@ public final class DhcpErrorEvent implements IpConnectivityLog.Event {
         this.errorCode = in.readInt();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcel(Parcel out, int flags) {
         out.writeInt(errorCode);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int describeContents() {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     public static final @android.annotation.NonNull Parcelable.Creator<DhcpErrorEvent> CREATOR
         = new Parcelable.Creator<DhcpErrorEvent>() {
         public DhcpErrorEvent createFromParcel(Parcel in) {

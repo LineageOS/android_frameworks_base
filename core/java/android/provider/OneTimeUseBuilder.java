@@ -16,6 +16,8 @@
 
 
 package android.provider;
+import android.annotation.Hide;
+
 
 /**
  * A builder that facilitates prohibiting its use after an instance was created with it.
@@ -24,8 +26,8 @@ package android.provider;
  * call {@link #checkNotUsed} in each setter, and {@link #markUsed} in {@link #build}
  *
  * @param <T> Type of object being built
- * @hide
  */
+@Hide
 public abstract class OneTimeUseBuilder<T> {
     private boolean used = false;
 

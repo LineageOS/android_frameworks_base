@@ -27,6 +27,7 @@ import static com.android.internal.util.FrameworkStatsLog.GET_TYPE_ACCESSED_WITH
 import static com.android.internal.util.FrameworkStatsLog.GET_TYPE_ACCESSED_WITHOUT_PERMISSION__LOCATION__PROVIDER_FRAMEWORK_PERMISSION;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -156,9 +157,7 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
 
     private ThreadLocal<AttributionSource> mCallingAttributionSource;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static boolean isAuthorityRedirectedForCloneProfile(String authority) {
         // For now, only MediaProvider gets redirected.
         return MediaStore.AUTHORITY.equals(authority);
@@ -195,8 +194,8 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
      * in the test, which is available via {@link #getWritePermission()}.
      * @param pathPermissions The PathPermissions you want this instance should have
      * in the test, which is available via {@link #getPathPermissions()}.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     @RavenwoodKeep
     public ContentProvider(
@@ -221,8 +220,8 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
      *              coerced.
      * @return If the IContentProvider is non-{@code null} and local, returns its actual
      * ContentProvider instance.  Otherwise returns {@code null}.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static ContentProvider coerceToLocalContentProvider(
             IContentProvider abstractInterface) {
@@ -234,9 +233,8 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
 
     /**
      * Binder object that deals with remoting.
-     *
-     * @hide
      */
+    @Hide
     @RavenwoodKeepPartialClass
     class Transport extends ContentProviderNative {
         volatile AppOpsManager mAppOpsManager = null;
@@ -972,7 +970,7 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
                         attributionSource), /*message*/ null);
     }
 
-    /** @hide */
+    @Hide
     @PermissionCheckerManager.PermissionResult
     protected int enforceReadPermissionInner(Uri uri,
             @NonNull AttributionSource attributionSource) throws SecurityException {
@@ -1058,7 +1056,7 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
                 + ", uid=" + uid + suffix);
     }
 
-    /** @hide */
+    @Hide
     @PermissionCheckerManager.PermissionResult
     protected int enforceWritePermissionInner(Uri uri,
             @NonNull AttributionSource attributionSource) throws SecurityException {
@@ -1240,8 +1238,8 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
      * Returns the device id associated with the {@link Context} of the caller.
      *
      * @see Context#getDeviceId()
-     * @hide
      */
+    @Hide
     public final int getCallingDeviceId() {
         if (android.permission.flags.Flags.deviceAwarePermissionApisEnabled()) {
             final AttributionSource attributionSource = mCallingAttributionSource.get();
@@ -1298,12 +1296,14 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
      * Opaque token representing the identity of an incoming IPC.
      */
     public final class CallingIdentity {
-        /** @hide */
+
+        @Hide
         public final long binderToken;
-        /** @hide */
+
+        @Hide
         public final @Nullable AttributionSource callingAttributionSource;
 
-        /** @hide */
+        @Hide
         public CallingIdentity(long binderToken, @Nullable AttributionSource attributionSource) {
             this.binderToken = binderToken;
             this.callingAttributionSource = attributionSource;
@@ -1342,9 +1342,9 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
      * Change the authorities of the ContentProvider.
      * This is normally set for you from its manifest information when the provider is first
      * created.
-     * @hide
      * @param authorities the semi-colon separated authorities of the ContentProvider.
      */
+    @Hide
     protected final void setAuthorities(String authorities) {
         if (authorities != null) {
             if (authorities.indexOf(';') == -1) {
@@ -1357,7 +1357,7 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
         }
     }
 
-    /** @hide */
+    @Hide
     protected final boolean matchesOurAuthorities(String authority) {
         if (mAuthority != null) {
             return mAuthority.equals(authority);
@@ -1438,7 +1438,7 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
         return mPathPermissions;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public final void setAppOps(int readOp, int writeOp) {
         if (!mNoPerms) {
@@ -1447,12 +1447,12 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
         }
     }
 
-    /** @hide */
+    @Hide
     public final AppOpsManager getAppOpsManager() {
         return mTransport.mAppOpsManager;
     }
 
-    /** @hide */
+    @Hide
     public final void setTransportLoggingEnabled(boolean enabled) {
         if (mTransport == null) {
             return;
@@ -1928,12 +1928,12 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
     }
 
     /**
-     * @hide
      * Implementation when a caller has performed an insert on the content
      * provider, but that call has been rejected for the operation given
      * to {@link #setAppOps(int, int)}.  The default implementation simply
      * returns a URI that is the base URI with a 0 path element appended.
      */
+    @Hide
     public Uri rejectInsert(Uri uri, ContentValues values) {
         // If not allowed, we need to return some reasonable URI.  Maybe the
         // content provider should be responsible for this, but for now we
@@ -2634,8 +2634,8 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
      * Returns the Binder object for this provider.
      *
      * @return the Binder object for this provider
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @RavenwoodKeep
     public IContentProvider getIContentProvider() {
@@ -2645,8 +2645,8 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
     /**
      * Like {@link #attachInfo(Context, android.content.pm.ProviderInfo)}, but for use
      * when directly instantiating the provider for testing.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void attachInfoForTesting(Context context, ProviderInfo info) {
         attachInfo(context, info, true);
@@ -2816,7 +2816,7 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public Uri validateIncomingUri(Uri uri) throws SecurityException {
         String auth = uri.getAuthority();
@@ -2855,7 +2855,7 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
         }
     }
 
-    /** @hide */
+    @Hide
     @RavenwoodKeep
     private Uri maybeGetUriWithoutUserId(Uri uri) {
         if (mSingleUser) {
@@ -2864,7 +2864,7 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
         return getUriWithoutUserId(uri);
     }
 
-    /** @hide */
+    @Hide
     @RavenwoodKeep
     public static int getUserIdFromAuthority(String auth, int defaultUserId) {
         if (auth == null) return defaultUserId;
@@ -2879,20 +2879,20 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
         }
     }
 
-    /** @hide */
+    @Hide
     @RavenwoodKeep
     public static int getUserIdFromAuthority(String auth) {
         return getUserIdFromAuthority(auth, UserHandle.USER_CURRENT);
     }
 
-    /** @hide */
+    @Hide
     @RavenwoodKeep
     public static int getUserIdFromUri(Uri uri, int defaultUserId) {
         if (uri == null) return defaultUserId;
         return getUserIdFromAuthority(uri.getAuthority(), defaultUserId);
     }
 
-    /** @hide */
+    @Hide
     @RavenwoodKeep
     public static int getUserIdFromUri(Uri uri) {
         return getUserIdFromUri(uri, UserHandle.USER_CURRENT);
@@ -2911,8 +2911,8 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
      * Removes userId part from authority string. Expects format:
      * userId@some.authority
      * If there is no userId in the authority, it symply returns the argument
-     * @hide
      */
+    @Hide
     @RavenwoodKeep
     public static String getAuthorityWithoutUserId(String auth) {
         if (auth == null) return null;
@@ -2920,7 +2920,7 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
         return auth.substring(end+1);
     }
 
-    /** @hide */
+    @Hide
     @RavenwoodKeep
     public static Uri getUriWithoutUserId(Uri uri) {
         if (uri == null) return null;
@@ -2929,7 +2929,7 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
         return builder.build();
     }
 
-    /** @hide */
+    @Hide
     @RavenwoodKeep
     public static boolean uriHasUserId(Uri uri) {
         if (uri == null) return false;
@@ -2977,7 +2977,7 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
         return builder.build();
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     @RavenwoodKeep
     public static Uri maybeAddUserId(Uri uri, int userId) {

@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -30,7 +31,8 @@ import android.os.Parcelable;
  */
 @SystemApi
 public final class MatchAllNetworkSpecifier extends NetworkSpecifier implements Parcelable {
-    /** @hide */
+
+    @Hide
     @Override
     public boolean canBeSatisfiedBy(NetworkSpecifier other) {
         /*

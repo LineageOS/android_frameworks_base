@@ -19,6 +19,7 @@ package android.content;
 import static android.provider.DocumentsContract.EXTRA_ORIENTATION;
 
 import android.accounts.Account;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -124,14 +125,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @RavenwoodKeepStaticInitializer
 @RavenwoodRedirectionClass("ContentResolver_ravenwood")
 public abstract class ContentResolver implements ContentInterface {
+
     /**
      * Enables logic that supports deprecation of {@code _data} columns,
      * typically by replacing values with fake paths that the OS then offers to
      * redirect to {@link #openFileDescriptor(Uri, String)}, which developers
      * should be using directly.
-     *
-     * @hide
      */
+    @Hide
     public static final boolean DEPRECATE_DATA_COLUMNS = true;
 
     /**
@@ -142,9 +143,8 @@ public abstract class ContentResolver implements ContentInterface {
      * The remainder of the path after this prefix is a
      * {@link Uri#getSchemeSpecificPart()} value, which includes authority, path
      * segments, and query parameters.
-     *
-     * @hide
      */
+    @Hide
     public static final String DEPRECATE_DATA_PREFIX = "/mnt/content/";
 
     /**
@@ -246,25 +246,38 @@ public abstract class ContentResolver implements ContentInterface {
     public static final String SYNC_EXTRAS_DISCARD_LOCAL_DELETIONS = "discard_deletions";
 
     /* Extensions to API. TODO: Not clear if we will keep these as public flags. */
-    /** @hide User-specified flag for expected upload size. */
+
+    /**
+     * User-specified flag for expected upload size.
+     */
+    @Hide
     public static final String SYNC_EXTRAS_EXPECTED_UPLOAD = "expected_upload";
 
-    /** @hide User-specified flag for expected download size. */
+    /**
+     * User-specified flag for expected download size.
+     */
+    @Hide
     public static final String SYNC_EXTRAS_EXPECTED_DOWNLOAD = "expected_download";
 
-    /** @hide Priority of this sync with respect to other syncs scheduled for this application. */
+    /**
+     * Priority of this sync with respect to other syncs scheduled for this application.
+     */
+    @Hide
     public static final String SYNC_EXTRAS_PRIORITY = "sync_priority";
 
-    /** @hide Flag to allow sync to occur on metered network. */
+    /**
+     * Flag to allow sync to occur on metered network.
+     */
+    @Hide
     public static final String SYNC_EXTRAS_DISALLOW_METERED = "allow_metered";
 
     /**
-     * @hide Integer extra containing a SyncExemption flag.
      *
      * Only the system and the shell user can set it.
      *
      * This extra is "virtual". Once passed to the system server, it'll be removed from the bundle.
      */
+    @Hide
     public static final String SYNC_VIRTUAL_EXTRAS_EXEMPTION_FLAG = "v_exemption";
 
     /**
@@ -276,7 +289,7 @@ public abstract class ContentResolver implements ContentInterface {
      */
     public static final String SYNC_EXTRAS_INITIALIZE = "initialize";
 
-    /** @hide */
+    @Hide
     public static final Intent ACTION_SYNC_CONN_STATUS_CHANGED =
             new Intent("com.android.sync.SYNC_CONN_STATUS_CHANGED");
 
@@ -525,7 +538,7 @@ public abstract class ContentResolver implements ContentInterface {
      */
     public static final String EXTRA_HONORED_ARGS = "android.content.extra.HONORED_ARGS";
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = { "QUERY_SORT_DIRECTION_" }, value = {
             QUERY_SORT_DIRECTION_ASCENDING,
             QUERY_SORT_DIRECTION_DESCENDING
@@ -537,8 +550,8 @@ public abstract class ContentResolver implements ContentInterface {
 
     /**
      * @see {@link java.text.Collector} for details on respective collation strength.
-     * @hide
      */
+    @Hide
     @IntDef(flag = false, value = {
             java.text.Collator.PRIMARY,
             java.text.Collator.SECONDARY,
@@ -611,26 +624,33 @@ public abstract class ContentResolver implements ContentInterface {
      */
     public static final String ANY_CURSOR_ITEM_TYPE = "vnd.android.cursor.item/*";
 
-    /** @hide */
+    @Hide
     @Deprecated
     public static final String MIME_TYPE_DEFAULT = ClipDescription.MIMETYPE_UNKNOWN;
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int SYNC_ERROR_SYNC_ALREADY_IN_PROGRESS = 1;
-    /** @hide */
+
+    @Hide
     public static final int SYNC_ERROR_AUTHENTICATION = 2;
-    /** @hide */
+
+    @Hide
     public static final int SYNC_ERROR_IO = 3;
-    /** @hide */
+
+    @Hide
     public static final int SYNC_ERROR_PARSE = 4;
-    /** @hide */
+
+    @Hide
     public static final int SYNC_ERROR_CONFLICT = 5;
-    /** @hide */
+
+    @Hide
     public static final int SYNC_ERROR_TOO_MANY_DELETIONS = 6;
-    /** @hide */
+
+    @Hide
     public static final int SYNC_ERROR_TOO_MANY_RETRIES = 7;
-    /** @hide */
+
+    @Hide
     public static final int SYNC_ERROR_INTERNAL = 8;
 
     private static final String[] SYNC_ERROR_NAMES = new String[] {
@@ -644,7 +664,7 @@ public abstract class ContentResolver implements ContentInterface {
           "internal-error",
     };
 
-    /** @hide */
+    @Hide
     public static String syncErrorToString(int error) {
         if (error < 1 || error > SYNC_ERROR_NAMES.length) {
             return String.valueOf(error);
@@ -652,7 +672,7 @@ public abstract class ContentResolver implements ContentInterface {
         return SYNC_ERROR_NAMES[error - 1];
     }
 
-    /** @hide */
+    @Hide
     public static int syncErrorStringToInt(String error) {
         for (int i = 0, n = SYNC_ERROR_NAMES.length; i < n; i++) {
             if (SYNC_ERROR_NAMES[i].equals(error)) {
@@ -672,13 +692,15 @@ public abstract class ContentResolver implements ContentInterface {
     public static final int SYNC_OBSERVER_TYPE_SETTINGS = 1<<0;
     public static final int SYNC_OBSERVER_TYPE_PENDING = 1<<1;
     public static final int SYNC_OBSERVER_TYPE_ACTIVE = 1<<2;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int SYNC_OBSERVER_TYPE_STATUS = 1<<3;
-    /** @hide */
+
+    @Hide
     public static final int SYNC_OBSERVER_TYPE_ALL = 0x7fffffff;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "NOTIFY_" }, value = {
             NOTIFY_SYNC_TO_NETWORK,
             NOTIFY_SKIP_NOTIFY_FOR_DESCENDANTS,
@@ -743,15 +765,14 @@ public abstract class ContentResolver implements ContentInterface {
      * <p>
      * Using this flag may negatively impact system health and performance, and
      * should be used sparingly.
-     *
-     * @hide
      */
+    @Hide
     public static final int NOTIFY_NO_DELAY = 1 << 15;
 
     /**
      * No exception, throttled by app standby normally.
-     * @hide
      */
+    @Hide
     public static final int SYNC_EXEMPTION_NONE = 0;
 
     /**
@@ -767,20 +788,18 @@ public abstract class ContentResolver implements ContentInterface {
      * - When the sync actually starts, we promote the sync adapter app to ACTIVE for 10 minutes,
      * so it can schedule and start more syncs without getting throttled, even when the first
      * operation was canceled and now we're retrying.
-     *
-     *
-     * @hide
      */
+    @Hide
     public static final int SYNC_EXEMPTION_PROMOTE_BUCKET = 1;
 
     /**
      * In addition to {@link #SYNC_EXEMPTION_PROMOTE_BUCKET}, we put the sync adapter app in the
      * temp allowlist for 10 minutes, so that even RARE apps can run syncs right away.
-     * @hide
      */
+    @Hide
     public static final int SYNC_EXEMPTION_PROMOTE_BUCKET_WITH_TEMP = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = { "SYNC_EXEMPTION_" }, value = {
             SYNC_EXEMPTION_NONE,
             SYNC_EXEMPTION_PROMOTE_BUCKET,
@@ -795,25 +814,25 @@ public abstract class ContentResolver implements ContentInterface {
     private static final int SLOW_THRESHOLD_MILLIS = 500 * Build.HW_TIMEOUT_MULTIPLIER;
     private final Random mRandom = new Random();  // guarded by itself
 
-    /** @hide */
+    @Hide
     public static final String REMOTE_CALLBACK_RESULT = "result";
 
-    /** @hide */
+    @Hide
     public static final String REMOTE_CALLBACK_ERROR = "error";
 
     /**
      * How long we wait for an attached process to publish its content providers
      * before we decide it must be hung.
-     * @hide
      */
+    @Hide
     public static final int CONTENT_PROVIDER_PUBLISH_TIMEOUT_MILLIS =
             10 * 1000 * Build.HW_TIMEOUT_MULTIPLIER;
 
     /**
      * How long we wait for an provider to be published. Should be longer than
      * {@link #CONTENT_PROVIDER_PUBLISH_TIMEOUT_MILLIS}.
-     * @hide
      */
+    @Hide
     public static final int CONTENT_PROVIDER_READY_TIMEOUT_MILLIS =
             CONTENT_PROVIDER_PUBLISH_TIMEOUT_MILLIS + 10 * 1000 * Build.HW_TIMEOUT_MULTIPLIER;
 
@@ -836,7 +855,7 @@ public abstract class ContentResolver implements ContentInterface {
         this(context, null);
     }
 
-    /** @hide */
+    @Hide
     @RavenwoodKeep
     public ContentResolver(@Nullable Context context, @Nullable ContentInterface wrapped) {
         mContext = context != null ? context : ActivityThread.currentApplication();
@@ -845,7 +864,7 @@ public abstract class ContentResolver implements ContentInterface {
         mWrapped = wrapped;
     }
 
-    /** @hide */
+    @Hide
     @RavenwoodKeep
     public static @NonNull ContentResolver wrap(@NonNull ContentInterface wrapped) {
         Objects.requireNonNull(wrapped);
@@ -892,7 +911,7 @@ public abstract class ContentResolver implements ContentInterface {
         return wrap((ContentInterface) wrapped);
     }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @UnsupportedAppUsage
     @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ApplicationContentResolver")
@@ -902,37 +921,39 @@ public abstract class ContentResolver implements ContentInterface {
      * Providing a default implementation of this, to avoid having to change a
      * lot of other things, but implementations of ContentResolver should
      * implement it.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ApplicationContentResolver")
     protected IContentProvider acquireExistingProvider(Context c, String name) {
         return acquireProvider(c, name);
     }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @UnsupportedAppUsage
     @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ApplicationContentResolver")
     public abstract boolean releaseProvider(IContentProvider icp);
-    /** @hide */
+
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @UnsupportedAppUsage
     @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ApplicationContentResolver")
     protected abstract IContentProvider acquireUnstableProvider(Context c, String name);
-    /** @hide */
+
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @UnsupportedAppUsage
     @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ApplicationContentResolver")
     public abstract boolean releaseUnstableProvider(IContentProvider icp);
-    /** @hide */
+
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @UnsupportedAppUsage
     @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ApplicationContentResolver")
     public abstract void unstableProviderDied(IContentProvider icp);
 
-    /** @hide */
+    @Hide
     @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ApplicationContentResolver")
     public void appNotRespondingViaProvider(IContentProvider icp) {
         throw new UnsupportedOperationException("appNotRespondingViaProvider");
@@ -1319,7 +1340,7 @@ public abstract class ContentResolver implements ContentInterface {
         }
     }
 
-    /** @hide */
+    @Hide
     @RavenwoodKeep(conditional = true)
     public final @NonNull Uri canonicalizeOrElse(@NonNull Uri uri) {
         final Uri res = canonicalize(uri);
@@ -2174,9 +2195,8 @@ public abstract class ContentResolver implements ContentInterface {
 
     /**
      * A resource identified by the {@link Resources} that contains it, and a resource id.
-     *
-     * @hide
      */
+    @Hide
     public class OpenResourceIdResult {
         @UnsupportedAppUsage
         public Resources r;
@@ -2186,9 +2206,8 @@ public abstract class ContentResolver implements ContentInterface {
 
     /**
      * Resolves an android.resource URI to a {@link Resources} and a resource id.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public OpenResourceIdResult getResourceId(Uri uri) throws FileNotFoundException {
         String authority = uri.getAuthority();
@@ -2564,8 +2583,8 @@ public abstract class ContentResolver implements ContentInterface {
      *
      * @param uri The URI to a content provider
      * @return The ContentProvider for the given URI, or null if no content provider is found.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @RavenwoodKeep
     public final IContentProvider acquireProvider(Uri uri) {
@@ -2585,8 +2604,8 @@ public abstract class ContentResolver implements ContentInterface {
      *
      * @param uri The URI to a content provider
      * @return The ContentProvider for the given URI, or null if no content provider is found.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @RavenwoodKeep
     public final IContentProvider acquireExistingProvider(Uri uri) {
@@ -2600,9 +2619,7 @@ public abstract class ContentResolver implements ContentInterface {
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     @RavenwoodKeep
     public final IContentProvider acquireProvider(String name) {
@@ -2617,8 +2634,8 @@ public abstract class ContentResolver implements ContentInterface {
      *
      * @param uri The URI to a content provider
      * @return The ContentProvider for the given URI, or null if no content provider is found.
-     * @hide
      */
+    @Hide
     @RavenwoodKeep
     public final IContentProvider acquireUnstableProvider(Uri uri) {
         if (!SCHEME_CONTENT.equals(uri.getScheme())) {
@@ -2631,9 +2648,7 @@ public abstract class ContentResolver implements ContentInterface {
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     @RavenwoodKeep
     public final IContentProvider acquireUnstableProvider(String name) {
@@ -2811,7 +2826,10 @@ public abstract class ContentResolver implements ContentInterface {
                 userHandle.getIdentifier());
     }
 
-    /** @hide - designated user version */
+    /**
+     * - designated user version
+     */
+    @Hide
     @UnsupportedAppUsage
     public final void registerContentObserver(Uri uri, boolean notifyForDescendants,
             ContentObserver observer, @CanBeALL @CanBeCURRENT @UserIdInt int userHandle) {
@@ -2995,15 +3013,15 @@ public abstract class ContentResolver implements ContentInterface {
      *             {@link #notifyChange(Uri, ContentObserver, int)}, as it
      *             offers support for many more options than just
      *             {@link #NOTIFY_SYNC_TO_NETWORK}.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void notifyChange(@NonNull Uri uri, ContentObserver observer, boolean syncToNetwork,
             @CanBeALL @CanBeCURRENT @UserIdInt int userHandle) {
         notifyChange(uri, observer, syncToNetwork ? NOTIFY_SYNC_TO_NETWORK : 0, userHandle);
     }
 
-    /** @hide */
+    @Hide
     public void notifyChange(@NonNull Uri uri, ContentObserver observer, @NotifyFlags int flags,
             @CanBeALL @CanBeCURRENT @UserIdInt int userHandle) {
         notifyChange(new Uri[] { uri }, observer, flags, userHandle);
@@ -3011,9 +3029,8 @@ public abstract class ContentResolver implements ContentInterface {
 
     /**
      * Notify registered observers within the designated user(s) that a row was updated.
-     *
-     * @hide
      */
+    @Hide
     public void notifyChange(@NonNull Uri[] uris, ContentObserver observer, @NotifyFlags int flags,
             @CanBeALL @CanBeCURRENT @UserIdInt int userHandle) {
         try {
@@ -3048,9 +3065,7 @@ public abstract class ContentResolver implements ContentInterface {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public void takePersistableUriPermission(@NonNull String toPackage, @NonNull Uri uri,
             @Intent.AccessUriMode int modeFlags) {
@@ -3120,7 +3135,7 @@ public abstract class ContentResolver implements ContentInterface {
         }
     }
 
-    /** @hide */
+    @Hide
     public @NonNull List<UriPermission> getOutgoingUriPermissions() {
         try {
             return UriGrantsManager.getService().getUriPermissions(
@@ -3189,8 +3204,8 @@ public abstract class ContentResolver implements ContentInterface {
 
     /**
      * @see #requestSync(Account, String, Bundle)
-     * @hide
      */
+    @Hide
     public static void requestSyncAsUser(Account account, String authority, @UserIdInt int userId,
             Bundle extras) {
         if (extras == null) {
@@ -3291,8 +3306,8 @@ public abstract class ContentResolver implements ContentInterface {
 
     /**
      * @see #cancelSync(Account, String)
-     * @hide
      */
+    @Hide
     public static void cancelSyncAsUser(Account account, String authority, @UserIdInt int userId) {
         try {
             getContentService().cancelSyncAsUser(account, authority, null, userId);
@@ -3315,8 +3330,8 @@ public abstract class ContentResolver implements ContentInterface {
 
     /**
      * @see #getSyncAdapterTypes()
-     * @hide
      */
+    @Hide
     public static SyncAdapterType[] getSyncAdapterTypesAsUser(@UserIdInt int userId) {
         try {
             return getContentService().getSyncAdapterTypesAsUser(userId);
@@ -3341,8 +3356,8 @@ public abstract class ContentResolver implements ContentInterface {
     /**
      * Returns the package name of the syncadapter that matches a given account type, authority
      * and user.
-     * @hide
      */
+    @Hide
     @Nullable
     public static String getSyncAdapterPackageAsUser(@NonNull String accountType,
             @NonNull String authority, @UserIdInt int userId) {
@@ -3372,8 +3387,8 @@ public abstract class ContentResolver implements ContentInterface {
 
     /**
      * @see #getSyncAutomatically(Account, String)
-     * @hide
      */
+    @Hide
     public static boolean getSyncAutomaticallyAsUser(Account account, String authority,
             @UserIdInt int userId) {
         try {
@@ -3398,8 +3413,8 @@ public abstract class ContentResolver implements ContentInterface {
 
     /**
      * @see #setSyncAutomatically(Account, String, boolean)
-     * @hide
      */
+    @Hide
     public static void setSyncAutomaticallyAsUser(Account account, String authority, boolean sync,
             @UserIdInt int userId) {
         try {
@@ -3410,12 +3425,12 @@ public abstract class ContentResolver implements ContentInterface {
     }
 
     /**
-     * @hide
      * Helper function to throw an <code>IllegalArgumentException</code> if any illegal
      * extras were set for a sync scheduled as an expedited job.
      *
      * @param extras bundle to validate.
      */
+    @Hide
     public static boolean hasInvalidScheduleAsEjExtras(Bundle extras) {
         return extras.getBoolean(ContentResolver.SYNC_EXTRAS_REQUIRE_CHARGING)
                 || extras.getBoolean(ContentResolver.SYNC_EXTRAS_EXPEDITED);
@@ -3469,12 +3484,12 @@ public abstract class ContentResolver implements ContentInterface {
     }
 
     /**
-     * @hide
      * Helper function to throw an <code>IllegalArgumentException</code> if any illegal
      * extras were set for a periodic sync.
      *
      * @param extras bundle to validate.
      */
+    @Hide
     public static boolean invalidPeriodicExtras(Bundle extras) {
         return extras.getBoolean(ContentResolver.SYNC_EXTRAS_MANUAL, false)
                 || extras.getBoolean(ContentResolver.SYNC_EXTRAS_DO_NOT_RETRY, false)
@@ -3562,8 +3577,8 @@ public abstract class ContentResolver implements ContentInterface {
 
     /**
      * @see #getIsSyncable(Account, String)
-     * @hide
      */
+    @Hide
     public static int getIsSyncableAsUser(Account account, String authority,
             @UserIdInt int userId) {
         try {
@@ -3589,8 +3604,8 @@ public abstract class ContentResolver implements ContentInterface {
 
     /**
      * @see #setIsSyncable(Account, String, int)
-     * @hide
      */
+    @Hide
     public static void setIsSyncableAsUser(Account account, String authority, int syncable,
             int userId) {
         try {
@@ -3618,8 +3633,8 @@ public abstract class ContentResolver implements ContentInterface {
 
     /**
      * @see #getMasterSyncAutomatically()
-     * @hide
      */
+    @Hide
     public static boolean getMasterSyncAutomaticallyAsUser(@UserIdInt int userId) {
         try {
             return getContentService().getMasterSyncAutomaticallyAsUser(userId);
@@ -3642,8 +3657,8 @@ public abstract class ContentResolver implements ContentInterface {
 
     /**
      * @see #setMasterSyncAutomatically(boolean)
-     * @hide
      */
+    @Hide
     public static void setMasterSyncAutomaticallyAsUser(boolean sync, @UserIdInt int userId) {
         try {
             getContentService().setMasterSyncAutomaticallyAsUser(sync, userId);
@@ -3721,8 +3736,8 @@ public abstract class ContentResolver implements ContentInterface {
 
     /**
      * @see #getCurrentSyncs()
-     * @hide
      */
+    @Hide
     public static List<SyncInfo> getCurrentSyncsAsUser(@UserIdInt int userId) {
         try {
             return getContentService().getCurrentSyncsAsUser(userId);
@@ -3736,8 +3751,8 @@ public abstract class ContentResolver implements ContentInterface {
      * @param account the account whose setting we are querying
      * @param authority the provider whose behavior is being queried
      * @return the SyncStatusInfo for the authority, or null if none exists
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static SyncStatusInfo getSyncStatus(Account account, String authority) {
         try {
@@ -3749,8 +3764,8 @@ public abstract class ContentResolver implements ContentInterface {
 
     /**
      * @see #getSyncStatus(Account, String)
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static SyncStatusInfo getSyncStatusAsUser(Account account, String authority,
             @UserIdInt int userId) {
@@ -3775,8 +3790,8 @@ public abstract class ContentResolver implements ContentInterface {
 
     /**
      * @see #requestSync(Account, String, Bundle)
-     * @hide
      */
+    @Hide
     public static boolean isSyncPendingAsUser(Account account, String authority,
             @UserIdInt int userId) {
         try {
@@ -3873,7 +3888,7 @@ public abstract class ContentResolver implements ContentInterface {
         }
     }
 
-    /** @hide */
+    @Hide
     public int getTargetSdkVersion() {
         return mTargetSdkVersion;
     }
@@ -4008,10 +4023,10 @@ public abstract class ContentResolver implements ContentInterface {
         }
     }
 
-    /** @hide */
+    @Hide
     public static final String CONTENT_SERVICE_NAME = "content";
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public static IContentService getContentService() {
         if (sContentService != null) {
@@ -4022,20 +4037,20 @@ public abstract class ContentResolver implements ContentInterface {
         return sContentService;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     @RavenwoodKeep
     public String getPackageName() {
         return mContext.getOpPackageName();
     }
 
-    /** @hide */
+    @Hide
     @RavenwoodKeep
     public @Nullable String getAttributionTag() {
         return mContext.getAttributionTag();
     }
 
-    /** @hide */
+    @Hide
     @RavenwoodKeep
     public @NonNull AttributionSource getAttributionSource() {
         return mContext.getAttributionSource();
@@ -4054,19 +4069,19 @@ public abstract class ContentResolver implements ContentInterface {
 
     private static final String TAG = "ContentResolver";
 
-    /** @hide */
+    @Hide
     @RavenwoodKeep
     public int resolveUserId(Uri uri) {
         return ContentProvider.getUserIdFromUri(uri, mContext.getUserId());
     }
 
-    /** @hide */
+    @Hide
     @RavenwoodKeep
     public int getUserId() {
         return mContext.getUserId();
     }
 
-    /** @hide */
+    @Hide
     @Deprecated
     public Drawable getTypeDrawable(String mimeType) {
         return getTypeInfo(mimeType).getIcon().loadDrawable(mContext);
@@ -4092,7 +4107,7 @@ public abstract class ContentResolver implements ContentInterface {
         private final CharSequence mLabel;
         private final CharSequence mContentDescription;
 
-        /** @hide */
+        @Hide
         public MimeTypeInfo(@NonNull Icon icon, @NonNull CharSequence label,
                 @NonNull CharSequence contentDescription) {
             mIcon = Objects.requireNonNull(icon);
@@ -4130,9 +4145,7 @@ public abstract class ContentResolver implements ContentInterface {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RavenwoodKeep
     public static @Nullable Bundle createSqlQueryBundle(
             @Nullable String selection,
@@ -4140,9 +4153,7 @@ public abstract class ContentResolver implements ContentInterface {
         return createSqlQueryBundle(selection, selectionArgs, null);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RavenwoodKeep
     public static @Nullable Bundle createSqlQueryBundle(
             @Nullable String selection,
@@ -4166,7 +4177,7 @@ public abstract class ContentResolver implements ContentInterface {
         return queryArgs;
     }
 
-    /** @hide */
+    @Hide
     public static @NonNull Bundle includeSqlSelectionArgs(@NonNull Bundle queryArgs,
             @Nullable String selection, @Nullable String[] selectionArgs) {
         if (selection != null) {
@@ -4191,9 +4202,8 @@ public abstract class ContentResolver implements ContentInterface {
      *
      * TODO: Would be nice to explicitly validate that colums referenced in
      * {@link #QUERY_ARG_SORT_COLUMNS} are present in the associated projection.
-     *
-     * @hide
      */
+    @Hide
     public static String createSqlSortClause(Bundle queryArgs) {
         String[] columns = queryArgs.getStringArray(QUERY_ARG_SORT_COLUMNS);
         if (columns == null || columns.length == 0) {
@@ -4250,7 +4260,7 @@ public abstract class ContentResolver implements ContentInterface {
         return loadThumbnail(this, uri, size, signal, ImageDecoder.ALLOCATOR_SOFTWARE);
     }
 
-    /** @hide */
+    @Hide
     @RavenwoodKeep
     public static Bitmap loadThumbnail(@NonNull ContentInterface content, @NonNull Uri uri,
             @NonNull Size size, @Nullable CancellationSignal signal, int allocator)
@@ -4301,7 +4311,7 @@ public abstract class ContentResolver implements ContentInterface {
         return bitmap;
     }
 
-    /** @hide */
+    @Hide
     @RavenwoodRedirect
     public static void onDbCorruption(String tag, String message, Throwable stacktrace) {
         try {
@@ -4347,7 +4357,7 @@ public abstract class ContentResolver implements ContentInterface {
         return new File(translateDeprecatedDataPath(uri));
     }
 
-    /** @hide */
+    @Hide
     @RavenwoodKeep
     public static @NonNull Uri translateDeprecatedDataPath(@NonNull String path) {
         final String ssp = "//" + path.substring(DEPRECATE_DATA_PREFIX.length());
@@ -4355,7 +4365,7 @@ public abstract class ContentResolver implements ContentInterface {
                 .encodedOpaquePart(ssp).build().toString());
     }
 
-    /** @hide */
+    @Hide
     @RavenwoodKeep
     public static @NonNull String translateDeprecatedDataPath(@NonNull Uri uri) {
         return DEPRECATE_DATA_PREFIX + uri.getEncodedSchemeSpecificPart().substring(2);

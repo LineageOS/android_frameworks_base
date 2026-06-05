@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.net.sntp.Duration64;
@@ -51,9 +52,8 @@ import java.util.function.Supplier;
  * </pre>
  *
  * <p>This class is not thread-safe.
- *
- * @hide
  */
+@Hide
 public class SntpClient {
     private static final String TAG = "SntpClient";
     private static final boolean DBG = true;

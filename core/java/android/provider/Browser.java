@@ -16,6 +16,7 @@
 
 package android.provider;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -104,13 +105,11 @@ public class Browser {
 
     /** @removed */
     public static final int HISTORY_PROJECTION_FAVICON_INDEX = 6;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int HISTORY_PROJECTION_THUMBNAIL_INDEX = 7;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int HISTORY_PROJECTION_TOUCH_ICON_INDEX = 8;
 
     /** @removed columns needed to determine whether to truncate history @removed */
@@ -182,16 +181,16 @@ public class Browser {
      * Stores a Bitmap extra in an {@link Intent} representing the screenshot of
      * a page to share.  When receiving an {@link Intent#ACTION_SEND} from the
      * Browser, use this to access the screenshot.
-     * @hide
      */
+    @Hide
     public final static String EXTRA_SHARE_SCREENSHOT = "share_screenshot";
 
     /**
      * Stores a Bitmap extra in an {@link Intent} representing the favicon of a
      * page to share.  When receiving an {@link Intent#ACTION_SEND} from the
      * Browser, use this to access the favicon.
-     * @hide
      */
+    @Hide
     public final static String EXTRA_SHARE_FAVICON = "share_favicon";
 
     /**
@@ -213,8 +212,8 @@ public class Browser {
      *  @param chooserDialogTitle The title of the dialog that allows the user
      *  to select between multiple applications that are all capable of handling
      *  the string.
-     *  @hide pending API council approval
      */
+    @Hide
     @UnsupportedAppUsage
     public static final void sendString(Context c,
                                         String stringToSend,
@@ -318,8 +317,8 @@ public class Browser {
      *  Returns all the URLs in the history.
      *
      *  @param cr   The ContentResolver used to access the database.
-     *  @hide pending API council approval
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public static final String[] getVisitedHistory(ContentResolver cr) {
@@ -471,19 +470,13 @@ public class Browser {
          */
         public static final String FAVICON = "favicon";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String THUMBNAIL = "thumbnail";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String TOUCH_ICON = "touch_icon";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String USER_ENTERED = "user_entered";
     }
 

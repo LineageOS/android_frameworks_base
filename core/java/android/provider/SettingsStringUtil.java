@@ -17,6 +17,7 @@
 
 package android.provider;
 
+import android.annotation.Hide;
 import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.text.TextUtils;
@@ -30,9 +31,8 @@ import java.util.function.Function;
 
 /**
  * Utilities for dealing with {@link String} values in {@link Settings}
- *
- * @hide
  */
+@Hide
 public class SettingsStringUtil {
     private SettingsStringUtil() {}
 

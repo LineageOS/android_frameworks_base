@@ -22,6 +22,7 @@ import static com.android.internal.annotations.VisibleForTesting.Visibility.PACK
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityThread;
@@ -37,9 +38,8 @@ import java.util.Objects;
 
 /**
  * {@link ClientTransactionItem} to report changes to a window.
- *
- * @hide
  */
+@Hide
 public abstract class WindowStateTransactionItem extends ClientTransactionItem {
 
     /** Target window. */

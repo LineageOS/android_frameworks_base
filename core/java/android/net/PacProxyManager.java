@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -40,7 +41,7 @@ public class PacProxyManager {
     private final HashMap<PacProxyInstalledListener, PacProxyInstalledListenerProxy>
             mListenerMap = new HashMap<>();
 
-    /** @hide */
+    @Hide
     public PacProxyManager(Context context, IPacProxyManager service) {
         Objects.requireNonNull(service, "missing IPacProxyManager");
         mContext = context;
@@ -124,8 +125,8 @@ public class PacProxyManager {
 
     /**
      * PacProxyInstalledListener proxy for PacProxyInstalledListener object.
-     * @hide
      */
+    @Hide
     public class PacProxyInstalledListenerProxy extends IPacProxyInstalledListener.Stub {
         private final Executor mExecutor;
         private final PacProxyInstalledListener mListener;

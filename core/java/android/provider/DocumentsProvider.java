@@ -40,6 +40,7 @@ import static android.provider.DocumentsContract.isTreeUri;
 import android.Manifest;
 import android.annotation.CallSuper;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -187,7 +188,7 @@ public abstract class DocumentsProvider extends ContentProvider {
         super.attachInfo(context, info);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void attachInfoForTesting(Context context, ProviderInfo info) {
         registerAuthority(info.authority);
@@ -227,14 +228,14 @@ public abstract class DocumentsProvider extends ContentProvider {
         return false;
     }
 
-    /** @hide */
+    @Hide
     private void enforceTreeForExtraUris(Bundle extras) {
         enforceTree(extras.getParcelable(DocumentsContract.EXTRA_URI, android.net.Uri.class));
         enforceTree(extras.getParcelable(DocumentsContract.EXTRA_PARENT_URI, android.net.Uri.class));
         enforceTree(extras.getParcelable(DocumentsContract.EXTRA_TARGET_URI, android.net.Uri.class));
     }
 
-    /** @hide */
+    @Hide
     private void enforceTree(@Nullable Uri documentUri) {
         if (documentUri != null && isTreeUri(documentUri)) {
             final String parent = getTreeDocumentId(documentUri);
@@ -717,7 +718,7 @@ public abstract class DocumentsProvider extends ContentProvider {
                 parentDocumentId, projection, getSortClause(queryArgs));
     }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings("unused")
     public Cursor queryChildDocumentsForManage(
             String parentDocumentId, @Nullable String[] projection, @Nullable String sortOrder)
@@ -1681,9 +1682,7 @@ public abstract class DocumentsProvider extends ContentProvider {
         return getDocumentStreamTypes(getDocumentId(uri), mimeTypeFilter);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     private final AssetFileDescriptor openTypedAssetFileImpl(
             Uri uri, String mimeTypeFilter, Bundle opts, CancellationSignal signal)
             throws FileNotFoundException {

@@ -16,6 +16,7 @@
 
 package android.app.servertransaction;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.IBinder;
@@ -26,9 +27,8 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Request for lifecycle state that an activity should reach.
- *
- * @hide
  */
+@Hide
 public abstract class ActivityLifecycleItem extends ActivityTransactionItem {
 
     @IntDef(prefix = { "UNDEFINED", "PRE_", "ON_" }, value = {

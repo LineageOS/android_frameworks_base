@@ -17,6 +17,7 @@
 package android.content;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -57,35 +58,31 @@ public class ClipboardManager extends android.text.ClipboardManager {
      * DeviceConfig property, within the clipboard namespace, that determines whether notifications
      * are shown when an app accesses clipboard. This may be overridden by a user-controlled
      * setting.
-     *
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_SHOW_ACCESS_NOTIFICATIONS =
             "show_access_notifications";
 
     /**
      * Default value for the DeviceConfig property that determines whether notifications are shown
      * when an app accesses clipboard.
-     *
-     * @hide
      */
+    @Hide
     public static final boolean DEVICE_CONFIG_DEFAULT_SHOW_ACCESS_NOTIFICATIONS = true;
 
     /**
      * DeviceConfig property, within the clipboard namespace, that determines whether VirtualDevices
      * are allowed to have siloed Clipboards for the apps running on them. If false, then clipboard
      * access is blocked entirely for apps running on VirtualDevices.
-     *
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_ALLOW_VIRTUALDEVICE_SILOS =
             "allow_virtualdevice_silos";
 
     /**
      * Default value for the DEVICE_CONFIG_ALLOW_VIRTUALDEVICE_SILOS property.
-     *
-     * @hide
      */
+    @Hide
     public static final boolean DEVICE_CONFIG_DEFAULT_ALLOW_VIRTUALDEVICE_SILOS = true;
 
     private final Context mContext;
@@ -126,7 +123,7 @@ public class ClipboardManager extends android.text.ClipboardManager {
         void onPrimaryClipChanged();
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public ClipboardManager(Context context, Handler handler) throws ServiceNotFoundException {
         mContext = context;
@@ -392,9 +389,8 @@ public class ClipboardManager extends android.text.ClipboardManager {
      * Mark this uid as having been explicitly authorized by the user to access the clip.
      *
      * @param uid The uid which the user authorized clip access to.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_CLIPBOARD_ACCESS_NOTIFICATION)
     public void notifyUserAuthorizedClipAccess(int uid) {
         try {
