@@ -18,6 +18,7 @@ package com.android.compose.gesture.effect
 
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -27,8 +28,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -40,15 +44,17 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeWithVelocity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.compose.gesture.effect.OffsetOverscrollEffectMotionTest.Companion.delta
 import com.android.systemui.Flags.FLAG_STL_FLING_ANIMATION_CONSUME_OVERSHOOT
 import com.android.systemui.Flags.FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT
 import com.android.systemui.Flags.FLAG_STL_FLING_DYNAMIC_SPRING
+import com.google.common.truth.Correspondence
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -232,20 +238,93 @@ class OffsetOverscrollEffectMotionTest {
         }
     }
 
+    @Test
+    fun nextScrollGesture_whileBouncing_doesNotStopAnimation() {
+        // This test verifies that starting a new gesture into the opposite direction just at the
+        // time the overscroll animation bounces in the opposite direction:
+        // 1) the first gesture overscrolls and let's go
+        //    -> the gesture ended in the direction of the overscroll, thus the overscroll must
+        //       settle at 0
+        // 2) while overscroll animates back, it will become negative as the spring bounces around
+        //    zero
+        // 3) just at this time, a gesture in the opposite direction starts
+        //    -> this gesture must still work under the assumption of the original overdrag
+        // The failure this catches is if the user flings to the ens of the list, and while the
+        // overscroll settles, flings back in the other direction. This test verifies this is always
+        // possible, and is not depending on the oscillations of the spring.
+        overscrollGoldenTest(
+            converter = LinearOverscrollDistanceConverter,
+            spec = MotionScheme.expressive().fastSpatialSpec(),
+            recording = {
+                performTouchInputAsync(onNodeWithTag("scrollable")) {
+                    swipe(
+                        start = Offset.Zero,
+                        end = Offset(0f, scrollableSize.toPx()),
+                        durationMillis = 64,
+                    )
+                }
+
+                awaitFrames(9)
+
+                performTouchInputAsync(onNodeWithTag("scrollable")) {
+                    swipe(
+                        start = Offset.Zero,
+                        end = Offset(0f, -scrollableSize.toPx()),
+                        durationMillis = 64,
+                    )
+                }
+            },
+        ) { timeSeries, scrollState ->
+            val gestureRanges = timeSeries.gestureRanges
+            val pointer = timeSeries.pointer
+            val overscrollAmount = timeSeries.overscrollAmount
+            val scrollOffset = timeSeries.scrollOffset
+            val marker = timeSeries.marker
+
+            // we performed two gestures in this test
+            assertThat(gestureRanges).hasSize(2)
+            // the first gesture must have produced positive overscroll values
+            assertThat(overscrollAmount.slice(gestureRanges[0]).all { it >= 0 }).isTrue()
+            // the second gesture must have run while the overscroll are negative
+            assertThat(overscrollAmount.slice(gestureRanges[1]).all { it < 0 }).isTrue()
+
+            // the scroll deltas of the second gesture must be the inverse of the pointer deltas
+            val scrollDeltas = scrollOffset.delta.slice(gestureRanges[1])
+            val pointerDeltas = pointer.delta.slice(gestureRanges[1])
+            // +- 0.5, due to int rounding
+            assertThat(scrollDeltas)
+                .comparingElementsUsing(Correspondence.tolerance(0.5))
+                .containsExactlyElementsIn(pointerDeltas.map { -it })
+
+            // verify the marker position before and after the second gesture starts
+            val secondGestureStart = gestureRanges[1].start
+            // before, the effective position must always be positive (its overdragged)
+            assertThat(marker.take(secondGestureStart).all { it >= 0 }).isTrue()
+            // afterward, the position must always be negative (its now dragged)
+            assertThat(marker.drop(secondGestureStart + 1).all { it < 0 }).isTrue()
+        }
+    }
+
     fun overscrollGoldenTest(
-        options: ContentOverscrollEffectOptions = ContentOverscrollEffectOptions.Defaults,
         recording: MotionControlFn,
+        options: ContentOverscrollEffectOptions = ContentOverscrollEffectOptions.Defaults,
+        converter: OverscrollDistanceConverter = density.TanhOverscrollDistanceConverter(),
+        spec: FiniteAnimationSpec<Float> = MotionScheme.standard().slowSpatialSpec(),
         verification: (TimeSeries, ScrollState) -> Unit,
     ) =
         motionTestRule.runTest {
             var pointerY by mutableFloatStateOf(Float.NaN)
             val scrollState = ScrollState(0)
-            lateinit var overscrollEffect: ContentOverscrollEffect
+            lateinit var overscrollEffect: BaseContentOverscrollEffect
 
             val motion =
                 recordMotion(
                     {
-                        overscrollEffect = rememberOffsetOverscrollEffect(options = options)
+                        val animationScope = rememberCoroutineScope()
+                        overscrollEffect =
+                            remember(animationScope, spec, converter, options) {
+                                OffsetOverscrollEffect(animationScope, spec, options, converter)
+                            }
 
                         Box(
                             Modifier.padding(all = 20.dp).pointerInput(Unit) {
@@ -307,6 +386,9 @@ class OffsetOverscrollEffectMotionTest {
                         feature("overscrollAmount") {
                             overscrollEffect.visualDistance.value.asDataPoint()
                         }
+                        feature("overscrollDirection") {
+                            overscrollEffect.overscrollDirection.asDataPoint()
+                        }
                         feature("pointer") { pointerY.asDataPoint() }
                         feature(hasTestTag("marker"), yPositionInRoot, "marker")
                     },
@@ -337,6 +419,25 @@ class OffsetOverscrollEffectMotionTest {
         val TimeSeries.marker: List<Float>
             get() = dataPoints("marker")
 
+        val List<Number>.delta: List<Float>
+            get() = mapIndexed { index, value ->
+                if (index == 0) 0f
+                else (value.toFloat() - this[index - 1].toFloat()).takeIf { it.isFinite() } ?: 0f
+            }
+
+        val TimeSeries.gestureRanges: List<IntRange>
+            get() = buildList {
+                var start = -1
+                pointer.forEachIndexed { index, value ->
+                    if (!value.isNaN() && start == -1) {
+                        start = index
+                    } else if (value.isNaN() && start != -1) {
+                        add(start until index)
+                        start = -1
+                    }
+                }
+            }
+
         /**
          * Returns data points for the given [featureName].
          *
@@ -345,6 +446,18 @@ class OffsetOverscrollEffectMotionTest {
         inline fun <reified T : Any> TimeSeries.dataPoints(featureName: String): List<T> {
             return (features[featureName] as Feature<*>).dataPoints.map {
                 (it as ValueDataPoint).value as T
+            }
+        }
+
+        object LinearOverscrollDistanceConverter : OverscrollDistanceConverter {
+            override val RawDistance.toVisual: VisualDistance
+                get() = VisualDistance(value)
+
+            override val VisualDistance.toRaw: RawDistance
+                get() = RawDistance(value)
+
+            override fun RawDistance.toVisualVelocity(rawVelocity: Float): Float {
+                return rawVelocity
             }
         }
     }
