@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -43,9 +44,8 @@ import java.util.stream.Collectors;
  *
  * Note android.app.job is the better package to put this class, but we can't move it there
  * because that'd break robolectric. Grr.
- *
- * @hide
  */
+@Hide
 public class JobSchedulerImpl extends JobScheduler {
     IJobScheduler mBinder;
     private final Context mContext;

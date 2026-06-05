@@ -17,6 +17,7 @@
 package android.net.wifi.sharedconnectivity.app;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -225,8 +226,8 @@ public class SharedConnectivityManager {
      *
      * @return An instance of {@link SharedConnectivityManager} or null if the shared connectivity
      * service is not found.
-     * @hide
      */
+    @Hide
     @Nullable
     public static SharedConnectivityManager create(@NonNull Context context) {
         Resources resources = context.getResources();

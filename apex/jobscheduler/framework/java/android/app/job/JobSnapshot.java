@@ -16,6 +16,7 @@
 
 package android.app.job;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -27,8 +28,8 @@ import android.os.Parcelable;
  *
  * Constraints that the underlying job does not require are always reported as
  * being currently satisfied.
- * @hide
  */
+@Hide
 public class JobSnapshot implements Parcelable {
     private final JobInfo mJob;
     private final int mSatisfiedConstraints;

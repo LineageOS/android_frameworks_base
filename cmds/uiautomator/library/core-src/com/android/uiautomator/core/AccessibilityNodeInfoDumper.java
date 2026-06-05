@@ -16,6 +16,7 @@
 
 package com.android.uiautomator.core;
 
+import android.annotation.Hide;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.hardware.display.DisplayManagerGlobal;
@@ -37,9 +38,8 @@ import java.io.StringWriter;
 import java.util.List;
 
 /**
- *
- * @hide
  */
+@Hide
 public class AccessibilityNodeInfoDumper {
 
     private static final String LOGTAG = AccessibilityNodeInfoDumper.class.getSimpleName();

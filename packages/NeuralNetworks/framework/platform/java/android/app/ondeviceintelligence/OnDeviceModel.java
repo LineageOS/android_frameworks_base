@@ -17,6 +17,7 @@
 package android.app.ondeviceintelligence;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -51,7 +52,7 @@ public interface OnDeviceModel {
     /** Model is available for use. */
     public static final int MODEL_STATUS_AVAILABLE = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(
             value = {
                 MODEL_STATUS_UNAVAILABLE,

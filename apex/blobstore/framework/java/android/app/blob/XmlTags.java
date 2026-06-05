@@ -14,8 +14,10 @@
  * limitations under the License.
  */
 package android.app.blob;
+import android.annotation.Hide;
 
-/** @hide */
+
+@Hide
 public final class XmlTags {
     public static final String ATTR_VERSION = "v";
 

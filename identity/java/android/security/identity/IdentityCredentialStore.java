@@ -17,6 +17,7 @@
 package android.security.identity;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -261,7 +262,7 @@ public abstract class IdentityCredentialStore {
         throw new UnsupportedOperationException();
     }
 
-    /** @hide */
+    @Hide
     @IntDef(value = {CIPHERSUITE_ECDHE_HKDF_ECDSA_WITH_AES_256_GCM_SHA256})
     @Retention(RetentionPolicy.SOURCE)
     public @interface Ciphersuite {

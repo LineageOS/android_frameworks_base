@@ -16,15 +16,16 @@
 
 package com.android.uiautomator.testrunner;
 
+import android.annotation.Hide;
+
 import com.android.uiautomator.testrunner.TestCaseCollector.TestCaseFilter;
 
 import java.lang.reflect.Method;
 
 /**
  * A {@link TestCaseFilter} that accepts testFoo methods and {@link UiAutomatorTestCase} classes
- *
- * @hide
  */
+@Hide
 public class UiAutomatorTestCaseFilter implements TestCaseFilter {
 
     @Override

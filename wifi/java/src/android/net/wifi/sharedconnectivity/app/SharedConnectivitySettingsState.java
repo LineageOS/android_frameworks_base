@@ -16,6 +16,7 @@
 
 package android.net.wifi.sharedconnectivity.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -166,9 +167,8 @@ public final class SharedConnectivitySettingsState implements Parcelable {
 
     /**
      * Creates a {@link SharedConnectivitySettingsState} object from a parcel.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static SharedConnectivitySettingsState readFromParcel(@NonNull Parcel in) {
         PendingIntent pendingIntent = PendingIntent.readPendingIntentOrNullFromParcel(in);

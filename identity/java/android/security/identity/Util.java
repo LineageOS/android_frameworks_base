@@ -16,6 +16,7 @@
 
 package android.security.identity;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.io.ByteArrayOutputStream;
@@ -30,9 +31,7 @@ import java.security.spec.ECPoint;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
-/**
- * @hide
- */
+@Hide
 public class Util {
     private static final String TAG = "Util";
 

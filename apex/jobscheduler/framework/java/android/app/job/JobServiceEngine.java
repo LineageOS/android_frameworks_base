@@ -19,6 +19,7 @@ package android.app.job;
 import static android.app.job.JobScheduler.THROW_ON_INVALID_DATA_TRANSFER_IMPLEMENTATION;
 
 import android.annotation.BytesLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Notification;
@@ -168,8 +169,8 @@ public abstract class JobServiceEngine {
     /**
      * Runs on application's main thread - callbacks are meant to offboard work to some other
      * (app-specified) mechanism.
-     * @hide
      */
+    @Hide
     class JobHandler extends Handler {
         JobHandler(Looper looper) {
             super(looper);
@@ -456,10 +457,9 @@ public abstract class JobServiceEngine {
 
     /**
      * Engine's request to get how much data has been downloaded.
-     *
-     * @hide
      * @see JobService#getTransferredDownloadBytes()
      */
+    @Hide
     @BytesLong
     public long getTransferredDownloadBytes(@NonNull JobParameters params,
             @Nullable JobWorkItem item) {
@@ -471,10 +471,9 @@ public abstract class JobServiceEngine {
 
     /**
      * Engine's request to get how much data has been uploaded.
-     *
-     * @hide
      * @see JobService#getTransferredUploadBytes()
      */
+    @Hide
     @BytesLong
     public long getTransferredUploadBytes(@NonNull JobParameters params,
             @Nullable JobWorkItem item) {

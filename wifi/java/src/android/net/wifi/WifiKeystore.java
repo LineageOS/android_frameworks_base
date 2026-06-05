@@ -16,6 +16,7 @@
 package android.net.wifi;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
@@ -40,7 +41,7 @@ public final class WifiKeystore {
     private static final String sPrimaryDbName =
             WifiBlobStore.supplicantCanAccessBlobstore() ? "WifiBlobstore" : "LegacyKeystore";
 
-    /** @hide */
+    @Hide
     WifiKeystore() {
     }
 

@@ -17,6 +17,7 @@
 package android.security.identity;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
@@ -37,9 +38,8 @@ import java.security.PublicKey;
 @FlaggedApi(Flags.FLAG_API_DEPRECATION)
 @Deprecated
 public abstract class PresentationSession {
-    /**
-     * @hide
-     */
+
+    @Hide
     protected PresentationSession() {}
 
     /**
@@ -190,9 +190,8 @@ public abstract class PresentationSession {
     /**
      * Called by android.hardware.biometrics.CryptoObject#getOpId() to get an
      * operation handle.
-     *
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_API_DEPRECATION)
     public abstract long getCredstoreOperationHandle();
 }

@@ -20,6 +20,7 @@ import static android.os.Environment.getDataMiscCeDirectory;
 import static android.os.Environment.getDataMiscDirectory;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -86,7 +87,7 @@ public final class WifiMigration {
      */
     public static final int STORE_FILE_USER_NETWORK_SUGGESTIONS = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "STORE_FILE_SHARED_" }, value = {
             STORE_FILE_SHARED_GENERAL,
             STORE_FILE_SHARED_SOFTAP,
@@ -94,7 +95,7 @@ public final class WifiMigration {
     @Retention(RetentionPolicy.SOURCE)
     public @interface SharedStoreFileId { }
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "STORE_FILE_USER_" }, value = {
             STORE_FILE_USER_GENERAL,
             STORE_FILE_USER_NETWORK_SUGGESTIONS
@@ -123,7 +124,7 @@ public final class WifiMigration {
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int KEYSTORE_MIGRATION_FAILURE_ENCOUNTERED_EXCEPTION = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "KEYSTORE_MIGRATION_" }, value = {
             KEYSTORE_MIGRATION_SUCCESS_MIGRATION_COMPLETE,
             KEYSTORE_MIGRATION_SUCCESS_MIGRATION_NOT_NEEDED,
@@ -628,9 +629,8 @@ public final class WifiMigration {
     /**
      * Synchronously perform the Keystore migration described in
      * {@link #migrateLegacyKeystoreToWifiBlobstore(Executor, IntConsumer)}
-     *
-     * @hide
      */
+    @Hide
     public static @KeystoreMigrationStatus int migrateLegacyKeystoreToWifiBlobstoreInternal() {
         if (!WifiBlobStore.supplicantCanAccessBlobstore()) {
             // Supplicant cannot access WifiBlobstore, so keep the certs in Legacy Keystore

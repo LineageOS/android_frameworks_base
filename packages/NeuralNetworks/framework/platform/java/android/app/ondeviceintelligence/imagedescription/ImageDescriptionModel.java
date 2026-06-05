@@ -18,6 +18,7 @@ package android.app.ondeviceintelligence.imagedescription;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -82,9 +83,8 @@ public final class ImageDescriptionModel implements OnDeviceModel, Parcelable {
 
     /**
      * Sets the manager for this model.
-     *
-     * @hide
      */
+    @Hide
     public void setOnDeviceIntelligenceManager(@NonNull OnDeviceIntelligenceManager manager) {
         mManager = manager;
     }

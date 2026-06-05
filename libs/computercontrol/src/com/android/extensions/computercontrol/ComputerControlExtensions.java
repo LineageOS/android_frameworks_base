@@ -18,6 +18,7 @@ package com.android.extensions.computercontrol;
 
 import android.Manifest;
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.RequiresPermission;
 import android.app.role.RoleManager;
@@ -100,7 +101,7 @@ public class ComputerControlExtensions {
      */
     public static final int CONSENT_NOT_ALLOWED = ComputerControlConsentManager.NOT_ALLOWED;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "CONSENT_", value = {
             CONSENT_UNKNOWN,
@@ -292,8 +293,8 @@ public class ComputerControlExtensions {
      * @param listener The listener to add.
      * @throws SecurityException if the caller does not hold the {@link RoleManager#ROLE_HOME} role.
      * @see #unregisterAutomatedPackageListener
-     * @hide
      */
+    @Hide
     public void registerAutomatedPackageListener(
             @NonNull Context context,
             @NonNull @CallbackExecutor Executor executor,
@@ -320,8 +321,8 @@ public class ComputerControlExtensions {
      * @param listener The listener to unregister.
      * @throws SecurityException if the caller does not hold the {@link RoleManager#ROLE_HOME} role.
      * @see #registerAutomatedPackageListener
-     * @hide
      */
+    @Hide
     public void unregisterAutomatedPackageListener(
             @NonNull Context context, @NonNull AutomatedPackageListener listener) {
         var platformListener = mListeners.remove(listener);

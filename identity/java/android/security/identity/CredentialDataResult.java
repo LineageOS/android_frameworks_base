@@ -19,6 +19,7 @@ package android.security.identity;
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -36,11 +37,12 @@ import java.util.Collection;
 @FlaggedApi(Flags.FLAG_API_DEPRECATION)
 @Deprecated
 public abstract class CredentialDataResult {
+
     /**
-     * @hide
      * @deprecated Use {@code java.security.KeyStore} with the Android hardware-backed keystore
      * instead.
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_API_DEPRECATION)
     @Deprecated
     protected CredentialDataResult() {}
@@ -302,8 +304,8 @@ public abstract class CredentialDataResult {
 
         /**
          * The type of the entry status.
-         * @hide
          */
+        @Hide
         @Retention(SOURCE)
         @IntDef({STATUS_OK, STATUS_NO_SUCH_ENTRY, STATUS_NOT_REQUESTED,
                     STATUS_NOT_IN_REQUEST_MESSAGE, STATUS_USER_AUTHENTICATION_FAILED,

@@ -16,6 +16,7 @@
 
 package com.android.uiautomator.testrunner;
 
+import android.annotation.Hide;
 import android.app.Activity;
 import android.app.IInstrumentationWatcher;
 import android.app.Instrumentation;
@@ -48,9 +49,7 @@ import junit.framework.TestResult;
 import junit.runner.BaseTestRunner;
 import junit.textui.ResultPrinter;
 
-/**
- * @hide
- */
+@Hide
 public class UiAutomatorTestRunner {
 
     private static final String LOGTAG = UiAutomatorTestRunner.class.getSimpleName();

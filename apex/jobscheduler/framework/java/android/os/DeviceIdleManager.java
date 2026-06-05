@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
@@ -33,9 +34,7 @@ public class DeviceIdleManager {
     private final Context mContext;
     private final IDeviceIdleController mService;
 
-    /**
-     * @hide
-     */
+    @Hide
     public DeviceIdleManager(@NonNull Context context, @NonNull IDeviceIdleController service) {
         mContext = context;
         mService = service;

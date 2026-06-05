@@ -17,6 +17,7 @@
 package android.os;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.StringDef;
 
@@ -32,9 +33,8 @@ import java.util.function.Consumer;
  * Example usage: LocalServices.get(WearModeManagerInternal.class).
  *
  * TODO(b/288115060): consolidate with {@link com.android.server.policy.WearModeServiceInternal}
- *
- * @hide
  */
+@Hide
 public interface WearModeManagerInternal {
 
     /**
@@ -61,9 +61,8 @@ public interface WearModeManagerInternal {
 
     /**
      * StringDef for Mode manager identifiers.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef({
             QUICK_DOZE_REQUEST_IDENTIFIER,

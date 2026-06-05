@@ -23,6 +23,7 @@
 package android.se.omapi;
 
 import android.annotation.BroadcastBehavior;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SdkConstant;
 import android.annotation.SdkConstant.SdkConstantType;
@@ -50,21 +51,19 @@ public final class SEService {
     /**
      * Error code used with ServiceSpecificException.
      * Thrown if there was an error communicating with the Secure Element.
-     *
-     * @hide
      */
+    @Hide
     public static final int IO_ERROR = 1;
 
     /**
      * Error code used with ServiceSpecificException.
      * Thrown if AID cannot be selected or is not available when opening
      * a logical channel.
-     *
-     * @hide
      */
+    @Hide
     public static final int NO_SUCH_ELEMENT_ERROR = 2;
 
-    /** @hide */
+    @Hide
     private static final String SERVICE_NAME = "android.se.omapi.ISecureElementService/default";
 
     /**

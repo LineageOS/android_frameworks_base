@@ -20,6 +20,7 @@ import static android.annotation.RestrictedForEnvironment.ENVIRONMENT_SDK_RUNTIM
 import android.annotation.BytesLong;
 import android.annotation.CallbackExecutor;
 import android.annotation.CurrentTimeMillisLong;
+import android.annotation.Hide;
 import android.annotation.IdRes;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -150,12 +151,14 @@ import java.util.function.Consumer;
         environments = ENVIRONMENT_SDK_RUNTIME, from = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 @SystemService(Context.BLOB_STORE_SERVICE)
 public class BlobStoreManager {
-    /** @hide */
+
+    @Hide
     public static final int COMMIT_RESULT_SUCCESS = 0;
-    /** @hide */
+
+    @Hide
     public static final int COMMIT_RESULT_ERROR = 1;
 
-    /** @hide */
+    @Hide
     public static final int INVALID_RES_ID = -1;
 
     private final Context mContext;
@@ -163,25 +166,25 @@ public class BlobStoreManager {
 
     // TODO: b/404309424 - Make these constants available using a test-api to avoid hardcoding
     // them in tests.
+
     /**
      * The maximum allowed length for the package name, provided using
      * {@link BlobStoreManager.Session#allowPackageAccess(String, byte[])}.
      *
      * This is the same limit that is already used for limiting the length of the package names
      * at android.content.pm.parsing.FrameworkParsingPackageUtils#MAX_FILE_NAME_SIZE.
-     *
-     * @hide
      */
+    @Hide
     public static final int MAX_PACKAGE_NAME_LENGTH = 223;
+
     /**
      * The maximum allowed length for the certificate, provided using
      * {@link BlobStoreManager.Session#allowPackageAccess(String, byte[])}.
-     *
-     * @hide
      */
+    @Hide
     public static final int MAX_CERTIFICATE_LENGTH = 32;
 
-    /** @hide */
+    @Hide
     public BlobStoreManager(@NonNull Context context, @NonNull IBlobStoreManager service) {
         mContext = context;
         mService = service;
@@ -536,9 +539,8 @@ public class BlobStoreManager {
 
     /**
      * Release all the leases which are currently held by the caller.
-     *
-     * @hide
      */
+    @Hide
     public void releaseAllLeases() throws Exception {
         try {
             mService.releaseAllLeases(mContext.getOpPackageName());
@@ -586,7 +588,7 @@ public class BlobStoreManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public List<BlobInfo> queryBlobsForUser(@NonNull UserHandle user) throws IOException {
         try {
@@ -599,7 +601,7 @@ public class BlobStoreManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public void deleteBlob(@NonNull BlobInfo blobInfo) throws IOException {
         try {
             mService.deleteBlob(blobInfo.getId());

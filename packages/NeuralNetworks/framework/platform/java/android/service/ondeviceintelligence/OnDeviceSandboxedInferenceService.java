@@ -25,6 +25,7 @@ import static com.android.internal.util.function.pooled.PooledLambda.obtainMessa
 import android.annotation.CallSuper;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -113,9 +114,7 @@ import java.util.function.Consumer;
 public abstract class OnDeviceSandboxedInferenceService extends Service {
     private static final String TAG = OnDeviceSandboxedInferenceService.class.getSimpleName();
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String INFERENCE_INFO_BUNDLE_KEY = "inference_info";
 
     /**
@@ -129,27 +128,22 @@ public abstract class OnDeviceSandboxedInferenceService extends Service {
             "android.service.ondeviceintelligence.OnDeviceSandboxedInferenceService";
 
     // TODO(339594686): make API
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final String REGISTER_MODEL_UPDATE_CALLBACK_BUNDLE_KEY =
             "register_model_update_callback";
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final String MODEL_LOADED_BUNDLE_KEY = "model_loaded";
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final String MODEL_UNLOADED_BUNDLE_KEY = "model_unloaded";
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final String MODEL_LOADED_BROADCAST_INTENT =
         "android.service.ondeviceintelligence.MODEL_LOADED";
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final String MODEL_UNLOADED_BROADCAST_INTENT =
         "android.service.ondeviceintelligence.MODEL_UNLOADED";
 
@@ -167,8 +161,8 @@ public abstract class OnDeviceSandboxedInferenceService extends Service {
 
     /**
      * @deprecated Use {@link #KEY_DEVICE_CONFIG_UPDATE} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final String DEPRECATED_KEY_DEVICE_CONFIG_UPDATE = "device_config_update";
 
@@ -186,7 +180,7 @@ public abstract class OnDeviceSandboxedInferenceService extends Service {
         int LIFECYCLE_EVENT_ATTEMPTING_MODEL_LOADING = 3;
 
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = {"LIFECYCLE_EVENT_"}, value = {
                 LIFECYCLE_EVENT_MODEL_LOADED,
                 LIFECYCLE_EVENT_MODEL_UNLOADED,
@@ -217,9 +211,7 @@ public abstract class OnDeviceSandboxedInferenceService extends Service {
         mHandler = new Handler(Looper.getMainLooper(), null /* callback */, true /* async */);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     // TODO:b/493564722 - Add regression test for binder thread pool exhaustion.
     @Nullable
     @Override

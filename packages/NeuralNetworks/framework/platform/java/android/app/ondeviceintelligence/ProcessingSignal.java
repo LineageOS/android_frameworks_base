@@ -18,6 +18,7 @@ package android.app.ondeviceintelligence;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -164,8 +165,8 @@ public final class ProcessingSignal {
      * has been removed.
      *
      * @param remote The remote transport, or null to remove.
-     * @hide
      */
+    @Hide
     void setRemote(IProcessingSignal remote) {
         synchronized (mLock) {
             mRemote = remote;
@@ -188,8 +189,8 @@ public final class ProcessingSignal {
      * a Binder function and subsequently used to dispatch a processing signal.
      *
      * @return The new processing signal transport.
-     * @hide
      */
+    @Hide
     public static IProcessingSignal createTransport() {
         return new Transport();
     }
@@ -199,8 +200,8 @@ public final class ProcessingSignal {
      *
      * @param transport The locally created transport, or null if none.
      * @return The associated processing signal, or null if none.
-     * @hide
      */
+    @Hide
     public static ProcessingSignal fromTransport(IProcessingSignal transport) {
         if (transport instanceof Transport) {
             return ((Transport) transport).mProcessingSignal;

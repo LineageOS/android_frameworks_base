@@ -16,6 +16,7 @@
 
 package android.net.wifi.nl80211;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -23,9 +24,8 @@ import java.util.Arrays;
 
 /**
  * HiddenNetwork for wificond
- *
- * @hide
  */
+@Hide
 public class HiddenNetwork implements Parcelable {
     private static final String TAG = "HiddenNetwork";
 

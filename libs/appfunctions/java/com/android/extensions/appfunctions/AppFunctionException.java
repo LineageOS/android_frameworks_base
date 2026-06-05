@@ -15,6 +15,7 @@
  */
 package com.android.extensions.appfunctions;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -184,9 +185,8 @@ public final class AppFunctionException extends Exception {
 
     /**
      * Error codes.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(
             prefix = {"ERROR_"},
             value = {
@@ -204,9 +204,8 @@ public final class AppFunctionException extends Exception {
 
     /**
      * Error categories.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(
             prefix = {"ERROR_CATEGORY_"},
             value = {

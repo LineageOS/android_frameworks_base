@@ -18,6 +18,7 @@
 
 package android.opengl;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.SurfaceTexture;
 import android.os.Build;
@@ -163,9 +164,7 @@ public static final int EGL_CORE_NATIVE_ENGINE             = 0x305B;
         int display_id
     );
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static native EGLDisplay eglGetDisplay(
         long display_id
@@ -346,9 +345,8 @@ public static final int EGL_CORE_NATIVE_ENGINE             = 0x305B;
         int offset
     );
     // TODO Unhide the below method
-    /**
-     * @hide
-     */
+
+    @Hide
     public static native EGLSurface eglCreatePbufferFromClientBuffer(
         EGLDisplay dpy,
         int buftype,

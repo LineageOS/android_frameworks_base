@@ -20,6 +20,7 @@ import static android.drm.DrmConvertedStatus.STATUS_OK;
 import static android.drm.DrmManagerClient.INVALID_SESSION;
 import static android.system.OsConstants.SEEK_SET;
 
+import android.annotation.Hide;
 import android.os.ParcelFileDescriptor;
 import android.system.ErrnoException;
 import android.system.Os;
@@ -39,10 +40,9 @@ import java.net.UnknownServiceException;
 /**
  * Stream that applies a {@link DrmManagerClient} transformation to data before
  * writing to disk, similar to a {@link FilterOutputStream}.
- *
- * @hide
  * @deprecated Please use {@link android.media.MediaDrm}
  */
+@Hide
 @Deprecated
 public class DrmOutputStream extends OutputStream {
     private static final String TAG = "DrmOutputStream";

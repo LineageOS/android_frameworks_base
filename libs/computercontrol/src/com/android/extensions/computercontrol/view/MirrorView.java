@@ -16,6 +16,7 @@
 
 package com.android.extensions.computercontrol.view;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.MainThread;
 import android.companion.virtual.computercontrol.InteractiveMirror;
@@ -80,7 +81,7 @@ public class MirrorView extends FrameLayout {
      */
     public static final int SCALE_TYPE_FILL_CENTER = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"SCALE_TYPE_"}, value = {
             SCALE_TYPE_UNKNOWN,
             SCALE_TYPE_FIT_CENTER,
@@ -300,7 +301,7 @@ public class MirrorView extends FrameLayout {
         mMirrorSurface.setCornerRadius(cornerRadius);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onMovedToDisplay(int displayId, Configuration config) {
         if (mIsMirrorSurfaceCreated) {

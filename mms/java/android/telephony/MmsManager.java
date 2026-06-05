@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemService;
@@ -33,16 +34,14 @@ import com.android.internal.telephony.IMms;
 /**
  * Manages MMS operations such as sending multimedia messages.
  * Get this object by calling Context#getSystemService(Context#MMS_SERVICE).
- * @hide
  */
+@Hide
 @SystemService(Context.MMS_SERVICE)
 public class MmsManager {
     private static final String TAG = "MmsManager";
     private final Context mContext;
 
-    /**
-     * @hide
-     */
+    @Hide
     public MmsManager(@NonNull Context context) {
         mContext = context;
     }

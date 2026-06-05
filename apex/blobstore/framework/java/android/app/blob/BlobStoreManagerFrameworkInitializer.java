@@ -15,14 +15,14 @@
  */
 package android.app.blob;
 
+import android.annotation.Hide;
 import android.app.SystemServiceRegistry;
 import android.content.Context;
 
 /**
  * This is where the BlobStoreManagerService wrapper is registered.
- *
- * @hide
  */
+@Hide
 public class BlobStoreManagerFrameworkInitializer {
     /** Register the BlobStoreManager wrapper class */
     public static void initialize() {

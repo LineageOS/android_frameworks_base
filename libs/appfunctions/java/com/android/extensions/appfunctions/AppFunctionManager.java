@@ -18,6 +18,7 @@ package com.android.extensions.appfunctions;
 
 import android.Manifest;
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
@@ -62,9 +63,8 @@ public final class AppFunctionManager {
 
     /**
      * The enabled state of the app function.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(
             prefix = {"APP_FUNCTION_STATE_"},
             value = {

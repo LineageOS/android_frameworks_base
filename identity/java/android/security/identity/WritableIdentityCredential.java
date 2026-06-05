@@ -17,6 +17,7 @@
 package android.security.identity;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.security.cert.X509Certificate;
@@ -34,9 +35,8 @@ import java.util.Collection;
 @FlaggedApi(Flags.FLAG_API_DEPRECATION)
 @Deprecated
 public abstract class WritableIdentityCredential {
-    /**
-     * @hide
-     */
+
+    @Hide
     protected WritableIdentityCredential() {}
 
     /**

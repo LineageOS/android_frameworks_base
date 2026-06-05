@@ -18,6 +18,7 @@ package android.app.blob;
 
 import static android.text.format.Formatter.FLAG_IEC_UNITS;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.AppGlobals;
 import android.os.Parcel;
@@ -29,9 +30,8 @@ import java.util.List;
 
 /**
  * Class to provide information about a shared blob.
- *
- * @hide
  */
+@Hide
 public final class BlobInfo implements Parcelable {
     private final long mId;
     private final long mExpiryTimeMs;

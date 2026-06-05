@@ -16,6 +16,7 @@
 
 package com.android.nfc_extras;
 
+import android.annotation.Hide;
 import android.annotation.SdkConstant;
 import android.annotation.SdkConstant.SdkConstantType;
 import android.os.Binder;
@@ -57,8 +58,8 @@ public class NfcExecutionEnvironment {
      * Mandatory byte array extra field in {@link #ACTION_AID_SELECTED}.
      *
      * <p>Contains the AID selected.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_AID = "com.android.nfc_extras.extra.AID";
 
     /**
@@ -70,9 +71,8 @@ public class NfcExecutionEnvironment {
      * <p>The filter configuration mechanism is not currently defined.
      *
      * <p>Always contains the extra field {@link EXTRA_APDU_BYTES}.
-     *
-     * @hide
      */
+    @Hide
     public static final String ACTION_APDU_RECEIVED =
         "com.android.nfc_extras.action.APDU_RECEIVED";
 
@@ -80,17 +80,15 @@ public class NfcExecutionEnvironment {
      * Mandatory byte array extra field in {@link #ACTION_APDU_RECEIVED}.
      *
      * <p>Contains the bytes of the received APDU.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_APDU_BYTES =
         "com.android.nfc_extras.extra.APDU_BYTES";
 
     /**
      * Broadcast action: An EMV card removal event was detected.
-     *
-     * @hide
      */
+    @Hide
     public static final String ACTION_EMV_CARD_REMOVAL =
         "com.android.nfc_extras.action.EMV_CARD_REMOVAL";
 
@@ -102,9 +100,8 @@ public class NfcExecutionEnvironment {
      * authenticates to.
      *
      * <p>May contain the extra field {@link #EXTRA_MIFARE_BLOCK}.
-     *
-     * @hide
      */
+    @Hide
     public static final String ACTION_MIFARE_ACCESS_DETECTED =
         "com.android.nfc_extras.action.MIFARE_ACCESS_DETECTED";
 
@@ -113,9 +110,8 @@ public class NfcExecutionEnvironment {
      *
      * <p>Provides the block number being accessed.  If not set, the block
      * number being accessed is unknown.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_MIFARE_BLOCK =
         "com.android.nfc_extras.extra.MIFARE_BLOCK";
 

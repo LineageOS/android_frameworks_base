@@ -17,6 +17,7 @@
 package android.app.ondeviceintelligence;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -47,7 +48,8 @@ import java.util.Objects;
 @SystemApi
 @FlaggedApi(Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q2)
 public final class Part implements Parcelable, AutoCloseable {
-    /** @hide */
+
+    @Hide
     @IntDef(value = {TYPE_TEXT, TYPE_IMAGE, TYPE_AUDIO})
     @Retention(RetentionPolicy.SOURCE)
     public @interface PartType {}

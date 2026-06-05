@@ -15,11 +15,13 @@
  */
 
 package android.opengl;
+import android.annotation.Hide;
+
 
 /**
  * reserve this namespace for future use
  * (making sure external developers don't use it)
- * @hide
  */
+@Hide
 class GLWallpaperService {
 }
