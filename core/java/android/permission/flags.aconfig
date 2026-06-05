@@ -735,6 +735,14 @@ flag {
 }
 
 flag {
+    name: "safety_center_show_issues_api"
+    is_exported: true
+    namespace: "safety_center"
+    description: "This flag is used to guard the EXTRA_SHOW_ISSUES API in Safety Center"
+    bug: "514992452"
+}
+
+flag {
     name: "execute_app_functions_known_signer_enabled"
     namespace: "permissions"
     description: "Enable knownSigner protection level for EXECUTE_APP_FUNCTIONS permission"
