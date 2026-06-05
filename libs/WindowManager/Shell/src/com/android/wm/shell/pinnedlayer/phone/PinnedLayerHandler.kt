@@ -150,7 +150,11 @@ class PinnedLayerHandler(
         taskInfo: TaskInfo,
         wct: WindowContainerTransaction,
     ) {
-        if (desktopUserRepositories == null || desktopTasksController == null || deskExitPolicy == null) {
+        if (
+            desktopUserRepositories == null ||
+                desktopTasksController == null ||
+                deskExitPolicy == null
+        ) {
             logV("cleanUpDesktopIfNeeded: desktop mode is not supported, skipping.")
             return
         }
@@ -169,13 +173,14 @@ class PinnedLayerHandler(
             return
         }
 
-        val exitAction = deskExitPolicy.getDeskExitAction(
-            triggerTaskId = taskInfo.taskId,
-            deskId = deskId,
-            displayId = taskInfo.displayId,
-            userId = taskInfo.userId,
-            triggerSite = "PinnedLayerHandler#cleanUpDesktopIfNeeded",
-        )
+        val exitAction =
+            deskExitPolicy.getDeskExitAction(
+                triggerTaskId = taskInfo.taskId,
+                deskId = deskId,
+                displayId = taskInfo.displayId,
+                userId = taskInfo.userId,
+                triggerSite = "PinnedLayerHandler#cleanUpDesktopIfNeeded",
+            )
         val runOnTransitionStart =
             desktopTasksController.performDesktopExitCleanUp(
                 wct = wct,

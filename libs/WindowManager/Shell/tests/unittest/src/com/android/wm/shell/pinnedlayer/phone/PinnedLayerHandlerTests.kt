@@ -52,12 +52,12 @@ import com.android.wm.shell.common.MultiDisplayDragMoveIndicatorController
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ExitReason
 import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
-import com.android.wm.shell.desktopmode.multidesks.DeskExitAction
-import com.android.wm.shell.desktopmode.multidesks.DeskExitPolicy
 import com.android.wm.shell.desktopmode.FakeShellDesktopState
 import com.android.wm.shell.desktopmode.NormalAppLayerController
 import com.android.wm.shell.desktopmode.WindowDragTransitionHandler
 import com.android.wm.shell.desktopmode.data.DesktopRepository
+import com.android.wm.shell.desktopmode.multidesks.DeskExitAction
+import com.android.wm.shell.desktopmode.multidesks.DeskExitPolicy
 import com.android.wm.shell.shared.TransactionPool
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.sysui.ShellInit
@@ -132,11 +132,7 @@ class PinnedLayerHandlerTests : ShellTestCase() {
         shellDesktopState = FakeShellDesktopState(desktopState)
         shellDesktopState.canBeWindowDropTarget = true
         deskExitPolicy =
-            DeskExitPolicy(
-                desktopState,
-                rootTaskDisplayAreaOrganizer,
-                desktopUserRepositories,
-            )
+            DeskExitPolicy(desktopState, rootTaskDisplayAreaOrganizer, desktopUserRepositories)
 
         pinnedLayerController =
             PinnedLayerController(
