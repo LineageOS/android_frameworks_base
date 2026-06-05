@@ -191,7 +191,7 @@ flag {
 }
 
 flag {
-    name: "use_talisman_attestastion"
+    name: "use_talisman_attestation"
     namespace: "companion"
     description: "Controls whether to use Talisman for attestation"
     bug: "512736767"
