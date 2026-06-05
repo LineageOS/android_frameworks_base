@@ -108,6 +108,7 @@ import com.android.wm.shell.shared.ShellTransitions;
 import com.android.wm.shell.shared.TransactionPool;
 import com.android.wm.shell.shared.annotations.ExternalThread;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
+import com.android.wm.shell.sharedsurface.SharedSurfaceTransitionHandler;
 import com.android.wm.shell.sysui.ShellCommandHandler;
 import com.android.wm.shell.sysui.ShellController;
 import com.android.wm.shell.sysui.ShellInit;
@@ -237,6 +238,7 @@ public class Transitions implements RemoteCallable<Transitions>,
     private final TransitionLeashManager mTransitionLeashManager;
     private final TransitionPlayerImpl mPlayerImpl;
     private final DefaultTransitionHandler mDefaultTransitionHandler;
+    private final SharedSurfaceTransitionHandler mSharedSurfaceTransitionHandler;
     private final RemoteTransitionHandler mRemoteTransitionHandler;
     private final DisplayController mDisplayController;
     private final ShellCommandHandler mShellCommandHandler;
@@ -398,6 +400,8 @@ public class Transitions implements RemoteCallable<Transitions>,
         mDefaultTransitionHandler = new DefaultTransitionHandler(context, shellInit,
                 displayController, displayInsetsController, pool, mainExecutor, mainHandler,
                 animExecutor, rootTDAOrganizer, InteractionJankMonitor.getInstance());
+        mSharedSurfaceTransitionHandler = new SharedSurfaceTransitionHandler(mainExecutor,
+                animExecutor, pool, mDefaultTransitionHandler);
         mRemoteTransitionHandler =
                 new RemoteTransitionHandler(mMainExecutor, mTransitionLeashManager);
         mShellCommandHandler = shellCommandHandler;
@@ -405,6 +409,9 @@ public class Transitions implements RemoteCallable<Transitions>,
         // The very last handler (0 in the list) should be the default one.
         mHandlers.add(mDefaultTransitionHandler);
         ProtoLog.v(WM_SHELL_TRANSITIONS, "addHandler: Default");
+        // Next lowest priority is shared surface transitions.
+        mHandlers.add(mSharedSurfaceTransitionHandler);
+        ProtoLog.v(WM_SHELL_TRANSITIONS, "addHandler: Shared Surface");
         // Next lowest priority is remote transitions.
         mHandlers.add(mRemoteTransitionHandler);
         ProtoLog.v(WM_SHELL_TRANSITIONS, "addHandler: Remote");

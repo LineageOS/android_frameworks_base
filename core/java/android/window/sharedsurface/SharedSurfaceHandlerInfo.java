@@ -28,7 +28,7 @@ import java.util.concurrent.Executor;
 /**
  * @hide
  */
-public class SharedSurfaceHandlerInfo implements Parcelable {
+public final class SharedSurfaceHandlerInfo implements Parcelable {
     private static final String TAG = SharedAnimationController.TAG;
     private final ISharedSurfaceHandler mSharedSurfaceHandler;
     private final Rect mSharedSurfaceBounds;
@@ -72,6 +72,10 @@ public class SharedSurfaceHandlerInfo implements Parcelable {
      * @hide
      */
     public void onRemoveSharingSurface() {
+        if (mSharedSurfaceHandler == null) {
+            Log.w(TAG, "onRemoveSharingSurface: SharedSurfaceHandler is null");
+            return;
+        }
         try {
             mSharedSurfaceHandler.onRemoveSharingSurface();
         } catch (RemoteException re) {
@@ -105,7 +109,7 @@ public class SharedSurfaceHandlerInfo implements Parcelable {
      *
      * @hide
      */
-    public Rect getSharedSurfaceBounds() {
+    public @NonNull Rect getSharedSurfaceBounds() {
         return mSharedSurfaceBounds;
     }
 
