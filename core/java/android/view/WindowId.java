@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Handler;
@@ -209,18 +210,18 @@ public class WindowId implements Parcelable {
         }
     };
 
-    /** @hide */
+    @Hide
     @NonNull
     public IWindowId getTarget() {
         return mToken;
     }
 
-    /** @hide */
+    @Hide
     public WindowId(@NonNull IWindowId target) {
         mToken = target;
     }
 
-    /** @hide */
+    @Hide
     public WindowId(@NonNull IBinder target) {
         mToken = IWindowId.Stub.asInterface(target);
     }

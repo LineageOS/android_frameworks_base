@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Looper;
@@ -48,7 +49,7 @@ public final class InputQueue {
     private static native long nativeSendMotionEvent(long ptr, MotionEvent e);
     private static native void nativeDispose(long ptr);
 
-    /** @hide */
+    @Hide
     public InputQueue() {
         mPtr = nativeInit(new WeakReference<InputQueue>(this), Looper.myQueue());
 
@@ -64,12 +65,12 @@ public final class InputQueue {
         }
     }
 
-    /** @hide */
+    @Hide
     public void dispose() {
         dispose(false);
     }
 
-    /** @hide */
+    @Hide
     public void dispose(boolean finalized) {
         if (mCloseGuard != null) {
             if (finalized) {
@@ -84,12 +85,12 @@ public final class InputQueue {
         }
     }
 
-    /** @hide */
+    @Hide
     public long getNativePtr() {
         return mPtr;
     }
 
-    /** @hide */
+    @Hide
     public void sendInputEvent(InputEvent e, Object token, boolean predispatch,
             FinishedInputEventCallback callback) {
         ActiveInputEvent event = obtainActiveInputEvent(token, callback);
@@ -157,7 +158,7 @@ public final class InputQueue {
         void onInputQueueDestroyed(InputQueue queue);
     }
 
-    /** @hide */
+    @Hide
     public static interface FinishedInputEventCallback {
         void onFinishedInputEvent(Object token, boolean handled);
     }

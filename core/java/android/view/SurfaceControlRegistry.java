@@ -20,6 +20,7 @@ import static android.Manifest.permission.READ_FRAME_BUFFER;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.view.ViewProtoLogGroups.SURFACE_CONTROL_REGISTRY;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -43,8 +44,8 @@ import java.util.WeakHashMap;
 /**
  * A thread-safe registry used to track surface controls that are active (not yet released) within a
  * process, to help debug and identify leaks.
- * @hide
  */
+@Hide
 public class SurfaceControlRegistry {
     private static final String TAG = "SurfaceControlRegistry";
     // Special constant for identifying the Transaction#apply() calls
@@ -170,8 +171,8 @@ public class SurfaceControlRegistry {
      * Sets the thresholds at which the registry reports errors.
      * @param maxLayersReportingThreshold The max threshold (inclusive)
      * @param resetReportingThreshold The reset threshold (inclusive)
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public void setReportingThresholds(int maxLayersReportingThreshold, int resetReportingThreshold,
             Reporter reporter) {
@@ -202,8 +203,8 @@ public class SurfaceControlRegistry {
     /**
      * Creates and initializes the registry for all SurfaceControls in this process. The caller must
      * hold the READ_FRAME_BUFFER permission.
-     * @hide
      */
+    @Hide
     @RequiresPermission(READ_FRAME_BUFFER)
     @NonNull
     public static void createProcessInstance(Context context) {
@@ -219,8 +220,8 @@ public class SurfaceControlRegistry {
 
     /**
      * Destroys the previously created registry this process.
-     * @hide
      */
+    @Hide
     public static void destroyProcessInstance() {
         synchronized (sLock) {
             if (sProcessRegistry == null) {
@@ -233,8 +234,8 @@ public class SurfaceControlRegistry {
     /**
      * Returns the instance of the registry for this process, only non-null if
      * createProcessInstance(Context) was previously called from a valid caller.
-     * @hide
      */
+    @Hide
     public static SurfaceControlRegistry getProcessInstance() {
         synchronized (sLock) {
             return sProcessRegistry != null ? sProcessRegistry : NO_OP_REGISTRY;
@@ -453,8 +454,8 @@ public class SurfaceControlRegistry {
      *
      * @param limit the number of layers to report
      * @param runGc whether to run the GC and finalizers before dumping
-     * @hide
      */
+    @Hide
     public static void dump(int limit, boolean runGc, PrintWriter pw) {
         if (runGc) {
             // This needs to run outside the lock since finalization isn't synchronous

@@ -17,6 +17,7 @@
 package android.hardware.input;
 
 import android.annotation.DrawableRes;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -41,9 +42,8 @@ import java.util.Objects;
 /**
  * This class provides access to device specific key glyphs, modifier glyphs and device specific
  * shortcuts and keys
- *
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public final class KeyGlyphMap implements Parcelable {
     private static final String TAG = "KeyGlyphMap";

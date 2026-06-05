@@ -18,6 +18,7 @@ package android.view;
 
 import static java.util.Objects.requireNonNull;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -28,8 +29,8 @@ import android.window.ClientWindowFrames;
 
 /**
  * Stores information to pass to {@link IWindowSession#relayout} as AIDL out type.
- * @hide
  */
+@Hide
 public final class WindowRelayoutResult implements Parcelable {
 
     /** The window frames used by the client side for layout. */

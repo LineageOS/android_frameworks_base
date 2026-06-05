@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.view.animation.Interpolator;
 
@@ -23,8 +24,8 @@ import com.android.internal.annotations.VisibleForTesting;
 
 /**
  * Used by {@link InsetsAnimationControlImpl}
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public interface InsetsAnimationSpec {
     /**

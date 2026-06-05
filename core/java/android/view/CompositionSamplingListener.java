@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.graphics.Rect;
 
 import com.android.internal.util.Preconditions;
@@ -24,8 +25,8 @@ import java.util.concurrent.Executor;
 
 /**
  * Listener for sampling the result of the screen composition.
- * @hide
  */
+@Hide
 public abstract class CompositionSamplingListener {
 
     private long mNativeListener;

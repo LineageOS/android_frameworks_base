@@ -34,6 +34,7 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.TypeEvaluator;
 import android.animation.ValueAnimator;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -82,9 +83,8 @@ import java.util.Objects;
 
 /**
  * Implements {@link WindowInsetsController} on the client.
- *
- * @hide
  */
+@Hide
 public class InsetsController implements WindowInsetsController, InsetsAnimationControlCallbacks,
         InsetsAnimationControlRunner.SurfaceParamsApplier {
 

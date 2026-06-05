@@ -31,6 +31,7 @@ import static android.view.Surface.ROTATION_270;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PRIVATE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -74,8 +75,8 @@ public final class DisplayCutout {
      * one.
      *
      * @see android.content.om.IOverlayManager
-     * @hide
      */
+    @Hide
     public static final String EMULATION_OVERLAY_CATEGORY =
             "com.android.internal.display_cutout_emulation";
 
@@ -88,9 +89,8 @@ public final class DisplayCutout {
 
     /**
      * An instance where {@link #isEmpty()} returns {@code true}.
-     *
-     * @hide
      */
+    @Hide
     public static final DisplayCutout NO_CUTOUT = new DisplayCutout(
             ZERO_RECT, Insets.NONE, ZERO_RECT, ZERO_RECT, ZERO_RECT, ZERO_RECT, EMPTY_PARSER_INFO,
             false /* copyArguments */);
@@ -128,32 +128,32 @@ public final class DisplayCutout {
 
     /**
      * The bound is at the left of the screen.
-     * @hide
      */
+    @Hide
     public static final int BOUNDS_POSITION_LEFT = 0;
 
     /**
      * The bound is at the top of the screen.
-     * @hide
      */
+    @Hide
     public static final int BOUNDS_POSITION_TOP = 1;
 
     /**
      * The bound is at the right of the screen.
-     * @hide
      */
+    @Hide
     public static final int BOUNDS_POSITION_RIGHT = 2;
 
     /**
      * The bound is at the bottom of the screen.
-     * @hide
      */
+    @Hide
     public static final int BOUNDS_POSITION_BOTTOM = 3;
 
     /**
      * The number of possible positions at which bounds can be located.
-     * @hide
      */
+    @Hide
     public static final int BOUNDS_POSITION_LENGTH = 4;
 
     private static final int INVALID_SIDE_OVERRIDE = -1;
@@ -168,7 +168,7 @@ public final class DisplayCutout {
     static final int[] INVALID_OVERRIDES = new int[]{INVALID_SIDE_OVERRIDE, INVALID_SIDE_OVERRIDE,
             INVALID_SIDE_OVERRIDE, INVALID_SIDE_OVERRIDE};
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "BOUNDS_POSITION_" }, value = {
             BOUNDS_POSITION_LEFT,
             BOUNDS_POSITION_TOP,
@@ -271,9 +271,8 @@ public final class DisplayCutout {
 
     /**
      * Stores all the needed info to create the cutout paths.
-     *
-     * @hide
      */
+    @Hide
     public static class CutoutPathParserInfo {
         private final int mDisplayWidth;
         private final int mDisplayHeight;
@@ -442,8 +441,8 @@ public final class DisplayCutout {
      *                   passed, it's treated as an empty rectangle (0,0)-(0,0).
      * @param waterfallInsets the insets for the curved areas in waterfall display.
      * @param info the cutout path parser info.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public DisplayCutout(@NonNull Insets safeInsets, @Nullable Rect boundLeft,
             @Nullable Rect boundTop, @Nullable Rect boundRight, @Nullable Rect boundBottom,
@@ -470,8 +469,8 @@ public final class DisplayCutout {
      *                   passed, it's treated as an empty rectangle (0,0)-(0,0).
      * @param waterfallInsets the insets for the curved areas in waterfall display.
      * @param info the cutout path parser info.
-     * @hide
      */
+    @Hide
     public DisplayCutout(@NonNull Insets safeInsets, @Nullable Rect boundLeft,
             @Nullable Rect boundTop, @Nullable Rect boundRight, @Nullable Rect boundBottom,
             @NonNull Insets waterfallInsets, @Nullable CutoutPathParserInfo info,
@@ -599,9 +598,8 @@ public final class DisplayCutout {
     /**
      * Find the position of the bounding rect, and create an array of Rect whose index represents
      * the position (= BoundsPosition).
-     *
-     * @hide
      */
+    @Hide
     public static Rect[] extractBoundsFromList(Rect safeInsets, List<Rect> boundingRects) {
         Rect[] sortedBounds = new Rect[BOUNDS_POSITION_LENGTH];
         for (int i = 0; i < sortedBounds.length; ++i) {
@@ -633,9 +631,8 @@ public final class DisplayCutout {
 
     /**
      * Returns true if there is no cutout, i.e. the bounds are empty.
-     *
-     * @hide
      */
+    @Hide
     public boolean isBoundsEmpty() {
         return mBounds.isEmpty();
     }
@@ -643,9 +640,8 @@ public final class DisplayCutout {
     /**
      * Returns true if the safe insets are empty (and therefore the current view does not
      * overlap with the cutout or cutout area).
-     *
-     * @hide
      */
+    @Hide
     public boolean isEmpty() {
         return mSafeInsets.equals(ZERO_RECT);
     }
@@ -690,8 +686,8 @@ public final class DisplayCutout {
      * Returns the safe insets in a rect in pixel units.
      *
      * @return a rect which is set to the safe insets.
-     * @hide
      */
+    @Hide
     public Rect getSafeInsets() {
         return new Rect(mSafeInsets);
     }
@@ -731,9 +727,8 @@ public final class DisplayCutout {
      *
      * @return an array of bounding {@code Rect}s, one for each display cutout area. This might
      * contain ZERO_RECT, which means there is no cutout area at the position.
-     *
-     * @hide
      */
+    @Hide
     public Rect[] getBoundingRectsAll() {
         return mBounds.getRects();
     }
@@ -832,9 +827,8 @@ public final class DisplayCutout {
 
     /**
      * @return the {@link CutoutPathParserInfo};
-     *
-     * @hide
      */
+    @Hide
     public CutoutPathParserInfo getCutoutPathParserInfo() {
         return mCutoutPathParserInfo;
     }
@@ -913,9 +907,7 @@ public final class DisplayCutout {
         return sb.append("}").toString();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto, long fieldId) {
         final long token = proto.start(fieldId);
         mSafeInsets.dumpDebug(proto, INSETS);
@@ -936,8 +928,8 @@ public final class DisplayCutout {
      * Insets the reference frame of the cutout in the given directions.
      *
      * @return a copy of this instance which has been inset
-     * @hide
      */
+    @Hide
     public DisplayCutout inset(int insetLeft, int insetTop, int insetRight, int insetBottom) {
         if (insetLeft == 0 && insetTop == 0 && insetRight == 0 && insetBottom == 0
                 || (isBoundsEmpty() && mWaterfallInsets.equals(Insets.NONE))) {
@@ -991,9 +983,8 @@ public final class DisplayCutout {
      *
      * @param safeInsets the new safe insets in pixels
      * @return a copy of this instance with the safe insets replaced with the argument.
-     *
-     * @hide
      */
+    @Hide
     public DisplayCutout replaceSafeInsets(Rect safeInsets) {
         return new DisplayCutout(new Rect(safeInsets), mWaterfallInsets, mBounds,
                 mCutoutPathParserInfo, mSideOverrides);
@@ -1006,9 +997,8 @@ public final class DisplayCutout {
 
     /**
      * Creates an instance from a bounding rect.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static DisplayCutout fromBoundingRect(
             int left, int top, int right, int bottom, @BoundsPosition int pos) {
@@ -1021,9 +1011,8 @@ public final class DisplayCutout {
 
     /**
      * Creates an instance from bounds, waterfall insets and CutoutPathParserInfo.
-     *
-     * @hide
      */
+    @Hide
     public static DisplayCutout constructDisplayCutout(Rect[] bounds, Insets waterfallInsets,
             CutoutPathParserInfo info) {
         return new DisplayCutout(ZERO_RECT, waterfallInsets, bounds, info,
@@ -1032,9 +1021,8 @@ public final class DisplayCutout {
 
     /**
      * Creates an instance from a bounding {@link Path}.
-     *
-     * @hide
      */
+    @Hide
     public static DisplayCutout fromBounds(Rect[] bounds) {
         return new DisplayCutout(ZERO_RECT, Insets.NONE, bounds, null /* cutoutPathParserInfo */,
                 false /* copyArguments */);
@@ -1077,9 +1065,8 @@ public final class DisplayCutout {
      *
      * Loads the default config {@link R.bool#config_maskMainBuiltInDisplayCutout} if
      * {@link R.array#config_displayUniqueIdArray} is not set.
-     *
-     * @hide
      */
+    @Hide
     public static boolean getMaskBuiltInDisplayCutout(Resources res, String displayUniqueId) {
         final int index = DisplayUtils.getDisplayUniqueIdConfigIndex(res, displayUniqueId);
         final TypedArray array = res.obtainTypedArray(R.array.config_maskBuiltInDisplayCutoutArray);
@@ -1099,9 +1086,8 @@ public final class DisplayCutout {
      *
      * Loads the default config{@link R.bool#config_fillMainBuiltInDisplayCutout} if
      * {@link R.array#config_displayUniqueIdArray} is not set.
-     *
-     * @hide
      */
+    @Hide
     public static boolean getFillBuiltInDisplayCutout(Resources res, String displayUniqueId) {
         final int index = DisplayUtils.getDisplayUniqueIdConfigIndex(res, displayUniqueId);
         final TypedArray array = res.obtainTypedArray(R.array.config_fillBuiltInDisplayCutoutArray);
@@ -1179,8 +1165,8 @@ public final class DisplayCutout {
      * Creates the display cutout according to
      * @android:string/config_mainBuiltInDisplayCutoutRectApproximation, which is the closest
      * rectangle-base approximation of the cutout.
-     * @hide
      */
+    @Hide
     public static DisplayCutout fromResourcesRectApproximation(Resources res,
             String displayUniqueId, int physicalDisplayWidth, int physicalDisplayHeight,
             int displayWidth, int displayHeight) {
@@ -1194,9 +1180,8 @@ public final class DisplayCutout {
 
     /**
      * Creates an instance according to the supplied {@link android.util.PathParser.PathData} spec.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = PRIVATE)
     public static DisplayCutout fromSpec(String pathSpec, int displayWidth,
             int displayHeight, float density, Insets waterfallInsets, int[] sideOverrides) {
@@ -1304,8 +1289,8 @@ public final class DisplayCutout {
 
     /**
      * @return a copy of this cutout that has been rotated for a display in toRotation.
-     * @hide
      */
+    @Hide
     public DisplayCutout getRotated(int startWidth, int startHeight,
             int fromRotation, int toRotation) {
         if (this == DisplayCutout.NO_CUTOUT) {
@@ -1379,8 +1364,8 @@ public final class DisplayCutout {
     /**
      * Compute the insets derived from a cutout. This is usually used to populate the safe-insets
      * of the cutout via {@link #replaceSafeInsets}.
-     * @hide
      */
+    @Hide
     public static Rect computeSafeInsets(int displayW, int displayH, DisplayCutout cutout) {
         return computeSafeInsets(displayW, displayH, cutout.getWaterfallInsets(),
                 cutout.getBoundingRectsAll());
@@ -1421,9 +1406,8 @@ public final class DisplayCutout {
      * Helper class for passing {@link DisplayCutout} through binder.
      *
      * Needed, because {@code readFromParcel} cannot be used with immutable classes.
-     *
-     * @hide
      */
+    @Hide
     public static final class ParcelableWrapper implements Parcelable {
 
         private DisplayCutout mInner;

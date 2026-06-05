@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.HardwareRendererObserver;
 import android.os.Handler;
@@ -25,9 +26,8 @@ import java.lang.ref.WeakReference;
 /**
  * Provides streaming access to frame stats information from the rendering
  * subsystem to apps.
- *
- * @hide
  */
+@Hide
 public class FrameMetricsObserver
         implements HardwareRendererObserver.OnFrameMetricsAvailableListener {
     private final WeakReference<Window> mWindow;

@@ -21,6 +21,7 @@ import static android.os.Trace.TRACE_TAG_GRAPHICS;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.AnyThread;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UiThread;
@@ -45,9 +46,8 @@ import java.util.function.Consumer;
  * Mediator between a selected scroll capture target view and a remote process.
  * <p>
  * An instance is created to wrap the selected {@link ScrollCaptureCallback}.
- *
- * @hide
  */
+@Hide
 public class ScrollCaptureConnection extends IScrollCaptureConnection.Stub implements
         IBinder.DeathRecipient {
 
@@ -83,9 +83,8 @@ public class ScrollCaptureConnection extends IScrollCaptureConnection.Stub imple
      *
      * @param uiThread an executor for the UI thread of the containing View
      * @param selectedTarget  the target the client is controlling
-     *
-     * @hide
      */
+    @Hide
     public ScrollCaptureConnection(
             @NonNull Executor uiThread,
             @NonNull ScrollCaptureTarget selectedTarget) {

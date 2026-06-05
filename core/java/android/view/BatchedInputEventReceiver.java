@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Handler;
 import android.os.Looper;
@@ -24,8 +25,8 @@ import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * Similar to {@link InputEventReceiver}, but batches events to vsync boundaries when possible.
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public class BatchedInputEventReceiver extends InputEventReceiver {
     private final Choreographer mChoreographer;
@@ -70,8 +71,8 @@ public class BatchedInputEventReceiver extends InputEventReceiver {
 
     /**
      * Sets whether to enable batching on this input event receiver.
-     * @hide
      */
+    @Hide
     public void setBatchingEnabled(boolean batchingEnabled) {
         if (mBatchingEnabled == batchingEnabled) {
             return;
@@ -152,11 +153,11 @@ public class BatchedInputEventReceiver extends InputEventReceiver {
 
     /**
      * A {@link BatchedInputEventReceiver} that reports events to an {@link InputEventListener}.
-     * @hide
      */
+    @Hide
     public static class SimpleBatchedInputEventReceiver extends BatchedInputEventReceiver {
 
-        /** @hide */
+        @Hide
         public interface InputEventListener {
             /**
              * Process the input event.

@@ -24,6 +24,7 @@ import static android.view.Surface.ROTATION_0;
 import static android.view.Surface.ROTATION_270;
 import static android.view.Surface.ROTATION_90;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.res.Resources;
@@ -43,9 +44,8 @@ import java.util.Arrays;
 
 /**
  * A class to create & manage all the {@link RoundedCorner} on the display.
- *
- * @hide
  */
+@Hide
 public class RoundedCorners implements Parcelable {
 
     public static final RoundedCorners NO_ROUNDED_CORNERS = new RoundedCorners(
@@ -185,9 +185,8 @@ public class RoundedCorners implements Parcelable {
      *
      * Loads the default dimen{@link R.dimen#rounded_corner_radius} if
      * {@link R.array#config_displayUniqueIdArray} is not set.
-     *
-     * @hide
      */
+    @Hide
     public static int getRoundedCornerRadius(Resources res, String displayUniqueId) {
         final int index = DisplayUtils.getDisplayUniqueIdConfigIndex(res, displayUniqueId);
         final TypedArray array = res.obtainTypedArray(R.array.config_roundedCornerRadiusArray);
@@ -213,9 +212,8 @@ public class RoundedCorners implements Parcelable {
      *
      * Loads the default dimen{@link R.dimen#rounded_corner_radius_top} if
      * {@link R.array#config_displayUniqueIdArray} is not set.
-     *
-     * @hide
      */
+    @Hide
     public static int getRoundedCornerTopRadius(Resources res, String displayUniqueId) {
         final int index = DisplayUtils.getDisplayUniqueIdConfigIndex(res, displayUniqueId);
         final TypedArray array = res.obtainTypedArray(R.array.config_roundedCornerTopRadiusArray);
@@ -235,9 +233,8 @@ public class RoundedCorners implements Parcelable {
      *
      * Loads the default dimen{@link R.dimen#rounded_corner_radius_bottom} if
      * {@link R.array#config_displayUniqueIdArray} is not set.
-     *
-     * @hide
      */
+    @Hide
     public static int getRoundedCornerBottomRadius(Resources res, String displayUniqueId) {
         final int index = DisplayUtils.getDisplayUniqueIdConfigIndex(res, displayUniqueId);
         final TypedArray array = res.obtainTypedArray(
@@ -258,9 +255,8 @@ public class RoundedCorners implements Parcelable {
      *
      * Loads the default dimen{@link R.dimen#rounded_corner_radius_adjustment} if
      * {@link R.array#config_displayUniqueIdArray} is not set.
-     *
-     * @hide
      */
+    @Hide
     public static int getRoundedCornerRadiusAdjustment(Resources res, String displayUniqueId) {
         final int index = DisplayUtils.getDisplayUniqueIdConfigIndex(res, displayUniqueId);
         final TypedArray array = res.obtainTypedArray(
@@ -281,9 +277,8 @@ public class RoundedCorners implements Parcelable {
      *
      * Loads the default dimen{@link R.dimen#rounded_corner_radius_top_adjustment} if
      * {@link R.array#config_displayUniqueIdArray} is not set.
-     *
-     * @hide
      */
+    @Hide
     public static int getRoundedCornerRadiusTopAdjustment(Resources res, String displayUniqueId) {
         final int index = DisplayUtils.getDisplayUniqueIdConfigIndex(res, displayUniqueId);
         final TypedArray array = res.obtainTypedArray(
@@ -304,9 +299,8 @@ public class RoundedCorners implements Parcelable {
      *
      * Loads the default dimen{@link R.dimen#rounded_corner_radius_bottom_adjustment} if
      * {@link R.array#config_displayUniqueIdArray} is not set.
-     *
-     * @hide
      */
+    @Hide
     public static int getRoundedCornerRadiusBottomAdjustment(
             Resources res, String displayUniqueId) {
         final int index = DisplayUtils.getDisplayUniqueIdConfigIndex(res, displayUniqueId);
@@ -327,9 +321,8 @@ public class RoundedCorners implements Parcelable {
      *
      * Loads the default config{@link R.bool#config_mainBuiltInDisplayIsRound} if
      * {@link R.array#config_displayUniqueIdArray} is not set.
-     *
-     * @hide
      */
+    @Hide
     public static boolean getBuiltInDisplayIsRound(Resources res, String displayUniqueId) {
         final int index = DisplayUtils.getDisplayUniqueIdConfigIndex(res, displayUniqueId);
         final TypedArray array = res.obtainTypedArray(R.array.config_builtInDisplayIsRoundArray);

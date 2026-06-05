@@ -27,6 +27,7 @@ import static android.view.flags.Flags.toolkitViewgroupSetRequestedFrameRateApi;
 import android.animation.LayoutTransition;
 import android.annotation.CallSuper;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IdRes;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -149,8 +150,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
      * Views which have been hidden or removed which need to be animated on
      * their way out.
      * This field should be made private, so it is hidden from the SDK.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     protected ArrayList<View> mDisappearingChildren;
 
@@ -158,8 +159,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
      * Listener used to propagate events indicating when children are added
      * and/or removed from a view group.
      * This field should be made private, so it is hidden from the SDK.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 123768704)
     protected OnHierarchyChangeListener mOnHierarchyChangeListener;
 
@@ -256,8 +257,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
      * Internal flags.
      *
      * This field should be made private, so it is hidden from the SDK.
-     * @hide
      */
+    @Hide
     @ViewDebug.ExportedProperty(flagMapping = {
             @ViewDebug.FlagToString(mask = FLAG_CLIP_CHILDREN, equals = FLAG_CLIP_CHILDREN,
                     name = "CLIP_CHILDREN"),
@@ -324,9 +325,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
     /**
      * When set, the drawing method will call {@link #getChildDrawingOrder(int, int)}
      * to get the index of the child to draw for that iteration.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 123769377)
     protected static final int FLAG_USE_CHILD_DRAWING_ORDER = 0x400;
 
@@ -338,9 +338,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
      * Any subclass overriding
      * {@link #getChildStaticTransformation(View, android.view.animation.Transformation)} should
      * set this flags in {@link #mGroupFlags}.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 123769647)
     protected static final int FLAG_SUPPORT_STATIC_TRANSFORMATIONS = 0x800;
 
@@ -393,8 +392,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
 
     /**
      * When set, this ViewGroup should not intercept touch events.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 123983692)
     protected static final int FLAG_DISALLOW_INTERCEPT = 0x80000;
 
@@ -467,8 +466,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
     /**
      * Indicates which types of drawing caches are to be kept in memory.
      * This field should be made private, so it is hidden from the SDK.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     protected int mPersistentDrawingCache;
 
@@ -567,7 +566,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
      */
     public static final int LAYOUT_MODE_OPTICAL_BOUNDS = 1;
 
-    /** @hide */
+    @Hide
     public static int LAYOUT_MODE_DEFAULT = LAYOUT_MODE_CLIP_BOUNDS;
 
     /**
@@ -994,8 +993,9 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
     }
 
     /**
-     * @hide used internally for compatibility with existing app code only
+     * used internally for compatibility with existing app code only
      */
+    @Hide
     public final boolean isShowingContextMenuWithCoords() {
         return (mGroupFlags & FLAG_SHOW_CONTEXT_MENU_WITH_COORDS) != 0;
     }
@@ -1056,9 +1056,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public boolean dispatchActivityResult(
             String who, int requestCode, int resultCode, Intent data) {
@@ -1142,9 +1140,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
      * @see #onRequestSendAccessibilityEvent(View, AccessibilityEvent)
      *
      * Note: Called from the default {@link View.AccessibilityDelegate}.
-     *
-     * @hide
      */
+    @Hide
     public boolean onRequestSendAccessibilityEventInternal(View child, AccessibilityEvent event) {
         return true;
     }
@@ -1471,7 +1468,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public View findViewByAccessibilityIdTraversal(int accessibilityId) {
         View foundView = super.findViewByAccessibilityIdTraversal(accessibilityId);
@@ -1496,7 +1493,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         return null;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public View findViewByAutofillIdTraversal(int autofillId) {
         View foundView = super.findViewByAutofillIdTraversal(autofillId);
@@ -1517,7 +1514,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         return null;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void findAutofillableViewsByTraversal(@NonNull List<View> autofillableViews) {
         super.findAutofillableViewsByTraversal(autofillableViews);
@@ -1555,9 +1552,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     @UnsupportedAppUsage
     public void makeOptionalFitsSystemWindows() {
@@ -1569,9 +1564,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void makeFrameworkOptionalFitsSystemWindows() {
         super.makeFrameworkOptionalFitsSystemWindows();
@@ -1599,8 +1592,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
      * @param child The view whose visibility has changed
      * @param oldVisibility The previous visibility value (GONE, INVISIBLE, or VISIBLE).
      * @param newVisibility The new visibility value (GONE, INVISIBLE, or VISIBLE).
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     protected void onChildVisibilityChanged(View child, int oldVisibility, int newVisibility) {
         if (mTransition != null) {
@@ -2566,13 +2559,13 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected boolean hasHoveredChild() {
         return mFirstHoverTarget != null;
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected boolean pointInHoveredChild(MotionEvent event) {
         if (mFirstHoverTarget != null) {
@@ -2979,8 +2972,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
      * This is called within a tight loop, so you are not allowed to allocate objects, including
      * the return array. Instead, you should return a pre-allocated list that will be cleared
      * after the dispatch is finished.
-     * @hide
      */
+    @Hide
     public ArrayList<View> buildTouchDispatchChildList() {
         return buildOrderedChildList();
     }
@@ -3178,8 +3171,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
      * Returns true if a child view contains the specified point when transformed
      * into its coordinate space.
      * Child must not be null.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     protected boolean isTransformedTouchPointInView(float x, float y, View child,
             PointF outLocalPoint) {
@@ -3194,9 +3187,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         return isInView;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void transformPointToViewLocal(float[] point, View child) {
         point[0] += mScrollX - child.mLeft;
@@ -3553,9 +3544,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         return super.restoreFocusInCluster(direction);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public boolean restoreFocusNotInCluster() {
         if (mFocusedInCluster != null) {
@@ -3589,9 +3578,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
 
     /**
      * {@inheritDoc}
-     *
-     * @hide
      */
+    @Hide
     @Override
     public void dispatchStartTemporaryDetach() {
         super.dispatchStartTemporaryDetach();
@@ -3604,9 +3592,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
 
     /**
      * {@inheritDoc}
-     *
-     * @hide
      */
+    @Hide
     @Override
     public void dispatchFinishTemporaryDetach() {
         super.dispatchFinishTemporaryDetach();
@@ -3661,7 +3648,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean dispatchPopulateAccessibilityEventInternal(AccessibilityEvent event) {
         boolean handled = false;
@@ -3789,7 +3776,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         children.recycle();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void dispatchProvideContentCaptureStructure() {
         super.dispatchProvideContentCaptureStructure();
@@ -3809,7 +3796,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
      * Gets the children for autofill. Children for autofill are the first
      * level descendants that are important for autofill. The returned
      * child list object is pooled and the caller must recycle it once done.
-     * @hide */
+     */
+    @Hide
     private @NonNull ChildListForAutoFillOrContentCapture getChildrenForAutofill(
             @AutofillFlags int flags) {
         final ChildListForAutoFillOrContentCapture children = ChildListForAutoFillOrContentCapture
@@ -3842,7 +3830,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         return afm.shouldIncludeInvisibleViewInAssistStructure();
     }
 
-    /** @hide */
+    @Hide
     private void populateChildrenForAutofill(ArrayList<View> list, @AutofillFlags int flags) {
         final int childrenCount = mChildrenCount;
         if (childrenCount <= 0) {
@@ -3887,7 +3875,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         return children;
     }
 
-    /** @hide */
+    @Hide
     private void populateChildrenForContentCapture(ArrayList<View> list) {
         final int childrenCount = mChildrenCount;
         if (childrenCount <= 0) {
@@ -3923,7 +3911,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         return child;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void resetSubtreeAutofillIds() {
         super.resetSubtreeAutofillIds();
@@ -3934,7 +3922,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void onInitializeAccessibilityNodeInfoInternal(AccessibilityNodeInfo info) {
@@ -4013,7 +4001,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void notifySubtreeAccessibilityStateChangedIfNeeded() {
         if (!AccessibilityManager.getInstance(mContext).isEnabled() || mAttachInfo == null) {
@@ -4125,9 +4113,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         super.dispatchDetachedFromWindow();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     protected void internalSetPadding(int left, int top, int right, int bottom) {
         super.internalSetPadding(left, top, right, bottom);
@@ -4218,9 +4204,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public Bitmap createSnapshot(ViewDebug.CanvasProvider canvasProvider, boolean skipChildren) {
         int count = mChildrenCount;
@@ -4323,9 +4307,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         fillRect(canvas, paint, x1, y3, x4, y4);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected void onDebugDrawMargins(@NonNull Canvas canvas, Paint paint) {
         for (int i = 0; i < getChildCount(); i++) {
             View c = getChildAt(i);
@@ -4333,9 +4315,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected void onDebugDraw(@NonNull Canvas canvas) {
         Paint paint = getDebugPaint();
 
@@ -4640,9 +4620,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
      * display lists. It is called by getDisplayList() when the parent ViewGroup does not need
      * to recreate its own display list, which would happen if it went through the normal
      * draw/dispatchDraw mechanisms.
-     *
-     * @hide
      */
+    @Hide
     @Override
     @UnsupportedAppUsage
     protected void dispatchGetDisplayList() {
@@ -4912,9 +4891,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         return mChildTransformation;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     protected <T extends View> T findViewTraversal(@IdRes int id) {
         if (id == mID) {
@@ -4939,9 +4916,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     protected <T extends View> T findViewWithTagTraversal(Object tag) {
         if (tag != null && tag.equals(mTag)) {
@@ -4966,9 +4941,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     protected <T extends View> T findViewByPredicateTraversal(Predicate<View> predicate,
             View childToSkip) {
@@ -5028,9 +5001,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
      * This value is relative to the {@link #getChildAt(int) index} values in the normal
      * child list of this container, where any transient view at a particular index will
      * be drawn before any normal child at that same index.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void addTransientView(View view, int index) {
         if (index < 0 || view == null) {
@@ -5071,9 +5043,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
      * such transient view, this method does nothing.
      *
      * @param view The transient view to be removed
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void removeTransientView(View view) {
         if (mTransientViews == null) {
@@ -5101,9 +5072,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
      *
      * @see #addTransientView(View, int)
      * @return The number of transient views in this container
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public int getTransientViewCount() {
         return mTransientIndices == null ? 0 : mTransientIndices.size();
@@ -5117,9 +5087,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
      * and less than the value returned by {@link #getTransientViewCount()}.
      * @return The index of the transient view stored in the given position if the
      * position is valid, otherwise -1
-     *
-     * @hide
      */
+    @Hide
     public int getTransientViewIndex(int position) {
         if (position < 0 || mTransientIndices == null || position >= mTransientIndices.size()) {
             return -1;
@@ -5135,9 +5104,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
      * and less than the value returned by {@link #getTransientViewCount()}.
      * @return The transient view stored in the given position if the
      * position is valid, otherwise null
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public View getTransientView(int position) {
         if (mTransientViews == null || position >= mTransientViews.size()) {
@@ -5350,7 +5318,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         clearCachedLayoutMode();
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void destroyHardwareResources() {
         super.destroyHardwareResources();
@@ -6480,9 +6448,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
      * Offset the vertical location of all children of this view by the specified number of pixels.
      *
      * @param offset the number of pixels to offset
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void offsetChildrenTopAndBottom(int offset) {
         final int count = mChildrenCount;
@@ -6513,9 +6480,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
     /**
      * @param forceParentCheck true to guarantee that this call will propagate to all ancestors,
      *      false otherwise
-     *
-     * @hide
      */
+    @Hide
     public boolean getChildVisibleRect(
             View child, Rect r, android.graphics.Point offset, boolean forceParentCheck) {
         // It doesn't make a whole lot of sense to call this on a view that isn't attached,
@@ -6978,7 +6944,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         return new LayoutParams(getContext(), attrs);
     }
 
-    /** @hide */
+    @Hide
     public LayoutParams generateLayoutParams(Context inflationContext, AttributeSet attrs) {
         // Call the previous method for backwards compatibility
         return generateLayoutParams(attrs);
@@ -7484,9 +7450,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void subtractObscuredTouchableRegion(Region touchableRegion, View view) {
         final int childrenCount = mChildrenCount;
@@ -7516,9 +7480,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public boolean getChildLocalHitRegion(@NonNull View child, @NonNull Region region,
             @NonNull Matrix matrix, boolean isHover) {
@@ -7685,9 +7647,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
                 : DISPATCH_MODE_CONTINUE_ON_SUBTREE;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public boolean hasWindowInsetsAnimationCallback() {
         if (super.hasWindowInsetsAnimationCallback()) {
@@ -7997,9 +7957,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
      * starts all pending transitions prior to the drawing phase in the current traversal.
      *
      * @param transition The LayoutTransition to be started on the next traversal.
-     *
-     * @hide
      */
+    @Hide
     public void requestTransitionStart(LayoutTransition transition) {
         ViewRootImpl viewAncestor = getViewRootImpl();
         if (viewAncestor != null) {
@@ -8007,9 +7966,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public boolean resolveRtlPropertiesIfNeeded() {
         final boolean result = super.resolveRtlPropertiesIfNeeded();
@@ -8026,9 +7983,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         return result;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public boolean resolveLayoutDirection() {
         final boolean result = super.resolveLayoutDirection();
@@ -8044,9 +7999,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         return result;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public boolean resolveTextDirection() {
         final boolean result = super.resolveTextDirection();
@@ -8062,9 +8015,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         return result;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public boolean resolveTextAlignment() {
         final boolean result = super.resolveTextAlignment();
@@ -8080,9 +8031,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         return result;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void resolvePadding() {
@@ -8096,9 +8045,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     protected void resolveDrawables() {
         super.resolveDrawables();
@@ -8111,9 +8058,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void resolveLayoutParams() {
         super.resolveLayoutParams();
@@ -8288,12 +8233,12 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         return mNestedScrollAxes;
     }
 
-    /** @hide */
+    @Hide
     protected void onSetLayoutParams(View child, LayoutParams layoutParams) {
         requestLayout();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void captureTransitioningViews(List<View> transitioningViews) {
         if (getVisibility() != View.VISIBLE) {
@@ -8310,7 +8255,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void findNamedViews(Map<String, View> namedElements) {
         if (getVisibility() != VISIBLE && mGhostView == null) {
@@ -8523,8 +8468,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
 
         /**
          * Used internally by MarginLayoutParams.
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         LayoutParams() {
         }
@@ -8560,9 +8505,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
          * @param output the String to prepend to the internal representation
          * @return a String with the following format: output +
          *         "ViewGroup.LayoutParams={ width=WIDTH, height=HEIGHT }"
-         *
-         * @hide
          */
+        @Hide
         public String debug(String output) {
             return output + "ViewGroup.LayoutParams={ width="
                     + sizeToString(width) + ", height=" + sizeToString(height) + " }";
@@ -8573,9 +8517,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
          *
          * @param view the view that contains these layout parameters
          * @param canvas the canvas on which to draw
-         *
-         * @hide
          */
+        @Hide
         public void onDebugDraw(View view, Canvas canvas, Paint paint) {
         }
 
@@ -8584,9 +8527,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
          *
          * @param size the size to convert
          * @return a String instance representing the supplied size
-         *
-         * @hide
          */
+        @Hide
         protected static String sizeToString(int size) {
             if (size == WRAP_CONTENT) {
                 return "wrap-content";
@@ -8597,14 +8539,14 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
             return String.valueOf(size);
         }
 
-        /** @hide */
+        @Hide
         void encode(@NonNull ViewHierarchyEncoder encoder) {
             encoder.beginObject(this);
             encodeProperties(encoder);
             encoder.endObject();
         }
 
-        /** @hide */
+        @Hide
         protected void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
             encoder.addProperty("width", width);
             encoder.addProperty("height", height);
@@ -8684,8 +8626,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
 
         /**
          * The default start and end margin.
-         * @hide
          */
+        @Hide
         public static final int DEFAULT_MARGIN_RELATIVE = Integer.MIN_VALUE;
 
         /**
@@ -8697,9 +8639,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
          * Bit  5: need resolution
          *
          * Bit 6 to 7 not used
-         *
-         * @hide
          */
+        @Hide
         @ViewDebug.ExportedProperty(category = "layout", flagMapping = {
                 @ViewDebug.FlagToString(mask = LAYOUT_DIRECTION_MASK,
                         equals = LAYOUT_DIRECTION_MASK, name = "LAYOUT_DIRECTION"),
@@ -8847,8 +8788,9 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         }
 
         /**
-         * @hide Used internally.
+         * Used internally.
          */
+        @Hide
         public final void copyMarginsFrom(MarginLayoutParams source) {
             this.leftMargin = source.leftMargin;
             this.topMargin = source.topMargin;
@@ -8905,9 +8847,8 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
          * @attr ref android.R.styleable#ViewGroup_MarginLayout_layout_marginTop
          * @attr ref android.R.styleable#ViewGroup_MarginLayout_layout_marginEnd
          * @attr ref android.R.styleable#ViewGroup_MarginLayout_layout_marginBottom
-         *
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public void setMarginsRelative(int start, int top, int end, int bottom) {
             startMargin = start;
@@ -9077,16 +9018,12 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
             mMarginFlags &= ~NEED_RESOLUTION_MASK;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public boolean isLayoutRtl() {
             return ((mMarginFlags & LAYOUT_DIRECTION_MASK) == View.LAYOUT_DIRECTION_RTL);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @Override
         public void onDebugDraw(View view, Canvas canvas, Paint paint) {
             Insets oi = isLayoutModeOptical(view.mParent) ? view.getOpticalInsets() : Insets.NONE;
@@ -9103,7 +9040,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
                     paint);
         }
 
-        /** @hide */
+        @Hide
         @Override
         protected void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
             super.encodeProperties(encoder);
@@ -9542,7 +9479,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         canvas.drawLines(sDebugLines, paint);
     }
 
-    /** @hide */
+    @Hide
     @Override
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     protected void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
@@ -9562,7 +9499,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public final void onDescendantUnbufferedRequested() {
         // First look at the focused child for focused events

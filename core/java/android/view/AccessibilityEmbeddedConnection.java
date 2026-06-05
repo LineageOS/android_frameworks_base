@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Matrix;
@@ -28,9 +29,8 @@ import java.lang.ref.WeakReference;
 /**
  * This class is an interface this ViewRootImpl provides to the host view to the latter
  * can interact with the view hierarchy in SurfaceControlViewHost.
- *
- * @hide
  */
+@Hide
 final class AccessibilityEmbeddedConnection extends IAccessibilityEmbeddedConnection.Stub {
     private final WeakReference<ViewRootImpl> mViewRootImpl;
     private final Matrix mTmpWindowMatrix = new Matrix();

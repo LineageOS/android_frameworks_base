@@ -21,6 +21,7 @@ import static com.android.hardware.input.Flags.touchpadDisable;
 
 import android.Manifest;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.SuppressLint;
@@ -37,16 +38,17 @@ import android.view.ViewConfiguration;
  */
 @TestApi
 public class InputSettings {
+
     /**
      * Pointer Speed: The minimum (slowest) pointer speed (-7).
-     * @hide
      */
+    @Hide
     public static final int MIN_POINTER_SPEED = -7;
 
     /**
      * Pointer Speed: The maximum (fastest) pointer speed (7).
-     * @hide
      */
+    @Hide
     public static final int MAX_POINTER_SPEED = 7;
 
     /**
@@ -57,96 +59,92 @@ public class InputSettings {
 
     /**
      * Pointer Speed: The minimum (slowest) mouse scrolling speed (-7).
-     * @hide
      */
+    @Hide
     public static final int MIN_MOUSE_SCROLLING_SPEED = -7;
 
     /**
      * Pointer Speed: The maximum (fastest) mouse scrolling speed (7).
-     * @hide
      */
+    @Hide
     public static final int MAX_MOUSE_SCROLLING_SPEED = 7;
 
     /**
      * Pointer Speed: The default mouse scrolling speed (0).
-     * @hide
      */
+    @Hide
     public static final int DEFAULT_MOUSE_SCROLLING_SPEED = 0;
 
     /**
      * Bounce Keys Threshold: The default value of the threshold (500 ms).
-     *
-     * @hide
      */
+    @Hide
     public static final int DEFAULT_BOUNCE_KEYS_THRESHOLD_MILLIS = 500;
 
     /**
      * Slow Keys Threshold: The default value of the threshold (500 ms).
-     *
-     * @hide
      */
+    @Hide
     public static final int DEFAULT_SLOW_KEYS_THRESHOLD_MILLIS = 500;
 
     /**
      * The default acceleration value for mouse keys movement.
-     *
-     * @hide
      */
+    @Hide
     public static final float DEFAULT_MOUSE_KEYS_ACCELERATION = .2f;
 
     /**
      * The default max speed as a factor of the minimum speed for mouse keys movement.
-     *
-     * @hide
      */
+    @Hide
     public static final int DEFAULT_MOUSE_KEYS_MAX_SPEED = 5;
 
     /**
      * The maximum allowed obscuring opacity by UID to propagate touches (0 <= x <= 1).
-     * @hide
      */
+    @Hide
     public static final float DEFAULT_MAXIMUM_OBSCURING_OPACITY_FOR_TOUCH = .8f;
 
     /**
      * The maximum allowed Accessibility bounce keys threshold.
-     * @hide
      */
+    @Hide
     public static final int MAX_ACCESSIBILITY_BOUNCE_KEYS_THRESHOLD_MILLIS = 5000;
 
     /**
      * The maximum allowed Accessibility slow keys threshold.
-     * @hide
      */
+    @Hide
     public static final int MAX_ACCESSIBILITY_SLOW_KEYS_THRESHOLD_MILLIS = 5000;
 
     /**
      * Default value for {@link Settings.Secure#STYLUS_POINTER_ICON_ENABLED}.
-     * @hide
      */
+    @Hide
     public static final int DEFAULT_STYLUS_POINTER_ICON_ENABLED = 1;
 
     /**
      * The minimum allowed repeat keys timeout before starting key repeats.
-     * @hide
      */
+    @Hide
     public static final int MIN_KEY_REPEAT_TIMEOUT_MILLIS = 150;
 
     /**
      * The maximum allowed repeat keys timeout before starting key repeats.
-     * @hide
      */
+    @Hide
     public static final int MAX_KEY_REPEAT_TIMEOUT_MILLIS = 2000;
 
     /**
      * The minimum allowed repeat keys delay between successive key repeats.
-     * @hide
      */
+    @Hide
     public static final int MIN_KEY_REPEAT_DELAY_MILLIS = 20;
 
     /**
      * The maximum allowed repeat keys delay between successive key repeats.
-     * @hide
      */
+    @Hide
     public static final int MAX_KEY_REPEAT_DELAY_MILLIS = 2000;
 
     private InputSettings() {
@@ -162,9 +160,8 @@ public class InputSettings {
      * @param context The application context.
      * @return The pointer speed as a value between {@link #MIN_POINTER_SPEED} and
      * {@link #MAX_POINTER_SPEED}, or the default value {@link #DEFAULT_POINTER_SPEED}.
-     *
-     * @hide
      */
+    @Hide
     @SuppressLint("NonUserGetterCalled")
     public static int getPointerSpeed(Context context) {
         return Settings.System.getInt(context.getContentResolver(),
@@ -180,9 +177,8 @@ public class InputSettings {
      * @param context The application context.
      * @param speed The pointer speed as a value between {@link #MIN_POINTER_SPEED} and
      * {@link #MAX_POINTER_SPEED}, or the default value {@link #DEFAULT_POINTER_SPEED}.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.WRITE_SETTINGS)
     public static void setPointerSpeed(Context context, int speed) {
         if (speed < MIN_POINTER_SPEED || speed > MAX_POINTER_SPEED) {
@@ -204,9 +200,8 @@ public class InputSettings {
      * <p>The value returned is between 0 (inclusive) and 1 (inclusive).
      *
      * @see LayoutParams#FLAG_NOT_TOUCHABLE
-     *
-     * @hide
      */
+    @Hide
     @FloatRange(from = 0, to = 1)
     public static float getMaximumObscuringOpacityForTouch(Context context) {
         return Settings.Global.getFloat(context.getContentResolver(),
@@ -251,8 +246,8 @@ public class InputSettings {
 
     /**
      * Whether stylus has ever been used on device (false by default).
-     * @hide
      */
+    @Hide
     public static boolean isStylusEverUsed(@NonNull Context context) {
         return Settings.Global.getInt(context.getContentResolver(),
                         Settings.Global.STYLUS_EVER_USED, 0) == 1;
@@ -261,8 +256,8 @@ public class InputSettings {
     /**
      * Set whether stylus has ever been used on device.
      * Should only ever be set to true once after stylus first usage.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
     public static void setStylusEverUsed(@NonNull Context context, boolean stylusEverUsed) {
         Settings.Global.putInt(context.getContentResolver(),
@@ -278,9 +273,8 @@ public class InputSettings {
      * @param context The application context.
      * @return The pointer speed as a value between {@link #MIN_POINTER_SPEED} and
      * {@link #MAX_POINTER_SPEED}, or the default value {@link #DEFAULT_POINTER_SPEED}.
-     *
-     * @hide
      */
+    @Hide
     public static int getTouchpadPointerSpeed(@NonNull Context context) {
         return Settings.System.getIntForUser(context.getContentResolver(),
                 Settings.System.TOUCHPAD_POINTER_SPEED, DEFAULT_POINTER_SPEED,
@@ -295,9 +289,8 @@ public class InputSettings {
      * @param context The application context.
      * @param speed The pointer speed as a value between {@link #MIN_POINTER_SPEED} and
      * {@link #MAX_POINTER_SPEED}, or the default value {@link #DEFAULT_POINTER_SPEED}.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.WRITE_SETTINGS)
     public static void setTouchpadPointerSpeed(@NonNull Context context, int speed) {
         if (speed < MIN_POINTER_SPEED || speed > MAX_POINTER_SPEED) {
@@ -316,9 +309,8 @@ public class InputSettings {
      *
      * @param context The application context.
      * @return Whether the touchpad should use natural scrolling.
-     *
-     * @hide
      */
+    @Hide
     public static boolean useTouchpadNaturalScrolling(@NonNull Context context) {
         return Settings.System.getIntForUser(context.getContentResolver(),
                 Settings.System.TOUCHPAD_NATURAL_SCROLLING, 1, UserHandle.USER_CURRENT) == 1;
@@ -332,9 +324,8 @@ public class InputSettings {
      *
      * @param context The application context.
      * @param enabled Will enable natural scroll if true, disable it if false
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.WRITE_SETTINGS)
     public static void setTouchpadNaturalScrolling(@NonNull Context context, boolean enabled) {
         Settings.System.putIntForUser(context.getContentResolver(),
@@ -349,9 +340,8 @@ public class InputSettings {
      *
      * @param context The application context.
      * @return Whether the touchpad should use tap to click.
-     *
-     * @hide
      */
+    @Hide
     public static boolean useTouchpadTapToClick(@NonNull Context context) {
         return Settings.System.getIntForUser(context.getContentResolver(),
                 Settings.System.TOUCHPAD_TAP_TO_CLICK, 1, UserHandle.USER_CURRENT) == 1;
@@ -364,9 +354,8 @@ public class InputSettings {
      *
      * @param context The application context.
      * @param enabled Will enable tap to click if true, disable it if false
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.WRITE_SETTINGS)
     public static void setTouchpadTapToClick(@NonNull Context context, boolean enabled) {
         Settings.System.putIntForUser(context.getContentResolver(),
@@ -378,9 +367,8 @@ public class InputSettings {
      * Whether touchpad acceleration is enabled or not.
      *
      * @param context The application context.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isTouchpadAccelerationEnabled(@NonNull Context context) {
         return Settings.System.getIntForUser(context.getContentResolver(),
                 Settings.System.TOUCHPAD_ACCELERATION_ENABLED, 1, UserHandle.USER_CURRENT)
@@ -393,8 +381,8 @@ public class InputSettings {
     * @param context The application context.
     * @param enabled Will enable touchpad acceleration if true, disable it if
     *                false.
-    * @hide
     */
+   @Hide
     @RequiresPermission(Manifest.permission.WRITE_SETTINGS)
     public static void setTouchpadAccelerationEnabled(@NonNull Context context,
             boolean enabled) {
@@ -405,9 +393,8 @@ public class InputSettings {
 
     /**
      * Returns true if the feature flag for disabling touchpads is enabled.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isTouchpadDisableFeatureFlagEnabled() {
         return touchpadDisable();
     }
@@ -417,9 +404,8 @@ public class InputSettings {
      *
      * @param context The application context.
      * @return Whether it is allowed to show touchpad visualizer or not.
-     *
-     * @hide
      */
+    @Hide
     public static boolean useTouchpadVisualizer(@NonNull Context context) {
         return Settings.System.getIntForUser(context.getContentResolver(),
                 Settings.System.TOUCHPAD_VISUALIZER, 0, UserHandle.USER_CURRENT) == 1;
@@ -430,9 +416,8 @@ public class InputSettings {
      *
      * @param context The application context.
      * @param enabled Will enable touchpad visualizer if true, disable it if false
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.WRITE_SETTINGS)
     public static void setTouchpadVisualizer(@NonNull Context context, boolean enabled) {
         Settings.System.putIntForUser(context.getContentResolver(),
@@ -446,9 +431,8 @@ public class InputSettings {
      *
      * @param context The application context.
      * @return Whether the touchpad should allow tap dragging.
-     *
-     * @hide
      */
+    @Hide
     public static boolean useTouchpadTapDragging(@NonNull Context context) {
         return Settings.System.getIntForUser(context.getContentResolver(),
                 Settings.System.TOUCHPAD_TAP_DRAGGING, 0, UserHandle.USER_CURRENT) == 1;
@@ -461,9 +445,8 @@ public class InputSettings {
      *
      * @param context The application context.
      * @param enabled Will enable tap dragging if true, disable it if false
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.WRITE_SETTINGS)
     public static void setTouchpadTapDragging(@NonNull Context context, boolean enabled) {
         Settings.System.putIntForUser(context.getContentResolver(),
@@ -478,9 +461,8 @@ public class InputSettings {
      *
      * @param context The application context.
      * @return Whether the touchpad should use the right click zone.
-     *
-     * @hide
      */
+    @Hide
     public static boolean useTouchpadRightClickZone(@NonNull Context context) {
         return Settings.System.getIntForUser(context.getContentResolver(),
                 Settings.System.TOUCHPAD_RIGHT_CLICK_ZONE, 0, UserHandle.USER_CURRENT) == 1;
@@ -493,9 +475,8 @@ public class InputSettings {
      *
      * @param context The application context.
      * @param enabled Will enable the right click zone if true, disable it if false
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.WRITE_SETTINGS)
     public static void setTouchpadRightClickZone(@NonNull Context context, boolean enabled) {
         Settings.System.putIntForUser(context.getContentResolver(),
@@ -511,9 +492,8 @@ public class InputSettings {
      *
      * @param context The application context.
      * @return Whether three-finger taps should trigger the shortcut.
-     *
-     * @hide
      */
+    @Hide
     public static boolean useTouchpadThreeFingerTapShortcut(@NonNull Context context) {
         int customizedShortcut = Settings.System.getIntForUser(context.getContentResolver(),
                 Settings.System.TOUCHPAD_THREE_FINGER_TAP_CUSTOMIZATION,
@@ -527,9 +507,8 @@ public class InputSettings {
      *
      * @param context The application context.
      * @return Whether system gestures on touchpads are enabled
-     *
-     * @hide
      */
+    @Hide
     public static boolean useTouchpadSystemGestures(@NonNull Context context) {
         return Settings.System.getIntForUser(context.getContentResolver(),
                 Settings.System.TOUCHPAD_SYSTEM_GESTURES, 1, UserHandle.USER_CURRENT) == 1;
@@ -540,9 +519,8 @@ public class InputSettings {
      *
      * @param context The application context.
      * @param enabled True to enable system gestures.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.WRITE_SETTINGS)
     public static void setTouchpadSystemGesturesEnabled(@NonNull Context context, boolean enabled) {
         Settings.System.putIntForUser(context.getContentResolver(),
@@ -554,9 +532,8 @@ public class InputSettings {
      *
      * @param context The application context.
      * @return Whether touchpads are enabled
-     *
-     * @hide
      */
+    @Hide
     public static boolean useTouchpads(@NonNull Context context) {
         if (!isTouchpadDisableFeatureFlagEnabled()) {
             return true;
@@ -570,9 +547,8 @@ public class InputSettings {
      *
      * @param context The application context.
      * @param enabled True to enable touchpads.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.WRITE_SETTINGS)
     public static void setTouchpadsEnabled(@NonNull Context context, boolean enabled) {
         if (!isTouchpadDisableFeatureFlagEnabled()) {
@@ -584,9 +560,8 @@ public class InputSettings {
 
     /**
      * Whether a pointer icon will be shown over the location of a stylus pointer.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isStylusPointerIconEnabled(@NonNull Context context,
             boolean forceReloadSetting) {
         if (InputProperties.force_enable_stylus_pointer_icon().orElse(false)) {
@@ -609,10 +584,9 @@ public class InputSettings {
 
     /**
      * Whether a pointer icon will be shown over the location of a stylus pointer.
-     *
-     * @hide
      * @see #isStylusPointerIconEnabled(Context, boolean)
      */
+    @Hide
     public static boolean isStylusPointerIconEnabled(@NonNull Context context) {
         return isStylusPointerIconEnabled(context, false /* forceReloadSetting */);
     }
@@ -622,9 +596,8 @@ public class InputSettings {
      *
      * @param context The application context.
      * @return Whether the mouse scrolling is accelerated based on the user's scrolling speed.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isMouseScrollingAccelerationEnabled(@NonNull Context context) {
         return Settings.System.getIntForUser(context.getContentResolver(),
             Settings.System.MOUSE_SCROLLING_ACCELERATION, 1, UserHandle.USER_CURRENT) == 1;
@@ -635,9 +608,8 @@ public class InputSettings {
      *
      * @param context The application context.
      * @param scrollingAcceleration Whether mouse scrolling acceleration is enabled.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.WRITE_SETTINGS)
     public static void setMouseScrollingAcceleration(@NonNull Context context,
             boolean scrollingAcceleration) {
@@ -655,9 +627,8 @@ public class InputSettings {
      * @return The mouse scrolling speed as a value between {@link #MIN_MOUSE_SCROLLING_SPEED} and
      *         {@link #MAX_MOUSE_SCROLLING_SPEED}, or the default value
      *         {@link #DEFAULT_MOUSE_SCROLLING_SPEED}.
-     *
-     * @hide
      */
+    @Hide
     public static int getMouseScrollingSpeed(@NonNull Context context) {
         return Settings.System.getIntForUser(context.getContentResolver(),
                 Settings.System.MOUSE_SCROLLING_SPEED, DEFAULT_MOUSE_SCROLLING_SPEED,
@@ -673,9 +644,8 @@ public class InputSettings {
      * @param speed The mouse scrolling speed as a value between {@link #MIN_MOUSE_SCROLLING_SPEED}
      *              and {@link #MAX_MOUSE_SCROLLING_SPEED}, or the default value
      *              {@link #DEFAULT_MOUSE_SCROLLING_SPEED}.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.WRITE_SETTINGS)
     public static void setMouseScrollingSpeed(@NonNull Context context, int speed) {
         if (isMouseScrollingAccelerationEnabled(context)) {
@@ -696,9 +666,8 @@ public class InputSettings {
      * @param context The application context.
      * @return Whether the mouse will have its vertical scrolling reversed
      * (scroll down to move up).
-     *
-     * @hide
      */
+    @Hide
     public static boolean isMouseReverseVerticalScrollingEnabled(@NonNull Context context) {
         return Settings.System.getIntForUser(context.getContentResolver(),
                 Settings.System.MOUSE_REVERSE_VERTICAL_SCROLLING, 0, UserHandle.USER_CURRENT)
@@ -710,9 +679,8 @@ public class InputSettings {
      *
      * @param context The application context.
      * @param reverseScrolling Whether reverse scrolling is enabled.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.WRITE_SETTINGS)
     public static void setMouseReverseVerticalScrolling(@NonNull Context context,
             boolean reverseScrolling) {
@@ -728,9 +696,8 @@ public class InputSettings {
      * @return Whether mice will have their primary buttons swapped, so that left clicking will
      * perform the secondary action (e.g. show menu) and right clicking will perform the primary
      * action.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isMouseSwapPrimaryButtonEnabled(@NonNull Context context) {
         return Settings.System.getIntForUser(context.getContentResolver(),
                 Settings.System.MOUSE_SWAP_PRIMARY_BUTTON, 0, UserHandle.USER_CURRENT)
@@ -743,9 +710,8 @@ public class InputSettings {
      *
      * @param context The application context.
      * @param swapPrimaryButton Whether swapping the primary button is enabled.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.WRITE_SETTINGS)
     public static void setMouseSwapPrimaryButton(@NonNull Context context,
             boolean swapPrimaryButton) {
@@ -758,9 +724,8 @@ public class InputSettings {
      * Whether cursor acceleration is enabled or not for connected mice.
      *
      * @param context The application context.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isMousePointerAccelerationEnabled(@NonNull Context context) {
         return Settings.System.getIntForUser(context.getContentResolver(),
                 Settings.System.MOUSE_POINTER_ACCELERATION_ENABLED, 1, UserHandle.USER_CURRENT)
@@ -777,8 +742,8 @@ public class InputSettings {
     * @param context The application context.
     * @param enabled Will enable mouse acceleration if true, disable it if
     *                false.
-    * @hide
     */
+   @Hide
     @RequiresPermission(Manifest.permission.WRITE_SETTINGS)
     public static void setMouseAccelerationEnabled(@NonNull Context context,
             boolean enabled) {
@@ -795,9 +760,8 @@ public class InputSettings {
      * that allows the user to configure the device to ignore rapid, repeated keypresses of the
      * same key.
      * </p>
-     *
-     * @hide
      */
+    @Hide
     public static boolean isAccessibilityBounceKeysEnabled(@NonNull Context context) {
         return getAccessibilityBounceKeysThreshold(context) != 0;
     }
@@ -852,9 +816,8 @@ public class InputSettings {
      * allows the user to specify the duration for which one must press-and-hold a key before the
      * system accepts the keypress.
      * </p>
-     *
-     * @hide
      */
+    @Hide
     public static boolean isAccessibilitySlowKeysEnabled(@NonNull Context context) {
         return getAccessibilitySlowKeysThreshold(context) != 0;
     }
@@ -981,9 +944,8 @@ public class InputSettings {
      * that allows the user to use the keys on the keyboard to control the mouse pointer and
      * other perform other mouse functionality.
      * </p>
-     *
-     * @hide
      */
+    @Hide
     public static float getAccessibilityMouseKeysAcceleration(@NonNull Context context) {
         return Settings.Secure.getFloatForUser(context.getContentResolver(),
                 Settings.Secure.ACCESSIBILITY_MOUSE_KEYS_ACCELERATION,
@@ -999,9 +961,8 @@ public class InputSettings {
      * that allows the user to use the keys on the keyboard to control the mouse pointer and
      * other perform other mouse functionality.
      * </p>
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
     public static void setAccessibilityMouseKeysAcceleration(@NonNull Context context,
             float acceleration) {
@@ -1019,9 +980,8 @@ public class InputSettings {
      * that allows the user to use the keys on the keyboard to control the mouse pointer and
      * other perform other mouse functionality.
      * </p>
-     *
-     * @hide
      */
+    @Hide
     public static int getAccessibilityMouseKeysMaxSpeed(@NonNull Context context) {
         return Settings.Secure.getIntForUser(context.getContentResolver(),
                 Settings.Secure.ACCESSIBILITY_MOUSE_KEYS_MAX_SPEED,
@@ -1037,9 +997,8 @@ public class InputSettings {
      * that allows the user to use the keys on the keyboard to control the mouse pointer and
      * other perform other mouse functionality.
      * </p>
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.WRITE_SETTINGS)
     public static void setAccessibilityMouseKeysMaxSpeed(@NonNull Context context,
             int maxSpeed) {
@@ -1059,8 +1018,8 @@ public class InputSettings {
      * </p>
      * @param context The application context.
      * @return Whether user can use primary keys to control the Mouse Key.
-     * @hide
      */
+     @Hide
     public static boolean isPrimaryKeysForMouseKeysEnabled(@NonNull Context context) {
         return Settings.Secure.getIntForUser(context.getContentResolver(),
                 Settings.Secure.ACCESSIBILITY_MOUSE_KEYS_USE_PRIMARY_KEYS,
@@ -1075,9 +1034,8 @@ public class InputSettings {
      * that allows the user to use the keys on the keyboard to control the mouse pointer and
      * other perform other mouse functionality.
      * </p>
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.WRITE_SETTINGS)
     public static void setPrimaryKeysForMouseKeysEnabled(
             @NonNull Context context, boolean enabled) {
@@ -1239,9 +1197,8 @@ public class InputSettings {
      * ‘Customizable key gestures’ is a feature which allows users to customize key based
      * shortcuts on the physical keyboard.
      * </p>
-     *
-     * @hide
      */
+    @Hide
     public static boolean isCustomizableInputGesturesFeatureFlagEnabled() {
         return enableCustomizableInputGestures();
     }

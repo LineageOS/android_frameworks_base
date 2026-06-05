@@ -23,6 +23,7 @@ import static android.window.WindowProviderService.isWindowProviderService;
 import static com.android.window.flags.Flags.screenRecordingCallbacks;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -94,8 +95,8 @@ import java.util.function.IntConsumer;
  *
  * @see WindowManager
  * @see WindowManagerGlobal
- * @hide
  */
+@Hide
 public final class WindowManagerImpl implements WindowManager {
     private static final String TAG = "WindowManager";
 

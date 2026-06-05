@@ -20,6 +20,7 @@ import static android.view.flags.Flags.FLAG_SURFACE_VIEW_SET_BLUR_REGIONS;
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.RectF;
 
@@ -120,8 +121,8 @@ public final class RoundedRectBlurRegion extends BlurRegion {
      * @param scaleX horizontal scale to apply to the region's coordinates
      * @param scaleY vertical scale to apply to the region's coordinates
      * @return float array containing the region parameters
-     * @hide
      */
+    @Hide
     @Override
     @NonNull
     public float[] toFloatArray(int offsetX, int offsetY, float scaleX, float scaleY) {

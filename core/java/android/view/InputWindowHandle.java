@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.graphics.Matrix;
@@ -33,8 +34,8 @@ import java.lang.ref.WeakReference;
 /**
  * Functions as a handle for a window that can receive input, and allows for the behavior of the
  * input window to be configured.
- * @hide
  */
+@Hide
 public final class InputWindowHandle {
     /**
      * An internal annotation for all the {@link android.os.InputConfig} flags that can be

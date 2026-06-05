@@ -18,15 +18,15 @@ package android.view;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
+import android.annotation.Hide;
 import android.graphics.RenderNode;
 
 import androidx.annotation.NonNull;
 
 /**
  * Maps a View to a RenderNode's AnimationHost
- *
- * @hide
  */
+@Hide
 public class ViewAnimationHostBridge extends AnimatorListenerAdapter
         implements RenderNode.AnimationHost {
     private final View mView;

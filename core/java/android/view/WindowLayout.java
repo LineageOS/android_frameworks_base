@@ -34,6 +34,7 @@ import static android.view.WindowManager.LayoutParams.TYPE_BASE_APPLICATION;
 import static android.view.WindowManager.LayoutParams.TYPE_INPUT_METHOD;
 import static android.view.WindowManager.LayoutParams.TYPE_SYSTEM_ERROR;
 
+import android.annotation.Hide;
 import android.app.WindowConfiguration;
 import android.app.WindowConfiguration.WindowingMode;
 import android.graphics.Insets;
@@ -45,8 +46,8 @@ import android.window.ClientWindowFrames;
 
 /**
  * Computes window frames.
- * @hide
  */
+@Hide
 public class WindowLayout {
     private static final String TAG = WindowLayout.class.getSimpleName();
     private static final boolean DEBUG = false;

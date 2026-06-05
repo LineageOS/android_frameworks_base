@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Matrix;
@@ -716,8 +717,8 @@ public interface ViewParent {
      * @param touchableRegion The touchable region we want to modify.
      * @param view A child view of this ViewGroup which indicates the z-order of the touchable
      *             region.
-     * @hide
      */
+    @Hide
     default void subtractObscuredTouchableRegion(Region touchableRegion, View view) {
     }
 
@@ -743,8 +744,8 @@ public interface ViewParent {
      * @param isHover if true it will return the hover events' hit region, otherwise it will
      *               return the touch events' hit region.
      * @return true if the returned region is not empty.
-     * @hide
      */
+    @Hide
     default boolean getChildLocalHitRegion(@NonNull View child, @NonNull Region region,
             @NonNull Matrix matrix, boolean isHover) {
         region.setEmpty();
@@ -757,8 +758,8 @@ public interface ViewParent {
      * request unbuffered dispatch.
      *
      * @see View#requestUnbufferedDispatch(int)
-     * @hide
      */
+    @Hide
     default void onDescendantUnbufferedRequested() {
         if (getParent() != null) {
             getParent().onDescendantUnbufferedRequested();

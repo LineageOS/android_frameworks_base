@@ -21,6 +21,7 @@ import static android.view.WindowInsets.Side.LEFT;
 import static android.view.WindowInsets.Side.RIGHT;
 import static android.view.WindowInsets.Side.TOP;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.Rect;
 import android.os.Parcel;
@@ -30,8 +31,8 @@ import android.view.WindowInsets.Side.InsetsSide;
 
 /**
  * Describes a bounding rectangle relative to an insets source frame.
- * @hide
  */
+@Hide
 public class InsetsBoundingRect implements Parcelable {
     @InsetsSide
     private static final int ALIGNMENT_MASK_HORIZONTAL = LEFT | RIGHT;

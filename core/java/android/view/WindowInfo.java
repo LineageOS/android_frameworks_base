@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.app.ActivityTaskManager;
 import android.graphics.Matrix;
 import android.graphics.Region;
@@ -32,9 +33,8 @@ import java.util.List;
 /**
  * This class represents information about a window from the
  * window manager to another part of the system.
- *
- * @hide
  */
+@Hide
 public class WindowInfo implements Parcelable {
     private static final int MAX_POOL_SIZE = 10;
 

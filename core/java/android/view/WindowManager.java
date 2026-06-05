@@ -80,6 +80,7 @@ import android.Manifest.permission;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -164,35 +165,43 @@ import java.util.function.IntConsumer;
 @SystemService(Context.WINDOW_SERVICE)
 public interface WindowManager extends ViewManager {
 
-    /** @hide */
+    @Hide
     int DOCKED_INVALID = -1;
-    /** @hide */
+
+    @Hide
     int DOCKED_LEFT = 1;
-    /** @hide */
+
+    @Hide
     int DOCKED_TOP = 2;
-    /** @hide */
+
+    @Hide
     int DOCKED_RIGHT = 3;
-    /** @hide */
+
+    @Hide
     int DOCKED_BOTTOM = 4;
 
-    /** @hide */
+    @Hide
     String INPUT_CONSUMER_PIP = "pip_input_consumer";
-    /** @hide */
+
+    @Hide
     String INPUT_CONSUMER_NAVIGATION = "nav_input_consumer";
-    /** @hide */
+
+    @Hide
     String INPUT_CONSUMER_WALLPAPER = "wallpaper_input_consumer";
-    /** @hide */
+
+    @Hide
     String INPUT_CONSUMER_RECENTS_ANIMATION = "recents_animation_input_consumer";
 
-    /** @hide */
+    @Hide
     int SHELL_ROOT_LAYER_DIVIDER = 0;
-    /** @hide */
+
+    @Hide
     int SHELL_ROOT_LAYER_PIP = 1;
 
     /**
      * Declares the layer the shell root will belong to. This is for z-ordering.
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "SHELL_ROOT_LAYER_" }, value = {
             SHELL_ROOT_LAYER_DIVIDER,
             SHELL_ROOT_LAYER_PIP
@@ -202,114 +211,112 @@ public interface WindowManager extends ViewManager {
 
     /**
      * Not set up for a transition.
-     * @hide
      */
+    @Hide
     int TRANSIT_OLD_UNSET = -1;
 
     /**
      * No animation for transition.
-     * @hide
      */
+    @Hide
     int TRANSIT_OLD_NONE = 0;
 
     /**
      * A window in a new activity is being opened on top of an existing one in the same task.
-     * @hide
      */
+    @Hide
     int TRANSIT_OLD_ACTIVITY_OPEN = 6;
 
     /**
      * The window in the top-most activity is being closed to reveal the previous activity in the
      * same task.
-     * @hide
      */
+    @Hide
     int TRANSIT_OLD_ACTIVITY_CLOSE = 7;
 
     /**
      * A window in a new task is being opened on top of an existing one in another activity's task.
-     * @hide
      */
+    @Hide
     int TRANSIT_OLD_TASK_OPEN = 8;
 
     /**
      * A window in an existing task is being displayed on top of an existing one in another
      * activity's task.
-     * @hide
      */
+    @Hide
     int TRANSIT_OLD_TASK_TO_FRONT = 10;
 
     /**
      * A window in an existing task is being put below all other tasks.
-     * @hide
      */
+    @Hide
     int TRANSIT_OLD_TASK_TO_BACK = 11;
 
     /**
      * A window in a new activity that doesn't have a wallpaper is being opened on top of one that
      * does, effectively closing the wallpaper.
-     * @hide
      */
+    @Hide
     int TRANSIT_OLD_WALLPAPER_CLOSE = 12;
 
     /**
      * A window in a new activity that does have a wallpaper is being opened on one that didn't,
      * effectively opening the wallpaper.
-     * @hide
      */
+    @Hide
     int TRANSIT_OLD_WALLPAPER_OPEN = 13;
 
     /**
      * Keyguard is going away.
-     * @hide
      */
+    @Hide
     int TRANSIT_OLD_KEYGUARD_GOING_AWAY = 20;
 
     /**
      * Keyguard is going away with showing an activity behind that requests wallpaper.
-     * @hide
      */
+    @Hide
     int TRANSIT_OLD_KEYGUARD_GOING_AWAY_ON_WALLPAPER = 21;
 
     /**
      * Keyguard is being occluded by non-Dream.
-     * @hide
      */
+    @Hide
     int TRANSIT_OLD_KEYGUARD_OCCLUDE = 22;
 
     /**
      * Keyguard is being occluded by Dream.
-     * @hide
      */
+    @Hide
     int TRANSIT_OLD_KEYGUARD_OCCLUDE_BY_DREAM = 33;
 
     /**
      * Keyguard is being unoccluded.
-     * @hide
      */
+    @Hide
     int TRANSIT_OLD_KEYGUARD_UNOCCLUDE = 23;
 
     /**
      * A window in a new task fragment is being opened.
-     * @hide
      */
+    @Hide
     int TRANSIT_OLD_TASK_FRAGMENT_OPEN = 28;
 
     /**
      * A window in the top-most activity of task fragment is being closed to reveal the activity
      * below.
-     * @hide
      */
+    @Hide
     int TRANSIT_OLD_TASK_FRAGMENT_CLOSE = 29;
 
     /**
      * A window of task fragment is changing bounds.
-     * @hide
      */
+    @Hide
     int TRANSIT_OLD_TASK_FRAGMENT_CHANGE = 30;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = { "TRANSIT_OLD_" }, value = {
             TRANSIT_OLD_UNSET,
             TRANSIT_OLD_NONE,
@@ -331,87 +338,102 @@ public interface WindowManager extends ViewManager {
     @Retention(RetentionPolicy.SOURCE)
     @interface TransitionOldType {}
 
-    /** @hide */
+    @Hide
     int TRANSIT_NONE = 0;
+
     /**
      * A window that didn't exist before has been created and made visible.
-     * @hide
      */
+    @Hide
     int TRANSIT_OPEN = 1;
+
     /**
      * A window that was visible no-longer exists (was finished or destroyed).
-     * @hide
      */
+    @Hide
     int TRANSIT_CLOSE = 2;
+
     /**
      * A window that already existed but was not visible is made visible.
-     * @hide
      */
+    @Hide
     int TRANSIT_TO_FRONT = 3;
+
     /**
      * A window that was visible is made invisible but still exists.
-     * @hide
      */
+    @Hide
     int TRANSIT_TO_BACK = 4;
-    /** @hide */
+
+    @Hide
     int TRANSIT_RELAUNCH = 5;
+
     /**
      * A window is visible before and after but changes in some way (eg. it resizes or changes
      * windowing-mode).
-     * @hide
      */
+    @Hide
     int TRANSIT_CHANGE = 6;
+
     /**
      * The keyguard was visible and has been dismissed.
      * @deprecated use {@link #TRANSIT_TO_BACK} + {@link #TRANSIT_FLAG_KEYGUARD_GOING_AWAY} for
      *             keyguard going away with Shell transition.
-     * @hide
      */
+    @Hide
     @Deprecated
     int TRANSIT_KEYGUARD_GOING_AWAY = 7;
+
     /**
      * A window is appearing above a locked keyguard.
      * @deprecated use {@link #TRANSIT_TO_FRONT} + {@link #TRANSIT_FLAG_KEYGUARD_OCCLUDING} for
      *             keyguard occluding with Shell transition.
-     * @hide
      */
+    @Hide
     int TRANSIT_KEYGUARD_OCCLUDE = 8;
+
     /**
      * A window is made invisible revealing a locked keyguard.
      * @deprecated use {@link #TRANSIT_TO_BACK} + {@link #TRANSIT_FLAG_KEYGUARD_UNOCCLUDING} for
      *             keyguard occluding with Shell transition.
-     * @hide
      */
+    @Hide
     int TRANSIT_KEYGUARD_UNOCCLUDE = 9;
+
     /**
      * A window is starting to enter PiP.
-     * @hide
      */
+    @Hide
     int TRANSIT_PIP = 10;
+
     /**
      * The screen is turning on.
-     * @hide
      */
+    @Hide
     int TRANSIT_WAKE = 11;
+
     /**
      * The screen is turning off. This is used as a message to stop all animations.
-     * @hide
      */
+    @Hide
     int TRANSIT_SLEEP = 12;
+
     /**
      * An Activity was going to be visible from back navigation.
-     * @hide
      */
+    @Hide
     int TRANSIT_PREPARE_BACK_NAVIGATION = 13;
+
     /**
      * An Activity was going to be invisible from back navigation.
-     * @hide
      */
+    @Hide
     int TRANSIT_CLOSE_PREPARE_BACK_NAVIGATION = 14;
+
     /**
      * Lock task mode is starting.
-     * @hide
      */
+    @Hide
     int TRANSIT_START_LOCK_TASK_MODE = 15;
 
     /**
@@ -421,13 +443,11 @@ public interface WindowManager extends ViewManager {
      * split-screen using a custom type for it's snap-to-dismiss action. By using a custom type,
      * Shell can properly dispatch the results of that transition to the split-screen
      * implementation.
-     * @hide
      */
+    @Hide
     int TRANSIT_FIRST_CUSTOM = 1000;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = { "TRANSIT_" }, value = {
             TRANSIT_NONE,
             TRANSIT_OPEN,
@@ -452,116 +472,114 @@ public interface WindowManager extends ViewManager {
 
     /**
      * Transition flag: Keyguard is going away, but keeping the notification shade open
-     * @hide
      */
+    @Hide
     int TRANSIT_FLAG_KEYGUARD_GOING_AWAY_TO_SHADE = (1 << 0); // 0x1
 
     /**
      * Transition flag: Keyguard is going away, but doesn't want an animation for it
-     * @hide
      */
+    @Hide
     int TRANSIT_FLAG_KEYGUARD_GOING_AWAY_NO_ANIMATION = (1 << 1); // 0x2
 
     /**
      * Transition flag: Keyguard is going away while it was showing the system wallpaper.
-     * @hide
      */
+    @Hide
     int TRANSIT_FLAG_KEYGUARD_GOING_AWAY_WITH_WALLPAPER = (1 << 2); // 0x4
 
     /**
      * Transition flag: Keyguard is going away with subtle animation.
-     * @hide
      */
+    @Hide
     int TRANSIT_FLAG_KEYGUARD_GOING_AWAY_SUBTLE_ANIMATION = (1 << 3); // 0x8
 
     /**
      * Transition flag: App is crashed.
-     * @hide
      */
+    @Hide
     int TRANSIT_FLAG_APP_CRASHED = (1 << 4); // 0x10
 
     /**
      * Transition flag: A window in a new task is being opened behind an existing one in another
      * activity's task.
-     * @hide
      */
+    @Hide
     int TRANSIT_FLAG_OPEN_BEHIND = (1 << 5); // 0x20
 
     /**
      * Transition flag: The keyguard is locked throughout the whole transition.
-     * @hide
      */
+    @Hide
     int TRANSIT_FLAG_KEYGUARD_LOCKED = (1 << 6); // 0x40
 
     /**
      * Transition flag: Indicates that this transition is for recents animation.
      * TODO(b/188669821): Remove once special-case logic moves to shell.
-     * @hide
      */
+    @Hide
     int TRANSIT_FLAG_IS_RECENTS = (1 << 7); // 0x80
 
     /**
      * Transition flag: Indicates that keyguard should go away with this transition.
-     * @hide
      */
+    @Hide
     int TRANSIT_FLAG_KEYGUARD_GOING_AWAY = (1 << 8); // 0x100
 
     /**
      * Transition flag: Keyguard is going away to the launcher, and it needs us to clear the task
      * snapshot of the launcher because it has changed something in the Launcher window.
-     * @hide
      */
+    @Hide
     int TRANSIT_FLAG_KEYGUARD_GOING_AWAY_TO_LAUNCHER_CLEAR_SNAPSHOT = (1 << 9); // 0x200
 
     /**
      * Transition flag: The transition is prepared when nothing is visible on screen, e.g. screen
      * is off. The animation handlers can decide whether to skip animations.
-     * @hide
      */
+    @Hide
     int TRANSIT_FLAG_INVISIBLE = (1 << 10); // 0x400
 
     /**
      * Transition flag: Indicates that keyguard will be showing (locked) with this transition,
      * which is the opposite of {@link #TRANSIT_FLAG_KEYGUARD_GOING_AWAY}.
-     * @hide
      */
+    @Hide
     int TRANSIT_FLAG_KEYGUARD_APPEARING = (1 << 11); // 0x800
 
     /**
      * Transition flag: Indicates that keyguard is becoming hidden by an app
-     * @hide
      */
+    @Hide
     int TRANSIT_FLAG_KEYGUARD_OCCLUDING = (1 << 12); // 0x1000
 
     /**
      * Transition flag: Indicates that keyguard is being revealed after an app was occluding it.
-     * @hide
      */
+    @Hide
     int TRANSIT_FLAG_KEYGUARD_UNOCCLUDING = (1 << 13); // 0x2000
 
     /**
      * Transition flag: Indicates that aod is showing hidden by entering doze
-     * @hide
      */
+    @Hide
     int TRANSIT_FLAG_AOD_APPEARING = (1 << 15); // 0x8000
 
     /**
      * Transition flag: Indicates that the task shouldn't move to front when launching the activity.
-     * @hide
      */
+    @Hide
     int TRANSIT_FLAG_AVOID_MOVE_TO_FRONT = (1 << 16); // 0x10000
 
     /**
      * Transition flag: Indicates that the transition involves a display level change
      * (i.e, disconnect).
-     * @hide
      */
+    @Hide
     int TRANSIT_FLAG_DISPLAY_LEVEL_TRANSITION = (1 << 17); // 0x20000
 
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(flag = true, prefix = { "TRANSIT_FLAG_" }, value = {
             TRANSIT_FLAG_KEYGUARD_GOING_AWAY_TO_SHADE,
             TRANSIT_FLAG_KEYGUARD_GOING_AWAY_NO_ANIMATION,
@@ -590,8 +608,8 @@ public interface WindowManager extends ViewManager {
      * <p>These roughly correspond to CLOSE, OPEN, TO_BACK, and TO_FRONT on a hypothetical Keyguard
      * container. Since Keyguard isn't a container we can't include it in changes and need to send
      * this information in its own channel.
-     * @hide
      */
+    @Hide
     int KEYGUARD_VISIBILITY_TRANSIT_FLAGS =
             (TRANSIT_FLAG_KEYGUARD_GOING_AWAY
             | TRANSIT_FLAG_KEYGUARD_APPEARING
@@ -601,27 +619,25 @@ public interface WindowManager extends ViewManager {
 
     /**
      * Remove content mode: Indicates remove content mode is currently not defined.
-     * @hide
      */
+    @Hide
     int REMOVE_CONTENT_MODE_UNDEFINED = 0;
 
     /**
      * Remove content mode: Indicates that when display is removed, all its activities will be moved
      * to the primary display and the topmost activity should become focused.
-     * @hide
      */
+    @Hide
     int REMOVE_CONTENT_MODE_MOVE_TO_PRIMARY = 1;
 
     /**
      * Remove content mode: Indicates that when display is removed, all its stacks and tasks will be
      * removed, all activities will be destroyed according to the usual lifecycle.
-     * @hide
      */
+    @Hide
     int REMOVE_CONTENT_MODE_DESTROY = 2;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = { "REMOVE_CONTENT_MODE_" }, value = {
             REMOVE_CONTENT_MODE_UNDEFINED,
             REMOVE_CONTENT_MODE_MOVE_TO_PRIMARY,
@@ -657,9 +673,7 @@ public interface WindowManager extends ViewManager {
     @SystemApi
     int DISPLAY_IME_POLICY_HIDE = 2;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({
             DISPLAY_IME_POLICY_LOCAL,
             DISPLAY_IME_POLICY_FALLBACK_DISPLAY,
@@ -791,17 +805,16 @@ public interface WindowManager extends ViewManager {
      * This API can only be used by Launcher.
      *
      * @param displayId the id of the logical display
-     * @hide
      */
+    @Hide
     default @NonNull Set<WindowMetrics> getPossibleMaximumWindowMetrics(int displayId) {
         throw new UnsupportedOperationException();
     }
 
     /**
      * Used to asynchronously request Keyboard Shortcuts from the focused window.
-     *
-     * @hide
      */
+    @Hide
     public interface KeyboardShortcutsReceiver {
         /**
          * Callback used when the focused window keyboard shortcuts are ready to be displayed.
@@ -813,30 +826,28 @@ public interface WindowManager extends ViewManager {
 
     /**
      * Invoke screenshot flow to capture a full-screen image.
-     * @hide
      */
+    @Hide
     int TAKE_SCREENSHOT_FULLSCREEN = 1;
 
     /**
      * Invoke screenshot flow with an image provided by the caller.
-     * @hide
      */
+    @Hide
     int TAKE_SCREENSHOT_PROVIDED_IMAGE = 3;
 
     /**
      * Enum listing the types of screenshot requests available.
-     *
-     * @hide
      */
+    @Hide
     @IntDef({TAKE_SCREENSHOT_FULLSCREEN,
             TAKE_SCREENSHOT_PROVIDED_IMAGE})
     @interface ScreenshotType {}
 
     /**
      * Enum listing the possible sources from which a screenshot was originated. Used for logging.
-     *
-     * @hide
      */
+    @Hide
     @IntDef({ScreenshotSource.SCREENSHOT_GLOBAL_ACTIONS,
             ScreenshotSource.SCREENSHOT_KEY_CHORD,
             ScreenshotSource.SCREENSHOT_KEY_OTHER,
@@ -1477,8 +1488,8 @@ public interface WindowManager extends ViewManager {
      *     android:value="true"/&gt;
      * &lt;/activity&gt;
      * </pre>
-     * @hide
      */
+    @Hide
     String PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY =
             "android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY";
 
@@ -1512,8 +1523,8 @@ public interface WindowManager extends ViewManager {
      *     android:value="false"/&gt;
      * &lt;/activity&gt;
      * </pre>
-     * @hide
      */
+    @Hide
     String PROPERTY_COMPAT_ALLOW_SYNCHRONIZED_INSETS_ANIMATION =
             "android.window.PROPERTY_COMPAT_ALLOW_SYNCHRONIZED_INSETS_ANIMATION";
 
@@ -1549,8 +1560,8 @@ public interface WindowManager extends ViewManager {
      *     android:value="false"/&gt;
      * &lt;/activity&gt;
      * </pre>
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_SAFE_REGION_LETTERBOXING_V1)
     String PROPERTY_COMPAT_ALLOW_SAFE_REGION_LETTERBOXING =
             "android.window.PROPERTY_COMPAT_ALLOW_SAFE_REGION_LETTERBOXING";
@@ -1603,19 +1614,14 @@ public interface WindowManager extends ViewManager {
      * </pre>
      *
      * <p>The default value is {@code false}.
-     *
-     * @hide
      */
+    @Hide
     String ALLOW_HOME_ACTIVITY_ALWAYS_PRESENT = "android.window.ALLOW_HOME_ACTIVITY_ALWAYS_PRESENT";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String PARCEL_KEY_SHORTCUTS_ARRAY = "shortcuts_array";
 
-    /**
-     * @hide
-     */
+    @Hide
     String PARCEL_KEY_A11Y_EMBEDDED_CONNECTION = "a11y_embedded_connection";
 
     /**
@@ -1636,9 +1642,8 @@ public interface WindowManager extends ViewManager {
      * <pre>
      * $(call inherit-product, $(SRC_TARGET_DIR)/product/window_extensions.mk)
      * </pre>
-     *
-     * @hide
      */
+    @Hide
     boolean ACTIVITY_EMBEDDING_GUARD_WITH_ANDROID_15 = SystemProperties.getBoolean(
             "persist.wm.extensions.activity_embedding_guard_with_android_15", true);
 
@@ -1647,8 +1652,8 @@ public interface WindowManager extends ViewManager {
      * the Activity Embedding feature is enabled if the app's target SDK is Android 15+.
      *
      * @see #ACTIVITY_EMBEDDING_GUARD_WITH_ANDROID_15
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM)
     long ENABLE_ACTIVITY_EMBEDDING_FOR_ANDROID_15 = 306666082L;
@@ -1662,8 +1667,8 @@ public interface WindowManager extends ViewManager {
      * Embedding feature by default for all apps.
      *
      * @see #ACTIVITY_EMBEDDING_GUARD_WITH_ANDROID_15
-     * @hide
      */
+    @Hide
     boolean HAS_WINDOW_EXTENSIONS_ON_DEVICE =
             SystemProperties.getBoolean("persist.wm.extensions.enabled", false);
 
@@ -1753,9 +1758,8 @@ public interface WindowManager extends ViewManager {
      *     android:value="true|false"/&gt;
      * &lt;/activity&gt;
      * </pre>
-     *
-     * @hide
      */
+    @Hide
     String PROPERTY_ALLOW_UNTRUSTED_ACTIVITY_EMBEDDING_STATE_SHARING =
             "android.window.PROPERTY_ALLOW_UNTRUSTED_ACTIVITY_EMBEDDING_STATE_SHARING";
 
@@ -1837,9 +1841,7 @@ public interface WindowManager extends ViewManager {
     @FlaggedApi(Flags.FLAG_COVER_DISPLAY_OPT_IN)
     int COMPAT_SMALL_COVER_SCREEN_OPT_IN = 1;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({
             COMPAT_SMALL_COVER_SCREEN_OPT_IN,
     })
@@ -1854,18 +1856,16 @@ public interface WindowManager extends ViewManager {
      * @param receiver The callback to be triggered when the result is ready.
      * @param deviceId The deviceId of KeyEvent by which this request is triggered, or -1 if it's
      *                 not triggered by a KeyEvent.
-     *
-     * @hide
      */
+    @Hide
     public void requestAppKeyboardShortcuts(final KeyboardShortcutsReceiver receiver, int deviceId);
 
     /**
      * Request the application launch keyboard shortcuts the system has defined.
      *
      * @param deviceId The id of the {@link InputDevice} that will handle the shortcut.
-     *
-     * @hide
      */
+    @Hide
     KeyboardShortcutGroup getApplicationLaunchKeyboardShortcuts(int deviceId);
 
     /**
@@ -1874,9 +1874,8 @@ public interface WindowManager extends ViewManager {
      * @param receiver The callback to be triggered when the result is ready.
      * @param deviceId The deviceId of KeyEvent by which this request is triggered, or -1 if it's
      *                 not triggered by a KeyEvent.
-     *
-     * @hide
      */
+    @Hide
     default void requestImeKeyboardShortcuts(KeyboardShortcutsReceiver receiver, int deviceId) {};
 
     /**
@@ -1921,8 +1920,8 @@ public interface WindowManager extends ViewManager {
      * @param displayId The id of the display.
      * @return {@code true} if the display is eligible for the desktop mode from WindowManager's
      * perspective.
-     * @hide
      */
+    @Hide
     @FlaggedApi(FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     default boolean isEligibleForDesktopMode(int displayId) {
         return false;
@@ -2082,9 +2081,7 @@ public interface WindowManager extends ViewManager {
     default void removeProposedRotationListener(@NonNull IntConsumer listener) {
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     static String transitTypeToString(@TransitionType int type) {
         switch (type) {
             case TRANSIT_NONE: return "NONE";
@@ -2113,8 +2110,8 @@ public interface WindowManager extends ViewManager {
 
     /**
      * Ensure scales are between 0 and 20.
-     * @hide
      */
+    @Hide
     static float fixScale(float scale) {
         return Math.max(Math.min(scale, 20), 0);
     }
@@ -2381,8 +2378,8 @@ public interface WindowManager extends ViewManager {
          * These windows are displayed between TYPE_APPLICATION_MEDIA and the
          * application window.  They should be translucent to be useful.  This
          * is a big ugly hack so:
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public static final int TYPE_APPLICATION_MEDIA_OVERLAY  = FIRST_SUB_WINDOW + 4;
 
@@ -2390,14 +2387,14 @@ public interface WindowManager extends ViewManager {
          * Window type: an above sub-panel on top of an application window and it's
          * sub-panel windows. These windows are displayed on top of their attached window
          * and any {@link #TYPE_APPLICATION_SUB_PANEL} panels.
-         * @hide
          */
+        @Hide
         public static final int TYPE_APPLICATION_ABOVE_SUB_PANEL = FIRST_SUB_WINDOW + 5;
 
         /**
          * Window type: a caption bar on top of an application window.
-         * @hide
          */
+        @Hide
         public static final int TYPE_APPLICATION_CAPTION_BAR = FIRST_SUB_WINDOW + 6;
 
         /**
@@ -2542,8 +2539,8 @@ public interface WindowManager extends ViewManager {
          * obtain permission to create secure system overlays.
          *
          * In multiuser systems shows only on the owning user's window.
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public static final int TYPE_SECURE_SYSTEM_OVERLAY = FIRST_SYSTEM_WINDOW+15;
 
@@ -2551,8 +2548,8 @@ public interface WindowManager extends ViewManager {
          * Window type: the drag-and-drop pseudowindow. There is only one
          * drag layer (at most), and it is placed on top of all other windows.
          * In multiuser systems shows only on the owning user's window.
-         * @hide
          */
+        @Hide
         public static final int TYPE_DRAG               = FIRST_SYSTEM_WINDOW+16;
 
         /**
@@ -2560,59 +2557,59 @@ public interface WindowManager extends ViewManager {
          * In multiuser systems shows on all users' windows. These windows
          * are displayed on top of the status bar and any {@link #TYPE_STATUS_BAR_PANEL}
          * windows.
-         * @hide
          */
+        @Hide
         public static final int TYPE_STATUS_BAR_SUB_PANEL = FIRST_SYSTEM_WINDOW+17;
 
         /**
          * Window type: (mouse) pointer
          * In multiuser systems shows on all users' windows.
-         * @hide
          */
+        @Hide
         public static final int TYPE_POINTER = FIRST_SYSTEM_WINDOW+18;
 
         /**
          * Window type: Navigation bar (when distinct from status bar)
          * In multiuser systems shows on all users' windows.
-         * @hide
          */
+        @Hide
         public static final int TYPE_NAVIGATION_BAR = FIRST_SYSTEM_WINDOW+19;
 
         /**
          * Window type: The volume level overlay/dialog shown when the user
          * changes the system volume.
          * In multiuser systems shows on all users' windows.
-         * @hide
          */
+        @Hide
         public static final int TYPE_VOLUME_OVERLAY = FIRST_SYSTEM_WINDOW+20;
 
         /**
          * Window type: The boot progress dialog, goes on top of everything
          * in the world.
          * In multiuser systems shows on all users' windows.
-         * @hide
          */
+        @Hide
         public static final int TYPE_BOOT_PROGRESS = FIRST_SYSTEM_WINDOW+21;
 
         /**
          * Window type to consume input events when the systemUI bars are hidden.
          * In multiuser systems shows on all users' windows.
-         * @hide
          */
+        @Hide
         public static final int TYPE_INPUT_CONSUMER = FIRST_SYSTEM_WINDOW+22;
 
         /**
          * Window type: Navigation bar panel (when navigation bar is distinct from status bar)
          * In multiuser systems shows on all users' windows.
-         * @hide
          */
+        @Hide
         public static final int TYPE_NAVIGATION_BAR_PANEL = FIRST_SYSTEM_WINDOW+24;
 
         /**
          * Window type: Display overlay window.  Used to simulate secondary display devices.
          * In multiuser systems shows on all users' windows.
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public static final int TYPE_DISPLAY_OVERLAY = FIRST_SYSTEM_WINDOW+26;
 
@@ -2620,8 +2617,8 @@ public interface WindowManager extends ViewManager {
          * Window type: Magnification overlay window. Used to highlight the magnified
          * portion of a display when accessibility magnification is enabled.
          * In multiuser systems shows on all users' windows.
-         * @hide
          */
+        @Hide
         public static final int TYPE_MAGNIFICATION_OVERLAY = FIRST_SYSTEM_WINDOW+27;
 
         /**
@@ -2632,8 +2629,8 @@ public interface WindowManager extends ViewManager {
 
         /**
          * Window type: Windows in the voice interaction layer.
-         * @hide
          */
+        @Hide
         public static final int TYPE_VOICE_INTERACTION = FIRST_SYSTEM_WINDOW+31;
 
         /**
@@ -2651,37 +2648,37 @@ public interface WindowManager extends ViewManager {
 
         /**
          * Window type: Starting window for voice interaction layer.
-         * @hide
          */
+        @Hide
         public static final int TYPE_VOICE_INTERACTION_STARTING = FIRST_SYSTEM_WINDOW+33;
 
         /**
          * Window for displaying a handle used for resizing docked stacks. This window is owned
          * by the system process.
-         * @hide
          */
+        @Hide
         public static final int TYPE_DOCK_DIVIDER = FIRST_SYSTEM_WINDOW+34;
 
         /**
          * Window type: like {@link #TYPE_APPLICATION_ATTACHED_DIALOG}, but used
          * by Quick Settings Tiles.
-         * @hide
          */
+        @Hide
         public static final int TYPE_QS_DIALOG = FIRST_SYSTEM_WINDOW+35;
 
         /**
          * Window type: shows directly above the keyguard. The layer is
          * reserved for screenshot animation, region selection and UI.
          * In multiuser systems shows only on the owning user's window.
-         * @hide
          */
+        @Hide
         public static final int TYPE_SCREENSHOT = FIRST_SYSTEM_WINDOW + 36;
 
         /**
          * Window type: Window for Presentation on an external display.
          * @see android.app.Presentation
-         * @hide
          */
+        @Hide
         public static final int TYPE_PRESENTATION = FIRST_SYSTEM_WINDOW + 37;
 
         /**
@@ -2704,8 +2701,8 @@ public interface WindowManager extends ViewManager {
         /**
          * Window type: Window for adding accessibility window magnification above other windows.
          * This will place the window in the overlay windows.
-         * @hide
          */
+        @Hide
         public static final int TYPE_ACCESSIBILITY_MAGNIFICATION_OVERLAY = FIRST_SYSTEM_WINDOW + 39;
 
         /**
@@ -2713,16 +2710,16 @@ public interface WindowManager extends ViewManager {
          * window; it is placed at the top of the screen, and all other
          * windows are shifted down so they are below it.
          * In multiuser systems shows on all users' windows.
-         * @hide
          */
+        @Hide
         public static final int TYPE_NOTIFICATION_SHADE = FIRST_SYSTEM_WINDOW + 40;
 
         /**
          * Window type: used to show the status bar in non conventional parts of the screen (i.e.
          * the left or the bottom of the screen).
          * In multiuser systems shows on all users' windows.
-         * @hide
          */
+        @Hide
         public static final int TYPE_STATUS_BAR_ADDITIONAL = FIRST_SYSTEM_WINDOW + 41;
 
         /**
@@ -2731,14 +2728,12 @@ public interface WindowManager extends ViewManager {
         public static final int LAST_SYSTEM_WINDOW      = 2999;
 
         /**
-         * @hide
          * Used internally when there is no suitable type available.
          */
+        @Hide
         public static final int INVALID_WINDOW_TYPE = -1;
 
-        /**
-         * @hide
-         */
+        @Hide
         @IntDef(prefix = "TYPE_", value = {
                 TYPE_BASE_APPLICATION,
                 TYPE_APPLICATION,
@@ -2800,8 +2795,8 @@ public interface WindowManager extends ViewManager {
          *
          * @param type The window type.
          * @return If the window type is an alert window.
-         * @hide
          */
+        @Hide
         public static boolean isSystemAlertWindowType(@WindowType int type) {
             switch (type) {
                 case TYPE_PHONE:
@@ -2817,9 +2812,8 @@ public interface WindowManager extends ViewManager {
 
         /**
          * Returns {@code true} if the given {@code type} is a sub-window type.
-         *
-         * @hide
          */
+        @Hide
         public static boolean isSubWindowType(@WindowType int type) {
             return (type >= FIRST_SUB_WINDOW && type <= LAST_SUB_WINDOW);
         }
@@ -3324,9 +3318,7 @@ public interface WindowManager extends ViewManager {
          */
         public static final int FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS = 0x80000000;
 
-        /**
-         * @hide
-         */
+        @Hide
         @IntDef(flag = true, prefix = "FLAG_", value = {
                 FLAG_ALLOW_LOCK_WHILE_SCREEN_ON,
                 FLAG_DIM_BEHIND,
@@ -3468,17 +3460,16 @@ public interface WindowManager extends ViewManager {
          * them (they do not affect the wallpaper scrolling operation) by calling
          * {@link
          * android.service.wallpaper.WallpaperService.Engine#setOffsetNotificationsEnabled(boolean)}.
-         *
-         * @hide
          */
+        @Hide
         public static final int PRIVATE_FLAG_WANTS_OFFSET_NOTIFICATIONS = 1 << 2;
 
         /**
          * When set {@link LayoutParams#TYPE_APPLICATION_OVERLAY} windows will stay visible, even if
          * {@link LayoutParams#SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS} is set for another
          * visible window.
-         * @hide
          */
+        @Hide
         @RequiresPermission(permission.SYSTEM_APPLICATION_OVERLAY)
         public static final int PRIVATE_FLAG_SYSTEM_APPLICATION_OVERLAY = 1 << 3;
 
@@ -3496,28 +3487,32 @@ public interface WindowManager extends ViewManager {
          * Flag to allow this window to have unrestricted gesture exclusion.
          *
          * @see View#setSystemGestureExclusionRects(List)
-         * @hide
          */
+        @Hide
         public static final int PRIVATE_FLAG_UNRESTRICTED_GESTURE_EXCLUSION = 1 << 5;
 
         /**
          * Never animate position changes of the window.
          *
          * @see android.R.styleable#Window_windowNoMoveAnimation
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public static final int PRIVATE_FLAG_NO_MOVE_ANIMATION = 1 << 6;
 
-        /** Window flag: the client side view can intercept back progress, so system does not
+        /**
+         * Window flag: the client side view can intercept back progress, so system does not
          * need to pilfer pointers.
-         * @hide */
+         */
+        @Hide
         public static final int PRIVATE_FLAG_APP_PROGRESS_GENERATION_ALLOWED = 1 << 7;
 
-        /** Window flag: a special option intended for system dialogs.  When
+        /**
+         * Window flag: a special option intended for system dialogs.  When
          * this flag is set, the window will demand focus unconditionally when
          * it is created.
-         * @hide */
+         */
+        @Hide
         public static final int PRIVATE_FLAG_SYSTEM_ERROR = 1 << 8;
 
         /**
@@ -3525,21 +3520,20 @@ public interface WindowManager extends ViewManager {
          * necessary. If a window size can be known by the LayoutParams, we can use the size to
          * relayout window, and we don't have to measure the view hierarchy before laying out the
          * views. This reduces the chances to perform measure.
-         * @hide
          */
+        @Hide
         public static final int PRIVATE_FLAG_OPTIMIZE_MEASURE = 1 << 9;
 
         /**
          * Flag that prevents the wallpaper behind the current window from receiving touch events.
-         *
-         * @hide
          */
+        @Hide
         public static final int PRIVATE_FLAG_DISABLE_WALLPAPER_TOUCH_EVENTS = 1 << 10;
 
         /**
          * Flag to indicate that the window is forcibly to go edge-to-edge.
-         * @hide
          */
+        @Hide
         public static final int PRIVATE_FLAG_EDGE_TO_EDGE_ENFORCED = 1 << 11;
 
         /**
@@ -3547,16 +3541,15 @@ public interface WindowManager extends ViewManager {
          * cutout frame. This will only be applied if a specific size smaller than the parent frame
          * is given, and the window is covering the display cutout. The extended frame will not be
          * larger than the parent frame.
-         *
-         * @hide
          */
+        @Hide
         public static final int PRIVATE_FLAG_LAYOUT_SIZE_EXTENDED_BY_CUTOUT = 1 << 12;
 
         /**
          * Flag to indicate that this child window should always be laid-out in the parent
          * frame regardless of the current windowing mode configuration.
-         * @hide
          */
+        @Hide
         public static final int PRIVATE_FLAG_LAYOUT_CHILD_WINDOW_IN_PARENT_FRAME = 1 << 14;
 
         /**
@@ -3565,14 +3558,14 @@ public interface WindowManager extends ViewManager {
          * triggered by insets visibility changes. If it can take over the insets control, the
          * visibility will change unexpectedly and the window may dismiss itself. Power button panic
          * handling will be disabled when this window exists.
-         * @hide
          */
+        @Hide
         public static final int PRIVATE_FLAG_IMMERSIVE_CONFIRMATION_WINDOW = 1 << 17;
 
         /**
          * Flag to indicate that the window is forcibly to layout under the display cutout.
-         * @hide
          */
+        @Hide
         public static final int PRIVATE_FLAG_OVERRIDE_LAYOUT_IN_DISPLAY_CUTOUT_MODE = 1 << 18;
 
         /**
@@ -3589,8 +3582,8 @@ public interface WindowManager extends ViewManager {
          * Indicates that this window is the rounded corners overlay present on some
          * devices this means that it will be excluded from: screenshots,
          * screen magnification, and mirroring.
-         * @hide
          */
+        @Hide
         public static final int PRIVATE_FLAG_IS_ROUNDED_CORNERS_OVERLAY = 1 << 20;
 
         /**
@@ -3603,15 +3596,14 @@ public interface WindowManager extends ViewManager {
          * of magnification. If you want to the window to be unmagnifiable and doesn't lead to the
          * cutout, you need to combine both of them.
          * </p><p>
-         * @hide
          */
+        @Hide
         public static final int PRIVATE_FLAG_EXCLUDE_FROM_SCREEN_MAGNIFICATION = 1 << 21;
 
         /**
          * Flag to prevent the window from being magnified by the accessibility magnification.
-         *
-         * @hide
          */
+        @Hide
         public static final int PRIVATE_FLAG_NOT_MAGNIFIABLE = 1 << 22;
 
         /**
@@ -3619,29 +3611,29 @@ public interface WindowManager extends ViewManager {
          * They will not be intercepted as usual and instead will be passed to the window with other
          * key events.
          * TODO(b/358569822) Remove this once we have nicer API for listening to shortcuts
-         * @hide
          */
+        @Hide
         public static final int PRIVATE_FLAG_ALLOW_ACTION_KEY_EVENTS = 1 << 23;
 
         /**
          * Flag to indicate that the window is color space agnostic, and the color can be
          * interpreted to any color space.
-         * @hide
          */
+        @Hide
         public static final int PRIVATE_FLAG_COLOR_SPACE_AGNOSTIC = 1 << 24;
 
         /**
          * Flag to indicate that the window consumes the insets of {@link Type#ime()}. This makes
          * windows below this window unable to receive visible IME insets.
-         * @hide
          */
+        @Hide
         public static final int PRIVATE_FLAG_CONSUME_IME_INSETS = 1 << 25;
 
         /**
          * Flag to indicate that the window has the
          * {@link R.styleable.Window_windowOptOutEdgeToEdgeEnforcement} flag set.
-         * @hide
          */
+        @Hide
         public static final int PRIVATE_FLAG_OPT_OUT_EDGE_TO_EDGE = 1 << 26;
 
         /**
@@ -3649,27 +3641,27 @@ public interface WindowManager extends ViewManager {
          * accessibility magnification
          *
          * TODO(b/190623172): This is a temporary solution and need to find out another way instead.
-         * @hide
          */
+        @Hide
         public static final int PRIVATE_FLAG_INPUT_METHOD_WINDOW = 1 << 27;
 
         /**
          * Flag to indicate that the window is controlling how it fits window insets on its own.
          * So we don't need to adjust its attributes for fitting window insets.
-         * @hide
          */
+        @Hide
         public static final int PRIVATE_FLAG_FIT_INSETS_CONTROLLED = 1 << 28;
 
         /**
          * Flag to indicate that the window is a trusted overlay.
-         * @hide
          */
+        @Hide
         public static final int PRIVATE_FLAG_TRUSTED_OVERLAY = 1 << 29;
 
         /**
          * Flag to indicate that the parent frame of a window should be inset by IME.
-         * @hide
          */
+        @Hide
         public static final int PRIVATE_FLAG_INSET_PARENT_FRAME_BY_IME = 1 << 30;
 
         /**
@@ -3682,8 +3674,8 @@ public interface WindowManager extends ViewManager {
          * actual drag surface with the {@link DragEvent#ACTION_DROP} event. If the window consumes,
          * the drop, then the cleanup of the drag surface (provided as a part of
          * {@link DragEvent#ACTION_DROP}) will be relinquished to the window.
-         * @hide
          */
+        @Hide
         @RequiresPermission(permission.MANAGE_ACTIVITY_TASKS)
         public static final int PRIVATE_FLAG_INTERCEPT_GLOBAL_DRAG_AND_DROP = 1 << 31;
 
@@ -3699,9 +3691,7 @@ public interface WindowManager extends ViewManager {
         })
         public @interface SystemFlags {}
 
-        /**
-         * @hide
-         */
+        @Hide
         @IntDef(flag = true, prefix="PRIVATE_FLAG_", value = {
                 PRIVATE_FLAG_WANTS_OFFSET_NOTIFICATIONS,
                 SYSTEM_FLAG_SHOW_FOR_ALL_USERS,
@@ -3845,9 +3835,8 @@ public interface WindowManager extends ViewManager {
 
         /**
          * Flag to indicate that this window disables the performance hint session.
-         *
-         * @hide
          */
+        @Hide
         public static final int RENDERING_HINT_DISABLE_PERFORMANCE_HINT = 1;
 
         /**
@@ -3859,31 +3848,28 @@ public interface WindowManager extends ViewManager {
          * acceleration.
          *
          * <p>Standard applications should use {@link #FLAG_HARDWARE_ACCELERATED} instead.
-         *
-         * @hide
          */
+        @Hide
         public static final int RENDERING_HINT_FORCE_HARDWARE_ACCELERATED = 1 << 1;
 
         /**
          * Flag to indicate that this window is always drawing the status bar background, no matter
          * what the other flags are.
-         *
-         * @hide
          */
+        @Hide
         public static final int RENDERING_HINT_FORCE_DRAW_BAR_BACKGROUNDS = 1 << 2;
 
         /**
          * Flag to indicate that this window needs Sustained Performance Mode if the device supports
          * it.
-         *
-         * @hide
          */
+        @Hide
         public static final int RENDERING_HINT_SUSTAINED_PERFORMANCE_MODE = 1 << 3;
 
         /**
          * Flag to indicate that this window is not important for rendering resource (low priority).
-         * @hide
          */
+        @Hide
         public static final int RENDERING_HINT_LOW_PRIORITY = 1 << 4;
 
         /**
@@ -3892,7 +3878,7 @@ public interface WindowManager extends ViewManager {
          */
         public static final int RENDERING_HINT_DISABLE_IPC_RENDERING = 1 << 5;
 
-        /** @hide */
+        @Hide
         @IntDef(flag = true, prefix = {"RENDERING_HINT_"},
                 value =
                         {
@@ -3908,9 +3894,8 @@ public interface WindowManager extends ViewManager {
 
         /**
          * Hints for rendering/performance optimizations for the window.
-         *
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         @ViewDebug.ExportedProperty(flagMapping =
                 {
@@ -4076,9 +4061,8 @@ public interface WindowManager extends ViewManager {
 
         /**
          * An internal annotation for flags that can be specified to {@link #softInputMode}.
-         *
-         * @hide
          */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(flag = true, prefix = { "SOFT_INPUT_" }, value = {
                 SOFT_INPUT_STATE_UNSPECIFIED,
@@ -4154,9 +4138,8 @@ public interface WindowManager extends ViewManager {
 
         /**
          * Positive insets between the drawing surface and window content.
-         *
-         * @hide
          */
+        @Hide
         public final Rect surfaceInsets = new Rect();
 
         /**
@@ -4165,17 +4148,16 @@ public interface WindowManager extends ViewManager {
          * appropriate surface insets.
          *
          * @see #surfaceInsets
-         * @hide
          */
+        @Hide
         public boolean hasManualSurfaceInsets;
 
         /**
          * Whether we should use global insets state when report insets to the window. When set to
          * {@code true}, all the insets will be reported to the window regardless of the z-order.
          * Otherwise, only the insets above the given window will be reported.
-         *
-         * @hide
          */
+        @Hide
         public boolean receiveInsetsIgnoringZOrder;
 
         /**
@@ -4184,8 +4166,8 @@ public interface WindowManager extends ViewManager {
          * it currently has.
          *
          * @see #surfaceInsets
-         * @hide
          */
+        @Hide
         public boolean preservePreviousSurfaceInsets = true;
 
         /**
@@ -4273,8 +4255,8 @@ public interface WindowManager extends ViewManager {
         /**
          * Unspecified value for {@link #rotationAnimation} indicating
          * a lack of preference.
-         * @hide
          */
+        @Hide
         public static final int ROTATION_ANIMATION_UNSPECIFIED = -1;
 
         /**
@@ -4331,9 +4313,8 @@ public interface WindowManager extends ViewManager {
          * existing node in the WindowManager hierarchy and getting the corresponding
          * {@link Configuration} and {@link android.content.res.Resources} values with updates
          * propagated from the server side.
-         *
-         * @hide
          */
+        @Hide
         @Nullable
         public IBinder mWindowContextToken = null;
 
@@ -4417,9 +4398,8 @@ public interface WindowManager extends ViewManager {
 
         /**
          * Flags that can be used to set display properties.
-         *
-         * @hide
          */
+        @Hide
         @IntDef(flag = true, prefix = "DISPLAY_FLAG_", value = {
                 DISPLAY_FLAG_DISABLE_HDR_CONVERSION,
         })
@@ -4431,9 +4411,8 @@ public interface WindowManager extends ViewManager {
         /**
          * An internal annotation for flags that can be specified to {@link #systemUiVisibility}
          * and {@link #subtreeSystemUiVisibility}.
-         *
-         * @hide
          */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(flag = true, prefix = { "" }, value = {
             SYSTEM_UI_FLAG_VISIBLE,
@@ -4474,10 +4453,10 @@ public interface WindowManager extends ViewManager {
         public int systemUiVisibility;
 
         /**
-         * @hide
          * The ui visibility as requested by the views in this hierarchy.
          * the combined value should be systemUiVisibility | subtreeSystemUiVisibility.
          */
+        @Hide
         @SystemUiVisibilityFlags
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public int subtreeSystemUiVisibility;
@@ -4486,13 +4465,12 @@ public interface WindowManager extends ViewManager {
          * Get callbacks about the system ui visibility changing.
          *
          * TODO: Maybe there should be a bitfield of optional callbacks that we need.
-         *
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public boolean hasSystemUiListeners;
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(
                 value = {LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT,
@@ -4653,9 +4631,8 @@ public interface WindowManager extends ViewManager {
         /**
          * Does not construct an input channel for this window.  The channel will therefore
          * be incapable of receiving input.
-         *
-         * @hide
          */
+        @Hide
         public static final int INPUT_FEATURE_NO_INPUT_CHANNEL = 1 << 0;
 
         /**
@@ -4665,9 +4642,8 @@ public interface WindowManager extends ViewManager {
          * <p>
          * Should only be used by the keyguard and phone app.
          * </p>
-         *
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public static final int INPUT_FEATURE_DISABLE_USER_ACTIVITY = 1 << 1;
 
@@ -4676,9 +4652,8 @@ public interface WindowManager extends ViewManager {
          * area, but will not stop events from being sent to other windows below it in z-order.
          * An input event will be dispatched to all spy windows above the top non-spy window at the
          * event's coordinates.
-         *
-         * @hide
          */
+        @Hide
         @RequiresPermission(permission.MONITOR_INPUT)
         public static final int INPUT_FEATURE_SPY = 1 << 2;
 
@@ -4694,9 +4669,8 @@ public interface WindowManager extends ViewManager {
          * This can only be set for trusted system overlays.
          * <p>
          * Note: Input tracing is only available on userdebug and eng builds.
-         *
-         * @hide
          */
+        @Hide
         public static final int INPUT_FEATURE_SENSITIVE_FOR_PRIVACY = 1 << 3;
 
         /**
@@ -4706,9 +4680,8 @@ public interface WindowManager extends ViewManager {
          * Such windows can receive input event stream containing events with varying displayIds
          * in the corresponding coordinate space when the cursor crosses display boundary.
          * <p>
-         *
-         * @hide
          */
+        @Hide
         @RequiresPermission(permission.MANAGE_DISPLAYS)
         public static final int
                 INPUT_FEATURE_DISPLAY_TOPOLOGY_AWARE = 1 << 4;
@@ -4716,35 +4689,31 @@ public interface WindowManager extends ViewManager {
         /**
          * Input feature flag used to indicate that this window wants to capture keys before
          * system processes system shortcuts and actions.
-         *
-         * @hide
          */
+        @Hide
         public static final int INPUT_FEATURE_CAPTURE_KEYBOARD = 1 << 5;
 
         /**
          * Flag to indicate that this window should NOT receive focus when touched.
          * By default, windows receive focus on touch.
-         *
-         * @hide
          */
+        @Hide
         public static final int INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH = 1 << 6;
 
         /**
          * Flag to indicate that this window should be skipped when searching for a focused window
          * during system focus resolution (e.g., when the current focused window is removed or
          * focus is reset). By default, windows are considered during search.
-         *
-         * @hide
          */
+        @Hide
         public static final int INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH = 1 << 7;
 
         /**
          * An internal annotation for flags that can be specified to {@link #inputFeatures}.
          *
          * NOTE: These are not the same as {@link android.os.InputConfig} flags.
-         *
-         * @hide
          */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(flag = true, prefix = {"INPUT_FEATURE_"}, value = {
                 INPUT_FEATURE_NO_INPUT_CHANNEL,
@@ -4764,10 +4733,9 @@ public interface WindowManager extends ViewManager {
          *
          * WARNING: Do NOT use {@link android.os.InputConfig} flags! This must be set to flag values
          * included in {@link InputFeatureFlags}.
-         *
-         * @hide
          * @see InputFeatureFlags
          */
+        @Hide
         @InputFeatureFlags
         @UnsupportedAppUsage
         public int inputFeatures;
@@ -4823,18 +4791,16 @@ public interface WindowManager extends ViewManager {
          * </p><p>
          * Should only be used by the keyguard and phone app.
          * </p>
-         *
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public long userActivityTimeout = -1;
 
         /**
          * For windows with an anchor (e.g. PopupWindow), keeps track of the View that anchors the
          * window.
-         *
-         * @hide
          */
+        @Hide
         public long accessibilityIdOfAnchor = AccessibilityNodeInfo.UNDEFINED_NODE_ID;
 
         /**
@@ -4853,9 +4819,8 @@ public interface WindowManager extends ViewManager {
          * explicit request and may try to interact with the removed window
          * resulting in undefined behavior and crashes. Therefore, we do hide
          * such windows to prevent them from overlaying other apps.
-         *
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public long hideTimeoutMilliseconds = -1;
 
@@ -4903,13 +4868,12 @@ public interface WindowManager extends ViewManager {
          * not be able to honor the request. When the color mode is not set
          * to {@link ActivityInfo#COLOR_MODE_DEFAULT}, it might override the
          * pixel format specified in {@link #format}.
-         *
-         * @hide
          */
+        @Hide
         @ActivityInfo.ColorMode
         private int mColorMode = COLOR_MODE_DEFAULT;
 
-        /** @hide */
+        @Hide
         private float mDesiredHdrHeadroom = 0;
 
         /**
@@ -4923,9 +4887,8 @@ public interface WindowManager extends ViewManager {
         /**
          * Carries the requests about {@link WindowInsetsController.Appearance} and
          * {@link WindowInsetsController.Behavior} to the system windows which can produce insets.
-         *
-         * @hide
          */
+        @Hide
         public final InsetsFlags insetsFlags = new InsetsFlags();
 
         private @InsetsType int mFitInsetsTypes = Type.systemBars();
@@ -4940,9 +4903,8 @@ public interface WindowManager extends ViewManager {
          * the providedInsets array should be the same in all rotations, including the base one.
          * All other params can be adjusted at runtime.
          * See {@link InsetsFrameProvider}.
-         *
-         * @hide
          */
+        @Hide
         public InsetsFrameProvider[] providedInsets;
 
         /**
@@ -4971,17 +4933,15 @@ public interface WindowManager extends ViewManager {
          * method won't affect the app's layout. This field only takes effects if the caller has
          * {@link android.Manifest.permission#STATUS_BAR_SERVICE} or the caller has the same uid as
          * the recents component.
-         *
-         * @hide
          */
+        @Hide
         public @InsetsType int forciblyShownTypes;
 
         /**
          * {@link LayoutParams} to be applied to the window when layout with a assigned rotation.
          * This will make layout during rotation change smoothly.
-         *
-         * @hide
          */
+        @Hide
         public LayoutParams[] paramsForRotation;
 
         /**
@@ -5050,8 +5010,8 @@ public interface WindowManager extends ViewManager {
          *
          * @see android.view.MotionEvent#FLAG_WINDOW_IS_OBSCURED
          * @see android.view.MotionEvent#FLAG_WINDOW_IS_PARTIALLY_OBSCURED
-         * @hide
          */
+        @Hide
         public void setTrustedOverlay() {
             privateFlags |= PRIVATE_FLAG_TRUSTED_OVERLAY;
         }
@@ -5087,8 +5047,8 @@ public interface WindowManager extends ViewManager {
 
         /**
          * Returns if this window disables the performance hint session.
-         * @hide
          */
+        @Hide
         public boolean isPerfHintSessionDisabled() {
             return (renderingHints & RENDERING_HINT_DISABLE_PERFORMANCE_HINT) != 0;
         }
@@ -5233,8 +5193,8 @@ public interface WindowManager extends ViewManager {
 
         /**
          * @see #paramsForRotation
-         * @hide
          */
+        @Hide
         public LayoutParams forRotation(int rotation) {
             if (paramsForRotation == null || paramsForRotation.length <= rotation
                     || paramsForRotation[rotation] == null) {
@@ -5308,8 +5268,8 @@ public interface WindowManager extends ViewManager {
 
         /**
          * Sets the surface insets based on the elevation (visual z position) of the input view.
-         * @hide
          */
+        @Hide
         public final void setSurfaceInsets(View view, boolean manual, boolean preservePrevious) {
             final int surfaceInset = (int) Math.ceil(view.getZ() * 2);
             // Partial workaround for b/28318973. Every inset change causes a freeform window
@@ -5715,44 +5675,62 @@ public interface WindowManager extends ViewManager {
         public static final int SCREEN_ORIENTATION_CHANGED = 1<<10;
         public static final int SCREEN_BRIGHTNESS_CHANGED = 1<<11;
         public static final int ROTATION_ANIMATION_CHANGED = 1<<12;
-        /** @hide */
+
+        @Hide
         public static final int BUTTON_BRIGHTNESS_CHANGED = 1<<13;
-        /** @hide */
+
+        @Hide
         public static final int SYSTEM_UI_VISIBILITY_CHANGED = 1<<14;
-        /** @hide */
+
+        @Hide
         public static final int SYSTEM_UI_LISTENER_CHANGED = 1<<15;
-        /** @hide */
+
+        @Hide
         public static final int INPUT_FEATURES_CHANGED = 1<<16;
-        /** @hide */
+
+        @Hide
         public static final int PRIVATE_FLAGS_CHANGED = 1<<17;
-        /** @hide */
+
+        @Hide
         public static final int USER_ACTIVITY_TIMEOUT_CHANGED = 1<<18;
-        /** @hide */
+
+        @Hide
         public static final int TRANSLUCENT_FLAGS_CHANGED = 1<<19;
-        /** @hide */
+
+        @Hide
         public static final int SURFACE_INSETS_CHANGED = 1<<20;
-        /** @hide */
+
+        @Hide
         public static final int PREFERRED_REFRESH_RATE_CHANGED = 1 << 21;
-        /** @hide */
+
+        @Hide
         public static final int DISPLAY_FLAGS_CHANGED = 1 << 22;
-        /** @hide */
+
+        @Hide
         public static final int PREFERRED_DISPLAY_MODE_ID = 1 << 23;
-        /** @hide */
+
+        @Hide
         public static final int ACCESSIBILITY_ANCHOR_CHANGED = 1 << 24;
 
         @TestApi
         public static final int ACCESSIBILITY_TITLE_CHANGED = 1 << 25;
-        /** @hide */
+
+        @Hide
         public static final int COLOR_MODE_CHANGED = 1 << 26;
-        /** @hide */
+
+        @Hide
         public static final int INSET_FLAGS_CHANGED = 1 << 27;
-        /** @hide */
+
+        @Hide
         public static final int MINIMAL_POST_PROCESSING_PREFERENCE_CHANGED = 1 << 28;
-        /** @hide */
+
+        @Hide
         public static final int BLUR_BEHIND_RADIUS_CHANGED = 1 << 29;
-        /** @hide */
+
+        @Hide
         public static final int PREFERRED_MIN_DISPLAY_REFRESH_RATE = 1 << 30;
-        /** @hide */
+
+        @Hide
         public static final int PREFERRED_MAX_DISPLAY_REFRESH_RATE = 1 << 31;
 
         // internal buffer to backup/restore parameters under compatibility mode.
@@ -6097,9 +6075,7 @@ public interface WindowManager extends ViewManager {
             return toString("");
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public void dumpDimensions(StringBuilder sb) {
             sb.append('(');
             sb.append(x);
@@ -6114,9 +6090,7 @@ public interface WindowManager extends ViewManager {
             sb.append(")");
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public String toString(String prefix) {
             StringBuilder sb = new StringBuilder(256);
             sb.append('{');
@@ -6319,9 +6293,7 @@ public interface WindowManager extends ViewManager {
             return sb.toString();
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public void dumpDebug(ProtoOutputStream proto, long fieldId) {
             final long token = proto.start(fieldId);
             proto.write(TYPE, type);
@@ -6374,8 +6346,8 @@ public interface WindowManager extends ViewManager {
 
         /**
          * Scale the layout params' coordinates and size.
-         * @hide
          */
+        @Hide
         public void scale(float scale) {
             x = (int) (x * scale + 0.5f);
             y = (int) (y * scale + 0.5f);
@@ -6421,7 +6393,7 @@ public interface WindowManager extends ViewManager {
 
         private CharSequence mTitle = null;
 
-        /** @hide */
+        @Hide
         @Override
         protected void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
             super.encodeProperties(encoder);
@@ -6435,19 +6407,17 @@ public interface WindowManager extends ViewManager {
         }
 
         /**
-         * @hide
          * @return True if the layout parameters will cause the window to cover the full screen;
          *         false otherwise.
          */
+        @Hide
         public boolean isFullscreen() {
             return x == 0 && y == 0
                     && width == WindowManager.LayoutParams.MATCH_PARENT
                     && height == WindowManager.LayoutParams.MATCH_PARENT;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public static String layoutInDisplayCutoutModeToString(
                 @LayoutInDisplayCutoutMode int mode) {
             switch (mode) {
@@ -6574,8 +6544,8 @@ public interface WindowManager extends ViewManager {
          * True if the window should consume all pointer events itself, regardless of whether they
          * are inside of the window. If the window is modal, its touchable region will expand to the
          * size of its task.
-         * @hide
          */
+        @Hide
         public boolean isModal() {
             return (flags & (FLAG_NOT_TOUCH_MODAL | FLAG_NOT_FOCUSABLE)) == 0;
         }
@@ -6976,15 +6946,13 @@ public interface WindowManager extends ViewManager {
         throw new UnsupportedOperationException("transferTouchGesture is not implemented");
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     default @NonNull IBinder getDefaultToken() {
         throw new UnsupportedOperationException(
                 "getDefaultToken is not implemented");
     }
 
-    /** @hide */
+    @Hide
     @Target(ElementType.TYPE_USE)
     @IntDef(
             prefix = {"SCREEN_RECORDING_STATE"},
@@ -7068,9 +7036,8 @@ public interface WindowManager extends ViewManager {
 
     /**
      * An internal annotation for the engagement mode flags.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = { "ENGAGEMENT_MODE_FLAG_" }, value = {
             ENGAGEMENT_MODE_FLAG_VISUALS_ON,
             ENGAGEMENT_MODE_FLAG_AUDIO_ON
@@ -7164,9 +7131,8 @@ public interface WindowManager extends ViewManager {
 
     /**
      * An internal annotation for the engagement control flags.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, value = {
             ENGAGEMENT_CONTROL_FLAG_SUSTAIN_VISUALS
     })
@@ -7211,7 +7177,7 @@ public interface WindowManager extends ViewManager {
         private final int mTaskId;
         private final @EngagementControlFlags int mEngagementControlFlags;
 
-        /** @hide */
+        @Hide
         public EngagementControlRequest(int displayId, int taskId,
                 @EngagementControlFlags int engagementControlFlags) {
             mDisplayId = displayId;
@@ -7283,9 +7249,8 @@ public interface WindowManager extends ViewManager {
      * @param parentWindow the parent window to be attached.
      *
      * @see android.window.WindowContext#attachWindow(View)
-     *
-     * @hide
      */
+    @Hide
     default void setParentWindow(@NonNull Window parentWindow) {
         throw new UnsupportedOperationException();
     }
@@ -7295,14 +7260,13 @@ public interface WindowManager extends ViewManager {
      *
      * @param parentWindow the parent window to be attached.
      * @return a new instance of {@link WindowManager} with {@code parentWindow} attached
-     *
-     * @hide
      */
+    @Hide
     default WindowManager createLocalWindowManager(@NonNull Window parentWindow) {
         throw new UnsupportedOperationException();
     }
 
-    /** @hide */
+    @Hide
     static boolean useClientSurface() {
         return com.android.window.flags.Flags.useClientSurface();
     }

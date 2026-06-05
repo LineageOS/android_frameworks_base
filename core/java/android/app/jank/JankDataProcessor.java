@@ -17,6 +17,7 @@
 package android.app.jank;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.jank.StateTracker.StateData;
 import android.util.Log;
@@ -35,9 +36,8 @@ import java.util.List;
 /**
  * This class is responsible for associating frames received from SurfaceFlinger to active widget
  * states and logging those states back to the platform.
- *
- * @hide
  */
+@Hide
 @FlaggedApi(Flags.FLAG_DETAILED_APP_JANK_METRICS_API)
 public class JankDataProcessor {
     private static final String TAG = "JankDataProcessor";

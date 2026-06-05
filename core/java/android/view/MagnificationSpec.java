@@ -16,15 +16,15 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 /**
  * This class represents spec for performing screen magnification.
- *
- * @hide
  */
+@Hide
 public class MagnificationSpec implements Parcelable {
 
     /** The magnification scaling factor. */

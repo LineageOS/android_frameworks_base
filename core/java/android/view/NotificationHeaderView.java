@@ -20,6 +20,7 @@ import static android.util.MathUtils.abs;
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -44,9 +45,8 @@ import java.util.ArrayList;
 
 /**
  * A header of a notification view
- *
- * @hide
  */
+@Hide
 @RemoteViews.RemoteView
 public class NotificationHeaderView extends RelativeLayout {
     private final int mTouchableHeight;

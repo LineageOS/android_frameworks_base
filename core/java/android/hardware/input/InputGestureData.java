@@ -16,6 +16,7 @@
 
 package android.hardware.input;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
@@ -32,8 +33,8 @@ import java.util.Objects;
  * - KeyTrigger (Keycode + modifierState)
  * - TODO(b/365064144): Add Touchpad gesture based trigger
  * </p>
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public final class InputGestureData {
 

@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.StyleRes;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -116,8 +117,8 @@ public class ContextThemeWrapper extends ContextWrapper {
     /**
      * Used by ActivityThread to apply the overridden configuration to onConfigurationChange
      * callbacks.
-     * @hide
      */
+    @Hide
     public Configuration getOverrideConfiguration() {
         return mOverrideConfiguration;
     }
@@ -162,7 +163,7 @@ public class ContextThemeWrapper extends ContextWrapper {
         mTheme = theme;
     }
 
-    /** @hide */
+    @Hide
     @Override
     @UnsupportedAppUsage
     public int getThemeResId() {

@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.media.AudioManager;
 
@@ -54,7 +55,7 @@ public class SoundEffectConstants {
     /** Effect id for a repeatedly triggered navigation down, e.g. due to long pressing a button */
     public static final int NAVIGATION_REPEAT_DOWN = 8;
 
-    /** @hide */
+    @Hide
     @IntDef(value = {
             CLICK,
             NAVIGATION_LEFT,
@@ -69,7 +70,7 @@ public class SoundEffectConstants {
     @Retention(RetentionPolicy.SOURCE)
     public @interface SoundEffect {}
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "NAVIGATION_" }, value = {
             NAVIGATION_LEFT,
             NAVIGATION_UP,
@@ -140,8 +141,8 @@ public class SoundEffectConstants {
     /**
      * @param effectId any of the effect ids defined in {@link SoundEffectConstants}
      * @return true if the given effect id is a navigation repeat one
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = Visibility.PACKAGE)
     public static boolean isNavigationRepeat(@NavigationSoundEffect int effectId) {
         return effectId == SoundEffectConstants.NAVIGATION_REPEAT_DOWN
@@ -153,8 +154,8 @@ public class SoundEffectConstants {
     /**
      * @return The next navigation repeat sound effect id, chosen at random in a non-repeating
      * fashion
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = Visibility.PACKAGE)
     public static int nextNavigationRepeatSoundEffectId() {
         int next = NAVIGATION_REPEAT_RANDOMIZER.nextInt(

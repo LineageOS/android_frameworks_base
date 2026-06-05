@@ -17,6 +17,7 @@
 package android.hardware.input;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.RemoteException;
@@ -41,7 +42,7 @@ public class VirtualStylus implements Closeable {
 
     private final VirtualStylusConfig mConfig;
 
-    /** @hide */
+    @Hide
     public VirtualStylus(VirtualStylusConfig config, IVirtualStylus virtualStylus) {
         mConfig = config;
         mVirtualStylus = virtualStylus;

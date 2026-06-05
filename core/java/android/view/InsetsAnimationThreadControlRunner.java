@@ -18,6 +18,7 @@ package android.view;
 
 import static android.view.InsetsController.DEBUG;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UiThread;
@@ -37,9 +38,8 @@ import android.view.inputmethod.ImeTracker;
 /**
  * Insets animation runner that uses {@link InsetsAnimationThread} to run the animation off from the
  * main thread.
- *
- * @hide
  */
+@Hide
 public class InsetsAnimationThreadControlRunner implements InsetsAnimationControlRunner {
 
     private static final String TAG = "InsetsAnimThreadRunner";

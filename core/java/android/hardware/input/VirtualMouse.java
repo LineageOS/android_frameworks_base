@@ -17,6 +17,7 @@
 package android.hardware.input;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.app.compat.CompatChanges;
@@ -58,7 +59,7 @@ public class VirtualMouse implements Closeable {
 
     private final VirtualMouseConfig mConfig;
 
-    /** @hide */
+    @Hide
     public VirtualMouse(VirtualMouseConfig config, IVirtualMouse virtualMouse) {
         mConfig = config;
         mVirtualMouse = virtualMouse;

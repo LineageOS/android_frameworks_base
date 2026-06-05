@@ -17,6 +17,7 @@
 package android.hardware.input;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -78,9 +79,8 @@ import java.util.concurrent.Executor;
 /**
  * Manages communication with the input manager service on behalf of
  * an application process. You're probably looking for {@link InputManager}.
- *
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass(conditional = true, comment = """
         Need to provide an implementation of IInputManager and initialize with
         InputManagerGlobal#createTestSession before using any of its methods.
@@ -1364,9 +1364,8 @@ public final class InputManagerGlobal {
      *
      * @param identifier The identifier for the input device.
      * @param keyboardLayoutDescriptor The keyboard layout descriptor to use.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.SET_KEYBOARD_LAYOUT)
     public void setKeyboardLayoutOverrideForInputDevice(@NonNull InputDeviceIdentifier identifier,
             @NonNull String keyboardLayoutDescriptor) {

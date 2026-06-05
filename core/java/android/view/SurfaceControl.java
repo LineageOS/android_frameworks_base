@@ -31,6 +31,7 @@ import android.annotation.CallbackExecutor;
 import android.annotation.DurationNanosLong;
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -383,8 +384,8 @@ public final class SurfaceControl implements Parcelable {
      * clock-wise 90 degree rotation, in that order. Rotations of 180 and 270 degrees are made up
      * of those basic transforms.
      * Mirrors {@code ANativeWindowTransform} definitions.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"BUFFER_TRANSFORM_"},
             value = {BUFFER_TRANSFORM_IDENTITY, BUFFER_TRANSFORM_MIRROR_HORIZONTAL,
@@ -447,9 +448,7 @@ public final class SurfaceControl implements Parcelable {
     @FlaggedApi(com.android.graphics.hwui.flags.Flags.FLAG_ADD_SURFACECONTROL_CONSTANTS)
     public static final int BUFFER_TRANSFORM_MIRROR_VERTICAL_ROTATE_90 = 0x06;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static @BufferTransform int rotationToBufferTransform(@Surface.Rotation int rotation) {
         switch (rotation) {
             case Surface.ROTATION_0: return BUFFER_TRANSFORM_IDENTITY;
@@ -470,8 +469,8 @@ public final class SurfaceControl implements Parcelable {
      *                         unique across all shaders registered with the system.
      * @param shaderString     The shader code.
      * @return A handle to the registered shader.
-     * @hide
      */
+    @Hide
     public static IBinder registerShader(@NonNull String uniqueShaderName,
             @NonNull String shaderString) {
         return nativeRegisterShader(uniqueShaderName, shaderString);
@@ -481,8 +480,8 @@ public final class SurfaceControl implements Parcelable {
      * Unregisters a shader from the system.
      *
      * @param shader The handle to the shader to unregister.
-     * @hide
      */
+    @Hide
     public static void unregisterShader(@NonNull IBinder shader) {
         nativeUnregisterShader(shader);
     }
@@ -493,9 +492,8 @@ public final class SurfaceControl implements Parcelable {
 
     /**
      * Listener to observe surface reparenting.
-     *
-     * @hide
      */
+    @Hide
     public interface OnReparentListener {
 
         /**
@@ -531,8 +529,8 @@ public final class SurfaceControl implements Parcelable {
         /**
          * Needs to be kept in sync with android_view_SurfaceControl.cpp's
          * JankDataListenerWrapper::onJankDataAvailable.
-         * @hide
          */
+        @Hide
         @IntDef(flag = true, value = {
             JANK_NONE,
             JANK_COMPOSER,
@@ -572,9 +570,7 @@ public final class SurfaceControl implements Parcelable {
         private final @DurationNanosLong long mActualPresentDeltaNs;
         private final double mJankScore;
 
-        /**
-         * @hide
-         */
+        @Hide
         public JankData(long frameVsyncId, @JankType int jankTypeLegacy,
                 @JankType int jankTypeExperimental, long frameIntervalNs,
                 long scheduledAppFrameTimeNs, long actualAppFrameTimeNs,
@@ -619,8 +615,8 @@ public final class SurfaceControl implements Parcelable {
          * Returns the bitmask indicating the types of jank observed using legacy classification.
          *
          * @return the jank type bitmask
-         * @hide
          */
+        @Hide
         public @JankType int getJankTypeLegacy() {
             return mJankTypeLegacy;
         }
@@ -630,8 +626,8 @@ public final class SurfaceControl implements Parcelable {
          * classification.
          *
          * @return the jank type bitmask
-         * @hide
          */
+        @Hide
         public @JankType int getJankTypeExperimental() {
             return mJankTypeExperimental;
         }
@@ -640,8 +636,8 @@ public final class SurfaceControl implements Parcelable {
          * Returns the time between frame VSyncs in nanoseconds.
          *
          * @return the frame interval in ns
-         * @hide
          */
+        @Hide
         public @DurationNanosLong long getFrameIntervalNanos() {
             return mFrameIntervalNs;
         }
@@ -673,8 +669,8 @@ public final class SurfaceControl implements Parcelable {
          * signaling an early present.
          *
          * @return the present delay in ns
-         * @hide
          */
+        @Hide
         public @DurationNanosLong long getPresentDelayNanos() {
             return mPresentDelayNs;
         }
@@ -683,8 +679,8 @@ public final class SurfaceControl implements Parcelable {
          * Returns the time between actual present time of this frame and the previous frame.
          *
          * @return actual present delta in ns
-         * @hide
          */
+        @Hide
         public @DurationNanosLong long getActualPresentDeltaNanos() {
             return mActualPresentDeltaNs;
         }
@@ -696,8 +692,8 @@ public final class SurfaceControl implements Parcelable {
          * is roughly equivalent to two single frame janks at 120Hz.
          *
          * @return the jank severity score
-         * @hide
          */
+        @Hide
         public double getJankScore() {
             return mJankScore;
         }
@@ -735,7 +731,8 @@ public final class SurfaceControl implements Parcelable {
      */
     @FlaggedApi(Flags.FLAG_JANK_API)
     public static class OnJankDataListenerRegistration {
-        /** @hide */
+
+        @Hide
         public static final OnJankDataListenerRegistration NONE =
                 new OnJankDataListenerRegistration() {
                     @Override
@@ -803,8 +800,8 @@ public final class SurfaceControl implements Parcelable {
 
         /**
          * Free the native resources associated with the listener registration.
-         * @hide
          */
+        @Hide
         public void release() {
             if (!mRemoved) {
                 removeAfter(0);
@@ -837,8 +834,8 @@ public final class SurfaceControl implements Parcelable {
 
      /**
      * Note: do not rename, this field is used by native code.
-     * @hide
      */
+     @Hide
     public long mNativeObject; // used by native
 
     private final Object mChoreographerLock = new Object();
@@ -875,9 +872,8 @@ public final class SurfaceControl implements Parcelable {
      *
      * @param listener The listener.
      * @return Whether listener was added.
-     *
-     * @hide
      */
+    @Hide
     public boolean addOnReparentListener(@NonNull OnReparentListener listener) {
         synchronized (mLock) {
             if (mReparentListeners == null) {
@@ -892,9 +888,8 @@ public final class SurfaceControl implements Parcelable {
      *
      * @param listener The listener.
      * @return Whether listener was removed.
-     *
-     * @hide
      */
+    @Hide
     public boolean removeOnReparentListener(@NonNull OnReparentListener listener) {
         synchronized (mLock) {
             final boolean removed = mReparentListeners.remove(listener);
@@ -909,8 +904,8 @@ public final class SurfaceControl implements Parcelable {
 
     /**
      * Surface creation flag: Surface is created hidden
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int HIDDEN = 0x00000004;
 
@@ -918,8 +913,8 @@ public final class SurfaceControl implements Parcelable {
      * Surface creation flag: Skip this layer and its children when taking a screenshot. This
      * also includes mirroring and screen recording, so the layers with flag SKIP_SCREENSHOT
      * will not be included on non primary displays.
-     * @hide
      */
+    @Hide
     public static final int SKIP_SCREENSHOT = 0x00000040;
 
     /**
@@ -928,8 +923,8 @@ public final class SurfaceControl implements Parcelable {
      * content instead of the surface content.
      *
      * @see com.android.server.display.DisplayControl#createDisplay(String, boolean)
-     * @hide
      */
+    @Hide
     public static final int SECURE = 0x00000080;
 
 
@@ -937,8 +932,8 @@ public final class SurfaceControl implements Parcelable {
      * Queue up BufferStateLayer buffers instead of dropping the oldest buffer when this flag is
      * set. This blocks the client until all the buffers have been presented. If the buffers
      * have presentation timestamps, then we may drop buffers.
-     * @hide
      */
+    @Hide
     public static final int ENABLE_BACKPRESSURE = 0x00000100;
 
     /**
@@ -946,8 +941,8 @@ public final class SurfaceControl implements Parcelable {
      *
      * If the hardware has optimizations for display decorations (e.g. rounded corners, camera
      * cutouts, etc), it should use them for this layer.
-     * @hide
      */
+    @Hide
     public static final int DISPLAY_DECORATION = 0x00000200;
 
     /**
@@ -955,28 +950,28 @@ public final class SurfaceControl implements Parcelable {
      * is freeze and the destination frame is applied asynchronously with the buffer submission.
      * This is needed to maintain compatibility for SurfaceView scaling behavior.
      * See SurfaceView scaling behavior for more details.
-     * @hide
      */
+    @Hide
     public static final int IGNORE_DESTINATION_FRAME = 0x00000400;
 
     /**
      * Special casing for layer that is a refresh rate indicator
-     * @hide
      */
+    @Hide
     public static final int LAYER_IS_REFRESH_RATE_INDICATOR = 0x00000800;
 
     /**
      * Sets a property on this layer indicating that its visible region should be considered when
      * computing TrustedPresentation Thresholds
-     * @hide
      */
+    @Hide
     public static final int CAN_OCCLUDE_PRESENTATION = 0x00001000;
 
     /**
      * Indicates that the SurfaceControl should recover from buffer stuffing when
      * possible. This is the case when the SurfaceControl is a ViewRootImpl.
-     * @hide
      */
+    @Hide
     public static final int RECOVERABLE_FROM_BUFFER_STUFFING = 0x00002000;
 
     /**
@@ -999,8 +994,8 @@ public final class SurfaceControl implements Parcelable {
      * pixel.
      * <p>
      * In some rare situations, a non pre-multiplied surface is preferable.
-     * @hide
      */
+    @Hide
     public static final int NON_PREMULTIPLIED = 0x00000100;
 
     /**
@@ -1019,77 +1014,70 @@ public final class SurfaceControl implements Parcelable {
      * </ul>
      * If the underlying buffer lacks an alpha channel, the OPAQUE flag is effectively
      * set automatically.
-     * @hide
      */
+    @Hide
     public static final int OPAQUE = 0x00000400;
 
     /**
      * Surface creation flag: Application requires a hardware-protected path to an
      * external display sink. If a hardware-protected path is not available,
      * then this surface will not be displayed on the external sink.
-     *
-     * @hide
      */
+    @Hide
     public static final int PROTECTED_APP = 0x00000800;
 
     // 0x1000 is reserved for an independent DRM protected flag in framework
 
     /**
      * Surface creation flag: Window represents a cursor glyph.
-     * @hide
      */
+    @Hide
     public static final int CURSOR_WINDOW = 0x00002000;
 
     /**
      * Surface creation flag: Indicates the effect layer will not have a color fill on
      * creation.
-     *
-     * @hide
      */
+    @Hide
     public static final int NO_COLOR_FILL = 0x00004000;
 
     /**
      * Surface creation flag: Indicates that if a surface is created with null parent, it will be an
      * offscreen layer. Because if the caller is privileged (SurfaceFlinger::
      * callingThreadHasUnscopedSurfaceFlingerAccess), the layer will be added to root by default.
-     * @hide
      */
+    @Hide
     public static final int NOT_ADD_TO_ROOT = 0x00008000;
 
     /**
      * Surface creation flag: Creates a normal surface.
      * This is the default.
-     *
-     * @hide
      */
+    @Hide
     public static final int FX_SURFACE_NORMAL   = 0x00000000;
 
     /**
      * Surface creation flag: Creates a effect surface which
      * represents a solid color and or shadows.
-     *
-     * @hide
      */
+    @Hide
     public static final int FX_SURFACE_EFFECT = 0x00020000;
 
     /**
      * Surface creation flag: Creates a container surface.
      * This surface will have no buffers and will only be used
      * as a container for other surfaces, or for its InputInfo.
-     * @hide
      */
+    @Hide
     public static final int FX_SURFACE_CONTAINER = 0x00080000;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int FX_SURFACE_BLAST = 0x00040000;
 
     /**
      * Mask used for FX values above.
-     *
-     * @hide
      */
+    @Hide
     public static final int FX_SURFACE_MASK = 0x000F0000;
 
     /* flags used with setFlags() (keep in sync with ISurfaceComposer.h) */
@@ -1109,8 +1097,8 @@ public final class SurfaceControl implements Parcelable {
 
     /**
      * Surface flag: The surface would be opaque if not for client-drawn rounded corners.
-     * @hide
      */
+    @Hide
     public static final int SURFACE_WOULD_BE_OPAQUE_IF_NOT_FOR_CLIENT_ROUNDED_CORNERS = 0x8000;
 
     /* flags used with setDisplayFlags() (keep in sync with DisplayDevice.h) */
@@ -1118,52 +1106,52 @@ public final class SurfaceControl implements Parcelable {
     /**
      * DisplayDevice flag: This display's transform is sent to inputflinger and used for input
      * dispatch. This flag is used to disambiguate displays which share a layerstack.
-     * @hide
      */
+    @Hide
     public static final int DISPLAY_RECEIVES_INPUT = 0x01;
 
     /**
      * DisplayDevice flag: Request compositor to optimize for power instead of performance when
      * compositing this display.
-     *
-     * @hide
      */
+    @Hide
     public static final int DISPLAY_OPTIMIZATION_POWER = 0x02;
 
     // Display power modes.
+
     /**
      * Display power mode off: used while blanking the screen.
      * Use only with {@link SurfaceControl#setDisplayPowerMode}.
-     * @hide
      */
+    @Hide
     public static final int POWER_MODE_OFF = 0;
 
     /**
      * Display power mode doze: used while putting the screen into low power mode.
      * Use only with {@link SurfaceControl#setDisplayPowerMode}.
-     * @hide
      */
+    @Hide
     public static final int POWER_MODE_DOZE = 1;
 
     /**
      * Display power mode normal: used while unblanking the screen.
      * Use only with {@link SurfaceControl#setDisplayPowerMode}.
-     * @hide
      */
+    @Hide
     public static final int POWER_MODE_NORMAL = 2;
 
     /**
      * Display power mode doze: used while putting the screen into a suspended
      * low power mode.  Use only with {@link SurfaceControl#setDisplayPowerMode}.
-     * @hide
      */
+    @Hide
     public static final int POWER_MODE_DOZE_SUSPEND = 3;
 
     /**
      * Display power mode on: used while putting the screen into a suspended
      * full power mode.  Use only with {@link SurfaceControl#setDisplayPowerMode}.
-     * @hide
      */
+    @Hide
     public static final int POWER_MODE_ON_SUSPEND = 4;
 
     /**
@@ -1172,19 +1160,19 @@ public final class SurfaceControl implements Parcelable {
      * A system layer may request that a layer does not participate in caching when there are known
      * quality limitations when caching via the compositor's GPU path.
      * Use only with {@link SurfaceControl.Transaction#setCachingHint}.
-     * @hide
      */
+    @Hide
     public static final int CACHING_DISABLED = 0;
 
     /**
      * Hint that this SurfaceControl should participate in layer caching within SurfaceFlinger.
      *
      * Use only with {@link SurfaceControl.Transaction#setCachingHint}.
-     * @hide
      */
+    @Hide
     public static final int CACHING_ENABLED = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, value = {CACHING_DISABLED, CACHING_ENABLED})
     @Retention(RetentionPolicy.SOURCE)
     public @interface CachingHint {}
@@ -1220,9 +1208,7 @@ public final class SurfaceControl implements Parcelable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void copyFrom(@NonNull SurfaceControl other, String callsite) {
         mWidth = other.mWidth;
         mHeight = other.mHeight;
@@ -1232,47 +1218,47 @@ public final class SurfaceControl implements Parcelable {
 
     /**
      * owner UID.
-     * @hide
      */
+    @Hide
     public static final int METADATA_OWNER_UID = 1;
 
     /**
      * Window type as per {@link WindowManager.LayoutParams}.
-     * @hide
      */
+    @Hide
     public static final int METADATA_WINDOW_TYPE = 2;
 
     /**
      * Task id to allow association between surfaces and task.
-     * @hide
      */
+    @Hide
     public static final int METADATA_TASK_ID = 3;
 
     /**
      * The style of mouse cursor and hotspot.
-     * @hide
      */
+    @Hide
     public static final int METADATA_MOUSE_CURSOR = 4;
 
     /**
      * Accessibility ID to allow association between surfaces and accessibility tree.
-     * @hide
      */
+    @Hide
     public static final int METADATA_ACCESSIBILITY_ID = 5;
 
     /**
      * owner PID.
-     * @hide
      */
+    @Hide
     public static final int METADATA_OWNER_PID = 6;
 
     /**
      * game mode for the layer - used for metrics
-     * @hide
      */
+    @Hide
     public static final int METADATA_GAME_MODE = 8;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"FRAME_RATE_SELECTION_STRATEGY_"},
             value = {FRAME_RATE_SELECTION_STRATEGY_PROPAGATE,
@@ -1281,6 +1267,7 @@ public final class SurfaceControl implements Parcelable {
     public @interface FrameRateSelectionStrategy {}
 
     // From window.h. Keep these in sync.
+
     /**
      * Default value. The layer uses its own frame rate specifications, assuming it has any
      * specifications, instead of its parent's. If it does not have its own frame rate
@@ -1290,8 +1277,8 @@ public final class SurfaceControl implements Parcelable {
      * However, {@link #FRAME_RATE_SELECTION_STRATEGY_OVERRIDE_CHILDREN} on an ancestor layer
      * supersedes this behavior, meaning that this layer will inherit frame rate specifications
      * regardless of whether it has its own.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_SELECTION_STRATEGY_PROPAGATE = 0;
 
     /**
@@ -1302,8 +1289,8 @@ public final class SurfaceControl implements Parcelable {
      * Thus, ancestor layer that also has the strategy
      * {@link #FRAME_RATE_SELECTION_STRATEGY_OVERRIDE_CHILDREN} will override this layer's
      * frame rate specifications.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_SELECTION_STRATEGY_OVERRIDE_CHILDREN = 1;
 
     /**
@@ -1311,8 +1298,8 @@ public final class SurfaceControl implements Parcelable {
      * layers, even if the descendant layer has no frame rate specifications.
      * However, {@link #FRAME_RATE_SELECTION_STRATEGY_OVERRIDE_CHILDREN} on an ancestor
      * layer supersedes this behavior.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_SELECTION_STRATEGY_SELF = 2;
 
     /**
@@ -1339,8 +1326,8 @@ public final class SurfaceControl implements Parcelable {
          * Begin building a SurfaceControl with a given {@link SurfaceSession}.
          *
          * @param session The {@link SurfaceSession} with which to eventually construct the surface.
-         * @hide
          */
+        @Hide
         public Builder(SurfaceSession session) {
             mSession = session;
         }
@@ -1402,9 +1389,8 @@ public final class SurfaceControl implements Parcelable {
          *
          * @param view The owner view.
          * @return This builder.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setLocalOwnerView(@NonNull View view) {
             mLocalOwnerView = new WeakReference<>(view);
@@ -1452,8 +1438,8 @@ public final class SurfaceControl implements Parcelable {
          * not be displayed.
          *
          * @param protectedContent Whether to require a protected sink.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setProtected(boolean protectedContent) {
             if (protectedContent) {
@@ -1469,8 +1455,8 @@ public final class SurfaceControl implements Parcelable {
          * will prevent the surfaces content from being copied by another process. In
          * particular screenshots and VNC servers will be disabled. This is however
          * not a complete prevention of readback as {@link #setProtected}.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setSecure(boolean secure) {
             if (secure) {
@@ -1546,8 +1532,8 @@ public final class SurfaceControl implements Parcelable {
 
         /**
          * Makes sure that this surface will be offscreen if parent is not specified.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setNotAddToRoot() {
             return setFlags(NOT_ADD_TO_ROOT, NOT_ADD_TO_ROOT);
@@ -1558,8 +1544,8 @@ public final class SurfaceControl implements Parcelable {
          *
          * @param key metadata key
          * @param data associated data
-         * @hide
          */
+        @Hide
         public Builder setMetadata(int key, int data) {
             if (mMetadata == null) {
                 mMetadata = new SparseIntArray();
@@ -1578,9 +1564,8 @@ public final class SurfaceControl implements Parcelable {
          *  - {@link Transaction#setColor(SurfaceControl, float[])}
          *  - {@link Transaction#setBackgroundBlurRadius(SurfaceControl, int)}
          *  - {@link Transaction#setShadowRadius(SurfaceControl, float)}
-         *
-         * @hide
          */
+        @Hide
         public Builder setEffectLayer() {
             mFlags |= NO_COLOR_FILL;
             unsetBufferSize();
@@ -1590,9 +1575,8 @@ public final class SurfaceControl implements Parcelable {
         /**
          * A convenience function to create an effect layer with a default color fill
          * applied to it. Currently that color is black.
-         *
-         * @hide
          */
+        @Hide
         public Builder setColorLayer() {
             unsetBufferSize();
             return setFlags(FX_SURFACE_EFFECT, FX_SURFACE_MASK);
@@ -1602,9 +1586,7 @@ public final class SurfaceControl implements Parcelable {
             return  (mFlags & FX_SURFACE_EFFECT) == FX_SURFACE_EFFECT;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public Builder setBLASTLayer() {
             return setFlags(FX_SURFACE_BLAST, FX_SURFACE_MASK);
         }
@@ -1614,9 +1596,8 @@ public final class SurfaceControl implements Parcelable {
          *
          * Container layers will not be rendered in any fashion and instead are used
          * as a parent of renderable layers.
-         *
-         * @hide
          */
+        @Hide
         public Builder setContainerLayer() {
             unsetBufferSize();
             return setFlags(FX_SURFACE_CONTAINER, FX_SURFACE_MASK);
@@ -1631,8 +1612,8 @@ public final class SurfaceControl implements Parcelable {
          *
          * TODO: Finish conversion to individual builder methods?
          * @param flags The combined flags
-         * @hide
          */
+        @Hide
         public Builder setFlags(int flags) {
             mFlags = flags;
             return this;
@@ -1643,8 +1624,8 @@ public final class SurfaceControl implements Parcelable {
          *
          * @param callsite String uniquely identifying callsite that created this object. Used for
          *                 leakage tracking.
-         * @hide
          */
+        @Hide
         public Builder setCallsite(String callsite) {
             mCallsite = callsite;
             return this;
@@ -1741,8 +1722,8 @@ public final class SurfaceControl implements Parcelable {
      * Note: Most callers should use {@link SurfaceControl.Builder} or one of the other constructors
      *       to build an instance of a SurfaceControl. This constructor is mainly used for
      *       unparceling and passing into an AIDL call as an out parameter.
-     * @hide
      */
+    @Hide
     public SurfaceControl() {
     }
 
@@ -1788,8 +1769,8 @@ public final class SurfaceControl implements Parcelable {
     /**
      * Enables additional debug logs to track usage-after-release of all SurfaceControls in this
      * process.
-     * @hide
      */
+    @Hide
     public static void setDebugUsageAfterRelease(boolean debug) {
         if (!Build.isDebuggable()) {
             return;
@@ -1802,8 +1783,8 @@ public final class SurfaceControl implements Parcelable {
      * without being released. This is primarily intended for callers to update the call site after
      * receiving a SurfaceControl from another process, which would otherwise get a generic default
      * call site.
-     * @hide
      */
+    @Hide
     public void setUnreleasedWarningCallSite(@NonNull String callsite) {
         if (!isValid()) {
             return;
@@ -1814,16 +1795,16 @@ public final class SurfaceControl implements Parcelable {
 
     /**
      * Returns the last provided call site when this SurfaceControl was created.
-     * @hide
      */
+    @Hide
     @Nullable String getCallsite() {
         return mCallsite;
     }
 
     /**
      * Returns the name of this SurfaceControl, mainly for debugging purposes.
-     * @hide
      */
+    @Hide
     @NonNull String getName() {
         return mNativeProperties.name;
     }
@@ -1903,8 +1884,8 @@ public final class SurfaceControl implements Parcelable {
      *
      * @param proto Stream to write the SurfaceControl object to.
      * @param fieldId Field Id of the SurfaceControl as defined in the parent message.
-     * @hide
      */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto, long fieldId) {
         final long token = proto.start(fieldId);
         proto.write(HASH_CODE, System.identityHashCode(this));
@@ -1924,9 +1905,7 @@ public final class SurfaceControl implements Parcelable {
         }
     };
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     protected void finalize() throws Throwable {
         try {
@@ -1974,8 +1953,8 @@ public final class SurfaceControl implements Parcelable {
 
     /**
      * Disconnect any client still connected to the surface.
-     * @hide
      */
+    @Hide
     public void disconnect() {
         if (mNativeObject != 0) {
             nativeDisconnect(mNativeObject);
@@ -2005,10 +1984,11 @@ public final class SurfaceControl implements Parcelable {
         return mNativeObject != 0;
     }
 
-    /** start a transaction
-     * @hide
+    /**
+     * start a transaction
      * @deprecated Use regular Transaction instead.
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.VANILLA_ICE_CREAM,
             publicAlternatives = "Use {@code SurfaceControl.Transaction} instead",
@@ -2018,10 +1998,11 @@ public final class SurfaceControl implements Parcelable {
         //  Keep the method declaration to avoid breaking reference from legacy access.
     }
 
-    /** end a transaction
-     * @hide
+    /**
+     * end a transaction
      * @deprecated Use regular Transaction instead.
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.VANILLA_ICE_CREAM,
             publicAlternatives = "Use {@code SurfaceControl.Transaction} instead",
@@ -2031,48 +2012,36 @@ public final class SurfaceControl implements Parcelable {
         //  Keep the method declaration to avoid breaking reference from legacy access.
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean clearContentFrameStats() {
         checkNotReleased();
         return nativeClearContentFrameStats(mNativeObject);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean getContentFrameStats(WindowContentFrameStats outStats) {
         checkNotReleased();
         return nativeGetContentFrameStats(mNativeObject, outStats);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static boolean clearAnimationFrameStats() {
         return nativeClearAnimationFrameStats();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static boolean getAnimationFrameStats(WindowAnimationFrameStats outStats) {
         return nativeGetAnimationFrameStats(outStats);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int getWidth() {
         synchronized (mLock) {
             return mWidth;
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int getHeight() {
         synchronized (mLock) {
             return mHeight;
@@ -2083,9 +2052,8 @@ public final class SurfaceControl implements Parcelable {
      * Gets the local view that owns this surface.
      *
      * @return The owner view.
-     *
-     * @hide
      */
+    @Hide
     public @Nullable View getLocalOwnerView() {
         return (mLocalOwnerView != null) ? mLocalOwnerView.get() : null;
     }
@@ -2098,9 +2066,8 @@ public final class SurfaceControl implements Parcelable {
 
     /**
      * Immutable information about physical display.
-     *
-     * @hide
      */
+    @Hide
     public static final class StaticDisplayInfo {
         public boolean isInternal;
         public int port;
@@ -2144,9 +2111,8 @@ public final class SurfaceControl implements Parcelable {
 
     /**
      * Dynamic information about physical display.
-     *
-     * @hide
      */
+    @Hide
     public static final class DynamicDisplayInfo {
         public DisplayMode[] supportedDisplayModes;
         public int activeDisplayModeId;
@@ -2209,9 +2175,8 @@ public final class SurfaceControl implements Parcelable {
 
     /**
      * Configuration supported by physical display.
-     *
-     * @hide
      */
+    @Hide
     public static final class DisplayMode {
         public int id;
         public int width;
@@ -2278,9 +2243,7 @@ public final class SurfaceControl implements Parcelable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void setDisplayPowerMode(IBinder displayToken, int mode) {
         if (displayToken == null) {
             throw new IllegalArgumentException("displayToken must not be null");
@@ -2288,23 +2251,17 @@ public final class SurfaceControl implements Parcelable {
         nativeSetDisplayPowerMode(displayToken, mode);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static StaticDisplayInfo getStaticDisplayInfo(long displayId) {
         return nativeGetStaticDisplayInfo(displayId);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static DynamicDisplayInfo getDynamicDisplayInfo(long displayId) {
         return nativeGetDynamicDisplayInfo(displayId);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static DisplayedContentSamplingAttributes getDisplayedContentSamplingAttributes(
             IBinder displayToken) {
         if (displayToken == null) {
@@ -2313,9 +2270,7 @@ public final class SurfaceControl implements Parcelable {
         return nativeGetDisplayedContentSamplingAttributes(displayToken);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static boolean setDisplayedContentSamplingEnabled(
             IBinder displayToken, boolean enable, int componentMask, int maxFrames) {
         if (displayToken == null) {
@@ -2329,9 +2284,7 @@ public final class SurfaceControl implements Parcelable {
                 displayToken, enable, componentMask, maxFrames);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static DisplayedContentSample getDisplayedContentSample(
             IBinder displayToken, long maxFrames, long timestamp) {
         if (displayToken == null) {
@@ -2342,8 +2295,8 @@ public final class SurfaceControl implements Parcelable {
 
     /**
      * Information about the min and max refresh rate DM would like to set the display to.
-     * @hide
      */
+    @Hide
     public static final class RefreshRateRange implements Parcelable {
         public static final String TAG = "RefreshRateRange";
 
@@ -2447,8 +2400,8 @@ public final class SurfaceControl implements Parcelable {
     /**
      * Information about the ranges of refresh rates for the display physical refresh rates and the
      * render frame rate DM would like to set the policy to.
-     * @hide
      */
+    @Hide
     public static final class RefreshRateRanges {
         public static final String TAG = "RefreshRateRanges";
 
@@ -2512,9 +2465,8 @@ public final class SurfaceControl implements Parcelable {
     /**
      * Contains information of the idle time of the screen after which the refresh rate is to be
      * reduced.
-     *
-     * @hide
      */
+    @Hide
     public static final class IdleScreenRefreshRateConfig {
         /**
          *  The time(in ms) after which the refresh rate is to be reduced. Defaults to -1, which
@@ -2571,9 +2523,8 @@ public final class SurfaceControl implements Parcelable {
     /**
      * Contains information on the late, early, and app work durations. May change due to the device
      * being in low power mode or thermal throttling.
-     *
-     * @hide
      */
+    @Hide
     public static class WorkDuration {
         public final long minSfDurationNanos;
         public final long maxSfDurationNanos;
@@ -2616,9 +2567,8 @@ public final class SurfaceControl implements Parcelable {
 
     /**
      * Contains information about desired display configuration.
-     *
-     * @hide
      */
+    @Hide
     public static final class DesiredDisplayModeSpecs {
         public IBinder displayToken;
 
@@ -2759,8 +2709,8 @@ public final class SurfaceControl implements Parcelable {
 
     /**
      * Result of setting desired display mode specs.
-     * @hide
      */
+    @Hide
     public enum ModeSpecsUpdateResult {
         /**
          * Indicates that display mode changes will occur. The client should wait for
@@ -2785,8 +2735,8 @@ public final class SurfaceControl implements Parcelable {
 
         /**
          * Converts an integer to a ModeSpecsUpdateResult.
-         * @hide
          */
+        @Hide
         @NonNull
         public static ModeSpecsUpdateResult fromInt(int value) {
             return switch (value) {
@@ -2800,8 +2750,8 @@ public final class SurfaceControl implements Parcelable {
 
     /**
      * Listener for display-related events.
-     * @hide
      */
+    @Hide
     public interface OnDisplayEventListener {
         /**
          * Called when a desired display mode specs update request has been processed.
@@ -2832,9 +2782,8 @@ public final class SurfaceControl implements Parcelable {
      * This indicates the final status of a mode specs update operation, including updating
      * hardware composer (HWC) modes. Only after receiving this callback should clients
      * send another {@link #setDesiredDisplayModeSpecs} call.
-     *
-     * @hide
      */
+    @Hide
     public enum ModeChangeResult {
         /**
          * All mode sets have been successfully updated.
@@ -2853,8 +2802,8 @@ public final class SurfaceControl implements Parcelable {
 
         /**
          * Converts an integer to a ModeChangeResult.
-         * @hide
          */
+        @Hide
         @NonNull
         public static ModeChangeResult fromInt(int value) {
             return switch (value) {
@@ -2870,8 +2819,8 @@ public final class SurfaceControl implements Parcelable {
 
     /**
      * Adds a listener for display events.
-     * @hide
      */
+    @Hide
     public static void addDisplayEventListener(
             @NonNull OnDisplayEventListener listener) {
         synchronized (sDisplayEventListeners) {
@@ -2889,8 +2838,8 @@ public final class SurfaceControl implements Parcelable {
 
     /**
      * Removes a listener for display events.
-     * @hide
      */
+    @Hide
     public static void removeDisplayEventListener(
             @NonNull OnDisplayEventListener listener) {
         synchronized (sDisplayEventListeners) {
@@ -2920,9 +2869,8 @@ public final class SurfaceControl implements Parcelable {
      *
      * @param applyToken The mode apply token with which the specs should apply.
      * @param desiredDisplayModeSpecs The new desired display mode specs.
-
-     * @hide
      */
+    @Hide
     public static ModeSpecsUpdateResult setDesiredDisplayModeSpecs(
             @NonNull IBinder applyToken, DesiredDisplayModeSpecs[] desiredDisplayModeSpecs) {
         if (desiredDisplayModeSpecs == null || desiredDisplayModeSpecs.length == 0) {
@@ -2950,9 +2898,7 @@ public final class SurfaceControl implements Parcelable {
         return ModeSpecsUpdateResult.fromInt(result);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static DesiredDisplayModeSpecs getDesiredDisplayModeSpecs(
             IBinder displayToken) {
         if (displayToken == null) {
@@ -2964,62 +2910,44 @@ public final class SurfaceControl implements Parcelable {
 
     /**
      * Color coordinates in CIE1931 XYZ color space
-     *
-     * @hide
      */
+    @Hide
     public static final class CieXyz {
-        /**
-         * @hide
-         */
+
+        @Hide
         public float X;
 
-        /**
-         * @hide
-         */
+        @Hide
         public float Y;
 
-        /**
-         * @hide
-         */
+        @Hide
         public float Z;
     }
 
     /**
      * Contains a display's color primaries
-     *
-     * @hide
      */
+    @Hide
     public static final class DisplayPrimaries {
-        /**
-         * @hide
-         */
+
+        @Hide
         public CieXyz red;
 
-        /**
-         * @hide
-         */
+        @Hide
         public CieXyz green;
 
-        /**
-         * @hide
-         */
+        @Hide
         public CieXyz blue;
 
-        /**
-         * @hide
-         */
+        @Hide
         public CieXyz white;
 
-        /**
-         * @hide
-         */
+        @Hide
         public DisplayPrimaries() {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static DisplayPrimaries getDisplayNativePrimaries(
             IBinder displayToken) {
         if (displayToken == null) {
@@ -3029,9 +2957,7 @@ public final class SurfaceControl implements Parcelable {
         return nativeGetDisplayNativePrimaries(displayToken);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static boolean setActiveColorMode(IBinder displayToken, int colorMode) {
         if (displayToken == null) {
             throw new IllegalArgumentException("displayToken must not be null");
@@ -3042,8 +2968,8 @@ public final class SurfaceControl implements Parcelable {
     /**
      * Returns an array of color spaces with 2 elements. The first color space is the
      * default color space and second one is wide color gamut color space.
-     * @hide
      */
+    @Hide
     public static ColorSpace[] getCompositionColorSpaces() {
         int[] dataspaces = nativeGetCompositionDataspaces();
         ColorSpace srgb = ColorSpace.get(ColorSpace.Named.SRGB);
@@ -3061,23 +2987,22 @@ public final class SurfaceControl implements Parcelable {
 
     /**
      * @return the overlay properties of the device
-     * @hide
      */
+    @Hide
     public static OverlayProperties getOverlaySupport() {
         return nativeGetOverlaySupport();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static boolean getBootDisplayModeSupport() {
         return nativeGetBootDisplayModeSupport();
     }
 
-    /** There is no associated getter for this method.  When this is set, the display is expected
+    /**
+     * There is no associated getter for this method.  When this is set, the display is expected
      * to start up in this mode next time the device reboots.
-     * @hide
      */
+    @Hide
     public static void setBootDisplayMode(IBinder displayToken, int displayModeId) {
         if (displayToken == null) {
             throw new IllegalArgumentException("displayToken must not be null");
@@ -3086,9 +3011,7 @@ public final class SurfaceControl implements Parcelable {
         nativeSetBootDisplayMode(displayToken, displayModeId);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void clearBootDisplayMode(IBinder displayToken) {
         if (displayToken == null) {
             throw new IllegalArgumentException("displayToken must not be null");
@@ -3097,9 +3020,7 @@ public final class SurfaceControl implements Parcelable {
         nativeClearBootDisplayMode(displayToken);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void setAutoLowLatencyMode(IBinder displayToken, boolean on) {
         if (displayToken == null) {
             throw new IllegalArgumentException("displayToken must not be null");
@@ -3108,9 +3029,7 @@ public final class SurfaceControl implements Parcelable {
         nativeSetAutoLowLatencyMode(displayToken, on);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void setGameContentType(IBinder displayToken, boolean on) {
         if (displayToken == null) {
             throw new IllegalArgumentException("displayToken must not be null");
@@ -3121,8 +3040,8 @@ public final class SurfaceControl implements Parcelable {
 
     /**
      * Returns whether protected content is supported in GPU composition.
-     * @hide
      */
+    @Hide
     public static boolean getProtectedContentSupport() {
         return nativeGetProtectedContentSupport();
     }
@@ -3131,8 +3050,8 @@ public final class SurfaceControl implements Parcelable {
      * Returns whether the device supports atomic multi-display mode sets.
      * If this returns false, we could send only single display mode specs at a time to
      * {@link #setDesiredDisplayModeSpecs}.
-     * @hide
      */
+    @Hide
     public static boolean getMultiDisplayModeSetSupport() {
         return nativeGetMultiDisplayModeSetSupport();
     }
@@ -3144,9 +3063,8 @@ public final class SurfaceControl implements Parcelable {
      *      The token for the display.
      *
      * @return Whether brightness operations are supported on the display.
-     *
-     * @hide
      */
+    @Hide
     public static boolean getDisplayBrightnessSupport(IBinder displayToken) {
         return nativeGetDisplayBrightnessSupport(displayToken);
     }
@@ -3165,9 +3083,8 @@ public final class SurfaceControl implements Parcelable {
      * @throws IllegalArgumentException if:
      *      - displayToken is null;
      *      - brightness is NaN or greater than 1.0f.
-     *
-     * @hide
      */
+    @Hide
     public static boolean setDisplayBrightness(IBinder displayToken, float brightness) {
         return setDisplayBrightness(displayToken, brightness, -1, brightness, -1);
     }
@@ -3195,9 +3112,8 @@ public final class SurfaceControl implements Parcelable {
      * @throws IllegalArgumentException if:
      *      - displayToken is null;
      *      - brightness is NaN or greater than 1.0f.
-     *
-     * @hide
      */
+    @Hide
     public static boolean setDisplayBrightness(IBinder displayToken, float sdrBrightness,
             float sdrBrightnessNits, float displayBrightness, float displayBrightnessNits) {
         Objects.requireNonNull(displayToken);
@@ -3227,9 +3143,8 @@ public final class SurfaceControl implements Parcelable {
      *
      * @param mirrorOf The root of the hierarchy that should be mirrored.
      * @return A SurfaceControl that's the parent of the root of the mirrored hierarchy.
-     *
-     * @hide
      */
+    @Hide
     public static SurfaceControl mirrorSurface(@NonNull SurfaceControl mirrorOf) {
         return mirrorSurface(mirrorOf, null);
     }
@@ -3258,9 +3173,8 @@ public final class SurfaceControl implements Parcelable {
      * hierarchy won't include the specified SurfaceControl or anything z-ordered
      * above it.
      * @return A SurfaceControl that's the parent of the root of the mirrored hierarchy.
-     *
-     * @hide
      */
+    @Hide
     public static SurfaceControl mirrorSurface(@NonNull SurfaceControl mirrorOf,
             SurfaceControl stopAt) {
         long stopAtObj = stopAt != null ? stopAt.mNativeObject : 0;
@@ -3282,9 +3196,8 @@ public final class SurfaceControl implements Parcelable {
      * @param cropBy The SurfaceControl that's used to crop the mirrored surface. If null,
      *      no cropping will be applied.
      * @return A SurfaceControl that's the parent of the root of the mirrored + cropped hierarchy.
-     *
-     * @hide
      */
+    @Hide
     public static SurfaceControl mirrorWithCrop(@NonNull SurfaceControl mirrorOf,
             @Nullable SurfaceControl cropBy) {
         return mirrorWithCrop(mirrorOf, null, cropBy);
@@ -3302,9 +3215,8 @@ public final class SurfaceControl implements Parcelable {
      * @param cropBy The SurfaceControl that's used to crop the mirrored surface. If null,
      *      no cropping will be applied.
      * @return A SurfaceControl that's the parent of the root of the mirrored + cropped hierarchy.
-     *
-     * @hide
      */
+    @Hide
     public static SurfaceControl mirrorWithCrop(@NonNull SurfaceControl mirrorOf,
             @Nullable SurfaceControl stopAt, @Nullable SurfaceControl cropBy) {
         long stopAtObj = stopAt != null ? stopAt.mNativeObject : 0;
@@ -3343,8 +3255,8 @@ public final class SurfaceControl implements Parcelable {
      *                  axis position is set to the display width / 2.
      * @param lightRadius Radius of the light casting the shadow in pixels.
      *[
-     * @hide
      */
+    @Hide
     public static void setGlobalShadowSettings(@Size(4) float[] ambientColor,
             @Size(4) float[] spotColor, float lightPosY, float lightPosZ, float lightRadius) {
         validateColorArg(ambientColor);
@@ -3362,16 +3274,16 @@ public final class SurfaceControl implements Parcelable {
      * not.
      *
      * TODO (b/218524164): Move this out of SurfaceControl.
-     * @hide
      */
+    @Hide
     public static DisplayDecorationSupport getDisplayDecorationSupport(IBinder displayToken) {
         return nativeGetDisplayDecorationSupport(displayToken);
     }
 
     /**
      * Adds a callback to be informed about SF's jank classification for this surface.
-     * @hide
      */
+    @Hide
     @NonNull
     public OnJankDataListenerRegistration addOnJankDataListener(
             @NonNull OnJankDataListener listener) {
@@ -3380,16 +3292,16 @@ public final class SurfaceControl implements Parcelable {
 
     /**
      * Return GPU Context priority that is set in SurfaceFlinger's Render Engine.
-     * @hide
      */
+    @Hide
     public static int getGPUContextPriority() {
         return nativeGetGPUContextPriority();
     }
 
     /**
      * Lets surfaceFlinger know the boot procedure is completed.
-     * @hide
      */
+    @Hide
     public static boolean bootFinished() {
         return nativeBootFinished();
     }
@@ -3413,9 +3325,8 @@ public final class SurfaceControl implements Parcelable {
      * @see MediaCodec.KEY_PICTURE_PROFILE
      * @see SurfaceControl.Transaction#setPictureProfileHandle
      * @see SurfaceControl.Transaction#setContentPriority
-     *
-     * @hide
      */
+    @Hide
     @IntRange(from = 0)
     public static int getMaxPictureProfiles() {
         return nativeGetMaxPictureProfiles();
@@ -3449,8 +3360,8 @@ public final class SurfaceControl implements Parcelable {
 
         /**
          * Close the TransactionStats. Called by the framework when the listener returns.
-         * @hide
          */
+        @Hide
         public void close() {
             mSyncFence.close();
         }
@@ -3524,9 +3435,8 @@ public final class SurfaceControl implements Parcelable {
     /**
      * Register a TrustedPresentationCallback for a particular SurfaceControl so it can be notified
      * when the specified Threshold has been crossed.
-     *
-     * @hide
      */
+    @Hide
     public abstract static class TrustedPresentationCallback {
         private final long mNativeObject;
 
@@ -3556,15 +3466,13 @@ public final class SurfaceControl implements Parcelable {
      * An atomic set of changes to a set of SurfaceControl.
      */
     public static class Transaction implements Closeable, Parcelable {
-        /**
-         * @hide
-         */
+
+        @Hide
         public static final NativeAllocationRegistry sRegistry = new NativeAllocationRegistry(
                 Transaction.class.getClassLoader(),
                 nativeGetNativeTransactionFinalizer(), 512);
-        /**
-         * @hide
-         */
+
+        @Hide
         public long mNativeObject;
 
         private final ArrayMap<SurfaceControl, Point> mResizedSurfaces = new ArrayMap<>();
@@ -3579,9 +3487,7 @@ public final class SurfaceControl implements Parcelable {
         Runnable mFreeNativeResources;
         private static final float[] INVALID_COLOR = {-1, -1, -1};
 
-        /**
-         * @hide
-         */
+        @Hide
         protected void checkPreconditions(SurfaceControl sc) {
             sc.checkNotReleased();
         }
@@ -3640,18 +3546,16 @@ public final class SurfaceControl implements Parcelable {
          *
          * Note each buffer producer should have its own ApplyToken in order to ensure
          * that Transactions are not delayed by Transactions from other buffer producers.
-         *
-         * @hide
          */
+        @Hide
         public static void setDefaultApplyToken(IBinder token) {
             nativeSetDefaultApplyToken(token);
         }
 
         /**
          * Returns the default ApplyToken.
-         *
-         * @hide
          */
+        @Hide
         public static IBinder getDefaultApplyToken() {
             return nativeGetDefaultApplyToken();
         }
@@ -3670,9 +3574,8 @@ public final class SurfaceControl implements Parcelable {
          * Applies the transaction as a one way binder call. This transaction will be applied out
          * of order with other transactions that are applied synchronously. This method is not
          * safe. It should only be used when the order does not matter.
-         *
-         * @hide
          */
+        @Hide
         public void applyAsyncUnsafe() {
             apply(/*sync*/ false, /*oneWay*/ true);
         }
@@ -3680,9 +3583,8 @@ public final class SurfaceControl implements Parcelable {
 
         /**
          * Clear the transaction object, without applying it. The transction ID is preserved.
-         *
-         * @hide
          */
+        @Hide
         public void clear() {
             mResizedSurfaces.clear();
             mReparentedSurfaces.clear();
@@ -3710,8 +3612,8 @@ public final class SurfaceControl implements Parcelable {
 
         /**
          * Jankier version of apply. Avoid use (b/28068298).
-         * @hide
          */
+        @Hide
         public void apply(boolean sync) {
             apply(sync, /*oneWay*/ false);
         }
@@ -3730,9 +3632,7 @@ public final class SurfaceControl implements Parcelable {
             nativeApplyTransaction(mNativeObject, sync, oneWay);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         protected void applyResizedSurfaces() {
             for (int i = mResizedSurfaces.size() - 1; i >= 0; i--) {
                 final Point size = mResizedSurfaces.valueAt(i);
@@ -3744,9 +3644,7 @@ public final class SurfaceControl implements Parcelable {
             mResizedSurfaces.clear();
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         protected void notifyReparentedSurfaces() {
             final int reparentCount = mReparentedSurfaces.size();
             for (int i = reparentCount - 1; i >= 0; i--) {
@@ -3784,8 +3682,8 @@ public final class SurfaceControl implements Parcelable {
          * This information is passed to SurfaceFlinger to decide which window should have a
          * priority when deciding about the refresh rate of the display. All windows have the
          * lowest priority by default.
-         * @hide
          */
+        @Hide
         @NonNull
         public Transaction setFrameRateSelectionPriority(@NonNull SurfaceControl sc, int priority) {
             checkPreconditions(sc);
@@ -3798,8 +3696,8 @@ public final class SurfaceControl implements Parcelable {
          *
          * @param sc The surface to show.
          * @return This transaction.
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public Transaction show(SurfaceControl sc) {
             checkPreconditions(sc);
@@ -3816,8 +3714,8 @@ public final class SurfaceControl implements Parcelable {
          *
          * @param sc The surface to hidden.
          * @return This transaction.
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public Transaction hide(SurfaceControl sc) {
             checkPreconditions(sc);
@@ -3902,8 +3800,8 @@ public final class SurfaceControl implements Parcelable {
          * with the same size.
          *
          * @return This Transaction.
-         * @hide
          */
+        @Hide
         @NonNull
         public Transaction setFixedTransformHint(@NonNull SurfaceControl sc,
                        @Surface.Rotation int transformHint) {
@@ -3920,8 +3818,8 @@ public final class SurfaceControl implements Parcelable {
          * Clearing any transform hint if set on this layer.
          *
          * @return This Transaction.
-         * @hide
          */
+        @Hide
         @NonNull
         public Transaction unsetFixedTransformHint(@NonNull SurfaceControl sc) {
             checkPreconditions(sc);
@@ -3961,8 +3859,8 @@ public final class SurfaceControl implements Parcelable {
          * Enable/disable rounded corner optimization for a surface.
          *
          * @return this
-         * @hide
          */
+        @Hide
         public Transaction toggleClientDrawnRoundedCornersOpt(@NonNull SurfaceControl sc,
                                                                         boolean enable) {
             checkPreconditions(sc);
@@ -3996,8 +3894,8 @@ public final class SurfaceControl implements Parcelable {
          * @param relativeTo The SurfaceControl to set the Z order relative to
          * @param z The Z-order
          * @return This Transaction.
-         * @hide
          */
+        @Hide
         public Transaction setRelativeLayer(SurfaceControl sc, SurfaceControl relativeTo, int z) {
             checkPreconditions(sc);
             if (SurfaceControlRegistry.sCallStackDebuggingEnabled) {
@@ -4011,9 +3909,8 @@ public final class SurfaceControl implements Parcelable {
         /**
          * The hint from the buffer producer as to what portion of the layer is
          * transparent.
-         *
-         * @hide
          */
+        @Hide
         public Transaction setTransparentRegionHint(SurfaceControl sc, Region transparentRegion) {
             checkPreconditions(sc);
             if (SurfaceControlRegistry.sCallStackDebuggingEnabled) {
@@ -4048,9 +3945,8 @@ public final class SurfaceControl implements Parcelable {
          * Sets the input channel for a given SurfaceControl. The position and order of the
          * SurfaceControl in conjunction with the touchable region in the InputWindowHandle
          * determines the hit region.
-         *
-         * @hide
          */
+        @Hide
         public Transaction setInputWindowInfo(SurfaceControl sc, InputWindowHandle handle) {
             checkPreconditions(sc);
             nativeSetInputWindowInfo(mNativeObject, sc.mNativeObject, handle);
@@ -4061,9 +3957,8 @@ public final class SurfaceControl implements Parcelable {
          * Adds a transaction barrier.
          *
          * @param barrier Transaction Barrier.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Transaction addTransactionBarrier(@NonNull TransactionBarrier barrier) {
             Parcel barrierParcel = Parcel.obtain();
@@ -4078,9 +3973,8 @@ public final class SurfaceControl implements Parcelable {
          * Adds a callback that is called after WindowInfosListeners from the systems server are
          * complete. This is primarily used to ensure that InputDispatcher::setInputWindowsLocked
          * has been called before running the added callback.
-         *
-         * @hide
          */
+        @Hide
         public Transaction addWindowInfosReportedListener(@NonNull Runnable listener) {
             nativeAddWindowInfosReportedListener(mNativeObject, listener);
             return this;
@@ -4109,9 +4003,7 @@ public final class SurfaceControl implements Parcelable {
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @UnsupportedAppUsage
         public Transaction setMatrix(SurfaceControl sc,
                 float dsdx, float dtdx, float dtdy, float dsdy) {
@@ -4133,8 +4025,8 @@ public final class SurfaceControl implements Parcelable {
          * @param sc     SurfaceControl to set matrix of
          * @param matrix The matrix to apply.
          * @param float9 An array of 9 floats to be used to extract the values from the matrix.
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public Transaction setMatrix(SurfaceControl sc, Matrix matrix, float[] float9) {
             matrix.getValues(float9);
@@ -4150,8 +4042,8 @@ public final class SurfaceControl implements Parcelable {
          * @param sc          SurfaceControl to set color transform of
          * @param matrix      A float array with 9 values represents a 3x3 transform matrix
          * @param translation A float array with 3 values represents a translation vector
-         * @hide
          */
+        @Hide
         public Transaction setColorTransform(SurfaceControl sc, @Size(9) float[] matrix,
                 @Size(3) float[] translation) {
             checkPreconditions(sc);
@@ -4163,8 +4055,8 @@ public final class SurfaceControl implements Parcelable {
          * Sets the Surface to be color space agnostic. If a surface is color space agnostic,
          * the color can be interpreted in any color space.
          * @param agnostic A boolean to indicate whether the surface is color space agnostic
-         * @hide
          */
+        @Hide
         public Transaction setColorSpaceAgnostic(SurfaceControl sc, boolean agnostic) {
             checkPreconditions(sc);
             nativeSetColorSpaceAgnostic(mNativeObject, sc.mNativeObject, agnostic);
@@ -4181,9 +4073,9 @@ public final class SurfaceControl implements Parcelable {
          *
          * @param sc   SurfaceControl to set crop of.
          * @param crop Bounds of the crop to apply.
-         * @hide
          * @deprecated Use {@link #setCrop(SurfaceControl, Rect)} instead.
          */
+        @Hide
         @Deprecated
         @UnsupportedAppUsage
         public Transaction setWindowCrop(SurfaceControl sc, Rect crop) {
@@ -4238,8 +4130,8 @@ public final class SurfaceControl implements Parcelable {
          * @param sc     SurfaceControl to set crop of.
          * @param width  width of crop rect
          * @param height height of crop rect
-         * @hide
          */
+        @Hide
         public Transaction setWindowCrop(SurfaceControl sc, int width, int height) {
             checkPreconditions(sc);
             if (SurfaceControlRegistry.sCallStackDebuggingEnabled) {
@@ -4261,8 +4153,8 @@ public final class SurfaceControl implements Parcelable {
          * @param sc   SurfaceControl to set crop of.
          * @param crop Bounds of the crop to apply.
          * @return this This transaction for chaining
-         * @hide
          */
+        @Hide
         public @NonNull Transaction setCrop(@NonNull SurfaceControl sc, float left, float top,
                 float right, float bottom) {
             checkPreconditions(sc);
@@ -4285,8 +4177,8 @@ public final class SurfaceControl implements Parcelable {
          * @param sc SurfaceControl
          * @param cornerRadius Corner radius in pixels.
          * @return Itself.
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public Transaction setCornerRadius(SurfaceControl sc, float cornerRadius) {
             checkPreconditions(sc);
@@ -4307,8 +4199,8 @@ public final class SurfaceControl implements Parcelable {
          * not be applied.
          *
          * @param sc SurfaceControl
-         * @hide
          */
+        @Hide
         @NonNull
         public Transaction setCornerRadius(
                 SurfaceControl sc, float topLeft, float topRight,
@@ -4342,9 +4234,8 @@ public final class SurfaceControl implements Parcelable {
          * Transaction#setCornerRadius(SurfaceControl, float)} is equal to clientDrawnCornerRadius
          * and the crop set by the client matches the bounds in SurfaceFlinger,
          * the corner radius drawn by SurfaceFlinger is disabled.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Transaction setClientDrawnCornerRadius(
                 @NonNull SurfaceControl sc, float topLeft, float topRight,
@@ -4381,8 +4272,8 @@ public final class SurfaceControl implements Parcelable {
          * @param sc SurfaceControl.
          * @param radius Blur radius in pixels.
          * @return itself.
-         * @hide
          */
+        @Hide
         public Transaction setBackgroundBlurRadius(SurfaceControl sc, int radius) {
             checkPreconditions(sc);
             if (SurfaceControlRegistry.sCallStackDebuggingEnabled) {
@@ -4400,8 +4291,8 @@ public final class SurfaceControl implements Parcelable {
          * @param sc SurfaceControl.
          * @param fps Target fps for blur throttling, pass 0 or a negative number to disable.
          * @return itself.
-         * @hide
          */
+        @Hide
         public Transaction setBlurThrottlingTargetFps(SurfaceControl sc, int fps) {
             checkPreconditions(sc);
             if (SurfaceControlRegistry.sCallStackDebuggingEnabled) {
@@ -4419,8 +4310,8 @@ public final class SurfaceControl implements Parcelable {
          * @param sc SurfaceControl.
          * @param scale Zoom level to apply, where 1.0f is 100%.
          * @return itself.
-         * @hide
          */
+        @Hide
         public Transaction setBackgroundBlurScale(SurfaceControl sc, float scale) {
             checkPreconditions(sc);
             if (SurfaceControlRegistry.sCallStackDebuggingEnabled) {
@@ -4438,17 +4329,15 @@ public final class SurfaceControl implements Parcelable {
          * @param regions List of regions that will have blurs.
          * @return itself.
          * @see BlurRegion#toFloatArray()
-         * @hide
          */
+        @Hide
         public Transaction setBlurRegions(SurfaceControl sc, float[][] regions) {
             checkPreconditions(sc);
             nativeSetBlurRegions(mNativeObject, sc.mNativeObject, regions, regions.length);
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public Transaction setStretchEffect(SurfaceControl sc, float width, float height,
                 float vecX, float vecY, float maxStretchAmountX,
                 float maxStretchAmountY, float childRelativeLeft, float childRelativeTop, float childRelativeRight,
@@ -4460,9 +4349,7 @@ public final class SurfaceControl implements Parcelable {
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public Transaction setEdgeExtensionEffect(SurfaceControl sc, int edge) {
             checkPreconditions(sc);
 
@@ -4476,9 +4363,8 @@ public final class SurfaceControl implements Parcelable {
         /**
          * Associates a layer with a display. The layer will be drawn on the display with the
          * specified layer stack. If the layer is not a root layer, this call has no effect.
-         *
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.O)
         public Transaction setLayerStack(SurfaceControl sc, int layerStack) {
             checkPreconditions(sc);
@@ -4518,8 +4404,8 @@ public final class SurfaceControl implements Parcelable {
          *
          * @param color A float array with three values to represent r, g, b in range [0..1]. An
          * invalid color will remove the color fill.
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public Transaction setColor(SurfaceControl sc, @Size(3) float[] color) {
             checkPreconditions(sc);
@@ -4534,9 +4420,8 @@ public final class SurfaceControl implements Parcelable {
 
         /**
          * Removes color fill.
-         *
-         * @hide
          */
+        @Hide
         public Transaction unsetColor(SurfaceControl sc) {
             checkPreconditions(sc);
             if (SurfaceControlRegistry.sCallStackDebuggingEnabled) {
@@ -4550,8 +4435,8 @@ public final class SurfaceControl implements Parcelable {
         /**
          * Sets the security of the surface.  Setting the flag is equivalent to creating the
          * Surface with the {@link #SECURE} flag.
-         * @hide
          */
+        @Hide
         public Transaction setSecure(SurfaceControl sc, boolean isSecure) {
             checkPreconditions(sc);
             if (SurfaceControlRegistry.sCallStackDebuggingEnabled) {
@@ -4568,8 +4453,8 @@ public final class SurfaceControl implements Parcelable {
 
         /**
          * Sets whether the surface should take advantage of display decoration optimizations.
-         * @hide
          */
+        @Hide
         public Transaction setDisplayDecoration(SurfaceControl sc, boolean displayDecoration) {
             checkPreconditions(sc);
             if (displayDecoration) {
@@ -4623,9 +4508,7 @@ public final class SurfaceControl implements Parcelable {
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @NonNull
         public Transaction setWouldBeOpaqueIfNotForClientRoundedCorners(
                 @NonNull SurfaceControl sc, boolean wouldBeOpaque) {
@@ -4643,9 +4526,8 @@ public final class SurfaceControl implements Parcelable {
 
         /**
          * Sets the surface to render contents of the display to.
-         *
-         * @hide
          */
+        @Hide
         public Transaction setDisplaySurface(IBinder displayToken, Surface surface) {
             if (displayToken == null) {
                 throw new IllegalArgumentException("displayToken must not be null");
@@ -4669,8 +4551,8 @@ public final class SurfaceControl implements Parcelable {
          * UNASSIGNED_LAYER_STACK can be used to represent offscreen layers and can be set
          * for multiple displays. By default, displays are initialized with a UINT32_MAX
          * layer stack ID.
-         * @hide
          */
+        @Hide
         public Transaction setDisplayLayerStack(IBinder displayToken, int layerStack) {
             if (displayToken == null) {
                 throw new IllegalArgumentException("displayToken must not be null");
@@ -4679,9 +4561,7 @@ public final class SurfaceControl implements Parcelable {
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public Transaction setDisplayFlags(IBinder displayToken, int flags) {
             if (displayToken == null) {
                 throw new IllegalArgumentException("displayToken must not be null");
@@ -4696,8 +4576,8 @@ public final class SurfaceControl implements Parcelable {
          *
          * @param displayToken The display to apply the filter to.
          * @param mask The bitwise mask of layer flags to exclude.
-         * @hide
          */
+        @Hide
         public Transaction setDisplayExclusionMask(IBinder displayToken, int mask) {
             if (displayToken == null) {
                 throw new IllegalArgumentException("displayToken must not be null");
@@ -4706,9 +4586,7 @@ public final class SurfaceControl implements Parcelable {
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public Transaction setDisplayProjection(IBinder displayToken,
                 int orientation, Rect layerStackRect, Rect displayRect) {
             if (displayToken == null) {
@@ -4726,9 +4604,7 @@ public final class SurfaceControl implements Parcelable {
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public Transaction setDisplaySize(IBinder displayToken, int width, int height) {
             if (displayToken == null) {
                 throw new IllegalArgumentException("displayToken must not be null");
@@ -4741,9 +4617,10 @@ public final class SurfaceControl implements Parcelable {
             return this;
         }
 
-        /** flag the transaction as an animation
-         * @hide
+        /**
+         * flag the transaction as an animation
          */
+        @Hide
         public Transaction setAnimationTransaction() {
             nativeSetAnimationTransaction(mNativeObject);
             return this;
@@ -4754,9 +4631,8 @@ public final class SurfaceControl implements Parcelable {
           * earlier to compose surfaces. The caller should use this as a hint to SurfaceFlinger
           * when the scene is complex enough to use GPU composition. The hint will remain active
           * until until the client calls {@link Transaction#setEarlyWakeupEnd}.
-          *
-          * @hide
           */
+         @Hide
         @RequiresPermission(Manifest.permission.WAKEUP_SURFACE_FLINGER)
         public Transaction setEarlyWakeupStart(@NonNull EarlyWakeupInfo info) {
             Parcel infoParcel = Parcel.obtain();
@@ -4770,9 +4646,8 @@ public final class SurfaceControl implements Parcelable {
 
         /**
          * Removes the early wake up hint set by {@link Transaction#setEarlyWakeupStart}.
-         *
-         * @hide
          */
+        @Hide
         @RequiresPermission(Manifest.permission.WAKEUP_SURFACE_FLINGER)
         public Transaction setEarlyWakeupEnd(@NonNull EarlyWakeupInfo info) {
             Parcel infoParcel = Parcel.obtain();
@@ -4785,18 +4660,18 @@ public final class SurfaceControl implements Parcelable {
         }
 
         /**
-         * @hide
          * @return The transaction's current id.
          *         The id changed every time the transaction is applied.
          */
+        @Hide
         public long getId() {
             return nativeGetTransactionId(mNativeObject);
         }
 
         /**
          * Sets an arbitrary piece of metadata on the surface. This is a helper for int data.
-         * @hide
          */
+        @Hide
         public Transaction setMetadata(SurfaceControl sc, int key, int data) {
             Parcel parcel = Parcel.obtain();
             parcel.writeInt(data);
@@ -4810,8 +4685,8 @@ public final class SurfaceControl implements Parcelable {
 
         /**
          * Sets an arbitrary piece of metadata on the surface.
-         * @hide
          */
+        @Hide
         public Transaction setMetadata(SurfaceControl sc, int key, Parcel data) {
             checkPreconditions(sc);
             nativeSetMetadata(mNativeObject, sc.mNativeObject, key, data);
@@ -4832,9 +4707,8 @@ public final class SurfaceControl implements Parcelable {
           * layers but not its children. A scenario where this is useful is when SystemUI animates
           * a task by controlling a leash to it, can draw a shadow around the app surface by
           * setting a shadow on the leash. This is similar to how rounded corners are set.
-          *
-          * @hide
           */
+         @Hide
         public Transaction setShadowRadius(SurfaceControl sc, float shadowRadius) {
             checkPreconditions(sc);
             if (SurfaceControlRegistry.sCallStackDebuggingEnabled) {
@@ -4851,9 +4725,8 @@ public final class SurfaceControl implements Parcelable {
          * Sets the box shadow settings on this SurfaceControl. If any box shadows are set,
          * the box shadows will be immediately drawn after the elevation shadow and before
          * any outline. The box shadow will use the same bounds as elevation shadows.
-         *
-         * @hide
          */
+        @Hide
         public Transaction setBoxShadowSettings(SurfaceControl sc,
                 @NonNull BoxShadowSettings settings) {
             checkPreconditions(sc);
@@ -4881,9 +4754,8 @@ public final class SurfaceControl implements Parcelable {
          * The outline will be drawn on the border (outside) of the rounded rectangle
          * that is used for shadow casting. I.e. for an opaque layer,
          * the outline begins where shadow is visible.
-         *
-         * @hide
          */
+        @Hide
         public Transaction setBorderSettings(SurfaceControl sc,
                 @NonNull BorderSettings settings) {
             checkPreconditions(sc);
@@ -5041,9 +4913,8 @@ public final class SurfaceControl implements Parcelable {
          *               value may influence the system's choice of display frame rate.
          *
          * @return This transaction object.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Transaction setDefaultFrameRateCompatibility(@NonNull SurfaceControl sc,
                 @Surface.FrameRateCompatibility int compatibility) {
@@ -5084,9 +4955,8 @@ public final class SurfaceControl implements Parcelable {
          * @return This transaction object.
          *
          * @see #setFrameRate(SurfaceControl, float, int, int)
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Transaction setFrameRateCategory(@NonNull SurfaceControl sc,
                 @Surface.FrameRateCategory int category, boolean smoothSwitchOnly) {
@@ -5109,9 +4979,8 @@ public final class SurfaceControl implements Parcelable {
          * @see #setFrameRate(SurfaceControl, float, int, int)
          * @see #setFrameRateCategory(SurfaceControl, int)
          * @see #setDefaultFrameRateCompatibility(SurfaceControl, int)
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Transaction setFrameRateSelectionStrategy(
                 @NonNull SurfaceControl sc, @FrameRateSelectionStrategy int strategy) {
@@ -5128,9 +4997,8 @@ public final class SurfaceControl implements Parcelable {
          * visible or the request is overrriden by another request. The currently focused window
          * will lose focus immediately. This is to send the newly focused window any focus
          * dispatched events that occur while it is completing its first draw.
-         *
-         * @hide
          */
+        @Hide
         public Transaction setFocusedWindow(@NonNull IBinder token, String windowName,
                 int displayId) {
             nativeSetFocusedWindow(mNativeObject, token, windowName, displayId);
@@ -5141,8 +5009,8 @@ public final class SurfaceControl implements Parcelable {
          * Removes the input focus from the current window which is having the input focus. Should
          * only be called when the current focused app is not responding and the current focused
          * window is not beloged to the current focused app.
-         * @hide
          */
+        @Hide
         public Transaction removeCurrentInputFocus(int displayId) {
             nativeRemoveCurrentInputFocus(mNativeObject, displayId);
             return this;
@@ -5151,9 +5019,8 @@ public final class SurfaceControl implements Parcelable {
         /**
          * Adds or removes the flag SKIP_SCREENSHOT of the surface.  Setting the flag is equivalent
          * to creating the Surface with the {@link #SKIP_SCREENSHOT} flag.
-         *
-         * @hide
          */
+        @Hide
         public Transaction setSkipScreenshot(SurfaceControl sc, boolean skipScrenshot) {
             checkPreconditions(sc);
             if (skipScrenshot) {
@@ -5167,10 +5034,9 @@ public final class SurfaceControl implements Parcelable {
         /**
          * Set a buffer for a SurfaceControl. This can only be used for SurfaceControls that were
          * created as type {@link #FX_SURFACE_BLAST}
-         *
-         * @hide
          * @deprecated Use {@link #setBuffer(SurfaceControl, HardwareBuffer)} instead
          */
+        @Hide
         @Deprecated
         public Transaction setBuffer(SurfaceControl sc, GraphicBuffer buffer) {
             return setBuffer(sc, HardwareBuffer.createFromGraphicBuffer(buffer));
@@ -5194,16 +5060,14 @@ public final class SurfaceControl implements Parcelable {
 
         /**
          * Sample from the buffer set on the SurfaceControl
-         *
-         * @hide
          */
+        @Hide
         public static final int SAMPLE_SELF = 0;
 
         /**
          * Sample from the content behind the SurfaceControl
-         *
-         * @hide
          */
+        @Hide
         public static final int SAMPLE_BEHIND = 1;
 
         /**
@@ -5215,8 +5079,8 @@ public final class SurfaceControl implements Parcelable {
          * @param target The target of the effect, either {@link #SAMPLE_SELF}
          *               or {@link #SAMPLE_BEHIND}.
          * @return This Transaction.
-         * @hide
          */
+        @Hide
         @NonNull
         public Transaction setPostProcess(@NonNull SurfaceControl sc, @Nullable IBinder shader,
                 @Nullable byte[] uniforms, int target) {
@@ -5233,9 +5097,8 @@ public final class SurfaceControl implements Parcelable {
          * Note, this call is different from passing a null buffer to
          * {@link SurfaceControl.Transaction#setBuffer} which will release the last displayed
          * buffer.
-         *
-         * @hide
          */
+        @Hide
         public Transaction unsetBuffer(SurfaceControl sc) {
             nativeUnsetBuffer(mNativeObject, sc.mNativeObject);
             return this;
@@ -5371,9 +5234,8 @@ public final class SurfaceControl implements Parcelable {
          * @param sc The SurfaceControl on which to enable or disable dimming.
          * @param dimmingEnabled The dimming flag.
          * @return this.
-         *
-         * @hide
          */
+        @Hide
         public @NonNull Transaction setDimmingEnabled(@NonNull SurfaceControl sc,
                 boolean dimmingEnabled) {
             checkPreconditions(sc);
@@ -5385,10 +5247,9 @@ public final class SurfaceControl implements Parcelable {
          * Set the color space for the SurfaceControl. The supported color spaces are SRGB
          * and Display P3, other color spaces will be treated as SRGB. This can only be used for
          * SurfaceControls that were created as type {@link #FX_SURFACE_BLAST}
-         *
-         * @hide
          * @deprecated use {@link #setDataSpace(SurfaceControl, long)} instead
          */
+        @Hide
         @Deprecated
         public Transaction setColorSpace(SurfaceControl sc, ColorSpace colorSpace) {
             checkPreconditions(sc);
@@ -5524,8 +5385,8 @@ public final class SurfaceControl implements Parcelable {
          * @param maxDesiredHdrSdrRatio The maximum desired HDR/SDR ratio.
          * @return this
          * @see #setDesiredHdrHeadroom
-         * @hide
          */
+        @Hide
         public @NonNull Transaction setDesiredMaxHdrHeadroom(@NonNull SurfaceControl sc,
                 @FloatRange(from = 0.0f) float maxDesiredHdrSdrRatio) {
             checkPreconditions(sc);
@@ -5641,8 +5502,8 @@ public final class SurfaceControl implements Parcelable {
          * @param priority The system content priority to assign to this layer. The range of the
          *                 system priority is [-10. 10]. A window with higher priority value gets
          *                 preferred access to limited resources.
-         * @hide
          */
+        @Hide
         public @NonNull Transaction setSystemContentPriority(
                 @NonNull SurfaceControl sc, @IntRange(from = -10, to = 10) int priority) {
             checkPreconditions(sc);
@@ -5658,8 +5519,8 @@ public final class SurfaceControl implements Parcelable {
          * @param cachingHint The caching hint to apply to the SurfaceControl. The CachingHint is
          *                    not applied to any children of this SurfaceControl.
          * @return this
-         * @hide
          */
+        @Hide
         public @NonNull Transaction setCachingHint(
                 @NonNull SurfaceControl sc, @CachingHint int cachingHint) {
             checkPreconditions(sc);
@@ -5669,8 +5530,8 @@ public final class SurfaceControl implements Parcelable {
 
         /**
          * @see Transaction#setTrustedOverlay(SurfaceControl, int)
-         * @hide
          */
+        @Hide
         public Transaction setTrustedOverlay(SurfaceControl sc, boolean isTrustedOverlay) {
             return setTrustedOverlay(sc,
                     isTrustedOverlay ? TrustedOverlay.ENABLED : TrustedOverlay.UNSET);
@@ -5693,8 +5554,8 @@ public final class SurfaceControl implements Parcelable {
          * trusted overlay unless the child SurfaceControl explicitly disables its trusted state
          * via {@code TrustedOverlay.DISABLED}.
          * <p>
-         * @hide
          */
+        @Hide
         public Transaction setTrustedOverlay(SurfaceControl sc,
                                              @TrustedOverlay int trustedOverlay) {
             checkPreconditions(sc);
@@ -5705,8 +5566,8 @@ public final class SurfaceControl implements Parcelable {
         /**
          * Sets the input event drop mode on this SurfaceControl and its children. The caller must
          * hold the ACCESS_SURFACE_FLINGER permission. See {@code InputEventDropMode}.
-         * @hide
          */
+        @Hide
         public Transaction setDropInputMode(SurfaceControl sc, @DropInputMode int mode) {
             checkPreconditions(sc);
             nativeSetDropInputMode(mNativeObject, sc.mNativeObject, mode);
@@ -5726,8 +5587,8 @@ public final class SurfaceControl implements Parcelable {
          * apps should have this flag set.
          * <p>
          * The caller must hold the ACCESS_SURFACE_FLINGER permission.
-         * @hide
          */
+        @Hide
         public Transaction setCanOccludePresentation(SurfaceControl sc,
                 boolean canOccludePresentation) {
             checkPreconditions(sc);
@@ -5738,23 +5599,19 @@ public final class SurfaceControl implements Parcelable {
 
         /**
          * Sends a flush jank data transaction for the given surface.
-         * @hide
          */
+        @Hide
         public static void sendSurfaceFlushJankData(SurfaceControl sc) {
             sc.checkNotReleased();
             nativeSurfaceFlushJankData(sc.mNativeObject);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public void sanitize(int pid, int uid) {
             nativeSanitize(mNativeObject, pid, uid);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public Transaction setDestinationFrame(SurfaceControl sc, @NonNull Rect destinationFrame) {
             checkPreconditions(sc);
             nativeSetDestinationFrame(mNativeObject, sc.mNativeObject,
@@ -5763,9 +5620,7 @@ public final class SurfaceControl implements Parcelable {
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public Transaction setDestinationFrame(SurfaceControl sc, int width, int height) {
             checkPreconditions(sc);
             nativeSetDestinationFrame(mNativeObject, sc.mNativeObject, 0, 0, width, height);
@@ -5777,9 +5632,8 @@ public final class SurfaceControl implements Parcelable {
          *
          * <p>A Composition filter flag defines the category of the surfaces and it can affect the
          * visibility of the surface in the screenshots or screen recording.
-         *
-         * @hide
          */
+        @Hide
         public Transaction setCompositionFilterFlag(
                 SurfaceControl sc,
                 @ScreenCapture.ScreenCaptureParams.CompositionFilterFlag
@@ -5847,8 +5701,8 @@ public final class SurfaceControl implements Parcelable {
          *
          * @param sc The surface to remove and release.
          * @return This transaction
-         * @hide
          */
+        @Hide
         @NonNull
         public Transaction remove(@NonNull SurfaceControl sc) {
             reparent(sc, null);
@@ -5889,7 +5743,7 @@ public final class SurfaceControl implements Parcelable {
             return this;
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         public Transaction setFrameTimelineVsync(long frameTimelineVsyncId) {
             if (SurfaceControlRegistry.sCallStackDebuggingEnabled) {
@@ -6089,9 +5943,8 @@ public final class SurfaceControl implements Parcelable {
         /**
          * Specifies that the SurfaceControl is a buffer producer that should recover from buffer
          * stuffing, meaning that the SurfaceControl is a ViewRootImpl.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Transaction setRecoverableFromBufferStuffing(@NonNull SurfaceControl sc) {
             checkPreconditions(sc);
@@ -6124,9 +5977,8 @@ public final class SurfaceControl implements Parcelable {
 
         /**
          * This needs to be public for Transaction to be used as a parameter in an AIDL interface
-         *
-         * @hide
          */
+        @Hide
         public void readFromParcel(Parcel in) {
             mNativeObject = 0;
             if (in.readInt() != 0) {
@@ -6156,8 +6008,8 @@ public final class SurfaceControl implements Parcelable {
      * A debugging utility subclass of SurfaceControl.Transaction. At construction
      * you can pass in a monitor object, and all the other methods will throw an exception
      * if the monitor is not held when they are called.
-     * @hide
      */
+    @Hide
     public static class LockDebuggingTransaction extends SurfaceControl.Transaction {
         Object mMonitor;
 
@@ -6175,18 +6027,14 @@ public final class SurfaceControl implements Parcelable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void resize(int w, int h) {
         mWidth = w;
         mHeight = h;
         nativeUpdateDefaultBufferSize(mNativeObject, w, h);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public @SurfaceControl.BufferTransform int getTransformHint() {
         checkNotReleased();
         return nativeGetTransformHint(mNativeObject);
@@ -6199,15 +6047,13 @@ public final class SurfaceControl implements Parcelable {
      * The transform hint is used to prevent allocating a buffer of different size when a
      * layer is rotated. The producer can choose to consume the hint and allocate the buffer
      * with the same size.
-     * @hide
      */
+    @Hide
     public void setTransformHint(@SurfaceControl.BufferTransform int transformHint) {
         nativeSetTransformHint(mNativeObject, transformHint);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int getLayerId() {
         return mNativeProperties.layerId;
     }
@@ -6218,17 +6064,15 @@ public final class SurfaceControl implements Parcelable {
         callback.accept(fence);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static StalledTransactionInfo getStalledTransactionInfo(int pid) {
         return nativeGetStalledTransactionInfo(pid);
     }
 
     /**
      * Notify the SurfaceFlinger to capture transaction traces when shutdown.
-     * @hide
      */
+    @Hide
     public static void notifyShutdown() {
         nativeNotifyShutdown();
     }

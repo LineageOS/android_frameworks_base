@@ -25,6 +25,7 @@ import static com.android.window.flags.Flags.currentAnimatorScaleUsesSharedMemor
 import static com.android.window.flags.Flags.returnWindowlessRootViewsInWmglobalGetwindowview;
 
 import android.animation.ValueAnimator;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -81,8 +82,8 @@ import java.util.function.IntConsumer;
  * since it is bound to a context.
  *
  * @see WindowManagerImpl
- * @hide
  */
+@Hide
 public final class WindowManagerGlobal {
     private static final String TAG = "WindowManager";
 
@@ -148,10 +149,11 @@ public final class WindowManagerGlobal {
     @UnsupportedAppUsage
     @GuardedBy("mLock")
     private final ArrayList<View> mViews = new ArrayList<View>();
+
     /**
      * The {@link ListenerGroup} that is associated to {@link #mViews}.
-     * @hide
      */
+    @Hide
     @GuardedBy("mLock")
     private final ListenerGroup<List<View>> mWindowViewsListenerGroup =
             new ListenerGroup<>(new ArrayList<>(), new Handler(Looper.getMainLooper()));
@@ -666,7 +668,7 @@ public final class WindowManagerGlobal {
         ThreadedRenderer.trimMemory(level);
     }
 
-    /** @hide */
+    @Hide
     public void trimCaches(@HardwareRenderer.CacheTrimLevel int level) {
         ThreadedRenderer.trimCaches(level);
     }
@@ -769,7 +771,7 @@ public final class WindowManagerGlobal {
         }
     }
 
-    /** @hide */
+    @Hide
     public void changeCanvasOpacity(IBinder token, boolean opaque) {
         if (token == null) {
             return;
@@ -784,7 +786,7 @@ public final class WindowManagerGlobal {
         }
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public SurfaceControl mirrorWallpaperSurface(int displayId) {
         try {
@@ -1113,14 +1115,14 @@ public final class WindowManagerGlobal {
         }
     }
 
-    /** @hide */
+    @Hide
     public void addWindowlessRoot(ViewRootImpl impl) {
         synchronized (mLock) {
             mWindowlessRoots.add(impl);
         }
     }
 
-    /** @hide */
+    @Hide
     public void removeWindowlessRoot(ViewRootImpl impl) {
         synchronized (mLock) {
             mWindowlessRoots.remove(impl);

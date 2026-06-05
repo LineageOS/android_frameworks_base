@@ -26,6 +26,7 @@ import static android.internal.perfetto.protos.Windowlayoutparams.InsetsFramePro
 import static android.internal.perfetto.protos.Windowlayoutparams.InsetsFrameProviderProto.MINIMAL_INSETS_SIZE_IN_DISPLAY_CUTOUT_SAFE;
 import static android.internal.perfetto.protos.Windowlayoutparams.InsetsFrameProviderProto.BOUNDING_RECTS;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -49,9 +50,8 @@ import java.util.Objects;
  * <p>The InsetsFrameProvider should be self-contained. Nothing describing the window itself, such
  * as contentInsets, visibleInsets, etc. won't affect the insets providing to other windows when
  * this is set.
- *
- * @hide
  */
+@Hide
 public class InsetsFrameProvider implements Parcelable {
 
     /**

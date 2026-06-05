@@ -29,14 +29,15 @@ import static android.view.WindowInsetsController.APPEARANCE_TRANSPARENT_CAPTION
 import static android.view.WindowInsetsController.BEHAVIOR_DEFAULT;
 import static android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE;
 
+import android.annotation.Hide;
 import android.view.WindowInsetsController.Appearance;
 import android.view.WindowInsetsController.Behavior;
 
 /**
  * Contains the information about {@link Appearance} and {@link Behavior} of system windows which
  * can produce insets. This is for carrying the request from a client to the system server.
- * @hide
  */
+@Hide
 public class InsetsFlags {
 
     @ViewDebug.ExportedProperty(flagMapping = {

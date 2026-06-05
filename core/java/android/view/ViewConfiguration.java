@@ -18,6 +18,7 @@ package android.view;
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
 import android.annotation.UiContext;
@@ -78,8 +79,8 @@ public class ViewConfiguration {
     /**
      * Defines the default duration in milliseconds before a press turns into
      * a long press
-     * @hide
      */
+    @Hide
     public static final int DEFAULT_LONG_PRESS_TIMEOUT = 400;
 
     /**
@@ -244,7 +245,7 @@ public class ViewConfiguration {
     /** Value used as a maximum fling velocity, when fling is not supported. */
     private static final int NO_FLING_MAX_VELOCITY = Integer.MIN_VALUE;
 
-    /** @hide */
+    @Hide
     public static final int NO_HAPTIC_SCROLL_TICK_INTERVAL = Integer.MAX_VALUE;
 
     /**
@@ -347,9 +348,8 @@ public class ViewConfiguration {
      * The default number of milliseconds required to invert the text cursor's pixels.
      *
      * Keep in sync with core/res/res/values/integers.xml.
-     *
-     * @hide
      */
+    @Hide
     public static final int DEFAULT_TEXT_CURSOR_BLINK_INTERVAL_MS = 500;
 
     /**
@@ -357,9 +357,8 @@ public class ViewConfiguration {
      * comfortable for users with photosensitivity.
      *
      * Keep in sync with core/res/res/values/arrays.xml.
-     *
-     * @hide
      */
+    @Hide
     public static final int MIN_TEXT_CURSOR_BLINK_INTERVAL_MS = 333;
 
     /**
@@ -367,9 +366,8 @@ public class ViewConfiguration {
      * text cursor does not blink at all.
      *
      * Keep in sync with core/res/res/values/integers.xml.
-     *
-     * @hide
      */
+    @Hide
     public static final int NO_BLINK_TEXT_CURSOR_BLINK_INTERVAL_MS = 0;
 
     /**
@@ -707,9 +705,8 @@ public class ViewConfiguration {
      * Removes cached ViewConfiguration instances, so that we can ensure `get` constructs a new
      * ViewConfiguration instance. This is useful for testing the behavior and performance of
      * creating ViewConfiguration the first time.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static void resetCacheForTesting() {
         sConfigurations.clear();
@@ -718,9 +715,8 @@ public class ViewConfiguration {
 
     /**
      * Sets the ViewConfiguration cached instanc for a given Context for testing.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static void setInstanceForTesting(Context context, ViewConfiguration instance) {
         sConfigurations.put(createKey(context), instance);
@@ -747,8 +743,8 @@ public class ViewConfiguration {
 
     /**
      * @return the minimum size of the scrollbar thumb's touch target in pixels
-     * @hide
      */
+    @Hide
     public int getScaledMinScrollbarTouchTarget() {
         return mMinScrollbarTouchTarget;
     }
@@ -927,9 +923,8 @@ public class ViewConfiguration {
      * @return the minimum duration in milliseconds between the first tap's
      * up event and the second tap's down event for an interaction to be considered a
      * double-tap.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static int getDoubleTapMinTime() {
         return sResourceCache.getDoubleTapMinTime();
@@ -939,9 +934,8 @@ public class ViewConfiguration {
      * @return the minimum duration in milliseconds between the first tap's
      * up event and the second tap's down event for an interaction to be considered a
      * double-tap.
-     *
-     * @hide
      */
+    @Hide
     public int getDoubleTapMinTimeMillis() {
         return mDoubleTapMinTimeMillis;
     }
@@ -950,8 +944,8 @@ public class ViewConfiguration {
      * @return the maximum distance in pixels that a touch pad touch can move
      * before being released for it to be considered a tap (click) as opposed
      * to a hover movement gesture.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static int getHoverTapSlop() {
         return sResourceCache.getHoverTapSlop();
@@ -1012,8 +1006,8 @@ public class ViewConfiguration {
     /**
      * @return Distance in pixels the first touch can wander before we do not consider this a
      * potential double tap event
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public int getScaledDoubleTapTouchSlop() {
         return mDoubleTapTouchSlop;
@@ -1031,9 +1025,9 @@ public class ViewConfiguration {
      * @return Distance in dips between the first touch and second touch to still be
      *         considered a double tap
      * @deprecated Use {@link #getScaledDoubleTapSlop()} instead.
-     * @hide The only client of this should be GestureDetector, which needs this
      *       for clients that still use its deprecated constructor.
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public static int getDoubleTapSlop() {
@@ -1062,9 +1056,8 @@ public class ViewConfiguration {
      * during the {@link #getSendRecurringAccessibilityEventsInterval()} time frame.
      *
      * @return The delay in milliseconds.
-     *
-     * @hide
      */
+    @Hide
     public static long getSendRecurringAccessibilityEventsInterval() {
         return SEND_RECURRING_ACCESSIBILITY_EVENTS_INTERVAL_MILLIS;
     }
@@ -1283,8 +1276,8 @@ public class ViewConfiguration {
      *
      * @return how long a user needs to press the relevant keys to trigger
      *   the screenshot chord.
-     * @hide
      */
+    @Hide
     public long getScreenshotChordKeyTimeout() {
         return mScreenshotChordKeyTimeout;
     }
@@ -1295,8 +1288,8 @@ public class ViewConfiguration {
      *
      * @return how long a user needs to press the relevant keys to activate the accessibility
      *   shortcut.
-     * @hide
      */
+    @Hide
     public long getAccessibilityShortcutKeyTimeout() {
         return A11Y_SHORTCUT_KEY_TIMEOUT;
     }
@@ -1304,8 +1297,8 @@ public class ViewConfiguration {
     /**
      * @return The amount of time a user needs to press the relevant keys to activate the
      *   accessibility shortcut after it's confirmed that accessibility shortcut is used.
-     * @hide
      */
+    @Hide
     public long getAccessibilityShortcutKeyTimeoutAfterConfirmation() {
         return A11Y_SHORTCUT_KEY_TIMEOUT_AFTER_CONFIRMATION;
     }
@@ -1498,9 +1491,8 @@ public class ViewConfiguration {
      * @see InputDevice#getMotionRanges()
      * @see InputDevice#getMotionRange(int)
      * @see InputDevice#getMotionRange(int, int)
-     *
-     * @hide
      */
+    @Hide
     public boolean isHapticScrollFeedbackEnabled(int inputDeviceId, int axis, int source) {
         if (!isInputDeviceInfoValid(inputDeviceId, axis, source)) return false;
 
@@ -1597,9 +1589,8 @@ public class ViewConfiguration {
      *      returns {@code Integer.MAX_VALUE}.
      *
      * @see #isHapticScrollFeedbackEnabled(int, int, int)
-     *
-     * @hide
      */
+    @Hide
     public int getHapticScrollFeedbackTickInterval(int inputDeviceId, int axis, int source) {
         if (!mRotaryEncoderHapticScrollFeedbackEnabled) {
             return NO_HAPTIC_SCROLL_TICK_INTERVAL;
@@ -1619,9 +1610,8 @@ public class ViewConfiguration {
     /**
      * Checks if the View-based haptic scroll feedback implementation is enabled for
      * {@link InputDevice#SOURCE_ROTARY_ENCODER}s.
-     *
-     * @hide
      */
+    @Hide
     public boolean isViewBasedRotaryEncoderHapticScrollFeedbackEnabled() {
         return mViewBasedRotaryEncoderScrollHapticsEnabledConfig
                 && Flags.useViewBasedRotaryEncoderScrollHaptics();
@@ -1662,9 +1652,9 @@ public class ViewConfiguration {
     }
 
     /**
-     * @hide
      * @return Whether or not marquee should use fading edges.
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean isFadingMarqueeEnabled() {
         return mFadingMarqueeEnabled;
@@ -1673,8 +1663,8 @@ public class ViewConfiguration {
     /**
      * @return the timeout value in milliseconds to adjust the selection span and actions for the
      *         selected text when TextClassifier has been initialized.
-     * @hide
      */
+    @Hide
     public int getSmartSelectionInitializedTimeout() {
         return mSmartSelectionInitializedTimeout;
     }
@@ -1682,8 +1672,8 @@ public class ViewConfiguration {
     /**
      * @return the timeout value in milliseconds to adjust the selection span and actions for the
      *         selected text when TextClassifier has not been initialized.
-     * @hide
      */
+    @Hide
     public int getSmartSelectionInitializingTimeout() {
         return mSmartSelectionInitializingTimeout;
     }

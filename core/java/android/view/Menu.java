@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.StringRes;
 import android.app.Activity;
 import android.content.ComponentName;
@@ -53,25 +54,27 @@ public interface Menu {
 
     /**
      * This is the part of an order integer that the user can provide.
-     * @hide
      */
+    @Hide
     static final int USER_MASK = 0x0000ffff;
+
     /**
      * Bit shift of the user portion of the order integer.
-     * @hide
      */
+    @Hide
     static final int USER_SHIFT = 0;
 
     /**
      * This is the part of an order integer that supplies the category of the
      * item.
-     * @hide
      */
+    @Hide
     static final int CATEGORY_MASK = 0xffff0000;
+
     /**
      * Bit shift of the category portion of the order integer.
-     * @hide
      */
+    @Hide
     static final int CATEGORY_SHIFT = 16;
 
     /**
@@ -359,9 +362,8 @@ public interface Menu {
     /**
      * Sets the optional icon visible.
      * @param visible true for visible, false for hidden.
-     *
-     * @hide
      */
+    @Hide
     default void setOptionalIconsVisible(boolean visible) {
     }
     

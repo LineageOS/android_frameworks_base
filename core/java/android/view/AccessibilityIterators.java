@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.res.Configuration;
 import android.os.Build;
@@ -29,22 +30,17 @@ import java.util.Locale;
  *
  * Note: Such iterators are needed in the view package since we want
  * to be able to iterator over content description of any view.
- *
- * @hide
  */
+@Hide
 public final class AccessibilityIterators {
 
-    /**
-     * @hide
-     */
+    @Hide
     public static interface TextSegmentIterator {
         public int[] following(int current);
         public int[] preceding(int current);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static abstract class AbstractTextSegmentIterator implements TextSegmentIterator {
 
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)

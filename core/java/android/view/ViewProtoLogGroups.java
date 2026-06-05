@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.view.inputmethod.ImeTracker;
 
 import com.android.internal.protolog.ProtoLogGroup;
@@ -25,9 +26,8 @@ import com.android.internal.protolog.ProtoLogGroup;
  *
  * This file is used by the ProtoLogTool to generate optimized logging code. All of its dependencies
  * must be included in services.core.wm.protologgroups build target.
- *
- * @hide
  */
+@Hide
 public final class ViewProtoLogGroups {
     static final ProtoLogGroup IME_INSETS_CONTROLLER = new ProtoLogGroup(
             "IME_INSETS_CONTROLLER", "InsetsController", true /* logToLogcat */);

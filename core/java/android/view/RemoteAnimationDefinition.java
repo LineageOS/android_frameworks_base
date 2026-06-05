@@ -18,6 +18,7 @@ package android.view;
 
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_UNDEFINED;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.NonNull;
 import android.app.WindowConfiguration.ActivityType;
@@ -33,9 +34,8 @@ import android.view.WindowManager.TransitionOldType;
 
 /**
  * Defines which animation types should be overridden by which remote animation.
- *
- * @hide
  */
+@Hide
 public class RemoteAnimationDefinition implements Parcelable {
 
     private final SparseArray<RemoteAnimationAdapterEntry> mTransitionAnimationMap;

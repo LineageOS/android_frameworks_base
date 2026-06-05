@@ -20,6 +20,7 @@ import static android.os.IInputConstants.POLICY_FLAG_INJECTED_FROM_ACCESSIBILITY
 import static android.os.IInputConstants.POLICY_FLAG_INJECTED_FROM_ACCESSIBILITY_TOOL;
 import static android.os.IInputConstants.POLICY_FLAG_KEY_GESTURE_TRIGGERED;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.os.PowerManager;
 
@@ -28,8 +29,8 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Constants for interfacing with WindowManagerService and WindowManagerPolicyInternal.
- * @hide
  */
+@Hide
 public interface WindowManagerPolicyConstants {
     // Policy flags. These flags are also defined in
     // frameworks/native/include/input/Input.h and
@@ -99,8 +100,8 @@ public interface WindowManagerPolicyConstants {
 
     /**
      * Set to {@code true} when intent was invoked from pressing the home key.
-     * @hide
      */
+    @Hide
     String EXTRA_FROM_HOME_KEY = "android.intent.extra.FROM_HOME_KEY";
 
     /**
@@ -108,14 +109,14 @@ public interface WindowManagerPolicyConstants {
      * Will be {@link PowerManager#WAKE_REASON_WAKE_KEY} or
      * {@link PowerManager#WAKE_REASON_POWER_BUTTON} when intent was sent through
      * {@link PhoneWindowManager#shouldWakeUpWithHomeIntent}.
-     * @hide
      */
+    @Hide
     String EXTRA_START_REASON = "android.intent.extra.EXTRA_START_REASON";
 
     /**
      * Set to {@code true} when intent was invoked from pressing one of the brightness keys.
-     * @hide
      */
+    @Hide
     String EXTRA_FROM_BRIGHTNESS_KEY = "android.intent.extra.FROM_BRIGHTNESS_KEY";
 
     // TODO: move this to a more appropriate place.

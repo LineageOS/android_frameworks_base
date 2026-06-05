@@ -19,6 +19,7 @@ package android.view;
 import static android.internal.perfetto.protos.Imefocuscontroller.ImeFocusControllerProto.HAS_IME_FOCUS;
 
 import android.annotation.AnyThread;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.UiThread;
 import android.util.Log;
@@ -30,8 +31,8 @@ import com.android.internal.inputmethod.InputMethodDebug;
 
 /**
  * Responsible for IME focus handling inside {@link ViewRootImpl}.
- * @hide
  */
+@Hide
 public final class ImeFocusController {
     private static final boolean DEBUG = false;
     private static final String TAG = "ImeFocusController";
@@ -176,8 +177,8 @@ public final class ImeFocusController {
 
     /**
      * A delegate implementing some basic {@link InputMethodManager} APIs.
-     * @hide
      */
+    @Hide
     public interface InputMethodManagerDelegate {
         void onPreWindowGainedFocus(ViewRootImpl viewRootImpl);
         void onPostWindowGainedFocus(View viewForWindowFocus,

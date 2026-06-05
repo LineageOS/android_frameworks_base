@@ -17,6 +17,7 @@
 package android.hardware.input;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.companion.virtualdevice.flags.Flags;
@@ -49,7 +50,7 @@ public final class ViewBehaviorConfig implements Parcelable {
         this(in.readInt(), in.readBoolean());
     }
 
-    /** @hide */
+    @Hide
     public ViewBehaviorConfig(@NonNull ViewBehaviorConfig other) {
         this(other.mPrimaryDirectionalMotionAxis, other.mShouldSmoothScroll);
     }

@@ -1,5 +1,6 @@
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -41,9 +42,8 @@ import java.util.Map;
  *
  * <p>A value is encoded as a single byte type identifier followed by the encoding of the
  * value. Only primitive types are supported as values, in addition to the Map type.
- *
- * @hide
  */
+@Hide
 public class ViewHierarchyEncoder {
     // Prefixes for simple primitives. These match the JNI definitions.
     private static final byte SIG_BOOLEAN = 'Z';

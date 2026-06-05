@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -70,8 +71,8 @@ public final class MotionPredictor {
 
     /**
      * Internal constructor for testing.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public MotionPredictor(boolean isPredictionEnabled, int motionPredictionOffsetNanos) {
         mIsPredictionEnabled = isPredictionEnabled;

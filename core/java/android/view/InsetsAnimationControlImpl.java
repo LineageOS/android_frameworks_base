@@ -47,6 +47,7 @@ import static android.view.inputmethod.ImeTracker.DEBUG_IME_VISIBILITY;
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PACKAGE;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.res.CompatibilityInfo;
@@ -79,9 +80,8 @@ import java.util.Objects;
  *
  * This class coordinates the leashes for the upstream caller by managing the translation and the
  * alpha during the insets animation. It also updates the {@link InsetsState} if requested.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public class InsetsAnimationControlImpl implements InternalInsetsAnimationController,
         InsetsAnimationControlRunner {

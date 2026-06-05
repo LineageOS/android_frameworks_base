@@ -25,6 +25,7 @@ import static android.internal.perfetto.protos.Insetssource.InsetsSourceProto.VI
 import static android.view.WindowInsets.Type.captionBar;
 import static android.view.WindowInsets.Type.ime;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -47,8 +48,8 @@ import java.util.StringJoiner;
 
 /**
  * Represents the state of a single entity generating insets for clients.
- * @hide
  */
+@Hide
 public class InsetsSource implements Parcelable {
 
     @Retention(RetentionPolicy.SOURCE)

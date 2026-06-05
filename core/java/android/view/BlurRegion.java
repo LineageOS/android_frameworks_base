@@ -20,6 +20,7 @@ import static android.view.flags.Flags.FLAG_SURFACE_VIEW_SET_BLUR_REGIONS;
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.util.Objects;
@@ -35,8 +36,8 @@ public abstract class BlurRegion {
 
     /**
      * Default constructor.
-     * @hide
      */
+    @Hide
     protected BlurRegion() {
         this.mAlpha = 1.0f;
         this.mBlurRadius = 0.0f;
@@ -47,8 +48,8 @@ public abstract class BlurRegion {
      *
      * @param alpha alpha value of the region [0.0 - 1.0]
      * @param blurRadius the blur radius in pixels
-     * @hide
      */
+    @Hide
     protected BlurRegion(@FloatRange(from = 0.0, to = 1.0) float alpha, float blurRadius) {
         this.mAlpha = alpha;
         this.mBlurRadius = blurRadius;
@@ -59,8 +60,8 @@ public abstract class BlurRegion {
      *
      * @param other blur region to copy, must not be {@code null}
      * @throws IllegalArgumentException if {@code other} is {@code null}
-     * @hide
      */
+    @Hide
     protected BlurRegion(@NonNull BlurRegion other) {
         if (other == null) {
             throw new IllegalArgumentException("BlurRegion is null");
@@ -77,8 +78,8 @@ public abstract class BlurRegion {
      * @param scaleX horizontal scale to apply to the region's coordinates
      * @param scaleY vertical scale to apply to the region's coordinates
      * @return float array containing the region parameters
-     * @hide
      */
+    @Hide
     @NonNull
     public abstract float[] toFloatArray(int offsetX, int offsetY, float scaleX, float scaleY);
 

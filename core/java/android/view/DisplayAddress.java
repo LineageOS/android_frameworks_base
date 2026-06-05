@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -31,13 +32,10 @@ import android.os.Parcelable;
 @TestApi
 public abstract class DisplayAddress implements Parcelable {
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int INVALID_PORT = -1;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int INVALID_DISPLAY_ID = -1;
 
 
@@ -47,9 +45,8 @@ public abstract class DisplayAddress implements Parcelable {
      * @param physicalDisplayId used to identify the display uniquely.
      * @param port              the connection point of this display
      * @return DisplayAddress
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static StablePhysical fromPhysicalDisplayId(long physicalDisplayId, int port) {
         return new StablePhysical(physicalDisplayId, port);
@@ -62,9 +59,8 @@ public abstract class DisplayAddress implements Parcelable {
      *
      * @param macAddress A MAC address in colon notation.
      * @return The {@link Network} address.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static Network fromMacAddress(String macAddress) {
         return new Network(macAddress);
@@ -75,9 +71,8 @@ public abstract class DisplayAddress implements Parcelable {
      * is not physically connected to the device - e.g. when the display is a Network display -
      * then {@link #INVALID_PORT} is returned.
      * @return The port of the display.
-     *
-     * @hide
      */
+    @Hide
     public int getPort() {
         return INVALID_PORT;
     }
@@ -100,9 +95,8 @@ public abstract class DisplayAddress implements Parcelable {
      * @param one first display address to compare
      * @param two second display address to compare
      * @return whether the displays are equal.
-     *
-     * @hide
      */
+    @Hide
     public static boolean matchDisplays(DisplayAddress one, DisplayAddress two) {
         if (one instanceof StablePhysical oneStable
                 && two instanceof StablePhysical twoStable) {
@@ -129,8 +123,8 @@ public abstract class DisplayAddress implements Parcelable {
      * A {@link StablePhysical} address is represented by a 64-bit identifier from the physical
      * display id. The port, located in the least significant byte, uniquely identifies a physical
      * connector on the device for display output like eDP or HDMI.
-     * @hide
      */
+    @Hide
     public static final class StablePhysical extends DisplayAddress {
         private final long mPhysicalDisplayId;
         private final int mPort;
@@ -194,9 +188,8 @@ public abstract class DisplayAddress implements Parcelable {
 
     /**
      * Address for a network-connected display.
-     *
-     * @hide
      */
+    @Hide
     public static final class Network extends DisplayAddress {
         private final String mMacAddress;
 
@@ -238,9 +231,7 @@ public abstract class DisplayAddress implements Parcelable {
                 };
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @SuppressLint("UnflaggedApi")
     @Override
     public int describeContents() {

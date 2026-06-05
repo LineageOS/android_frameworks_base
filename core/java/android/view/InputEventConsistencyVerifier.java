@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.util.Log;
@@ -27,9 +28,8 @@ import android.util.Log;
  * When a problem is detected, the event is tainted.  This mechanism prevents the same
  * error from being reported multiple times.
  * </p>
- *
- * @hide
  */
+@Hide
 public final class InputEventConsistencyVerifier {
     private static final boolean IS_ENG_BUILD = Build.IS_ENG;
 

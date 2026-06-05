@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.Context;
 import android.content.res.Resources;
@@ -32,9 +33,8 @@ import java.util.Set;
 /**
  * The top line of content in a notification view.
  * This includes the text views and badges but excludes the icon and the expander.
- *
- * @hide
  */
+@Hide
 @RemoteViews.RemoteView
 public class NotificationTopLineView extends ViewGroup {
     private final OverflowAdjuster mOverflowAdjuster = new OverflowAdjuster();

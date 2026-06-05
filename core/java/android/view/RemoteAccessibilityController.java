@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.graphics.Matrix;
 import android.os.Handler;
 import android.os.IBinder;
@@ -28,9 +29,8 @@ import java.lang.ref.WeakReference;
 
 /**
  * Manages embedding a remote {@link IAccessibilityEmbeddedConnection} into a host view.
- *
- * @hide
  */
+@Hide
 public class RemoteAccessibilityController {
     private static final String TAG = "RemoteAccessibilityController";
     private RemoteAccessibilityEmbeddedConnection mConnectionWrapper;

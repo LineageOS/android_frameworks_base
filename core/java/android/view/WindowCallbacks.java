@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.graphics.RecordingCanvas;
 
 /**
@@ -23,8 +24,8 @@ import android.graphics.RecordingCanvas;
  * window changes.
  * Note: Note that at the time of onWindowDragResizeStart the content size isn't known. A consumer
  * should therfore not draw anything before the additional onContentDraw call has arrived.
- * @hide
  */
+@Hide
 public interface WindowCallbacks {
 
     /**

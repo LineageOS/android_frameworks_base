@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.IBinder;
@@ -33,8 +34,8 @@ import java.lang.ref.WeakReference;
 
 /**
  * Provides a low-level mechanism for an application to receive input events.
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public abstract class InputEventReceiver {
     private static final String TAG = "InputEventReceiver";

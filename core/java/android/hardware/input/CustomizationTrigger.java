@@ -51,7 +51,7 @@ public abstract class CustomizationTrigger {
      */
     @Hide public static final int TRIGGER_TYPE_BUTTON = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"TRIGGER_TYPE_"}, value = {
             TRIGGER_TYPE_KEY,
@@ -60,7 +60,7 @@ public abstract class CustomizationTrigger {
     public @interface TriggerType {
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     protected final AidlCustomizationTrigger mAidlTrigger;
 
@@ -68,7 +68,7 @@ public abstract class CustomizationTrigger {
         this.mAidlTrigger = Objects.requireNonNull(aidlTrigger);
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public AidlCustomizationTrigger getAidlTrigger() {
         return mAidlTrigger;

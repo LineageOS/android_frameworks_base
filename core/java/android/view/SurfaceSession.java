@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 
@@ -23,8 +24,8 @@ import android.os.Build;
  * An instance of this class represents a connection to the surface
  * flinger, from which you can create one or more Surface instances that will
  * be composited to the screen.
- * @hide
  */
+@Hide
 public final class SurfaceSession {
     // Note: This field is accessed by native code.
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)

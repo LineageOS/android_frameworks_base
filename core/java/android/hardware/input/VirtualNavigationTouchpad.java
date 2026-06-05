@@ -17,6 +17,7 @@
 package android.hardware.input;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.RemoteException;
@@ -45,7 +46,7 @@ public class VirtualNavigationTouchpad implements Closeable {
 
     private final VirtualNavigationTouchpadConfig mConfig;
 
-    /** @hide */
+    @Hide
     public VirtualNavigationTouchpad(VirtualNavigationTouchpadConfig config,
             IVirtualNavigationTouchpad virtualNavigationTouchpad) {
         mConfig = config;

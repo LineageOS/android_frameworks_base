@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Handler;
@@ -36,8 +37,8 @@ import java.util.concurrent.RunnableFuture;
 
 /**
  * Provides a low-level mechanism for an application to send input events.
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public abstract class InputEventSender {
     private static final String TAG = "InputEventSender";

@@ -1,5 +1,6 @@
 package android.view;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.Rect;
 import android.hardware.HardwareBuffer;
@@ -11,9 +12,8 @@ import android.os.Parcelable;
  *
  * This class is intended to be used with IWindowManager.overridePendingAppTransition* methods when
  * simple arguments are not enough to describe the animation.
- *
- * @hide
  */
+@Hide
 public class AppTransitionAnimationSpec implements Parcelable {
     public final int taskId;
     public final HardwareBuffer buffer;

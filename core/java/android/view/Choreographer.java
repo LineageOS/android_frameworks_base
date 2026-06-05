@@ -21,6 +21,7 @@ import static android.view.flags.Flags.noMoreResync;
 import static android.view.flags.Flags.FLAG_EXPECTED_PRESENTATION_TIME_API;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -290,8 +291,8 @@ public final class Choreographer {
      * Set flag to indicate that client is blocked waiting for buffer release and
      * buffer stuffing recovery should soon begin. This is provided with the
      * duration of time in nanoseconds that the client was blocked for.
-     * @hide
      */
+    @Hide
     public void onWaitForBufferRelease(long durationNanos) {
         if (!USE_BUFFER_STUFFING_RECOVERY) {
             return;
@@ -309,23 +310,22 @@ public final class Choreographer {
      * TODO: Is there a better home for this? Currently Choreographer
      * is the only one with CALLBACK_ANIMATION start time, hence why this
      * resides here.
-     *
-     * @hide
      */
+    @Hide
     FrameInfo mFrameInfo = new FrameInfo();
 
     /**
      * Must be kept in sync with CALLBACK_* ints below, used to index into this array.
-     * @hide
      */
+    @Hide
     private static final String[] CALLBACK_TRACE_TITLES = {
             "input", "animation", "insets_animation", "traversal", "commit"
     };
 
     /**
      * Callback type: Input callback.  Runs first.
-     * @hide
      */
+    @Hide
     public static final int CALLBACK_INPUT = 0;
 
     /**
@@ -346,15 +346,15 @@ public final class Choreographer {
      * before traversals.
      * <p>
      * Runs before traversals.
-     * @hide
      */
+    @Hide
     public static final int CALLBACK_INSETS_ANIMATION = 2;
 
     /**
      * Callback type: Traversal callback.  Handles layout and draw.  Runs
      * after all other asynchronous messages have been handled.
-     * @hide
      */
+    @Hide
     public static final int CALLBACK_TRAVERSAL = 3;
 
     /**
@@ -365,8 +365,8 @@ public final class Choreographer {
      * to be skipped.  The frame time reported during this callback provides a better
      * estimate of the start time of the frame in which animations (and other updates
      * to the view hierarchy state) actually took effect.
-     * @hide
      */
+    @Hide
     public static final int CALLBACK_COMMIT = 4;
 
     private static final int CALLBACK_LAST = CALLBACK_COMMIT;
@@ -418,9 +418,9 @@ public final class Choreographer {
     }
 
     /**
-     * @hide
      * @deprecated Use vsync IDs with the regular Choreographer instead.
      */
+    @Hide
     @UnsupportedAppUsage
     @Deprecated
     public static Choreographer getSfInstance() {
@@ -436,8 +436,8 @@ public final class Choreographer {
      * @return The choreographer for the looper which is attached
      * to the sourced SurfaceControl::mNativeHandle.
      * @throws IllegalStateException if the looper sourced is null.
-     * @hide
      */
+    @Hide
     @NonNull
     static Choreographer getInstanceForSurfaceControl(long layerHandle,
             @NonNull Looper looper) {
@@ -449,15 +449,16 @@ public final class Choreographer {
 
     /**
      * @return The Choreographer of the main thread, if it exists, or {@code null} otherwise.
-     * @hide
      */
+    @Hide
     public static Choreographer getMainThreadInstance() {
         return sMainInstance;
     }
 
-    /** Destroys the calling thread's choreographer
-     * @hide
+    /**
+     * Destroys the calling thread's choreographer
      */
+    @Hide
     public static void releaseInstance() {
         Choreographer old = sThreadInstance.get();
         sThreadInstance.remove();
@@ -470,8 +471,8 @@ public final class Choreographer {
 
     /**
      * Dispose the DisplayEventReceiver on the Choreographer.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     void invalidate() {
         dispose();
@@ -479,15 +480,13 @@ public final class Choreographer {
 
     /**
      * Check if the sourced looper and the current looper are same.
-     * @hide
      */
+    @Hide
     boolean isTheLooperSame(Looper looper) {
         return mLooper == looper;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public Looper getLooper() {
         return mLooper;
     }
@@ -551,8 +550,8 @@ public final class Choreographer {
      *
      * @param delayMillis The original delay time including an assumed frame delay.
      * @return The adjusted delay time with the assumed frame delay subtracted out.
-     * @hide
      */
+    @Hide
     public static long subtractFrameDelay(long delayMillis) {
         final long frameDelay = sFrameDelay;
         return delayMillis <= frameDelay ? 0 : delayMillis - frameDelay;
@@ -560,8 +559,8 @@ public final class Choreographer {
 
     /**
      * @return The refresh rate as the nanoseconds between frames
-     * @hide
      */
+    @Hide
     public long getFrameIntervalNanos() {
         synchronized (mLock) {
             return mLastFrameIntervalNanos;
@@ -676,8 +675,8 @@ public final class Choreographer {
      * @param callback The vsync callback to run during the next frame.
      *
      * @see #removeVsyncCallback
-     * @hide
      */
+    @Hide
     public void postVsyncCallback(int callbackType, @NonNull VsyncCallback callback) {
         if (callback == null) {
             throw new IllegalArgumentException("callback must not be null");
@@ -796,8 +795,8 @@ public final class Choreographer {
      * @param callback The vsync callback to remove.
      *
      * @see #postVsyncCallback
-     * @hide
      */
+    @Hide
     public void removeVsyncCallback(int callbackType, @Nullable VsyncCallback callback) {
         if (callback == null) {
             throw new IllegalArgumentException("callback must not be null");
@@ -829,8 +828,8 @@ public final class Choreographer {
      * @return The frame start time, in the {@link SystemClock#uptimeMillis()} time base.
      *
      * @throws IllegalStateException if no frame is in progress.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public long getFrameTime() {
         return getFrameTimeNanos() / TimeUtils.NANOS_PER_MS;
@@ -866,8 +865,8 @@ public final class Choreographer {
      * Like {@link #getLastFrameTimeNanos}, but always returns the last frame time, not matter
      * whether callbacks are currently running.
      * @return The frame start time of the last frame, in the {@link System#nanoTime()} time base.
-     * @hide
      */
+    @Hide
     public long getLastFrameTimeNanos() {
         synchronized (mLock) {
             if (!USE_FRAME_TIME) {
@@ -893,8 +892,8 @@ public final class Choreographer {
      * @return The frame start time, in the {@link System#nanoTime()} time base.
      *
      * @throws IllegalStateException if no frame is in progress.
-     * @hide
      */
+    @Hide
     public long getExpectedPresentationTimeNanos() {
         return mFrameData.getPreferredFrameTimeline().getExpectedPresentationTimeNanos();
     }
@@ -906,8 +905,8 @@ public final class Choreographer {
      * @return The frame start time, in the {@link SystemClock#uptimeMillis()} time base.
      *
      * @throws IllegalStateException if no frame is in progress.
-     * @hide
      */
+    @Hide
     public long getExpectedPresentationTimeMillis() {
         return getExpectedPresentationTimeNanos() / TimeUtils.NANOS_PER_MS;
     }
@@ -919,9 +918,8 @@ public final class Choreographer {
      * calling this method can potentially influence the performance.
      *
      * @return The frame start time, in the {@link System#nanoTime()} time base.
-     *
-     * @hide
      */
+    @Hide
     public long getLatestExpectedPresentTimeNanos() {
         if (mDisplayEventReceiver == null) {
             return System.nanoTime();
@@ -969,9 +967,8 @@ public final class Choreographer {
      * this function from their frame callback function to get the vsyncId and pass
      * it together with a buffer or transaction to the Surface Composer. Calling
      * this function from anywhere else will return an undefined value.
-     *
-     * @hide
      */
+    @Hide
     public long getVsyncId() {
         if (!mInDoFrameCallback && Trace.isTagEnabled(Trace.TRACE_TAG_VIEW)) {
             String message = String.format(Locale.getDefault(), "unsync-vsync-id=%d",
@@ -985,9 +982,8 @@ public final class Choreographer {
      * Returns the frame deadline in {@link System#nanoTime()} timebase that it is allotted for the
      * frame to be completed. Client are expected to call this function from their frame callback
      * function. Calling this function from anywhere else will return an undefined value.
-     *
-     * @hide
      */
+    @Hide
     public long getFrameDeadline() {
         return mLastVsyncEventData.preferredFrameTimeline().deadline;
     }
@@ -1557,9 +1553,7 @@ public final class Choreographer {
             allocateFrameTimelines(DisplayEventReceiver.VsyncEventData.FRAME_TIMELINES_CAPACITY);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @VisibleForTesting
         public FrameData(long frameTimeNanos) {
             this();
@@ -1574,7 +1568,7 @@ public final class Choreographer {
             return mFrameTimeNanos;
         }
 
-        /** @hide */
+        @Hide
         public long getFrameTimeNanosForInput() {
             checkInCallback();
             return mFrameTimeNanosForInput;

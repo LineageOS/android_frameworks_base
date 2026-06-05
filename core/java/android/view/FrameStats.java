@@ -15,6 +15,8 @@
  */
 
 package android.view;
+import android.annotation.Hide;
+
 
 /**
  * This is the base class for frame statistics.
@@ -25,10 +27,10 @@ public abstract class FrameStats {
      */
     public static final long UNDEFINED_TIME_NANO = -1;
 
-    /** @hide */
+    @Hide
     protected long mRefreshPeriodNano;
 
-    /** @hide */
+    @Hide
     protected long[] mFramesPresentedTimeNano;
 
     /**

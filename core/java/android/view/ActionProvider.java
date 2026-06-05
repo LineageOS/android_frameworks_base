@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -209,9 +210,8 @@ public abstract class ActionProvider {
      * Notify the system that the visibility of an action view's sub-UI such as
      * an anchored popup has changed. This will affect how other system
      * visibility notifications occur.
-     *
-     * @hide Pending future API approval
      */
+    @Hide
     public void subUiVisibilityChanged(boolean isVisible) {
         if (mSubUiVisibilityListener != null) {
             mSubUiVisibilityListener.onSubUiVisibilityChanged(isVisible);
@@ -219,8 +219,9 @@ public abstract class ActionProvider {
     }
 
     /**
-     * @hide Internal use only
+     * Internal use only
      */
+    @Hide
     @UnsupportedAppUsage
     public void setSubUiVisibilityListener(@Nullable SubUiVisibilityListener listener) {
         mSubUiVisibilityListener = listener;
@@ -241,9 +242,7 @@ public abstract class ActionProvider {
         mVisibilityListener = listener;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public void reset() {
         mVisibilityListener = null;
@@ -251,8 +250,9 @@ public abstract class ActionProvider {
     }
 
     /**
-     * @hide Internal use only
+     * Internal use only
      */
+    @Hide
     public interface SubUiVisibilityListener {
         public void onSubUiVisibilityChanged(boolean isVisible);
     }

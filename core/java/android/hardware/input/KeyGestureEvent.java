@@ -18,6 +18,7 @@ package android.hardware.input;
 
 import static com.android.hardware.input.Flags.enablePoemInputCustomization;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -35,9 +36,8 @@ import java.util.Objects;
 
 /**
  * Provides information about the keyboard gesture event being triggered by an external keyboard.
- *
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public final class KeyGestureEvent {
 
@@ -282,9 +282,8 @@ public final class KeyGestureEvent {
     /**
      * Returns whether the key gesture type passed as argument is allowed for visible background
      * users.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isVisibleBackgrounduserAllowedGesture(int keyGestureType) {
         switch (keyGestureType) {
             case KEY_GESTURE_TYPE_SLEEP:
@@ -313,9 +312,8 @@ public final class KeyGestureEvent {
 
     /**
      * Key gesture event builder used to create a KeyGestureEvent for tests in Java.
-     *
-     * @hide
      */
+    @Hide
     public static class Builder {
         private int mDeviceId = KeyCharacterMap.VIRTUAL_KEYBOARD;
         private int[] mKeycodes = new int[0];

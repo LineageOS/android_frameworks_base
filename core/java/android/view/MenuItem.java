@@ -17,6 +17,7 @@
 package android.view;
 
 import android.annotation.DrawableRes;
+import android.annotation.Hide;
 import android.annotation.LayoutRes;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -845,9 +846,8 @@ public interface MenuItem {
     /**
      * Returns true if {@link #setShowAsAction(int)} was set to {@link #SHOW_AS_ACTION_ALWAYS}.
      * Default value is {@code false}.
-     *
-     * @hide
      */
+    @Hide
     default boolean requiresActionButton() {
         return false;
     }
@@ -855,9 +855,8 @@ public interface MenuItem {
     /**
      * Returns true if {@link #setShowAsAction(int)} was set to {@link #SHOW_AS_ACTION_NEVER}.
      * Default value is {@code true}.
-     *
-     * @hide
      */
+    @Hide
     default boolean requiresOverflow() {
         return true;
     }

@@ -16,6 +16,7 @@
 
 package android.hardware.input;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.HardwareBuffer;
@@ -47,8 +48,8 @@ import java.util.Map;
 /**
  * Sensor manager implementation that communicates with the input device
  * sensors.
- * @hide
  */
+@Hide
 public class InputDeviceSensorManager {
     private static final String TAG = "InputDeviceSensorManager";
     private static final boolean DEBUG = false;

@@ -17,6 +17,7 @@
 package android.view;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -231,15 +232,13 @@ public class SurfaceControlViewHost {
          * Gets an accessibility embedded connection interface for this SurfaceControlViewHost.
          *
          * @return {@link IAccessibilityEmbeddedConnection} interface.
-         * @hide
          */
+        @Hide
         public IAccessibilityEmbeddedConnection getAccessibilityEmbeddedConnection() {
             return mAccessibilityEmbeddedConnection;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @NonNull
         public ISurfaceControlViewHost getRemoteInterface() {
             return mRemoteInterface;
@@ -339,7 +338,7 @@ public class SurfaceControlViewHost {
              };
     }
 
-    /** @hide */
+    @Hide
     public SurfaceControlViewHost(@NonNull Context c, @NonNull Display d,
             @NonNull WindowlessWindowManager wwm, @NonNull String callsite) {
         mSurfaceControl = wwm.mRootSurface;
@@ -402,8 +401,8 @@ public class SurfaceControlViewHost {
      * @param display The Display the hierarchy will be placed on.
      * @param hostToken The host token, as discussed above.
      * @param callsite The call site, used for tracking leakage of the host
-     * @hide
      */
+    @Hide
     public SurfaceControlViewHost(@NonNull Context context, @NonNull Display display,
             @Nullable InputTransferToken hostToken, @NonNull String callsite) {
         mSurfaceControl = new SurfaceControl.Builder()
@@ -436,9 +435,7 @@ public class SurfaceControlViewHost {
         ViewRootImpl.addConfigCallback(mConfigChangedCallback);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     protected void finalize() throws Throwable {
         if (mReleased) {
@@ -467,9 +464,7 @@ public class SurfaceControlViewHost {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public @NonNull AttachedSurfaceControl getRootSurfaceControl() {
         return mViewRoot;
     }
@@ -521,32 +516,32 @@ public class SurfaceControlViewHost {
 
     /**
      * @return the window token of the ViewRootImpl wrapped by this host.
-     * @hide
      */
+    @Hide
     public IWindow getWindowToken() {
         return mViewRoot.mWindow;
     }
 
     /**
      * @return the ViewRootImpl wrapped by this host.
-     * @hide
      */
+    @Hide
     public ViewRootImpl getViewRoot() {
         return mViewRoot;
     }
 
     /**
      * @return the WindowlessWindowManager instance that this host is attached to.
-     * @hide
      */
+    @Hide
     public @NonNull WindowlessWindowManager getWindowlessWM() {
         return mWm;
     }
 
     /**
      * Forces relayout and draw and allows to set a custom callback when it is finished
-     * @hide
      */
+    @Hide
     public void relayout(WindowManager.LayoutParams attrs,
             WindowlessWindowManager.ResizeCompleteCallback callback) {
         mViewRoot.setLayoutParams(attrs, false);
@@ -616,9 +611,8 @@ public class SurfaceControlViewHost {
     /**
      * Returns an input token used which can be used to request focus on the embedded surface
      * or to transfer touch gesture to the embedded surface.
-     *
-     * @hide
      */
+    @Hide
     public InputTransferToken getInputTransferToken() {
         return mWm.getInputTransferToken(getWindowToken().asBinder());
     }
@@ -661,8 +655,8 @@ public class SurfaceControlViewHost {
      *
      * WM will enforce that callers also hold the INTERNAL_SYSTEM_WINDOW permission.
      * If `focused` is false, WM will resolve focus on the next window.
-     * @hide
      */
+    @Hide
     public boolean requestInputFocus(boolean focused) {
         if (mViewRoot == null) {
             return false;
@@ -745,9 +739,8 @@ public class SurfaceControlViewHost {
         /**
          * Converts these layout params to {@link WindowManager.LayoutParams} adding some defaults
          * set for SCVH.
-         *
-         * @hide
          */
+        @Hide
         WindowManager.LayoutParams toWindowManagerLayoutParams() {
             final WindowManager.LayoutParams wmLayoutParams =
                     new WindowManager.LayoutParams(
@@ -766,9 +759,8 @@ public class SurfaceControlViewHost {
 
         /**
          * Creates a {@link LayoutParams} from {@link WindowManager.LayoutParams}.
-         *
-         * @hide
          */
+        @Hide
         static LayoutParams from(WindowManager.LayoutParams wmLayoutParams) {
             final boolean focusable =
                     (wmLayoutParams.flags & WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) == 0;

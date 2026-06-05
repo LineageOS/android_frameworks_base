@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -221,9 +222,8 @@ public class ScaleGestureDetector {
      * @param handler the handler to use for running deferred listener events.
      *
      * @throws NullPointerException if {@code listener} is null.
-     *
-     * @hide
      */
+    @Hide
     public ScaleGestureDetector(@NonNull Context context, @NonNull int spanSlop,
             @NonNull int minSpan, @Nullable Handler handler,
             @NonNull OnScaleGestureListener listener) {
