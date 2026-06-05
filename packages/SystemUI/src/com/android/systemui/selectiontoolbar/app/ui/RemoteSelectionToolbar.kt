@@ -26,6 +26,7 @@ import android.graphics.Rect
 import android.graphics.Region
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.os.Handler
+import android.os.LocaleList
 import android.os.Looper
 import android.service.selectiontoolbar.SelectionToolbarRenderCallback
 import android.service.selectiontoolbar.SelectionToolbarRenderService.OnPasteActionCallback
@@ -1366,6 +1367,14 @@ class RemoteSelectionToolbar(
                 pw.println(menuItems!![i])
             }
         }
+    }
+
+    fun selectText(text: CharSequence, start: Int, end: Int, locales: LocaleList) {
+        // TODO: Implement asynchronous text classification and smart action expansion pipeline
+    }
+
+    fun clearTextSelection() {
+        // TODO: Clear active text selection smart suggestions
     }
 
     companion object {
