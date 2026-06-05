@@ -1165,6 +1165,9 @@ android_robolectric_test {
         "truth",
         "androidx.test.ext.truth",
     ],
+    associates: [
+        "SystemUI-core",
+    ],
 
     instrumentation_for: "SystemUIRobo-stub",
     java_resource_dirs: ["tests/robolectric/config"],
@@ -1205,6 +1208,9 @@ android_robolectric_test {
         "truth",
         "androidx.test.ext.truth",
     ],
+    associates: [
+        "SystemUI-core",
+    ],
 
     instrumentation_for: "SystemUIRobo-stub",
     java_resource_dirs: ["tests/robolectric/config"],
@@ -1239,6 +1245,9 @@ android_ravenwood_test {
     name: "SystemUiRavenTests",
     strict_deps: "error",
     package_name: "com.android.systemui.tests.raven",
+    associates: [
+        "SystemUI-core",
+    ],
     build_resources: true,
     data: ["ravenwood.sysprop"],
     srcs: [

@@ -20,6 +20,7 @@ import android.os.HandlerThread
 import android.os.Looper
 import android.os.Process
 import android.view.Choreographer
+import com.android.server.ServiceThread
 import com.android.systemui.Dependency
 import com.android.systemui.Flags
 import com.android.systemui.dagger.SysUISingleton
@@ -38,6 +39,8 @@ import javax.inject.Qualifier
 @MustBeDocumented
 @Retention(AnnotationRetention.RUNTIME)
 annotation class BackPanelUiThread
+
+@Qualifier @MustBeDocumented @Retention(AnnotationRetention.RUNTIME) annotation class LocationButton
 
 /** Dagger Module for classes found within the concurrent package. */
 @Module
@@ -237,4 +240,19 @@ object SysUIConcurrencyModule {
     @NotifInflation
     fun provideNotifInflationExecutor(@NotifInflation looper: Looper): Executor =
         ExecutorImpl(looper)
+
+    /** Provide a dedicated executor for the Location Button. */
+    @Provides
+    @SysUISingleton
+    @LocationButton
+    fun provideLocationButtonExecutor(): Executor {
+        val thread =
+            ServiceThread(
+                "location.button",
+                Process.THREAD_PRIORITY_FOREGROUND,
+                /* allowIo= */ false,
+            )
+        thread.start()
+        return ExecutorImpl(thread.looper)
+    }
 }

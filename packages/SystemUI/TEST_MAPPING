@@ -30,6 +30,9 @@
         },
         {
           "include-filter": "android.permissionui.cts.CameraMicIndicatorsPermissionTest"
+        },
+        {
+          "include-filter": "android.permissionui.cts.LocationButtonTest"
         }
       ]
     },
@@ -81,6 +84,9 @@
       "options": [
         {
           "include-filter": "android.permissionui.cts.CameraMicIndicatorsPermissionTest"
+        },
+        {
+          "include-filter": "android.permissionui.cts.LocationButtonTest"
         }
       ]
     }

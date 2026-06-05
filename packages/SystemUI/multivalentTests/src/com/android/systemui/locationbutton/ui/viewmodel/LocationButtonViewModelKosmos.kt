@@ -18,5 +18,11 @@ package com.android.systemui.locationbutton.ui.viewmodel
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.locationbutton.domain.interactor.locationButtonInteractor
 
-val Kosmos.locationButtonViewModel by
-    Kosmos.Fixture { LocationButtonViewModel(locationButtonInteractor, 1) }
+val Kosmos.locationButtonViewModelFactory by
+    Kosmos.Fixture {
+        object : LocationButtonViewModel.Factory {
+            override fun create(sessionId: Int): LocationButtonViewModel {
+                return LocationButtonViewModel(locationButtonInteractor, sessionId)
+            }
+        }
+    }
