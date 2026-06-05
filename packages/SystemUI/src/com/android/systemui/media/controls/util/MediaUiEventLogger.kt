@@ -202,6 +202,15 @@ class MediaUiEventLogger @Inject constructor(private val logger: UiEventLogger) 
             instanceId,
         )
     }
+
+    fun logTapDeviceSuggestionChip(uid: Int, packageName: String, instanceId: InstanceId) {
+        logger.logWithInstanceId(
+            MediaUiEvent.MEDIA_TAP_DEVICE_SUGGESTION_CHIP,
+            uid,
+            packageName,
+            instanceId,
+        )
+    }
 }
 
 enum class MediaUiEvent(val metricId: Int) : UiEventLogger.UiEventEnum {
@@ -267,7 +276,9 @@ enum class MediaUiEvent(val metricId: Int) : UiEventLogger.UiEventEnum {
     @UiEvent(doc = "The media carousel contains one media player card")
     MEDIA_CAROUSEL_SINGLE_PLAYER(1244),
     @UiEvent(doc = "The media carousel contains multiple media player cards")
-    MEDIA_CAROUSEL_MULTIPLE_PLAYERS(1245);
+    MEDIA_CAROUSEL_MULTIPLE_PLAYERS(1245),
+    @UiEvent(doc = "The user tapped on the device suggestion chip")
+    MEDIA_TAP_DEVICE_SUGGESTION_CHIP(2779);
 
     override fun getId() = metricId
 }

@@ -1690,6 +1690,23 @@ public class MediaControlPanelTest : SysuiTestCase() {
     }
 
     @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUGGESTED_DEVICE_UI)
+    fun clickDeviceSuggestion_isLogged() {
+        player.attachPlayer(viewHolder)
+        player.bindPlayer(
+            mediaData.copy(
+                suggestionData =
+                    createSuggestionData(DEVICE_NAME, MediaDeviceState.STATE_DISCONNECTED)
+            ),
+            PACKAGE,
+        )
+
+        deviceSuggestionContainer.callOnClick()
+
+        verify(logger).logTapDeviceSuggestionChip(anyInt(), eq(PACKAGE), eq(instanceId))
+    }
+
+    @Test
     fun tapContentView_isLogged() {
         val pendingIntent = mock(PendingIntent::class.java)
         val captor = ArgumentCaptor.forClass(View.OnClickListener::class.java)

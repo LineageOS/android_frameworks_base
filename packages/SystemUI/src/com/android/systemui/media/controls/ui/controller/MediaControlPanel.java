@@ -702,11 +702,14 @@ public class MediaControlPanel {
                 || connectionState == MediaDeviceState.STATE_CONNECTING_FAILED) {
 
             deviceSuggestionContainer.setClickable(true);
-            deviceSuggestionContainer
-                    .setOnClickListener(
-                            v -> {
-                                suggestionData.getConnect().invoke();
-                            });
+            deviceSuggestionContainer.setOnClickListener(
+                    v -> {
+                        if (mFalsingManager.isFalseTap(FalsingManager.MODERATE_PENALTY)) {
+                            return;
+                        }
+                        mLogger.logTapDeviceSuggestionChip(mUid, mPackageName, mInstanceId);
+                        suggestionData.getConnect().invoke();
+                    });
         } else {
             deviceSuggestionContainer.setOnClickListener(null);
             deviceSuggestionContainer.setClickable(false);

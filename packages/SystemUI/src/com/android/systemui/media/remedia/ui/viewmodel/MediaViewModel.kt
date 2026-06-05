@@ -297,6 +297,11 @@ constructor(
                                                 falsingSystem.runIfNotFalseTap(
                                                     FalsingManager.MODERATE_PENALTY
                                                 ) {
+                                                    mediaUiEventLogger.logTapDeviceSuggestionChip(
+                                                        session.uid,
+                                                        session.packageName,
+                                                        session.key,
+                                                    )
                                                     it.onClick(expandable)
                                                 }
                                             }
