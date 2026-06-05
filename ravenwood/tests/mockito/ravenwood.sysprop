@@ -1,4 +1,1 @@
-# Per-test system properties that can be read with SystemProperties
-
-ravenwood.enable_extended_mockito=1
-ravenwood.enable_extended_mockito_spyon=3
+# This file is no longer used, but we keep this file so that incremental build will stomp the old file.

@@ -35,6 +35,9 @@ android_ravenwood_test {
         "data/**/*",
         "ravenwood.sysprop",
     ],
+    java_resources: [
+        "ravenwood.properties",
+    ],
     test_options: {
         // This is injected outside of the <test> element.
         tradefed_options: [

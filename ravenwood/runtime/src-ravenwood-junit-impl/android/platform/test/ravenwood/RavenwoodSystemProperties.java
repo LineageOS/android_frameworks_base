@@ -163,6 +163,8 @@ public class RavenwoodSystemProperties {
             sDefaultValues.put(key, origValue);
         });
 
+        readFromJavaProperties(sDefaultValues);
+
         Log.i(TAG, "Env override properties:");
         var envOverride = RavenwoodEnvironment.getInstance().getArrayEnvVar(
                 "RAVENWOOD_SYSPROP_OVERRIDE");
@@ -261,5 +263,27 @@ public class RavenwoodSystemProperties {
                 props.put(k.substring(prefix.length()), value.toString());
             }
         });
+    }
+
+    /**
+     * Read all properties from the java property file "ravenwood.properties" and make them
+     * available as Android SystemProperties.
+     */
+    private static void readFromJavaProperties(Map<String, String> defaultValues) {
+        try (var is = RavenwoodSystemProperties.class.getClassLoader()
+                .getResourceAsStream("ravenwood.properties")) {
+            if (is != null) {
+                var props = new java.util.Properties();
+                props.load(is);
+                Log.i(TAG, "Per-test from ravenwood.properties");
+                for (String key : props.stringPropertyNames()) {
+                    String value = props.getProperty(key);
+                    Log.i(TAG, key + "=" + value);
+                    defaultValues.put(key, value);
+                }
+            }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 }
