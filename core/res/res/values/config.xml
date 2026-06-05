@@ -8124,6 +8124,9 @@
     <!-- The component name for the Halo Bridge Service. -->
     <string name="config_haloBridgeComponent" translatable="false">com.android.systemui/com.android.systemui.personalcontext.HaloBridgeService</string>
 
+    <!-- The component name for the Autofill Insight Converter Service. -->
+    <string name="config_autofillInsightConverterComponent" translatable="false">com.android.systemui/com.android.systemui.personalcontext.AutofillInsightConverterService</string>
+
      <!-- Whether user information setup is enabled in SuW. -->
     <bool name="config_enableUserInfoSetupInSuw">false</bool>
 

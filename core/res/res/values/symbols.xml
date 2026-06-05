@@ -6655,6 +6655,9 @@
   <!-- The Halo Bridge Service component name -->
   <java-symbol type="string" name="config_haloBridgeComponent" />
 
+  <!-- The Autofill Insight Converter Service component name -->
+  <java-symbol type="string" name="config_autofillInsightConverterComponent" />
+
   <!-- Whether user information setup is enabled in SuW. -->
   <java-symbol type="bool" name="config_enableUserInfoSetupInSuw" />
 
