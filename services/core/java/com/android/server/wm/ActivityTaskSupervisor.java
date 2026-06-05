@@ -2720,7 +2720,7 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks {
     /** Ends a batch of visibility updates. */
     void endActivityVisibilityUpdate() {
         mVisibilityTransactionDepth--;
-        if (mVisibilityTransactionDepth == 0) {
+        if (mVisibilityTransactionDepth == 0 && !mActivityStateChangedProcs.isEmpty()) {
             // Multiple OomAdjuster affecting state changes can occur, wrap those state changes in
             // a BatchSession.
             try (var unused = mService.mActivityStateUpdater.startBatchSession()) {
