@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -47,17 +49,19 @@ fun ContentScope.CalendarPopup(viewModel: CalendarPopupViewModel, modifier: Modi
             // linger after the window disappears, leaving a weird halo.
             addShadow = false,
         ) {
-            DatePicker(
-                state = datePickerState,
-                showModeToggle = false,
-                title = null,
-                headline = null,
-                colors =
-                    DatePickerDefaults.colors(
-                        containerColor =
-                            OverlayPanel.Colors.panelBackground(transparencyEnabled = false)
-                    ),
-            )
+            Surface(color = MaterialTheme.colorScheme.surface) {
+                DatePicker(
+                    state = datePickerState,
+                    showModeToggle = false,
+                    title = null,
+                    headline = null,
+                    colors =
+                        DatePickerDefaults.colors(
+                            containerColor =
+                                OverlayPanel.Colors.panelBackground(transparencyEnabled = false)
+                        ),
+                )
+            }
         }
     }
 }
