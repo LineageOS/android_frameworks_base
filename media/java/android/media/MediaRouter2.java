@@ -619,6 +619,14 @@ public final class MediaRouter2 {
             }
 
             mScanRequestsMap.put(token.mId, scanRequest);
+            if (Flags.enableMirroringInMediaRouter2()) {
+                updateFilteredRoutesLocked();
+                mHandler.sendMessage(
+                        obtainMessage(
+                                MediaRouter2::dispatchFilteredRoutesUpdatedOnHandler,
+                                this,
+                                mFilteredRoutes));
+            }
             return token;
         }
     }
@@ -652,6 +660,14 @@ public final class MediaRouter2 {
             }
 
             mScanRequestsMap.remove(token.mId);
+            if (Flags.enableMirroringInMediaRouter2()) {
+                updateFilteredRoutesLocked();
+                mHandler.sendMessage(
+                        obtainMessage(
+                                MediaRouter2::dispatchFilteredRoutesUpdatedOnHandler,
+                                this,
+                                mFilteredRoutes));
+            }
         }
     }
 
@@ -1770,16 +1786,36 @@ public final class MediaRouter2 {
     @GuardedBy("mLock")
     private List<MediaRoute2Info> filterRoutesWithCompositePreferenceLocked(
             List<MediaRoute2Info> routes) {
-
         Set<String> deduplicationIdSet = new ArraySet<>();
-
         List<MediaRoute2Info> filteredRoutes = new ArrayList<>();
+        Set<Integer> requestedRoutingTypes = Set.of();
+        if (Flags.enableMirroringInMediaRouter2()) {
+            requestedRoutingTypes =
+                    getScanningStateLocked(/* tokenToIgnore= */ null, /* requestToInclude= */ null)
+                            .routingTypes();
+        }
         for (MediaRoute2Info route :
                 getSortedRoutes(routes, mDiscoveryPreference.getDeduplicationPackageOrder())) {
-            if (!route.hasAnyFeatures(mDiscoveryPreference.getPreferredFeatures())) {
+            boolean isPrivilegedRoute =
+                    Flags.enableMirroringInMediaRouter2() && route.supportsPrivilegedRoutingTypes();
+            // We only filter privileged routes by routing type for backwards compatibility.
+            // Non-privileged routes are filtered only by preferred features.
+            // Historically, even while not actively scanning, proxy routers can see the
+            // non-privileged routes that the target app sees.
+            if (isPrivilegedRoute
+                    && Collections.disjoint(
+                            route.getSupportedRoutingTypes(), requestedRoutingTypes)) {
                 continue;
             }
-            if (mDiscoveryPreference.shouldRemoveDuplicates()) {
+            if (!isPrivilegedRoute
+                    && !route.hasAnyFeatures(mDiscoveryPreference.getPreferredFeatures())) {
+                continue;
+            }
+            // We don't deduplicate privileged routes here. That must be done by the client.
+            // The deduplication mechanism used by RouteDiscoveryPreference#shouldRemoveDuplicates
+            // is managed by the local router, but we don't want the local router to be able to hide
+            // privileged routes.
+            if (!isPrivilegedRoute && mDiscoveryPreference.shouldRemoveDuplicates()) {
                 if (!Collections.disjoint(deduplicationIdSet, route.getDeduplicationIds())) {
                     continue;
                 }
