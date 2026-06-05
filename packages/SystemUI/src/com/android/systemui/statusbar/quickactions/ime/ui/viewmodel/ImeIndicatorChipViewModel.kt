@@ -98,7 +98,8 @@ constructor(
         val content =
             when {
                 subtypeIcon != null -> LaunchChipContent.IconOnly(subtypeIcon)
-                !subtype?.shortLabel.isNullOrBlank() -> LaunchChipContent.Text(subtype!!.shortLabel!!)
+                !subtype?.shortLabel.isNullOrBlank() ->
+                    LaunchChipContent.TextAsIcon(subtype!!.shortLabel!!)
                 else ->
                     LaunchChipContent.IconOnly(
                         Icon.Resource(

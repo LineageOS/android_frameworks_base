@@ -60,7 +60,7 @@ data class ChipIcon(
 
 /** Content displayed in the LaunchChip. */
 sealed class LaunchChipContent {
-    data class Text(val text: String) : LaunchChipContent()
+    data class TextAsIcon(val text: String) : LaunchChipContent()
 
     data class IconOnly(val icon: Icon) : LaunchChipContent()
 }
