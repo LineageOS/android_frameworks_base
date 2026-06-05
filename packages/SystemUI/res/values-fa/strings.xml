@@ -501,6 +501,8 @@
     <string name="quick_settings_cast_detail_subtitle" msgid="6406833630052788623">"درحال جستجوی دستگاه‌ها…"</string>
     <string name="quick_settings_cast_no_network" msgid="3863016850468559522">"‏اتصال Wi-Fi یا اترنت وجود ندارد"</string>
     <string name="quick_settings_cast_disconnect" msgid="4836025217838730930">"قطع اتصال"</string>
+    <!-- no translation found for quick_settings_audio_tile_detail_title (6372896496645656134) -->
+    <skip />
     <string name="quick_settings_audio_current_input" msgid="8219735427828862612">"میکروفون فعلی:"</string>
     <string name="quick_settings_audio_output_section_title" msgid="3448300919285193209">"خروجی"</string>
     <string name="quick_settings_audio_input_section_title" msgid="9203723659866975215">"ورودی"</string>
@@ -975,7 +977,7 @@
     <string name="accessibility_signal_full" msgid="1519655809806462972">"سیگنال کامل"</string>
     <string name="accessibility_managed_profile" msgid="4703836746209377356">"نمایه کاری"</string>
     <string name="tuner_warning_title" msgid="7721976098452135267">"برای بعضی افراد سرگرم‌کننده است اما نه برای همه"</string>
-    <string name="tuner_warning" msgid="1861736288458481650">"‏«تنظیم‌کننده واسط کاربری سیستم» روش‌های بیشتری برای تنظیم دقیق و سفارشی کردن واسط کاربری Android در اختیار شما قرار می‌دهد. ممکن است این ویژگی‌های آزمایشی تغییر کنند، خراب شوند یا در نسخه‌های آینده جود نداشته باشند. با احتیاط ادامه دهید."</string>
+    <string name="tuner_warning" msgid="1861736288458481650">"‏«میزان‌گر میانای کاربر سیستم» روش‌های بیشتری برای تنظیم دقیق و سفارشی کردن واسط کاربری Android دراختیار شما قرار می‌دهد. ممکن است این ویژگی‌های آزمایشی تغییر کنند، خراب شوند یا در نسخه‌های آینده جود نداشته باشند. بااحتیاط ادامه دهید."</string>
     <string name="tuner_persistent_warning" msgid="230466285569307806">"ممکن است این قابلیت‌های آزمایشی تغییر کنند، خراب شوند یا در نسخه‌های آینده وجود نداشته باشد. بااحتیاط ادامه دهید."</string>
     <string name="got_it" msgid="477119182261892069">"متوجه شدم"</string>
     <string name="tuner_toast" msgid="3812684836514766951">"تبریک! «تنظیم‌کننده واسط کاربری سیستم» به «تنظیمات» اضافه شد"</string>
@@ -1117,7 +1119,8 @@
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"باز کردن تنظیمات"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"باز کردن دستیار دیجیتال"</string>
     <string name="group_system_access_contextual_search" msgid="525635757621336007">"جستجوی بافتاری"</string>
-    <string name="group_system_access_contextual_cursor" msgid="200587108400598774">"مکان‌نمای بافت‌محور"</string>
+    <!-- no translation found for group_system_access_contextual_cursor (1326407815108422772) -->
+    <skip />
     <string name="group_system_lock_screen" msgid="7391191300363416543">"قفل صفحه"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"یادداشت‌برداری"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"چندوظیفگی"</string>
@@ -1203,10 +1206,8 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"ویرایش"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"چیدمان"</string>
     <string name="qs_layout_media_player" msgid="4124860926864492767">"پخش‌کننده رسانه"</string>
-    <!-- no translation found for qs_layout_tiles_grid (7184365388752998376) -->
-    <skip />
-    <!-- no translation found for qs_layout_brightness (3700981025322140301) -->
-    <skip />
+    <string name="qs_layout_tiles_grid" msgid="7184365388752998376">"جدول کاشی‌ها"</string>
+    <string name="qs_layout_brightness" msgid="3700981025322140301">"لغزنده روشنایی"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"برای قرار دادن کاشی، تک‌ضرب بزنید"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"برای جای‌گذاری عنصر، تک‌ضرب بزنید"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"ویرایش کردن کاشی‌ها"</string>
@@ -1235,7 +1236,6 @@
     <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"انتخاب"</string>
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"لغو انتخاب"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"افزودن <xliff:g id="NAME">%1$s</xliff:g> به آخرین جایگاه"</string>
-    <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"موقعیت <xliff:g id="POSITION">%1$d</xliff:g>"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"کاشی قبلاً اضافه شده است"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"کاشی اضافه شد"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"کاشی حذف شد"</string>
@@ -1484,8 +1484,7 @@
     <string name="controls_media_close_session" msgid="4780485355795635052">"این کنترل رسانه برای <xliff:g id="APP_NAME">%1$s</xliff:g> پنهان شود؟"</string>
     <string name="controls_media_active_session" msgid="3146882316024153337">"جلسه رسانه کنونی نمی‌تواند پنهان شود."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"پنهان کردن"</string>
-    <!-- no translation found for controls_media_settings_button (2655026936750090374) -->
-    <skip />
+    <string name="controls_media_settings_button" msgid="2655026936750090374">"تنظیمات رسانه"</string>
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="SONG_NAME">%1$s</xliff:g> از <xliff:g id="ARTIST_NAME">%2$s</xliff:g> ازطریق <xliff:g id="APP_LABEL">%3$s</xliff:g> پخش می‌شود"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> از <xliff:g id="TOTAL_TIME">%2$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"‫<xliff:g id="APP_NAME">%1$s</xliff:g> درحال اجرا است"</string>
@@ -1576,6 +1575,9 @@
     <string name="battery_state_unknown_notification_text" msgid="13720937839460899">"برای اطلاعات بیشتر تک‌ضرب بزنید"</string>
     <string name="qs_alarm_tile_no_alarm" msgid="4826472008616807923">"هشداری تنظیم نشده"</string>
     <string name="accessibility_bouncer" msgid="5896923685673320070">"وارد کردن قفل صفحه"</string>
+    <string name="accessibility_keyguard_enter_pin" msgid="3796294539450879766">"وارد کردن پین"</string>
+    <string name="accessibility_keyguard_enter_password" msgid="8116290189185963440">"وارد کردن گذرواژه"</string>
+    <string name="accessibility_keyguard_enter_pattern" msgid="7640644466858596869">"وارد کردن الگو"</string>
     <string name="accessibility_side_fingerprint_indicator_label" msgid="1673807833352363712">"حسگر اثر انگشت را لمس کنید. این حسگر همان دکمه کوچک‌تر در کنار تلفن است"</string>
     <string name="accessibility_fingerprint_label" msgid="5255731221854153660">"حسگر اثرانگشت"</string>
     <string name="accessibility_authenticate_hint" msgid="798914151813205721">"اصالت‌سنجی کردن"</string>
@@ -1917,20 +1919,23 @@
     <string name="av_studio_mic" msgid="1815195630183143501">"میکروفون استودیویی"</string>
     <string name="av_noise_cancellation" msgid="4893760405892140510">"حذف نوفه زمینه"</string>
     <string name="av_studio_quality_mic" msgid="3498380026463145924">"میکروفون با کیفیت استودیویی"</string>
-    <!-- no translation found for av_directional_audio_isolation (7848846108565298373) -->
-    <skip />
+    <string name="av_directional_audio_isolation" msgid="7848846108565298373">"جداسازی صوت جهت‌دار"</string>
     <string name="av_studio_look" msgid="631085505786989852">"ظاهر استودیویی"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"‏‫%d جلوه"</string>
     <string name="av_blur" msgid="405131343487260171">"محو کردن"</string>
     <string name="av_live_captions" msgid="802763867449401889">"زیرنویس زنده برای ناشنوایان"</string>
-    <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
-    <skip />
+    <string name="av_effects_mic_warning" msgid="2976735276728015527">"برخی‌از جلوه‌ها ممکن است با میکروفون شما کار نکنند."</string>
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"برگشتن"</string>
-    <string name="accessibility_hearing_device_battery_level" msgid="1032601787487328432">"‏باتری %s"</string>
-    <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"‏باتری چپ %1$s    باتری راست %2$s"</string>
-    <string name="accessibility_hearing_device_left_battery_level" msgid="327961080394238636">"‏باتری چپ %1$s"</string>
-    <string name="accessibility_hearing_device_right_battery_level" msgid="7598843215226414563">"‏باتری R‏ %1$s"</string>
-    <string name="accessibility_hearing_device_notification_channel_name" msgid="7365020777623709400">"وضعیت سمعک"</string>
+    <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (4680522439388463991) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_battery_level (5244011098706226930) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_right_battery_level (2150014011257932339) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_notification_channel_name (5647645780274414478) -->
+    <skip />
     <string name="more_options_edit" msgid="6337988646114341329">"ویرایش"</string>
     <string name="more_options_move" msgid="2226159413422979066">"انتقال"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"برداشتن همه"</string>

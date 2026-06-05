@@ -501,6 +501,8 @@
     <string name="quick_settings_cast_detail_subtitle" msgid="6406833630052788623">"ഉപകരണങ്ങൾക്കായി തിരയുന്നു..."</string>
     <string name="quick_settings_cast_no_network" msgid="3863016850468559522">"വൈഫൈ അല്ലെങ്കിൽ ഇതർനെറ്റ് കണക്ഷൻ ഇല്ല"</string>
     <string name="quick_settings_cast_disconnect" msgid="4836025217838730930">"വിച്ഛേദിക്കുക"</string>
+    <!-- no translation found for quick_settings_audio_tile_detail_title (6372896496645656134) -->
+    <skip />
     <string name="quick_settings_audio_current_input" msgid="8219735427828862612">"ഇനിപ്പറയുന്നതാണ് നിലവിലെ മൈക്ക്"</string>
     <string name="quick_settings_audio_output_section_title" msgid="3448300919285193209">"ഔട്ട്പുട്ട്"</string>
     <string name="quick_settings_audio_input_section_title" msgid="9203723659866975215">"ഇൻപുട്ട്"</string>
@@ -1117,7 +1119,8 @@
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"ക്രമീകരണം തുറക്കുക"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"ഡിജിറ്റൽ അസിസ്‌റ്റന്റ് തുറക്കുക"</string>
     <string name="group_system_access_contextual_search" msgid="525635757621336007">"സന്ദർഭോചിത തിരയൽ"</string>
-    <string name="group_system_access_contextual_cursor" msgid="200587108400598774">"സന്ദർഭോചിത കഴ്‌സർ"</string>
+    <!-- no translation found for group_system_access_contextual_cursor (1326407815108422772) -->
+    <skip />
     <string name="group_system_lock_screen" msgid="7391191300363416543">"ലോക്ക് സ്‌ക്രീൻ"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"ഒരു കുറിപ്പെടുക്കുക"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"മൾട്ടിടാസ്‌കിംഗ്"</string>
@@ -1235,7 +1238,6 @@
     <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"തിരഞ്ഞെടുക്കുക"</string>
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"തിരഞ്ഞെടുത്തത് മാറ്റുക"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"<xliff:g id="NAME">%1$s</xliff:g> എന്നത് അവസാനം ചേർക്കുക"</string>
-    <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"സ്ഥാനം <xliff:g id="POSITION">%1$d</xliff:g>"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"ടൈൽ ഇതിനകം ചേർത്തിട്ടുണ്ട്"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"ടൈൽ ചേർത്തു"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"ടൈൽ നീക്കം ചെയ്‌തു"</string>
@@ -1576,6 +1578,9 @@
     <string name="battery_state_unknown_notification_text" msgid="13720937839460899">"കൂടുതൽ വിവരങ്ങൾക്ക് ടാപ്പ് ചെയ്യുക"</string>
     <string name="qs_alarm_tile_no_alarm" msgid="4826472008616807923">"അലാറം സജ്ജീകരിച്ചിട്ടില്ല"</string>
     <string name="accessibility_bouncer" msgid="5896923685673320070">"സ്‌ക്രീൻ ലോക്ക് നൽകുക"</string>
+    <string name="accessibility_keyguard_enter_pin" msgid="3796294539450879766">"പിൻ നൽകുക"</string>
+    <string name="accessibility_keyguard_enter_password" msgid="8116290189185963440">"പാസ്‌വേഡ് നൽകുക"</string>
+    <string name="accessibility_keyguard_enter_pattern" msgid="7640644466858596869">"പാറ്റേൺ നൽകുക"</string>
     <string name="accessibility_side_fingerprint_indicator_label" msgid="1673807833352363712">"ഫിംഗർപ്രിന്റ് സെൻസർ സ്‌പർശിക്കുക. ഇത് ഫോണിന്റെ വശത്തുള്ള ചെറിയ ബട്ടണാണ്"</string>
     <string name="accessibility_fingerprint_label" msgid="5255731221854153660">"ഫിംഗർപ്രിന്റ് സെൻസർ"</string>
     <string name="accessibility_authenticate_hint" msgid="798914151813205721">"പരിശോധിച്ചുറപ്പിക്കുക"</string>
@@ -1926,11 +1931,16 @@
     <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
     <skip />
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"മടങ്ങുക"</string>
-    <string name="accessibility_hearing_device_battery_level" msgid="1032601787487328432">"ബാറ്ററി %s"</string>
-    <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"L ബാറ്ററി %1$s    R ബാറ്ററി %2$s"</string>
-    <string name="accessibility_hearing_device_left_battery_level" msgid="327961080394238636">"L ബാറ്ററി %1$s"</string>
-    <string name="accessibility_hearing_device_right_battery_level" msgid="7598843215226414563">"R ബാറ്ററി %1$s"</string>
-    <string name="accessibility_hearing_device_notification_channel_name" msgid="7365020777623709400">"കേൾവിക്കുള്ള ഉപകരണത്തിന്റെ നില"</string>
+    <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (4680522439388463991) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_battery_level (5244011098706226930) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_right_battery_level (2150014011257932339) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_notification_channel_name (5647645780274414478) -->
+    <skip />
     <string name="more_options_edit" msgid="6337988646114341329">"എഡിറ്റ് ചെയ്യുക"</string>
     <string name="more_options_move" msgid="2226159413422979066">"നീക്കുക"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"എല്ലാം നീക്കം ചെയ്യുക"</string>

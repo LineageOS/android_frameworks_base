@@ -501,6 +501,8 @@
     <string name="quick_settings_cast_detail_subtitle" msgid="6406833630052788623">"Po kërkohet për pajisje..."</string>
     <string name="quick_settings_cast_no_network" msgid="3863016850468559522">"Nuk ka lidhje Wi-Fi ose lidhje Ethernet"</string>
     <string name="quick_settings_cast_disconnect" msgid="4836025217838730930">"Shkëput"</string>
+    <!-- no translation found for quick_settings_audio_tile_detail_title (6372896496645656134) -->
+    <skip />
     <string name="quick_settings_audio_current_input" msgid="8219735427828862612">"Mikrofoni aktual është"</string>
     <string name="quick_settings_audio_output_section_title" msgid="3448300919285193209">"Dalja"</string>
     <string name="quick_settings_audio_input_section_title" msgid="9203723659866975215">"Hyrja"</string>
@@ -1117,7 +1119,8 @@
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"Hap cilësimet"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"Hap asistentin dixhital"</string>
     <string name="group_system_access_contextual_search" msgid="525635757621336007">"Kërkimi kontekstual"</string>
-    <string name="group_system_access_contextual_cursor" msgid="200587108400598774">"Kursori kontekstual"</string>
+    <!-- no translation found for group_system_access_contextual_cursor (1326407815108422772) -->
+    <skip />
     <string name="group_system_lock_screen" msgid="7391191300363416543">"Ekrani i kyçjes"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"Mbaj një shënim"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"Kryerja e shumë detyrave"</string>
@@ -1203,10 +1206,8 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Modifiko"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Struktura"</string>
     <string name="qs_layout_media_player" msgid="4124860926864492767">"Luajtësi i medias"</string>
-    <!-- no translation found for qs_layout_tiles_grid (7184365388752998376) -->
-    <skip />
-    <!-- no translation found for qs_layout_brightness (3700981025322140301) -->
-    <skip />
+    <string name="qs_layout_tiles_grid" msgid="7184365388752998376">"Rrjeta e pllakëzave"</string>
+    <string name="qs_layout_brightness" msgid="3700981025322140301">"Rrëshqitësi i ndriçimit"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Trokit për të pozicionuar pllakëzën"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"Trokit për të pozicionuar komponentin"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"Modifiko pllakëzat"</string>
@@ -1235,7 +1236,6 @@
     <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"zgjedhur"</string>
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"anuluar zgjedhjen"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"Shto <xliff:g id="NAME">%1$s</xliff:g> te pozicioni i fundit"</string>
-    <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"Pozicioni <xliff:g id="POSITION">%1$d</xliff:g>"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"Pllakëza është shtuar tashmë"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"Pllakëza u shtua"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"Pllakëza u hoq"</string>
@@ -1484,8 +1484,7 @@
     <string name="controls_media_close_session" msgid="4780485355795635052">"Të fshihet kontrolluesi i medias për <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
     <string name="controls_media_active_session" msgid="3146882316024153337">"Seanca aktuale e medias nuk mund të fshihet."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"Fshih"</string>
-    <!-- no translation found for controls_media_settings_button (2655026936750090374) -->
-    <skip />
+    <string name="controls_media_settings_button" msgid="2655026936750090374">"Cilësimet e medias"</string>
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="SONG_NAME">%1$s</xliff:g> nga <xliff:g id="ARTIST_NAME">%2$s</xliff:g> po luhet nga <xliff:g id="APP_LABEL">%3$s</xliff:g>"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> nga <xliff:g id="TOTAL_TIME">%2$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> po ekzekutohet"</string>
@@ -1576,6 +1575,9 @@
     <string name="battery_state_unknown_notification_text" msgid="13720937839460899">"Trokit për më shumë informacione"</string>
     <string name="qs_alarm_tile_no_alarm" msgid="4826472008616807923">"Nuk është caktuar asnjë alarm"</string>
     <string name="accessibility_bouncer" msgid="5896923685673320070">"hyr te kyçja e ekranit"</string>
+    <string name="accessibility_keyguard_enter_pin" msgid="3796294539450879766">"fut kodin PIN"</string>
+    <string name="accessibility_keyguard_enter_password" msgid="8116290189185963440">"fut fjalëkalimin"</string>
+    <string name="accessibility_keyguard_enter_pattern" msgid="7640644466858596869">"fut motivin"</string>
     <string name="accessibility_side_fingerprint_indicator_label" msgid="1673807833352363712">"Prek sensorin e gjurmës së gishtit. Është butoni më i shkurtër në pjesën anësore të telefonit"</string>
     <string name="accessibility_fingerprint_label" msgid="5255731221854153660">"Sensori i gjurmës së gishtit"</string>
     <string name="accessibility_authenticate_hint" msgid="798914151813205721">"për ta vërtetuar"</string>
@@ -1917,20 +1919,23 @@
     <string name="av_studio_mic" msgid="1815195630183143501">"Mikrofoni i studios"</string>
     <string name="av_noise_cancellation" msgid="4893760405892140510">"Anulimi i zhurmës"</string>
     <string name="av_studio_quality_mic" msgid="3498380026463145924">"Mikrofon me cilësi studioje"</string>
-    <!-- no translation found for av_directional_audio_isolation (7848846108565298373) -->
-    <skip />
+    <string name="av_directional_audio_isolation" msgid="7848846108565298373">"Izolimi i audios me drejtim"</string>
     <string name="av_studio_look" msgid="631085505786989852">"Pamja studio"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"%d efekte"</string>
     <string name="av_blur" msgid="405131343487260171">"Turbullimi"</string>
     <string name="av_live_captions" msgid="802763867449401889">"Titrat në çast"</string>
-    <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
-    <skip />
+    <string name="av_effects_mic_warning" msgid="2976735276728015527">"Disa efekte mund të mos funksionojnë me mikrofonin tënd."</string>
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"Prapa"</string>
-    <string name="accessibility_hearing_device_battery_level" msgid="1032601787487328432">"Bateria %s"</string>
-    <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"Bateria majtas: %1$s    Bateria djathtas: %2$s"</string>
-    <string name="accessibility_hearing_device_left_battery_level" msgid="327961080394238636">"Bateria majtas: %1$s"</string>
-    <string name="accessibility_hearing_device_right_battery_level" msgid="7598843215226414563">"Bateria djathtas %1$s"</string>
-    <string name="accessibility_hearing_device_notification_channel_name" msgid="7365020777623709400">"Statusi i pajisjes ndihmëse për dëgjimin"</string>
+    <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (4680522439388463991) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_battery_level (5244011098706226930) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_right_battery_level (2150014011257932339) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_notification_channel_name (5647645780274414478) -->
+    <skip />
     <string name="more_options_edit" msgid="6337988646114341329">"Modifiko"</string>
     <string name="more_options_move" msgid="2226159413422979066">"Zhvendos"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"Hiqi të gjitha"</string>

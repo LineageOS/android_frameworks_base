@@ -501,6 +501,8 @@
     <string name="quick_settings_cast_detail_subtitle" msgid="6406833630052788623">"Iskanje naprav …"</string>
     <string name="quick_settings_cast_no_network" msgid="3863016850468559522">"Ni povezave Wi‑Fi ali ethernetne povezave"</string>
     <string name="quick_settings_cast_disconnect" msgid="4836025217838730930">"Prekini povezavo"</string>
+    <!-- no translation found for quick_settings_audio_tile_detail_title (6372896496645656134) -->
+    <skip />
     <string name="quick_settings_audio_current_input" msgid="8219735427828862612">"Trenutni mikrofon je"</string>
     <string name="quick_settings_audio_output_section_title" msgid="3448300919285193209">"Izhod"</string>
     <string name="quick_settings_audio_input_section_title" msgid="9203723659866975215">"Vhod"</string>
@@ -1117,7 +1119,8 @@
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"Odpiranje nastavitev"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"Odpiranje digitalnega pomočnika"</string>
     <string name="group_system_access_contextual_search" msgid="525635757621336007">"Kontekstualno iskanje"</string>
-    <string name="group_system_access_contextual_cursor" msgid="200587108400598774">"Kontekstni kazalec"</string>
+    <!-- no translation found for group_system_access_contextual_cursor (1326407815108422772) -->
+    <skip />
     <string name="group_system_lock_screen" msgid="7391191300363416543">"Zaklepanje zaslona"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"Ustvarjanje zapiska"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"Večopravilnost"</string>
@@ -1203,10 +1206,8 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Urejanje"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Postavitev"</string>
     <string name="qs_layout_media_player" msgid="4124860926864492767">"Predvajalnik predstavnosti"</string>
-    <!-- no translation found for qs_layout_tiles_grid (7184365388752998376) -->
-    <skip />
-    <!-- no translation found for qs_layout_brightness (3700981025322140301) -->
-    <skip />
+    <string name="qs_layout_tiles_grid" msgid="7184365388752998376">"Mreža ploščic"</string>
+    <string name="qs_layout_brightness" msgid="3700981025322140301">"Drsnik za svetlost"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Dotaknite se, da umestite ploščico"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"Dotaknite se, da umestite komponento"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"Urejanje ploščic"</string>
@@ -1235,7 +1236,6 @@
     <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"izbiro"</string>
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"preklic izbire"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"Dodajanje ploščice <xliff:g id="NAME">%1$s</xliff:g> na zadnje mesto"</string>
-    <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"Položaj <xliff:g id="POSITION">%1$d</xliff:g>"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"Ploščica je že dodana"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"Ploščica je bila dodana"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"Ploščica je bila odstranjena"</string>
@@ -1484,8 +1484,7 @@
     <string name="controls_media_close_session" msgid="4780485355795635052">"Želite skriti ta nadzor predstavnosti za <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
     <string name="controls_media_active_session" msgid="3146882316024153337">"Trenutne seje predstavnosti ni mogoče skriti."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"Skrij"</string>
-    <!-- no translation found for controls_media_settings_button (2655026936750090374) -->
-    <skip />
+    <string name="controls_media_settings_button" msgid="2655026936750090374">"Nastavitve predstavnosti"</string>
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"Skladba <xliff:g id="SONG_NAME">%1$s</xliff:g> izvajalca <xliff:g id="ARTIST_NAME">%2$s</xliff:g> se predvaja iz aplikacije <xliff:g id="APP_LABEL">%3$s</xliff:g>."</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> od <xliff:g id="TOTAL_TIME">%2$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> se izvaja"</string>
@@ -1576,6 +1575,9 @@
     <string name="battery_state_unknown_notification_text" msgid="13720937839460899">"Dotaknite se za več informacij"</string>
     <string name="qs_alarm_tile_no_alarm" msgid="4826472008616807923">"Ni nastavljenih alarmov"</string>
     <string name="accessibility_bouncer" msgid="5896923685673320070">"odklenite zaslon"</string>
+    <string name="accessibility_keyguard_enter_pin" msgid="3796294539450879766">"vnesite kodo PIN"</string>
+    <string name="accessibility_keyguard_enter_password" msgid="8116290189185963440">"vnesite geslo"</string>
+    <string name="accessibility_keyguard_enter_pattern" msgid="7640644466858596869">"vnesite vzorec"</string>
     <string name="accessibility_side_fingerprint_indicator_label" msgid="1673807833352363712">"Dotaknite se tipala prstnih odtisov. To je krajši gumb ob strani telefona."</string>
     <string name="accessibility_fingerprint_label" msgid="5255731221854153660">"Tipalo prstnih odtisov"</string>
     <string name="accessibility_authenticate_hint" msgid="798914151813205721">"preverjanje pristnosti"</string>
@@ -1917,20 +1919,23 @@
     <string name="av_studio_mic" msgid="1815195630183143501">"Studijski mikrofon"</string>
     <string name="av_noise_cancellation" msgid="4893760405892140510">"Izločanje hrupa"</string>
     <string name="av_studio_quality_mic" msgid="3498380026463145924">"Mikrofon studijske kakovosti"</string>
-    <!-- no translation found for av_directional_audio_isolation (7848846108565298373) -->
-    <skip />
+    <string name="av_directional_audio_isolation" msgid="7848846108565298373">"Smerna izolacija zvoka"</string>
     <string name="av_studio_look" msgid="631085505786989852">"Studijski videz"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"Učinki (%d)"</string>
     <string name="av_blur" msgid="405131343487260171">"Zameglitev"</string>
     <string name="av_live_captions" msgid="802763867449401889">"Samodejni podnapisi"</string>
-    <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
-    <skip />
+    <string name="av_effects_mic_warning" msgid="2976735276728015527">"Nekateri učinki morda ne bodo delovali z vašim mikrofonom."</string>
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"Nazaj"</string>
-    <string name="accessibility_hearing_device_battery_level" msgid="1032601787487328432">"Baterija %s"</string>
-    <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"Baterija L %1$s    Baterija D %2$s"</string>
-    <string name="accessibility_hearing_device_left_battery_level" msgid="327961080394238636">"Baterija L %1$s"</string>
-    <string name="accessibility_hearing_device_right_battery_level" msgid="7598843215226414563">"Baterija D %1$s"</string>
-    <string name="accessibility_hearing_device_notification_channel_name" msgid="7365020777623709400">"Stanje slušnega pripomočka"</string>
+    <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (4680522439388463991) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_battery_level (5244011098706226930) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_right_battery_level (2150014011257932339) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_notification_channel_name (5647645780274414478) -->
+    <skip />
     <string name="more_options_edit" msgid="6337988646114341329">"Uredi"</string>
     <string name="more_options_move" msgid="2226159413422979066">"Premakni"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"Odstrani vse"</string>

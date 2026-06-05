@@ -501,6 +501,8 @@
     <string name="quick_settings_cast_detail_subtitle" msgid="6406833630052788623">"Търсят се устройства..."</string>
     <string name="quick_settings_cast_no_network" msgid="3863016850468559522">"Няма Wi‑Fi/Ethernet връзка"</string>
     <string name="quick_settings_cast_disconnect" msgid="4836025217838730930">"Прекратяване на връзката"</string>
+    <!-- no translation found for quick_settings_audio_tile_detail_title (6372896496645656134) -->
+    <skip />
     <string name="quick_settings_audio_current_input" msgid="8219735427828862612">"Текущият микрофон е"</string>
     <string name="quick_settings_audio_output_section_title" msgid="3448300919285193209">"Резултат"</string>
     <string name="quick_settings_audio_input_section_title" msgid="9203723659866975215">"Въвеждане"</string>
@@ -1117,7 +1119,8 @@
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"Отваряне на настройките"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"Отваряне на дигиталния асистент"</string>
     <string name="group_system_access_contextual_search" msgid="525635757621336007">"Контекстуално търсене"</string>
-    <string name="group_system_access_contextual_cursor" msgid="200587108400598774">"Контекстуален курсор"</string>
+    <!-- no translation found for group_system_access_contextual_cursor (1326407815108422772) -->
+    <skip />
     <string name="group_system_lock_screen" msgid="7391191300363416543">"Заключване на екрана"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"Създаване на бележка"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"Няколко задачи едновременно"</string>
@@ -1202,7 +1205,7 @@
     <string name="drag_to_reorder" msgid="7513498847205344152">"Преместете с плъзгане, за да пренаредите подредбата"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Редактиране"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Оформление"</string>
-    <string name="qs_layout_media_player" msgid="4124860926864492767">"Медиен плейър"</string>
+    <string name="qs_layout_media_player" msgid="4124860926864492767">"Мултимедиен плейър"</string>
     <!-- no translation found for qs_layout_tiles_grid (7184365388752998376) -->
     <skip />
     <!-- no translation found for qs_layout_brightness (3700981025322140301) -->
@@ -1235,7 +1238,6 @@
     <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"избиране"</string>
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"отмяна на избора"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"Добавяне на <xliff:g id="NAME">%1$s</xliff:g> на последната позиция"</string>
-    <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"Позиция <xliff:g id="POSITION">%1$d</xliff:g>"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"Панелът вече е добавен"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"Панелът е добавен"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"Панелът е премахнат"</string>
@@ -1576,6 +1578,9 @@
     <string name="battery_state_unknown_notification_text" msgid="13720937839460899">"Докоснете за още информация"</string>
     <string name="qs_alarm_tile_no_alarm" msgid="4826472008616807923">"Няма зададен будилник"</string>
     <string name="accessibility_bouncer" msgid="5896923685673320070">"въведете опция за заключване на екрана"</string>
+    <string name="accessibility_keyguard_enter_pin" msgid="3796294539450879766">"въведете ПИН код"</string>
+    <string name="accessibility_keyguard_enter_password" msgid="8116290189185963440">"въведете парола"</string>
+    <string name="accessibility_keyguard_enter_pattern" msgid="7640644466858596869">"въведете фигура"</string>
     <string name="accessibility_side_fingerprint_indicator_label" msgid="1673807833352363712">"Докоснете сензора за отпечатъци. Това е по-късият бутон отстрани на телефона"</string>
     <string name="accessibility_fingerprint_label" msgid="5255731221854153660">"Сензор за отпечатъци"</string>
     <string name="accessibility_authenticate_hint" msgid="798914151813205721">"удостоверяване"</string>
@@ -1926,11 +1931,16 @@
     <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
     <skip />
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"Назад"</string>
-    <string name="accessibility_hearing_device_battery_level" msgid="1032601787487328432">"Батерия: %s"</string>
-    <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"Батерия на лявата слушалка: %1$s    Батерия на дясната слушалка: %2$s"</string>
-    <string name="accessibility_hearing_device_left_battery_level" msgid="327961080394238636">"Батерия на лявата слушалка: %1$s"</string>
-    <string name="accessibility_hearing_device_right_battery_level" msgid="7598843215226414563">"Батерия на дясната слушалка: %1$s"</string>
-    <string name="accessibility_hearing_device_notification_channel_name" msgid="7365020777623709400">"Състояние на слуховия апарат"</string>
+    <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (4680522439388463991) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_battery_level (5244011098706226930) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_right_battery_level (2150014011257932339) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_notification_channel_name (5647645780274414478) -->
+    <skip />
     <string name="more_options_edit" msgid="6337988646114341329">"Редактиране"</string>
     <string name="more_options_move" msgid="2226159413422979066">"Преместване"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"Премахване на всички"</string>

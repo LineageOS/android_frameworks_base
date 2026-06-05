@@ -501,6 +501,8 @@
     <string name="quick_settings_cast_detail_subtitle" msgid="6406833630052788623">"Ідзе пошук прылад…"</string>
     <string name="quick_settings_cast_no_network" msgid="3863016850468559522">"Няма падключэння праз Wi-Fi або Ethernet"</string>
     <string name="quick_settings_cast_disconnect" msgid="4836025217838730930">"Адключыць"</string>
+    <!-- no translation found for quick_settings_audio_tile_detail_title (6372896496645656134) -->
+    <skip />
     <string name="quick_settings_audio_current_input" msgid="8219735427828862612">"Бягучы мікрафон:"</string>
     <string name="quick_settings_audio_output_section_title" msgid="3448300919285193209">"Выхад"</string>
     <string name="quick_settings_audio_input_section_title" msgid="9203723659866975215">"Уваход"</string>
@@ -1117,7 +1119,8 @@
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"Адкрыць налады"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"Выклікаць лічбавага памочніка"</string>
     <string name="group_system_access_contextual_search" msgid="525635757621336007">"Кантэкстны пошук"</string>
-    <string name="group_system_access_contextual_cursor" msgid="200587108400598774">"Кантэкстны курсор"</string>
+    <!-- no translation found for group_system_access_contextual_cursor (1326407815108422772) -->
+    <skip />
     <string name="group_system_lock_screen" msgid="7391191300363416543">"Экран блакіроўкі"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"Стварыць нататку"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"Шматзадачнасць"</string>
@@ -1235,7 +1238,6 @@
     <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"выбраць"</string>
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"скасаваць выбар"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"Дадаць плітку \"<xliff:g id="NAME">%1$s</xliff:g>\" на апошнюю пазіцыю"</string>
-    <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"Пазіцыя <xliff:g id="POSITION">%1$d</xliff:g>"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"Плітка ўжо дададзена"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"Плітка дададзена"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"Плітка выдалена"</string>
@@ -1576,6 +1578,9 @@
     <string name="battery_state_unknown_notification_text" msgid="13720937839460899">"Націсніце, каб убачыць больш"</string>
     <string name="qs_alarm_tile_no_alarm" msgid="4826472008616807923">"Няма будзільнікаў"</string>
     <string name="accessibility_bouncer" msgid="5896923685673320070">"прыступіць да разблакіроўкі экрана"</string>
+    <string name="accessibility_keyguard_enter_pin" msgid="3796294539450879766">"увесці PIN-код"</string>
+    <string name="accessibility_keyguard_enter_password" msgid="8116290189185963440">"увесці пароль"</string>
+    <string name="accessibility_keyguard_enter_pattern" msgid="7640644466858596869">"увесці ўзор разблакіроўкі"</string>
     <string name="accessibility_side_fingerprint_indicator_label" msgid="1673807833352363712">"Дакраніцеся да сканера адбіткаў пальцаў. Гэта кароткая кнопка на баку вашага тэлефона"</string>
     <string name="accessibility_fingerprint_label" msgid="5255731221854153660">"Сканер адбіткаў пальцаў"</string>
     <string name="accessibility_authenticate_hint" msgid="798914151813205721">"правесці аўтэнтыфікацыю"</string>
@@ -1926,11 +1931,16 @@
     <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
     <skip />
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"Назад"</string>
-    <string name="accessibility_hearing_device_battery_level" msgid="1032601787487328432">"Узровень зараду акумулятара: %s"</string>
-    <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"Узровень зараду акумулятара левага навушніка: %1$s    Узровень зараду акумулятара правага навушніка: %2$s"</string>
-    <string name="accessibility_hearing_device_left_battery_level" msgid="327961080394238636">"Узровень зараду акумулятара левага навушніка: %1$s"</string>
-    <string name="accessibility_hearing_device_right_battery_level" msgid="7598843215226414563">"Узровень зараду акумулятара правага навушніка: %1$s"</string>
-    <string name="accessibility_hearing_device_notification_channel_name" msgid="7365020777623709400">"Стан слыхавога апарата"</string>
+    <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (4680522439388463991) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_battery_level (5244011098706226930) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_right_battery_level (2150014011257932339) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_notification_channel_name (5647645780274414478) -->
+    <skip />
     <string name="more_options_edit" msgid="6337988646114341329">"Змяніць"</string>
     <string name="more_options_move" msgid="2226159413422979066">"Перанесці"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"Выдаліць усе"</string>

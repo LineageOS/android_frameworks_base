@@ -69,7 +69,7 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"ផលិតផលមិនស្គាល់ (<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"អនុញ្ញាត"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"កុំអនុញ្ញាត"</string>
-    <string name="hid_permission_dialog_title" msgid="2664231493894747045">"អនុញ្ញាតឱ្យ <xliff:g id="APP_NAME">%1$s</xliff:g> ចូលប្រើឧបករណ៍ធ្វើអន្តរកម្ម (HID) ឬ?"</string>
+    <string name="hid_permission_dialog_title" msgid="2664231493894747045">"អនុញ្ញាតឱ្យ <xliff:g id="APP_NAME">%1$s</xliff:g> ចូលប្រើឧបករណ៍ផ្ទៃអន្តរកម្ម (HID) ឬ?"</string>
     <string name="hid_permission_dialog_message" msgid="5712410833213763837">"<xliff:g id="APP_NAME">%1$s</xliff:g> ត្រូវការសិទ្ធិចូលប្រើ HID ខាងក្រោមដោយផ្ទាល់។ សូមប្រាកដថា អ្នកទុកចិត្តកម្មវិធីនេះ។ សូមចំណាំថា មានតែកម្មវិធីមួយប៉ុណ្ណោះដែលអាចចូលប្រើ HID របស់អ្នកក្នុងពេលតែមួយ។"</string>
     <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"បដិសេធ"</string>
     <string name="hid_permission_dialog_only_this_time" msgid="3385646393434879665">"តែពេលនេះ​ប៉ុណ្ណោះ"</string>
@@ -501,6 +501,8 @@
     <string name="quick_settings_cast_detail_subtitle" msgid="6406833630052788623">"កំពុងស្វែងរកឧបករណ៍..."</string>
     <string name="quick_settings_cast_no_network" msgid="3863016850468559522">"គ្មានការតភ្ជាប់​អ៊ីសឺរណិត ឬ Wi‑Fi ទេ"</string>
     <string name="quick_settings_cast_disconnect" msgid="4836025217838730930">"ផ្ដាច់"</string>
+    <!-- no translation found for quick_settings_audio_tile_detail_title (6372896496645656134) -->
+    <skip />
     <string name="quick_settings_audio_current_input" msgid="8219735427828862612">"មីក្រូហ្វូនបច្ចុប្បន្នគឺ"</string>
     <string name="quick_settings_audio_output_section_title" msgid="3448300919285193209">"ឧបករណ៍បញ្ចេញ"</string>
     <string name="quick_settings_audio_input_section_title" msgid="9203723659866975215">"ឧបករណ៍​បញ្ចូល"</string>
@@ -1117,7 +1119,8 @@
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"បើកការកំណត់"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"បើកជំនួយការឌីជីថល"</string>
     <string name="group_system_access_contextual_search" msgid="525635757621336007">"ការស្វែងរកតាមបរិបទ"</string>
-    <string name="group_system_access_contextual_cursor" msgid="200587108400598774">"ទស្សន៍ទ្រនិចតាមបរិបទ"</string>
+    <!-- no translation found for group_system_access_contextual_cursor (1326407815108422772) -->
+    <skip />
     <string name="group_system_lock_screen" msgid="7391191300363416543">"ចាក់​សោ​អេក្រង់"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"កត់​ចំណាំ"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"ការដំណើរការបានច្រើន"</string>
@@ -1203,10 +1206,8 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"កែ"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"ប្លង់​"</string>
     <string name="qs_layout_media_player" msgid="4124860926864492767">"កម្មវិធីចាក់មេឌៀ"</string>
-    <!-- no translation found for qs_layout_tiles_grid (7184365388752998376) -->
-    <skip />
-    <!-- no translation found for qs_layout_brightness (3700981025322140301) -->
-    <skip />
+    <string name="qs_layout_tiles_grid" msgid="7184365388752998376">"ក្រឡាប្រអប់"</string>
+    <string name="qs_layout_brightness" msgid="3700981025322140301">"គ្រាប់រំកិលកម្រិតពន្លឺ"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"ចុចដើម្បីកំណត់ទីតាំងប្រអប់"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"ចុចដើម្បីកំណត់ទីតាំងសមាសធាតុ"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"កែប្រអប់"</string>
@@ -1235,7 +1236,6 @@
     <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"ជ្រើសរើស"</string>
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"ដក​ការ​ជ្រើសរើស"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"បញ្ចូល <xliff:g id="NAME">%1$s</xliff:g> ទៅទីតាំងចុងក្រោយ"</string>
-    <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"ទីតាំងទី <xliff:g id="POSITION">%1$d</xliff:g>"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"បានបញ្ចូលប្រអប់រួចហើយ"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"បានបញ្ចូលប្រអប់"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"បាន​ផ្លាស់ទី​ប្រអប់"</string>
@@ -1484,8 +1484,7 @@
     <string name="controls_media_close_session" msgid="4780485355795635052">"លាក់ផ្ទាំង​គ្រប់គ្រង​មេឌៀនេះសម្រាប់ <xliff:g id="APP_NAME">%1$s</xliff:g> ឬ?"</string>
     <string name="controls_media_active_session" msgid="3146882316024153337">"មិនអាចលាក់វគ្គមេឌៀបច្ចុប្បន្នបានទេ។"</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"លាក់"</string>
-    <!-- no translation found for controls_media_settings_button (2655026936750090374) -->
-    <skip />
+    <string name="controls_media_settings_button" msgid="2655026936750090374">"ការកំណត់មេឌៀ"</string>
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="SONG_NAME">%1$s</xliff:g> ច្រៀងដោយ <xliff:g id="ARTIST_NAME">%2$s</xliff:g> កំពុងចាក់ពី <xliff:g id="APP_LABEL">%3$s</xliff:g>"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> នៃ <xliff:g id="TOTAL_TIME">%2$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> កំពុង​ដំណើរការ"</string>
@@ -1576,6 +1575,9 @@
     <string name="battery_state_unknown_notification_text" msgid="13720937839460899">"ចុចដើម្បីទទួលបាន​ព័ត៌មានបន្ថែម"</string>
     <string name="qs_alarm_tile_no_alarm" msgid="4826472008616807923">"មិនបាន​កំណត់​ម៉ោងរោទ៍​ទេ"</string>
     <string name="accessibility_bouncer" msgid="5896923685673320070">"បញ្ចូលព័ត៌មានផ្ទៀងផ្ទាត់សម្រាប់ការចាក់សោអេក្រង់"</string>
+    <string name="accessibility_keyguard_enter_pin" msgid="3796294539450879766">"បញ្ចូល​កូដ PIN"</string>
+    <string name="accessibility_keyguard_enter_password" msgid="8116290189185963440">"បញ្ចូល​ពាក្យ​សម្ងាត់"</string>
+    <string name="accessibility_keyguard_enter_pattern" msgid="7640644466858596869">"បញ្ចូលលំនាំ"</string>
     <string name="accessibility_side_fingerprint_indicator_label" msgid="1673807833352363712">"ប៉ះ​សេនស័រចាប់ស្នាមម្រាមដៃ។ វាជាប៊ូតុងខ្លីនៅចំហៀងទូរសព្ទ"</string>
     <string name="accessibility_fingerprint_label" msgid="5255731221854153660">"ឧបករណ៍​ចាប់ស្នាមម្រាមដៃ"</string>
     <string name="accessibility_authenticate_hint" msgid="798914151813205721">"ផ្ទៀងផ្ទាត់"</string>
@@ -1917,20 +1919,23 @@
     <string name="av_studio_mic" msgid="1815195630183143501">"សំឡេងស្ទូឌីយ៉ូ"</string>
     <string name="av_noise_cancellation" msgid="4893760405892140510">"ការកាត់បន្ថយសំឡេងរំខាន"</string>
     <string name="av_studio_quality_mic" msgid="3498380026463145924">"មីក្រូហ្វូនដែលមានគុណភាពស្ទូឌីយ៉ូ"</string>
-    <!-- no translation found for av_directional_audio_isolation (7848846108565298373) -->
-    <skip />
+    <string name="av_directional_audio_isolation" msgid="7848846108565298373">"ការញែកសំឡេងតាមទិសដៅ"</string>
     <string name="av_studio_look" msgid="631085505786989852">"វីដេអូស្ទូឌីយ៉ូ"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"បែបផែន %d"</string>
     <string name="av_blur" msgid="405131343487260171">"ព្រាល"</string>
     <string name="av_live_captions" msgid="802763867449401889">"អក្សររត់ក្នុងពេលជាក់ស្ដែង"</string>
-    <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
-    <skip />
+    <string name="av_effects_mic_warning" msgid="2976735276728015527">"បែបផែនមួយចំនួនប្រហែលមិនដំណើរការជាមួយមីក្រូហ្វូនរបស់អ្នកទេ។"</string>
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"ថយក្រោយ"</string>
-    <string name="accessibility_hearing_device_battery_level" msgid="1032601787487328432">"ថ្ម %s"</string>
-    <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"ថ្មខាងឆ្វេង %1$s    ថ្មខាងស្ដាំ %2$s"</string>
-    <string name="accessibility_hearing_device_left_battery_level" msgid="327961080394238636">"ថ្មខាងឆ្វេង %1$s"</string>
-    <string name="accessibility_hearing_device_right_battery_level" msgid="7598843215226414563">"ថ្មខាងស្ដាំ %1$s"</string>
-    <string name="accessibility_hearing_device_notification_channel_name" msgid="7365020777623709400">"ស្ថានភាពឧបករណ៍ជំនួយការស្ដាប់"</string>
+    <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (4680522439388463991) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_battery_level (5244011098706226930) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_right_battery_level (2150014011257932339) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_notification_channel_name (5647645780274414478) -->
+    <skip />
     <string name="more_options_edit" msgid="6337988646114341329">"កែ"</string>
     <string name="more_options_move" msgid="2226159413422979066">"ផ្លាស់ទី"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"ដកចេញទាំងអស់"</string>

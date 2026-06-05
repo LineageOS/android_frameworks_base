@@ -501,6 +501,8 @@
     <string name="quick_settings_cast_detail_subtitle" msgid="6406833630052788623">"S\'estan cercant dispositius..."</string>
     <string name="quick_settings_cast_no_network" msgid="3863016850468559522">"No hi ha connexió Wi‑Fi ni Ethernet"</string>
     <string name="quick_settings_cast_disconnect" msgid="4836025217838730930">"Desconnecta"</string>
+    <!-- no translation found for quick_settings_audio_tile_detail_title (6372896496645656134) -->
+    <skip />
     <string name="quick_settings_audio_current_input" msgid="8219735427828862612">"El micròfon actual és"</string>
     <string name="quick_settings_audio_output_section_title" msgid="3448300919285193209">"Sortida"</string>
     <string name="quick_settings_audio_input_section_title" msgid="9203723659866975215">"Entrada"</string>
@@ -1117,7 +1119,8 @@
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"Obre la configuració"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"Obre l\'assistent digital"</string>
     <string name="group_system_access_contextual_search" msgid="525635757621336007">"Cerca contextual"</string>
-    <string name="group_system_access_contextual_cursor" msgid="200587108400598774">"Cursor contextual"</string>
+    <!-- no translation found for group_system_access_contextual_cursor (1326407815108422772) -->
+    <skip />
     <string name="group_system_lock_screen" msgid="7391191300363416543">"Bloqueja la pantalla"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"Crea una nota"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"Multitasca"</string>
@@ -1203,10 +1206,8 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Edita"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Disseny"</string>
     <string name="qs_layout_media_player" msgid="4124860926864492767">"Reproductor de contingut multimèdia"</string>
-    <!-- no translation found for qs_layout_tiles_grid (7184365388752998376) -->
-    <skip />
-    <!-- no translation found for qs_layout_brightness (3700981025322140301) -->
-    <skip />
+    <string name="qs_layout_tiles_grid" msgid="7184365388752998376">"Quadrícula d\'icones"</string>
+    <string name="qs_layout_brightness" msgid="3700981025322140301">"Control lliscant de la brillantor"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Toca per col·locar la icona"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"Toca per col·locar el component"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"Edita les icones"</string>
@@ -1235,7 +1236,6 @@
     <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"selecciona"</string>
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"desselecciona"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"Afegeix <xliff:g id="NAME">%1$s</xliff:g> a la darrera posició"</string>
-    <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"Posició <xliff:g id="POSITION">%1$d</xliff:g>"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"La targeta ja s\'ha afegit"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"El mosaic s\'ha afegit"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"El mosaic s\'ha suprimit"</string>
@@ -1484,8 +1484,7 @@
     <string name="controls_media_close_session" msgid="4780485355795635052">"Amagar aquest control multimèdia per a <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
     <string name="controls_media_active_session" msgid="3146882316024153337">"La sessió multimèdia actual no es pot amagar."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"Amaga"</string>
-    <!-- no translation found for controls_media_settings_button (2655026936750090374) -->
-    <skip />
+    <string name="controls_media_settings_button" msgid="2655026936750090374">"Configuració del contingut multimèdia"</string>
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="SONG_NAME">%1$s</xliff:g> (<xliff:g id="ARTIST_NAME">%2$s</xliff:g>) s\'està reproduint des de l\'aplicació <xliff:g id="APP_LABEL">%3$s</xliff:g>"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> de <xliff:g id="TOTAL_TIME">%2$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> s\'està executant"</string>
@@ -1576,6 +1575,9 @@
     <string name="battery_state_unknown_notification_text" msgid="13720937839460899">"Toca per obtenir més informació"</string>
     <string name="qs_alarm_tile_no_alarm" msgid="4826472008616807923">"Cap alarma definida"</string>
     <string name="accessibility_bouncer" msgid="5896923685673320070">"utilitza el bloqueig de pantalla"</string>
+    <string name="accessibility_keyguard_enter_pin" msgid="3796294539450879766">"introdueix el PIN"</string>
+    <string name="accessibility_keyguard_enter_password" msgid="8116290189185963440">"introdueix la contrasenya"</string>
+    <string name="accessibility_keyguard_enter_pattern" msgid="7640644466858596869">"introdueix el patró"</string>
     <string name="accessibility_side_fingerprint_indicator_label" msgid="1673807833352363712">"Toca el sensor d\'empremtes digitals. És el botó més curt del lateral del telèfon."</string>
     <string name="accessibility_fingerprint_label" msgid="5255731221854153660">"Sensor d\'empremtes digitals"</string>
     <string name="accessibility_authenticate_hint" msgid="798914151813205721">"autenticar"</string>
@@ -1917,20 +1919,23 @@
     <string name="av_studio_mic" msgid="1815195630183143501">"Micròfon d\'estudi"</string>
     <string name="av_noise_cancellation" msgid="4893760405892140510">"Cancel·lació de soroll"</string>
     <string name="av_studio_quality_mic" msgid="3498380026463145924">"Micròfon amb qualitat d\'estudi"</string>
-    <!-- no translation found for av_directional_audio_isolation (7848846108565298373) -->
-    <skip />
+    <string name="av_directional_audio_isolation" msgid="7848846108565298373">"Aïllament d\'àudio direccional"</string>
     <string name="av_studio_look" msgid="631085505786989852">"Look d\'estudi"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"%d efectes"</string>
     <string name="av_blur" msgid="405131343487260171">"Desenfoca"</string>
     <string name="av_live_captions" msgid="802763867449401889">"Subtítols instantanis"</string>
-    <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
-    <skip />
+    <string name="av_effects_mic_warning" msgid="2976735276728015527">"És possible que alguns efectes no funcionin amb el micròfon."</string>
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"Enrere"</string>
-    <string name="accessibility_hearing_device_battery_level" msgid="1032601787487328432">"Bateria: %s"</string>
-    <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"Bateria de l\'esquerra: %1$s    Bateria de la dreta: %2$s"</string>
-    <string name="accessibility_hearing_device_left_battery_level" msgid="327961080394238636">"Bateria de l\'esquerra: %1$s"</string>
-    <string name="accessibility_hearing_device_right_battery_level" msgid="7598843215226414563">"Bateria de la dreta: %1$s"</string>
-    <string name="accessibility_hearing_device_notification_channel_name" msgid="7365020777623709400">"Estat de l\'audiòfon"</string>
+    <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (4680522439388463991) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_battery_level (5244011098706226930) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_right_battery_level (2150014011257932339) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_notification_channel_name (5647645780274414478) -->
+    <skip />
     <string name="more_options_edit" msgid="6337988646114341329">"Edita"</string>
     <string name="more_options_move" msgid="2226159413422979066">"Mou"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"Suprimeix-ho tot"</string>
