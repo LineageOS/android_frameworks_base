@@ -16,17 +16,16 @@
 
 package com.android.systemui.media.dialog.data.repository
 
-import android.content.Context
-import android.media.AudioManager
-import androidx.annotation.VisibleForTesting
-import com.android.settingslib.media.InfoMediaManager
+import android.media.session.MediaSession
+import android.os.UserHandle
 import com.android.settingslib.media.InputRouteManager
-import com.android.settingslib.media.MediaDevice
-import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.media.dialog.data.model.MediaDeviceModel
 import com.android.systemui.media.dialog.data.model.toModel
-import javax.inject.Inject
+import com.android.systemui.media.dialog.util.InputRouteManagerFactory
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.awaitClose
@@ -39,32 +38,34 @@ import kotlinx.coroutines.flow.stateIn
 
 /** Repository for [InputRouteManager] interaction logic. */
 class InputDeviceRepository
-@VisibleForTesting
+@AssistedInject
 constructor(
-    private val inputRouteManager: InputRouteManager,
-    private val backgroundDispatcher: CoroutineDispatcher,
-    private val scope: CoroutineScope,
+    @Assisted private val scope: CoroutineScope,
+    @Assisted private val packageName: String?,
+    @Assisted private val token: MediaSession.Token?,
+    @Assisted private val userHandle: UserHandle?,
+    inputRouteManagerFactory: InputRouteManagerFactory,
+    @Background private val backgroundDispatcher: CoroutineDispatcher,
 ) {
+    private val inputRouteManager: InputRouteManager =
+        inputRouteManagerFactory.create(packageName, token, userHandle)
 
-    @Inject
-    constructor(
-        context: Context,
-        audioManager: AudioManager,
-        infoMediaManager: InfoMediaManager,
-        @Background backgroundDispatcher: CoroutineDispatcher,
-        @Application scope: CoroutineScope,
-    ) : this(
-        InputRouteManager(context, audioManager, infoMediaManager),
-        backgroundDispatcher,
-        scope,
-    )
+    @AssistedFactory
+    interface Factory {
+        fun create(
+            scope: CoroutineScope,
+            packageName: String?,
+            token: MediaSession.Token? = null,
+            userHandle: UserHandle? = null,
+        ): InputDeviceRepository
+    }
 
     /**
      * A [StateFlow] of currently available input devices.
      *
      * Emits a list of [MediaDeviceModel] whenever the underlying [InputRouteManager] updates.
      */
-    val inputDevices: StateFlow<List<MediaDeviceModel>> =
+    val inputDeviceFlow: StateFlow<List<MediaDeviceModel>> =
         callbackFlow {
                 val callback =
                     InputRouteManager.InputDeviceCallback { devices ->
@@ -84,8 +85,8 @@ constructor(
             .flowOn(backgroundDispatcher)
             .stateIn(scope, SharingStarted.WhileSubscribed(), emptyList())
 
-    /** Selects a device for input routing. */
-    fun selectDevice(device: MediaDevice) {
-        inputRouteManager.selectDevice(device)
+    /** Selects a device for input routing by its unique ID. */
+    fun selectDeviceById(deviceId: String) {
+        inputRouteManager.selectDeviceById(deviceId)
     }
 }

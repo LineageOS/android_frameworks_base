@@ -42,9 +42,10 @@ data class MediaDeviceModel(
     val isSelectable: Boolean = false,
     /** Whether the device can be removed from the current media session. */
     val isDeselectable: Boolean = false,
-    /** The current connection state. */
+    /** The current connection state of the device. */
     @LocalMediaManager.MediaDeviceState
     val state: Int = LocalMediaManager.MediaDeviceState.STATE_DISCONNECTED,
+
     /** How the device behaves when selected See [MediaDevice.getSelectionBehavior] */
     @MediaDevice.SelectionBehavior
     val selectionBehavior: Int = MediaDevice.SelectionBehavior.SELECTION_BEHAVIOR_NONE,
