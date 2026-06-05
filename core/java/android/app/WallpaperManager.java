@@ -97,6 +97,7 @@ import android.util.MathUtils;
 import android.util.Pair;
 import android.util.SparseArray;
 import android.view.Display;
+import android.view.DisplayInfo;
 import android.view.WindowManagerGlobal;
 
 import com.android.internal.R;
@@ -846,15 +847,27 @@ public class WallpaperManager {
             // If user wallpaper is unavailable, may be the default one instead.
             if ((dimensions == null || dimensions.width() == 0 || dimensions.height() == 0)
                     && (returnDefault || (which == FLAG_LOCK && isStaticWallpaper(FLAG_LOCK)))) {
-                InputStream is = openDefaultWallpaper(context, which);
-                if (is != null) {
-                    try {
-                        BitmapFactory.Options options = new BitmapFactory.Options();
-                        options.inJustDecodeBounds = true;
-                        BitmapFactory.decodeStream(is, null, options);
-                        dimensions = new Rect(0, 0, options.outWidth, options.outHeight);
-                    } finally {
-                        IoUtils.closeQuietly(is);
+                if (optimizeDefaultWallpaper() && context.getResources().getBoolean(
+                        com.android.internal.R.bool.config_optimizeDefaultWallpaper)) {
+                    Display display = context.getDisplayNoVerify();
+                    if (display != null) {
+                        DisplayInfo displayInfo = new DisplayInfo();
+                        display.getDisplayInfo(displayInfo);
+                        int maxSide = Math.max(displayInfo.logicalWidth, displayInfo.logicalHeight);
+                        dimensions = new Rect(0, 0, maxSide, maxSide);
+                    }
+                }
+                if (dimensions == null) {
+                    InputStream is = openDefaultWallpaper(context, which);
+                    if (is != null) {
+                        try {
+                            BitmapFactory.Options options = new BitmapFactory.Options();
+                            options.inJustDecodeBounds = true;
+                            BitmapFactory.decodeStream(is, null, options);
+                            dimensions = new Rect(0, 0, options.outWidth, options.outHeight);
+                        } finally {
+                            IoUtils.closeQuietly(is);
+                        }
                     }
                 }
             }

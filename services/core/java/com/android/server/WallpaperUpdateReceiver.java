@@ -30,6 +30,8 @@ import android.os.ParcelFileDescriptor;
 import android.os.UserHandle;
 import android.util.Slog;
 
+import com.android.server.wallpaper.WallpaperUtils;
+
 /**
  * Receiver responsible for updating the wallpaper when the device
  * configuration has changed.
@@ -46,6 +48,7 @@ public class WallpaperUpdateReceiver extends BroadcastReceiver {
 
         if (intent != null && Intent.ACTION_DEVICE_CUSTOMIZATION_READY.equals(intent.getAction())) {
             AsyncTask.execute(() -> {
+                WallpaperUtils.clearDefaultWallpaperCrops();
                 int userId = ActivityManager.getCurrentUser();
                 updateWallpaper(context, userId);
             });

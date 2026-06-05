@@ -22,7 +22,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-class WallpaperUtils {
+public class WallpaperUtils {
 
     static final String WALLPAPER = "wallpaper_orig";
     static final String WALLPAPER_CROP = "wallpaper";
@@ -72,7 +72,7 @@ class WallpaperUtils {
     /**
      * Deletes all cached cropped versions of the default wallpaper.
      */
-    static void clearDefaultWallpaperCrops() {
+    public static void clearDefaultWallpaperCrops() {
         File[] files = getDefaultCropFiles();
         if (files != null) {
             for (File f : files) {
