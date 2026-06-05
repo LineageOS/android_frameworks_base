@@ -71,10 +71,7 @@ import org.mockito.kotlin.times
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
-@EnableFlags(
-    AccessibilityFlags.FLAG_ENABLE_A11Y_TOP_ROW_SHORTCUT,
-    AccessibilityFlags.FLAG_QUICK_ACCESS_SHORTCUT_TYPE,
-)
+@EnableFlags(AccessibilityFlags.FLAG_QUICK_ACCESS_SHORTCUT_TYPE)
 class ShortcutChooserDialogStartableTest : SysuiTestCase() {
     private companion object {
         const val TAG = "ShortcutChooserDialogStartableTest"

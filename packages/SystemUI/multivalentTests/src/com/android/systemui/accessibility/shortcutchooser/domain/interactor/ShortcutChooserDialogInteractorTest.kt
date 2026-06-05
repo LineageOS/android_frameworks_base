@@ -27,7 +27,6 @@ import android.platform.test.annotations.EnableFlags
 import android.provider.Settings
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.Display.INVALID_DISPLAY
-import android.view.accessibility.Flags as AccessibilityFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.accessibility.common.ShortcutChooserDialogConstants
@@ -68,7 +67,6 @@ import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
-@EnableFlags(AccessibilityFlags.FLAG_ENABLE_A11Y_TOP_ROW_SHORTCUT)
 class ShortcutChooserDialogInteractorTest : SysuiTestCase() {
     private companion object {
         const val TALKBACK_TARGET_NAME = "fakeTalkBackTargetName"
