@@ -139,9 +139,9 @@ public class JankTracker {
 
     // TODO remove this once the viewroot_choreographer bugfix has been rolled out. b/399724640
     public JankTracker(Choreographer choreographer, View decorView) {
-        mStateTracker = new StateTracker(choreographer);
-        mJankDataProcessor = new JankDataProcessor(mStateTracker);
         mDecorView = decorView;
+        mStateTracker = new StateTracker(choreographer, getLayerId());
+        mJankDataProcessor = new JankDataProcessor(mStateTracker);
         mHandlerThread.start();
         mComponentsReady = true;
         registerWindowListeners();
@@ -394,7 +394,9 @@ public class JankTracker {
         }
 
         if (mStateTracker == null) {
-            mStateTracker = new StateTracker(viewRoot.getChoreographer());
+            mStateTracker = new StateTracker(viewRoot.getChoreographer(), getLayerId());
+        } else {
+            mStateTracker.setLayerId(getLayerId());
         }
 
         if (mJankDataProcessor == null) {
@@ -404,5 +406,23 @@ public class JankTracker {
         mComponentsReady = true;
         addActivityToStateTracking();
         registerForJankData();
+    }
+
+    /**
+     * Returns current layer ID (which can change if the view gets re-attached from window to
+     * window).
+     *
+     * @return layerId or {@link SurfaceControl#INVALID_LAYER_ID} if unknown.
+     */
+    private int getLayerId() {
+        ViewRootImpl viewRootImpl = mDecorView.getViewRootImpl();
+        if (viewRootImpl != null) {
+            SurfaceControl surfaceControl = viewRootImpl.getSurfaceControl();
+            if (surfaceControl.isValid()) {
+                return surfaceControl.getLayerId();
+            }
+        }
+
+        return SurfaceControl.INVALID_LAYER_ID;
     }
 }
