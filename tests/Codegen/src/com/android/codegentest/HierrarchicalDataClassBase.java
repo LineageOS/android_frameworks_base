@@ -16,6 +16,7 @@
 
 package com.android.codegentest;
 
+import android.annotation.Hide;
 import android.os.Parcelable;
 
 import com.android.internal.util.DataClass;
@@ -69,7 +70,7 @@ public class HierrarchicalDataClassBase implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     protected HierrarchicalDataClassBase(@android.annotation.NonNull android.os.Parcel in) {
