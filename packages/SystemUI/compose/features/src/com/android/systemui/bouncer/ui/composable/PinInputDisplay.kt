@@ -22,7 +22,6 @@ import android.app.AlertDialog
 import android.app.Dialog
 import android.view.Gravity
 import android.view.WindowManager
-import android.widget.EditText
 import android.widget.TextView
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
@@ -138,8 +137,8 @@ fun ContentScope.PinInputDisplay(viewModel: PinBouncerViewModel, modifier: Modif
             .semantics {
                 contentDescription = accessibilityLabel
                 text = AnnotatedString(PinInputBullet.repeat(viewModel.enteredPinLength))
-                accessibilityClassName = EditText::class.qualifiedName!!
-                isEditable = true
+                accessibilityClassName = TextView::class.qualifiedName!!
+                isEditable = false
                 password()
             }
             .thenIf(focusAnythingOnBouncer()) {
