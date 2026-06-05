@@ -30,6 +30,7 @@ import static java.nio.file.Files.createTempDirectory;
 import android.internal.perfetto.protos.DataSourceConfigOuterClass.DataSourceConfig;
 import android.internal.perfetto.protos.TestConfigOuterClass.TestConfig;
 import android.tools.Tag;
+import android.tools.io.TraceType;
 import android.tools.traces.io.ResultReader;
 import android.tools.traces.io.ResultWriter;
 import android.tools.traces.monitors.PerfettoTraceMonitor;
@@ -121,7 +122,7 @@ public class DataSourceTest {
         }
 
         final ResultReader reader = new ResultReader(writer.write());
-        final byte[] rawProtoFromFile = reader.readBytes(Tag.ALL);
+        final byte[] rawProtoFromFile = reader.readBytes(TraceType.PERFETTO, Tag.ALL);
         assert rawProtoFromFile != null;
         final perfetto.protos.TraceOuterClass.Trace trace = perfetto.protos.TraceOuterClass.Trace
                 .parseFrom(rawProtoFromFile);
@@ -412,7 +413,7 @@ public class DataSourceTest {
             final int expectedTracedValue = i + 1;
             final ResultWriter writer = writers.get(i);
             final ResultReader reader = new ResultReader(writer.write());
-            final byte[] rawProtoFromFile = reader.readBytes(Tag.ALL);
+            final byte[] rawProtoFromFile = reader.readBytes(TraceType.PERFETTO, Tag.ALL);
             assert rawProtoFromFile != null;
             final perfetto.protos.TraceOuterClass.Trace trace =
                     perfetto.protos.TraceOuterClass.Trace.parseFrom(rawProtoFromFile);
@@ -630,7 +631,7 @@ public class DataSourceTest {
         }
 
         final ResultReader reader = new ResultReader(writer.write());
-        final byte[] rawProtoFromFile = reader.readBytes(Tag.ALL);
+        final byte[] rawProtoFromFile = reader.readBytes(TraceType.PERFETTO, Tag.ALL);
         assert rawProtoFromFile != null;
         final perfetto.protos.TraceOuterClass.Trace trace = perfetto.protos.TraceOuterClass.Trace
                 .parseFrom(rawProtoFromFile);
@@ -688,7 +689,7 @@ public class DataSourceTest {
         }
 
         final ResultReader reader = new ResultReader(writer.write());
-        final byte[] rawProtoFromFile = reader.readBytes(Tag.ALL);
+        final byte[] rawProtoFromFile = reader.readBytes(TraceType.PERFETTO, Tag.ALL);
         assert rawProtoFromFile != null;
         final perfetto.protos.TraceOuterClass.Trace trace = perfetto.protos.TraceOuterClass.Trace
                 .parseFrom(rawProtoFromFile);
@@ -748,7 +749,7 @@ public class DataSourceTest {
         }
 
         final ResultReader reader = new ResultReader(writer.write());
-        final byte[] rawProtoFromFile = reader.readBytes(Tag.ALL);
+        final byte[] rawProtoFromFile = reader.readBytes(TraceType.PERFETTO, Tag.ALL);
         assert rawProtoFromFile != null;
         final perfetto.protos.TraceOuterClass.Trace trace = perfetto.protos.TraceOuterClass.Trace
                 .parseFrom(rawProtoFromFile);
@@ -793,7 +794,7 @@ public class DataSourceTest {
         }
 
         final ResultReader reader = new ResultReader(writer.write());
-        final byte[] rawProtoFromFile = reader.readBytes(Tag.ALL);
+        final byte[] rawProtoFromFile = reader.readBytes(TraceType.PERFETTO, Tag.ALL);
         assert rawProtoFromFile != null;
         final perfetto.protos.TraceOuterClass.Trace trace = perfetto.protos.TraceOuterClass.Trace
                 .parseFrom(rawProtoFromFile);
