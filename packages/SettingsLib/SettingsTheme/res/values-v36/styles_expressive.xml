@@ -499,4 +499,8 @@
     <style name="SettingsLibButtonStyle.Expressive.Outline" parent="Base.SettingsLibButtonStyle.Expressive.Outline">
         <item name="android:theme" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Theme.Material3.DynamicColors.DayNight.FocusRings</item>
     </style>
+
+    <style name="Widget.SettingsLib.ActionButton.Overflow.FocusRing" parent="@android:style/Widget.Material.Light.ActionButton.Overflow">
+        <item name="android:background">@drawable/m3_focus_ring_action_bar_overflow_background</item>
+    </style>
 </resources>

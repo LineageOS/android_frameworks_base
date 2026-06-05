@@ -115,7 +115,25 @@
     <style name="Theme.DeviceDefault.Dialog.Alert.DayNight" parent="@android:style/Theme.DeviceDefault.Light.Dialog.Alert" />
 
     <style name="Theme.Settings.MaterialComponents.DayNight.FocusRings" parent="@style/Theme.MaterialComponents.DayNight.FocusRings">
+        <item name="focusRingsEnabled" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">true</item>
         <item name="focusRingsOuterStrokeColor">@color/settingslib_materialColorSecondary</item>
         <item name="focusRingsInnerStrokeColor">@color/settingslib_materialColorOnSecondary</item>
+        <item name="focusRingsOuterStrokeWidth">@dimen/mtrl_focus_ring_outer_stroke_width</item>
+        <item name="focusRingsInnerStrokeWidth">@dimen/mtrl_focus_ring_inner_stroke_width</item>
+        <item name="focusRingsInnerStrokeInset">@dimen/mtrl_focus_ring_inner_stroke_inset</item>
+        <item name="android:actionBarItemBackground" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_action_bar_item_background</item>
+        <item name="actionBarItemBackground" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_action_bar_item_background</item>
+        <item name="android:actionOverflowButtonStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.SettingsLib.ActionButton.Overflow.FocusRing</item>
+        <item name="actionOverflowButtonStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.SettingsLib.ActionButton.Overflow.FocusRing</item>
+        <item name="android:actionBarTheme">@style/ThemeOverlay.Settings.ActionBar.FocusRings</item>
+    </style>
+
+    <style name="ThemeOverlay.Settings.ActionBar.FocusRings" parent="@*android:style/ThemeOverlay.DeviceDefault.ActionBar">
+        <item name="android:clipChildren">false</item>
+        <item name="android:clipToPadding">false</item>
+        <item name="android:actionBarItemBackground" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_action_bar_item_background</item>
+        <item name="actionBarItemBackground" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_action_bar_item_background</item>
+        <item name="android:actionOverflowButtonStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.SettingsLib.ActionButton.Overflow.FocusRing</item>
+        <item name="actionOverflowButtonStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.SettingsLib.ActionButton.Overflow.FocusRing</item>
     </style>
 </resources>
