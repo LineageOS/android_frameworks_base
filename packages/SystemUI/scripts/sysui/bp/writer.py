@@ -97,7 +97,7 @@ class BpBuilder(IndentedLineBuilder):
 
         return self
 
-    def _writeCollectionItem(self, item):
+    def _writeCollectionItem(self, item, trailing_comma=True):
         if isinstance(item, BlankLine):
             pass
         elif isinstance(item, Comment):
@@ -107,7 +107,8 @@ class BpBuilder(IndentedLineBuilder):
                 self._writeProperty(item)
             else:
                 self._writeValue(item)
-            self.append(",")  # trailing comma's in bp files are fine.
+            if trailing_comma:
+                self.append(",")  # trailing comma's in bp files are fine.
 
         # Write comments after the comma
         for i, c in enumerate(getattr(item, 'post_comma', [])):
@@ -144,9 +145,20 @@ class BpBuilder(IndentedLineBuilder):
         elif isinstance(value, List):
             self.append("[")
             self.increaseIndent()
-            for item in value:
-                self.newLine()._writeCollectionItem(item)
-            self.decreaseIndent().newLine().append("]")
+            # Single element lists can be written on one line, if they also have no comments.
+            single_element = (len(value) == 1 and
+                              len(value[0].post_comments) == 0 and
+                              len(value[0].post_comma) == 0)
+            if single_element:
+                self._writeCollectionItem(value[0], trailing_comma=False)
+            else:
+                for item in value:
+                    self.newLine()._writeCollectionItem(item)
+            self.decreaseIndent()
+            # Single element lists can be written on one line.
+            if not single_element:
+                self.newLine()
+            self.append("]")
         elif isinstance(value, Map):
             self.append("{")
             self.increaseIndent()
@@ -187,6 +199,9 @@ class BpBuilder(IndentedLineBuilder):
         if isinstance(comment, BlockComment):
             self.append("/*").append(comment.text).append("*/")
         elif isinstance(comment, EndComment):
-            self.append("// ").append(comment.text)
+            self.append("//")
+            if len(comment.text.strip()) > 0:
+                self.append(" ")
+            self.append(comment.text)
 
         return self

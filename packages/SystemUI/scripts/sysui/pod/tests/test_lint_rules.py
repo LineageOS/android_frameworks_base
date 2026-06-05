@@ -29,16 +29,26 @@ class TestLintRules(unittest.TestCase):
             errors_str = "\n".join(f"- {err.msg}" for err in self.collector.errors)
             self.fail(f"Expected no errors, but found {len(self.collector.errors)} errors:\n{errors_str}")
 
+    def assertHasError(self, msg):
+        if not any((msg in m.msg for m in self.collector.errors)):
+            errors_str = "\n".join(f"- {err.msg}" for err in self.collector.errors)
+            self.fail(f"Expected an error with \"{msg}\" in it\nErrors:\n{errors_str}")
+
     def test_AlphabetizeListRule_fails(self):
-        rule = AlphabetizeListRule(["foo", "bar"])
+        rule = AlphabetizeListRule(["foo", "bar", "baz"])
         module = Module("foobar", [
             Property("name", String("foobar")),
             Property("foo", List(["z", "x", "y"])),
-            Property("bar", List(["a", "A"]))
+            Property("bar", List(["a", "A"])),
+            Property("baz", List(["a", "b", "c"]))
         ])
         rule._check_inner(module, [module], self.collector, self.result_factory)
-        self.assertEqual(len(self.collector.errors), 2)
-
+        self.assertEqual(len(self.collector.errors), 5)
+        self.assertHasError("'foo' is not guarded")
+        self.assertHasError("'bar' is not guarded")
+        self.assertHasError("'baz' is not guarded")
+        self.assertHasError("'foo' is not alphabetized")
+        self.assertHasError("'bar' is not alphabetized")
 
     def test_AlphabetizeListRule_fix(self):
         rule = AlphabetizeListRule(["foo", "bar"])
@@ -90,13 +100,25 @@ class TestLintRules(unittest.TestCase):
         rule._check_inner(module, [module], self.collector, self.result_factory)
         self.assertEqual(len(self.collector.errors), 1)
 
-    def test_ModuleTypeRule_fix_androidLibrary(self):
+    def test_ModuleTypeRule_fix_androidLibraryManifest(self):
         rule = ModuleTypeRule()
         module = Module("java_library", [
             Property("name", String("foo_api")),
             Property("manifest", String("ApiAndroidManifest.xml"))
         ])
         new_module = rule.fix(module)
+        self.assertEqual(new_module.module_type, "android_library")
+        self.assertEqual(module.module_type, "java_library")
+
+
+    def test_ModuleTypeRule_fix_androidLibraryPackageName(self):
+        rule = ModuleTypeRule()
+        module = Module("java_library", [
+            Property("name", String("foo_api")),
+            Property("package_name", String("com.android.systemui.foo"))
+        ])
+        new_module = rule.fix(module)
+        self.assertEqual(new_module.module_type, "android_library")
         self.assertEqual(new_module.module_type, "android_library")
         self.assertEqual(module.module_type, "java_library")
 
@@ -109,16 +131,6 @@ class TestLintRules(unittest.TestCase):
         self.assertEqual(new_module.module_type, "java_library")
         self.assertEqual(module.module_type, "android_library")
 
-    def test_ModuleTypeRule_fix_javaLibrary_removesPackageName(self):
-        rule = ModuleTypeRule()
-        module = Module("android_library", [
-            Property("name", String("foo_api")),
-            Property("package_name", String("com.android.systemui.foo"))
-        ])
-        new_module = rule.fix(module)
-        self.assertEqual(new_module.module_type, "java_library")
-        self.assertNotIn("package_name", new_module)
-        self.assertIn("package_name", module)
 
     def test_ApiNameRule_passes(self):
         rule = ApiNameRule("expected_api_name")

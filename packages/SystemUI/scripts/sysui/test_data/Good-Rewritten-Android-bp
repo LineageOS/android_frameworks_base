@@ -15,13 +15,15 @@ rule_a {
         c: "bar",
         d: false,
         e: 3,
-        f: [
-            "baz",
-        ],
+        f: ["baz"],
         g: {
             h: "i",
         },
         j: v,
+        k: [
+            "multi-item",
+            "list",
+        ],
     },
     prop_addition: "abra" + "ca" + "dabra",
 }

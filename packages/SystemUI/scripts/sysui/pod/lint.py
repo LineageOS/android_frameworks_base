@@ -180,6 +180,9 @@ def _lint_ast(parsed, android_bp, lint_collector):
     if rel_path is None:
         return
 
+    if _disable_lint_for_file(parsed):
+        return
+
     _check_api(pod_base_dir, rel_path, parsed, lint_collector)
     _check_copyright(pod_base_dir, rel_path, parsed, lint_collector)
     _check_dagger(pod_base_dir, rel_path, parsed, lint_collector)
@@ -288,3 +291,21 @@ def _module_iterator(parsed, name_suffix):
             continue
 
         yield module
+
+def _disable_lint_for_file(parsed):
+    for entry in parsed:
+        disable_lint_instruction = _disable_lint_instruction(entry)
+        if disable_lint_instruction is None:
+            continue
+        if disable_lint_instruction == "whole-file":
+            return True
+    return False
+
+def _disable_lint_instruction(entry):
+    lint_disable_text = "pod-lint-disable:"
+    if not isinstance(entry, bp.parser.EndComment):
+        return None
+    text = entry.text.strip()
+    if not text.startswith(lint_disable_text):
+        return None
+    return text[len(lint_disable_text):].strip()
