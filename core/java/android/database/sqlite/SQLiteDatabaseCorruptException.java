@@ -19,6 +19,7 @@ package android.database.sqlite;
 /**
  * An exception that indicates that the SQLite database file is corrupt.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class SQLiteDatabaseCorruptException extends SQLiteException {
     public SQLiteDatabaseCorruptException() {}
 

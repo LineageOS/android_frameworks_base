@@ -66,6 +66,10 @@ public final class Os {
         return RavenwoodRuntimeNative.stat(path);
     }
 
+    public static StructStatVfs statvfs(String path) throws ErrnoException {
+        return RavenwoodRuntimeNative.statvfs(path);
+    }
+
     /** Ravenwood version of the OS API. */
     public static void close(FileDescriptor fd) throws ErrnoException {
         try {

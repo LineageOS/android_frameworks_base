@@ -34,6 +34,7 @@ import com.android.internal.annotations.VisibleForTesting;
  * for consistent behavior across all connections opened in the process.
  */
 @TestApi
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class SQLiteCompatibilityWalFlags {
 
     private static final String TAG = "SQLiteCompatibilityWalFlags";

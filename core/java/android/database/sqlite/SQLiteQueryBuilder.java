@@ -58,6 +58,7 @@ import java.util.regex.Pattern;
  * <li>{@link #setStrictGrammar} true.
  * </ul>
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class SQLiteQueryBuilder {
     private static final String TAG = "SQLiteQueryBuilder";
 

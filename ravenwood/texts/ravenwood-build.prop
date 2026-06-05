@@ -27,6 +27,7 @@ ro.ravenwood.display.app_height=1280
 
 boot.=$$$r
 build.=$$$r
+db.=$$$r
 product.=$$$r
 soc.=$$$r
 system.=$$$r

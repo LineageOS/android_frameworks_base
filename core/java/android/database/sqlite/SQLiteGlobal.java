@@ -20,6 +20,7 @@ import android.annotation.TestApi;
 import android.content.res.Resources;
 import android.os.StatFs;
 import android.os.SystemProperties;
+import android.ravenwood.annotation.RavenwoodReplace;
 
 /**
  * Provides access to SQLite functions that affect all database connection,
@@ -34,6 +35,7 @@ import android.os.SystemProperties;
  * (per {@link SQLiteDebug#DEBUG_SQL_LOG}).
  */
 @TestApi
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class SQLiteGlobal {
     private static final String TAG = "SQLiteGlobal";
 
@@ -73,10 +75,19 @@ public final class SQLiteGlobal {
             if (sDefaultPageSize == 0) {
                 // If there is an issue accessing /data, something is so seriously
                 // wrong that we just let the IllegalArgumentException propagate.
-                sDefaultPageSize = new StatFs("/data").getBlockSize();
+                sDefaultPageSize = new StatFs(getDataPathForBlockSizeCheck()).getBlockSize();
             }
             return SystemProperties.getInt("debug.sqlite.pagesize", sDefaultPageSize);
         }
+    }
+
+    @RavenwoodReplace
+    private static String getDataPathForBlockSizeCheck() {
+        return "/data";
+    }
+
+    private static String getDataPathForBlockSizeCheck$ravenwood() {
+        return "/tmp";
     }
 
     /**

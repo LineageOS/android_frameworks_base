@@ -52,6 +52,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p class="note"><strong>Note:</strong> the {@link AutoCloseable} interface was
  * first added in the {@link android.os.Build.VERSION_CODES#Q} release.</p>
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public abstract class SQLiteOpenHelper implements AutoCloseable {
     private static final String TAG = SQLiteOpenHelper.class.getSimpleName();
 

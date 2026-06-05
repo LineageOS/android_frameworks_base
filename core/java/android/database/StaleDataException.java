@@ -20,6 +20,7 @@ package android.database;
  * This exception is thrown when a Cursor contains stale data and must be
  * requeried before being used again.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class StaleDataException extends java.lang.RuntimeException
 {
     public StaleDataException()

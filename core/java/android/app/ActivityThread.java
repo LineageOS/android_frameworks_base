@@ -3517,6 +3517,7 @@ public final class ActivityThread extends ClientTransactionHandler
 
     @Override
     @UnsupportedAppUsage
+    @RavenwoodKeep
     public Application getApplication() {
         return mInitialApplication;
     }

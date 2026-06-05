@@ -69,6 +69,8 @@ import android.ravenwood.annotation.RavenwoodKeep;
 import android.ravenwood.annotation.RavenwoodKeepPartialClass;
 import android.ravenwood.annotation.RavenwoodKeepStaticInitializer;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+import android.ravenwood.annotation.RavenwoodRedirect;
+import android.ravenwood.annotation.RavenwoodRedirectionClass;
 import android.ravenwood.annotation.RavenwoodSupported;
 import android.ravenwood.annotation.RavenwoodSupported.SupportType;
 import android.system.Int64Ref;
@@ -120,6 +122,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
         """
 )
 @RavenwoodKeepStaticInitializer
+@RavenwoodRedirectionClass("ContentResolver_ravenwood")
 public abstract class ContentResolver implements ContentInterface {
     /**
      * Enables logic that supports deprecation of {@code _data} columns,
@@ -4299,6 +4302,7 @@ public abstract class ContentResolver implements ContentInterface {
     }
 
     /** @hide */
+    @RavenwoodRedirect
     public static void onDbCorruption(String tag, String message, Throwable stacktrace) {
         try {
             getContentService().onDbCorruption(tag, message, Log.getStackTraceString(stacktrace));

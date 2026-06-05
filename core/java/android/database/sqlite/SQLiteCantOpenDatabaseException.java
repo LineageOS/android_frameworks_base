@@ -16,6 +16,7 @@
 
 package android.database.sqlite;
 
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class SQLiteCantOpenDatabaseException extends SQLiteException {
     public SQLiteCantOpenDatabaseException() {}
 

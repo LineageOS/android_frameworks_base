@@ -143,7 +143,7 @@ import java.util.function.IntConsumer;
  * up-calls for application-level operations such as launching activities,
  * broadcasting and receiving intents, etc.
  */
-@RavenwoodKeepPartialClass
+@RavenwoodKeepPartialClass // TODO: Add missing ContextTests in CtsContentTestCasesRavenwood
 public abstract class Context {
     /**
      * After {@link Build.VERSION_CODES#TIRAMISU},
@@ -2300,6 +2300,7 @@ public abstract class Context {
      * @see #MODE_NO_LOCALIZED_COLLATORS
      * @see #deleteDatabase
      */
+    @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ContextImpl")
     public abstract SQLiteDatabase openOrCreateDatabase(String name,
             @DatabaseMode int mode, CursorFactory factory);
 
@@ -2327,6 +2328,7 @@ public abstract class Context {
      * @see #MODE_NO_LOCALIZED_COLLATORS
      * @see #deleteDatabase
      */
+    @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ContextImpl")
     public abstract SQLiteDatabase openOrCreateDatabase(String name,
             @DatabaseMode int mode, CursorFactory factory,
             @Nullable DatabaseErrorHandler errorHandler);
@@ -2359,6 +2361,7 @@ public abstract class Context {
      *
      * @see #openOrCreateDatabase
      */
+    @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ContextImpl")
     public abstract boolean deleteDatabase(String name);
 
     /**
@@ -2375,6 +2378,7 @@ public abstract class Context {
      *
      * @see #openOrCreateDatabase
      */
+    @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ContextImpl")
     public abstract File getDatabasePath(String name);
 
     /**

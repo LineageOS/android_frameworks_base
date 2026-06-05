@@ -19,6 +19,7 @@ package android.database.sqlite;
 /**
  * An exception that indicates that the SQLite database is full.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class SQLiteFullException extends SQLiteException {
     public SQLiteFullException() {}
 

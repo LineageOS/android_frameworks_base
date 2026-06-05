@@ -22,6 +22,7 @@ package android.database.sqlite;
  * SQLiteStatement#simpleQueryForString} or {@link
  * SQLiteStatement#simpleQueryForLong}) does not get one.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class SQLiteDoneException extends SQLiteException {
     public SQLiteDoneException() {}
 

@@ -24,6 +24,7 @@ package android.database.sqlite;
  * explicit transaction then you should rollback the transaction before
  * continuing.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class SQLiteDatabaseLockedException extends SQLiteException {
     public SQLiteDatabaseLockedException() {}
 

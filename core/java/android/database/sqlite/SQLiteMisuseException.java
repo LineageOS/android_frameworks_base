@@ -28,6 +28,7 @@ package android.database.sqlite;
  * Create a local instance of the SQLiteStatement whenever it is needed, use it and close it ASAP.
  * NEVER make it globally available.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class SQLiteMisuseException extends SQLiteException {
     public SQLiteMisuseException() {}
 

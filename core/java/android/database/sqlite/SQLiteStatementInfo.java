@@ -21,6 +21,7 @@ package android.database.sqlite;
  *
  * @hide
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class SQLiteStatementInfo {
     /**
      * The number of parameters that the statement has.
