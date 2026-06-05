@@ -728,7 +728,6 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
 
         if (decoration == null) {
             createWindowDecoration(taskInfo, taskSurface, startT, finishT);
-            initializeTiling(taskInfo);
         } else {
             decoration.relayout(taskInfo, startT, finishT, false /* applyStartTransactionOnDraw */,
                     false /* shouldSetTaskPositionAndCrop */,
@@ -2059,6 +2058,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         }
         windowDecoration.addOnTargetCornerRadiusChangedListener(
                 mOnTargetCornerRadiusChangedListener);
+        initializeTiling(taskInfo);
     }
 
     private Context getDisplayContext(RunningTaskInfo taskInfo) {
