@@ -269,8 +269,8 @@ public interface ServiceConnector<I extends IInterface> {
         @Nullable
         private volatile ServiceLifecycleCallbacks<I> mServiceLifecycleCallbacks = null;
         private volatile I mService = null;
-        private boolean mBinding = false;
-        private boolean mUnbinding = false;
+        private volatile boolean mBinding = false;
+        private volatile boolean mUnbinding = false;
 
         private CompletionAwareJob<I, I> mServiceConnectionFutureCache = null;
 
@@ -328,6 +328,23 @@ public interface ServiceConnector<I extends IInterface> {
          */
         protected long getRequestTimeoutMs() {
             return DEFAULT_REQUEST_TIMEOUT_MS;
+        }
+
+        /**
+         * Returns whether to defer unbinding the service when it crashes (binder dies).
+         * If this returns {@code true}, the connector will not immediately call
+         * {@link Context#unbindService} upon binder death, allowing the system's
+         * service restart backoff to take effect.
+         */
+        protected boolean shouldDeferUnbindOnCrash() {
+            return false;
+        }
+
+        /**
+         * Returns whether we should reject a new incoming request to the service connector.
+         */
+        protected boolean shouldRejectNewRequests() {
+            return false;
         }
 
         /**
@@ -453,6 +470,15 @@ public interface ServiceConnector<I extends IInterface> {
             if (mUnbinding) {
                 completeExceptionally(job,
                         new IllegalStateException("Service is unbinding. Ignoring " + job));
+            } else if (shouldRejectNewRequests()) {
+                completeExceptionally(job,
+                        new IllegalStateException(
+                                "Configured to reject incoming requests. Ignoring: " + job));
+                synchronized (this) {
+                    if (job == mServiceConnectionFutureCache) {
+                        mServiceConnectionFutureCache = null;
+                    }
+                }
             } else if (!mQueue.offer(job)) {
                 completeExceptionally(job,
                         new IllegalStateException("Failed to add to queue: " + job));
@@ -649,7 +675,9 @@ public interface ServiceConnector<I extends IInterface> {
             if (DEBUG) {
                 logTrace();
             }
-            binderDied();
+            mService = null;
+            unbind();
+            dispatchOnBinderDied();
         }
 
         @Override
@@ -658,7 +686,23 @@ public interface ServiceConnector<I extends IInterface> {
                 logTrace();
             }
             mService = null;
-            unbind();
+            if (!shouldDeferUnbindOnCrash()) {
+                unbind();
+            } else {
+                mBinding = true;
+                synchronized (this) {
+                    if (mServiceConnectionFutureCache != null) {
+                        mServiceConnectionFutureCache.cancel(true);
+                        mServiceConnectionFutureCache = null;
+                    }
+                }
+                mHandler.post(() -> {
+                    // Ensure service hasn't already reconnected by the time this lambda is executed
+                    if (mService == null) {
+                        cancelPendingJobs();
+                    }
+                });
+            }
             dispatchOnBinderDied();
         }
 
