@@ -777,6 +777,33 @@ open class PolicyHandlerTest {
     }
 
     @Test
+    fun checkReadResolvedPerUserPermissions_withQueryAcrossUsersPermission_shouldNotCheckCrossUserPermission() {
+        val metadata =
+            EnumPolicy.metadata.copy(
+                allowedScopes = setOf(POLICY_SCOPE_DEVICE),
+                requiredPermission = "thePermissionThatShallNotBeChecked",
+                requiredCrossUserPermission = "theCrossUserPermissionThatShallBeChecked",
+                allowedDpcTypes = setOf(DEVICE_OWNER),
+                affectedResource = RESOURCE_PER_USER,
+            )
+        val handler = createHandler(metadata = metadata)
+        val theCaller = anyCaller
+        val theUserId = anyCaller.userId + 1
+
+        mockDelegate.stub { on { getDpcType(any()) } doReturn NOT_A_DPC }
+        permissionChecker.hasPermissionsAllowed.add(
+            EnforceArguments("android.permission.QUERY_ADMIN_POLICY", theCaller)
+        )
+        permissionChecker.hasPermissionsAllowed.add(
+            EnforceArguments("android.permission.INTERACT_ACROSS_USERS", theCaller)
+        )
+
+        handler.checkReadResolvedPerUserPermissions(theCaller, theUserId)
+
+        assertThat(permissionChecker.enforceCalls).isEmpty()
+    }
+
+    @Test
     fun checkReadResolvedDeviceWidePermissions_withQueryPermission_shouldStillCheckCrossUserPermission() {
         val metadata =
             EnumPolicy.metadata.copy(
@@ -799,6 +826,31 @@ open class PolicyHandlerTest {
             theCaller,
             "theCrossUserPermissionThatShallBeChecked",
         )
+    }
+
+    @Test
+    fun checkReadResolvedDeviceWidePermissions_withQueryAcrossUsersPermission_shouldNotCheckCrossUserPermission() {
+        val metadata =
+            EnumPolicy.metadata.copy(
+                allowedScopes = setOf(POLICY_SCOPE_DEVICE),
+                requiredPermission = "thePermissionThatShallNotBeChecked",
+                requiredCrossUserPermission = "theCrossUserPermissionThatShallBeChecked",
+                allowedDpcTypes = setOf(DEVICE_OWNER),
+            )
+        val handler = createHandler(metadata = metadata)
+        val theCaller = anyCaller
+
+        mockDelegate.stub { on { getDpcType(any()) } doReturn NOT_A_DPC }
+        permissionChecker.hasPermissionsAllowed.add(
+            EnforceArguments("android.permission.QUERY_ADMIN_POLICY", theCaller)
+        )
+        permissionChecker.hasPermissionsAllowed.add(
+            EnforceArguments("android.permission.INTERACT_ACROSS_USERS", theCaller)
+        )
+
+        handler.checkReadResolvedDeviceWidePermissions(theCaller)
+
+        assertThat(permissionChecker.enforceCalls).isEmpty()
     }
 
     @Test
