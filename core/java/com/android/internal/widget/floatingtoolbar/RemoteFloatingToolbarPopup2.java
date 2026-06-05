@@ -114,9 +114,13 @@ public final class RemoteFloatingToolbarPopup2
     private List<MenuItem> mMenuItems;
     private MenuItem.OnMenuItemClickListener mMenuItemClickListener;
     private SelectionToolbarSession mSession;
-    // The most recent call into mSession waiting to be dispatched for when the session has been
-    // returned.
+    // The most recent visual command (show/hide/update/close) into mSession waiting to be
+    // dispatched for when the session has been returned.
     private Runnable mPendingSessionCall;
+    // The most recent text select command into mSession waiting to be dispatched for when the
+    // session has been returned.
+    // Separate from mPendingSessionCall to avoid conflicting with the visual commands.
+    private Runnable mPendingSelectCall;
 
     private int mSuggestedWidth;
     private boolean mWidthChanged = true;
@@ -238,6 +242,7 @@ public final class RemoteFloatingToolbarPopup2
         } else {
             mSession.close();
         }
+        mPendingSelectCall = null;
         mState = TOOLBAR_STATE_DISMISSED;
     }
 
@@ -260,6 +265,7 @@ public final class RemoteFloatingToolbarPopup2
         } else {
             mSession.hide();
         }
+        mPendingSelectCall = null;
         mState = TOOLBAR_STATE_HIDDEN;
     }
 
@@ -285,6 +291,8 @@ public final class RemoteFloatingToolbarPopup2
     public void selectText(CharSequence text, int start, int end, LocaleList locales) {
         if (mSession != null) {
             mSession.selectText(text, start, end, locales);
+        } else {
+            mPendingSelectCall = () -> mSession.selectText(text, start, end, locales);
         }
     }
 
@@ -445,6 +453,10 @@ public final class RemoteFloatingToolbarPopup2
             mPendingSessionCall.run();
             mPendingSessionCall = null;
         }
+        if (mPendingSelectCall != null) {
+            mPendingSelectCall.run();
+            mPendingSelectCall = null;
+        }
     }
 
     @UiThread
@@ -453,6 +465,7 @@ public final class RemoteFloatingToolbarPopup2
         Log.e(FloatingToolbar.FLOATING_TOOLBAR_TAG, "onSessionError", cause);
         mSession = null;
         mPendingSessionCall = null;
+        mPendingSelectCall = null;
     }
 
     @UiThread
