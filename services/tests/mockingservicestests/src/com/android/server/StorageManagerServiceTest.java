@@ -91,6 +91,9 @@ public class StorageManagerServiceTest {
         mPackageManager = mock(PackageManager.class);
         when(contextSpy.getPackageManager()).thenReturn(mPackageManager);
 
+        mUserManager = spy(mRealContext.getSystemService(UserManager.class));
+        when(contextSpy.getSystemService(UserManager.class)).thenReturn(mUserManager);
+
         mStorageManagerService = spy(new StorageManagerService(contextSpy));
         // Inject mock vold
         doReturn(mVold).when(mStorageManagerService).getVold();
@@ -98,7 +101,6 @@ public class StorageManagerServiceTest {
         mStorageManagerInternal = LocalServices.getService(StorageManagerInternal.class);
         assertWithMessage("LocalServices.getService(StorageManagerInternal.class)")
                 .that(mStorageManagerInternal).isNotNull();
-        mUserManager = mRealContext.getSystemService(UserManager.class);
     }
 
     @After
@@ -168,10 +170,8 @@ public class StorageManagerServiceTest {
         doReturn(watchedVolumeInfo).when(mStorageManagerService).findVolumeByIdOrThrow(
                 "testVolId");
         android.os.UserHandle userHandleForRestriction = android.os.UserHandle.of(TEST_USER_ID);
-        when(
-                mUserManager.hasUserRestriction(
-                        UserManager.DISALLOW_MOUNT_PHYSICAL_MEDIA, userHandleForRestriction))
-                .thenReturn(true);
+        doReturn(true).when(mUserManager).hasUserRestriction(
+                UserManager.DISALLOW_MOUNT_PHYSICAL_MEDIA, userHandleForRestriction);
 
         assertThrows(SecurityException.class,
                 () -> mStorageManagerService.mount(watchedVolumeInfo.getId()));
@@ -189,10 +189,8 @@ public class StorageManagerServiceTest {
         // Still set the restriction for one user, but mount on a different user.
         android.os.UserHandle userHandleForRestriction = android.os.UserHandle.of(
                 SECOND_TEST_USER_ID);
-        when(
-                mUserManager.hasUserRestriction(
-                        UserManager.DISALLOW_MOUNT_PHYSICAL_MEDIA, userHandleForRestriction))
-                .thenReturn(true);
+        doReturn(true).when(mUserManager).hasUserRestriction(
+                UserManager.DISALLOW_MOUNT_PHYSICAL_MEDIA, userHandleForRestriction);
 
         mStorageManagerService.mount(watchedVolumeInfo.getId());
     }
