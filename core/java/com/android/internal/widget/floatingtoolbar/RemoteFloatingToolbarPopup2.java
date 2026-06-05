@@ -452,7 +452,7 @@ public final class RemoteFloatingToolbarPopup2
         if (!mPopupWindow.isShowing()) {
             updateSurfaceView(surfacePackage);
 
-            if (mHasShowToolbarBeenTraced) {
+            if (!mHasShowToolbarBeenTraced) {
                 Trace.asyncTraceForTrackEnd(TRACE_TRACK_NAME, mTraceCookie);
                 mHasShowToolbarBeenTraced = true;
             }
