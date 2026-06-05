@@ -1536,6 +1536,16 @@ flag {
 }
 
 flag {
+    name: "reduce_header_and_taskbar_reveal_delay"
+    namespace: "lse_desktop_experience"
+    description: "Reduce fullscreen header and taskbar reveal delay to 200ms"
+    bug: "515560080"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "reenable_app_handle_color_animations"
     namespace: "lse_desktop_experience"
     description: "Re-enables the app handle color animations"
