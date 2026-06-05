@@ -137,6 +137,7 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -2127,6 +2128,46 @@ public class ViewRootImplTest {
                     Insets.of(0, 0, 0, 1000), insets.getInsets(Type.ime()));
         });
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SYNCED_INSETS_ANIMATION)
+    public void testWindowInsetsProgress_emptyListNotDispatched() {
+        mView = new View(sContext);
+        attachViewToWindow(mView);
+        mViewRootImpl = mView.getViewRootImpl();
+
+        final AtomicBoolean progressDispatched = new AtomicBoolean(false);
+        mView.setWindowInsetsAnimationCallback(new WindowInsetsAnimation.Callback(
+                WindowInsetsAnimation.Callback.DISPATCH_MODE_STOP) {
+            @Override
+            public WindowInsets onProgress(WindowInsets insets,
+                    List<WindowInsetsAnimation> runningAnimations) {
+                progressDispatched.set(true);
+                return insets;
+            }
+        });
+
+        sInstrumentation.runOnMainSync(() -> {
+            mViewRootImpl.dispatchWindowInsetsAnimationPrepare(
+                    new WindowInsetsAnimation(Type.statusBars(), null, 0),
+                    false /* isUserAnimation */,
+                    false /* isResizeAnimation */,
+                    true /* hasAnimationCallback */);
+
+            mViewRootImpl.dispatchWindowInsetsAnimationProgress(
+                    new WindowInsets.Builder().build(),
+                    new InsetsState(),
+                    Collections.emptyList(),
+                    false /* hasUserAnimation */,
+                    false /* hasResizeAnimation */,
+                    true /* hasAnimationCallback */,
+                    0 /* hidingTypes */);
+        });
+
+        assertFalse("Progress should not be dispatched if runningAnimations is empty",
+                progressDispatched.get());
+    }
+
     @Test
     @EnableCompatChanges({ActivityInfo.ENABLE_SYNCHRONIZED_INSETS_ANIMATION})
     @EnableFlags(Flags.FLAG_SYNCED_INSETS_ANIMATION)
