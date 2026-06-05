@@ -15,6 +15,7 @@
  */
 package com.android.server.usage;
 
+import android.annotation.Hide;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Slog;
@@ -25,9 +26,8 @@ import java.util.ArrayList;
 /**
  * An object holding data defining the obfuscated packages and their token mappings.
  * Used by {@link UsageStatsDatabase}.
- *
- * @hide
  */
+@Hide
 public final class PackagesTokenData {
     /**
      * The package name is always stored at index 0 in {@code tokensToPackagesMap}.

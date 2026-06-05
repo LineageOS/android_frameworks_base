@@ -18,6 +18,7 @@ package com.android.server.health;
 
 import static android.hardware.health.Translate.h2aTranslate;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.health.HealthInfo;
@@ -41,9 +42,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Implement {@link HealthServiceWrapper} backed by the HIDL HAL.
- *
- * @hide
  */
+@Hide
 final class HealthServiceWrapperHidl extends HealthServiceWrapper {
     private static final String TAG = "HealthServiceWrapperHidl";
     public static final String INSTANCE_VENDOR = "default";

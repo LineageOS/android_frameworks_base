@@ -16,6 +16,7 @@
 
 package com.android.server.health;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.health.BatteryHealthData;
@@ -42,9 +43,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Implement {@link HealthServiceWrapper} backed by the AIDL HAL.
- *
- * @hide
  */
+@Hide
 class HealthServiceWrapperAidl extends HealthServiceWrapper {
     private static final String TAG = "HealthServiceWrapperAidl";
     @VisibleForTesting

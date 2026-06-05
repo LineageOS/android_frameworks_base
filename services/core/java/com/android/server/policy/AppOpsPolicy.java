@@ -19,6 +19,7 @@ package com.android.server.policy;
 import static android.app.AppOpsManager.OP_RECEIVE_SANDBOX_TRIGGER_AUDIO;
 import static android.app.AppOpsManager.OP_RECORD_AUDIO_HOTWORD;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.AppOpsManager;
@@ -218,9 +219,7 @@ public final class AppOpsPolicy implements AppOpsManagerInternal.CheckOpsDelegat
         return OP_RECORD_AUDIO_HOTWORD;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static boolean isHotwordDetectionServiceRequired(PackageManager pm) {
         // The HotwordDetectionService APIs aren't ready yet for Auto or TV.
         if (pm.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)

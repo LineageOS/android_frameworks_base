@@ -19,6 +19,7 @@ package com.android.server.display;
 import static android.view.Display.Mode.FLAG_ANISOTROPY_CORRECTION;
 import static android.view.Display.Mode.INVALID_MODE_ID;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.hardware.display.DeviceProductInfo;
 import android.hardware.display.DisplayViewport;
@@ -112,23 +113,23 @@ final class DisplayDeviceInfo {
 
     /**
      * Flag: This display will destroy its content on removal.
-     * @hide
      */
+    @Hide
     // TODO (b/114338689): Remove the flag and use WindowManager#REMOVE_CONTENT_MODE_DESTROY
     public static final int FLAG_DESTROY_CONTENT_ON_REMOVAL = 1 << 10;
 
     /**
      * Flag: The display cutout of this display is masked.
-     * @hide
      */
+    @Hide
     public static final int FLAG_MASK_DISPLAY_CUTOUT = 1 << 11;
 
     /**
      * Flag: This flag identifies secondary displays that should always show system decorations,
      * such as navigation bar, home activity or wallpaper.
      * <p>Note that this flag doesn't work without {@link #FLAG_TRUSTED}</p>
-     * @hide
      */
+    @Hide
     public static final int FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS = 1 << 12;
 
     /**
@@ -141,25 +142,23 @@ final class DisplayDeviceInfo {
     /**
      * Flag: Indicates that the display should not be a part of the default {@link DisplayGroup} and
      * instead be part of a new {@link DisplayGroup}.
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_OWN_DISPLAY_GROUP = 1 << 14;
 
     /**
      * Flag: Indicates that the display should always be unlocked. Only valid on virtual displays
      * that aren't in the default display group.
      * @see #FLAG_OWN_DISPLAY_GROUP and #FLAG_DEVICE_DISPLAY_GROUP
-     * @hide
      */
+    @Hide
     public static final int FLAG_ALWAYS_UNLOCKED = 1 << 15;
 
     /**
      * Flag: Indicates that the display should not play sound effects or perform haptic feedback
      * when the user touches the screen.
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_TOUCH_FEEDBACK_DISABLED = 1 << 16;
 
     /**
@@ -171,16 +170,15 @@ final class DisplayDeviceInfo {
      * Note: The display must be trusted in order to have its own focus.
      *
      * @see #FLAG_TRUSTED
-     * @hide
      */
+    @Hide
     public static final int FLAG_OWN_FOCUS = 1 << 17;
 
     /**
      * Flag: indicates that the display should not be a part of the default {@link DisplayGroup} and
      * instead be part of a {@link DisplayGroup} associated with the Virtual Device.
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_DEVICE_DISPLAY_GROUP = 1 << 18;
 
     /**
@@ -188,8 +186,8 @@ final class DisplayDeviceInfo {
      * top focus from another display.
      *
      * @see Display#FLAG_STEAL_TOP_FOCUS_DISABLED
-     * @hide
      */
+    @Hide
     public static final int FLAG_STEAL_TOP_FOCUS_DISABLED = 1 << 19;
 
     /**
@@ -200,9 +198,8 @@ final class DisplayDeviceInfo {
      * Note that this flag should not be enabled with any of {@link #FLAG_PRIVATE},
      * {@link #FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS}, or {@link #FLAG_OWN_CONTENT_ONLY} at the
      * same time; otherwise it will be ignored.
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_ALLOWS_CONTENT_MODE_SWITCH = 1 << 20;
 
     /**
@@ -223,8 +220,8 @@ final class DisplayDeviceInfo {
     /**
      * Touch attachment: Touch input is via an input device matching {@link VirtualDisplay}'s
      * uniqueId.
-     * @hide
      */
+    @Hide
     public static final int TOUCH_VIRTUAL = 3;
 
     /**

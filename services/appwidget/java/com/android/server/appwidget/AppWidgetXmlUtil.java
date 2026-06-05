@@ -16,6 +16,7 @@
 
 package com.android.server.appwidget;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.appwidget.AppWidgetProviderInfo;
@@ -42,9 +43,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/**
- * @hide
- */
+@Hide
 public class AppWidgetXmlUtil {
 
     private static final String TAG = "AppWidgetXmlUtil";
@@ -84,9 +83,7 @@ public class AppWidgetXmlUtil {
     private static final String ATTR_NOTIFIED = "notified";
     private static final String SIZE_SEPARATOR = ",";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void writeAppWidgetProviderInfoLocked(@NonNull final TypedXmlSerializer out,
             @NonNull final AppWidgetProviderInfo info) throws IOException {
         Objects.requireNonNull(out);
@@ -120,9 +117,7 @@ public class AppWidgetXmlUtil {
         out.attribute(null, ATTR_OS_FINGERPRINT, Build.FINGERPRINT);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Nullable
     public static AppWidgetProviderInfo readAppWidgetProviderInfoLocked(
             @NonNull final TypedXmlPullParser parser) {

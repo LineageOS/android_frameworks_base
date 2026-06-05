@@ -17,6 +17,7 @@
 package com.android.server.security;
 
 import android.annotation.EnforcePermission;
+import android.annotation.Hide;
 import android.app.AppOpsManager;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -38,8 +39,8 @@ import java.util.Objects;
 
 /**
  * A {@link SystemService} that provides file integrity related operations.
- * @hide
  */
+@Hide
 public class FileIntegrityService extends SystemService {
     private static final String TAG = "FileIntegrityService";
 

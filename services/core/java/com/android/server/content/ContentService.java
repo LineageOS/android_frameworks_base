@@ -21,6 +21,7 @@ import static android.content.PermissionChecker.PERMISSION_GRANTED;
 import android.Manifest;
 import android.accounts.Account;
 import android.accounts.AccountManagerInternal;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -97,9 +98,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * @hide
- */
+@Hide
 public final class ContentService extends IContentService.Stub {
     static final String TAG = "ContentService";
     static final boolean DEBUG = false;
@@ -1076,9 +1075,7 @@ public final class ContentService extends IContentService.Stub {
         setIsSyncableAsUser(account, providerName, syncable, UserHandle.getCallingUserId());
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void setIsSyncableAsUser(Account account, String providerName, int syncable,
             int userId) {
@@ -1664,7 +1661,7 @@ public final class ContentService extends IContentService.Stub {
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static final class ObserverNode {
         private class ObserverEntry implements IBinder.DeathRecipient {

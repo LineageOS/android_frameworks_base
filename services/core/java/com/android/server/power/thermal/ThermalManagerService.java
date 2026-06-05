@@ -33,6 +33,7 @@ import static com.android.internal.util.FrameworkStatsLog.THERMAL_HEADROOM_THRES
 import static com.android.internal.util.FrameworkStatsLog.THERMAL_STATUS_CALLED__API_STATUS__HAL_NOT_READY;
 import static com.android.internal.util.FrameworkStatsLog.THERMAL_STATUS_CALLED__API_STATUS__SUCCESS;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.StatsManager;
@@ -98,9 +99,8 @@ import java.util.stream.Collectors;
 /**
  * This is a system service that listens to HAL thermal events and dispatch those to listeners.
  * <p>The service will also trigger actions based on severity of the throttling status.</p>
- *
- * @hide
  */
+@Hide
 public class ThermalManagerService extends SystemService {
     private static final String TAG = ThermalManagerService.class.getSimpleName();
 

@@ -16,6 +16,7 @@
 
 package com.android.server.devicestate;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.hardware.devicestate.DeviceState;
@@ -62,9 +63,8 @@ final class OverrideRequest {
 
     /**
      * Flags for signifying the type of {@link OverrideRequest}.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = { "REQUEST_TYPE_" }, value = {
             OVERRIDE_REQUEST_TYPE_BASE_STATE,
             OVERRIDE_REQUEST_TYPE_EMULATED_STATE

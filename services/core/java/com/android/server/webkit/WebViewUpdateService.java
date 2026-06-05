@@ -16,6 +16,7 @@
 
 package com.android.server.webkit;
 
+import android.annotation.Hide;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -46,8 +47,8 @@ import java.util.Arrays;
 
 /**
  * Private service to wait for the updatable WebView to be ready for use.
- * @hide
  */
+@Hide
 public class WebViewUpdateService extends SystemService {
 
     private static final String TAG = "WebViewUpdateService";
@@ -154,8 +155,8 @@ public class WebViewUpdateService extends SystemService {
     /**
      * Returns whether the entire package from an ACTION_PACKAGE_CHANGED intent was changed (rather
      * than just one of its components).
-     * @hide
      */
+    @Hide
     public static boolean entirePackageChanged(Intent intent) {
         String[] componentList =
             intent.getStringArrayExtra(Intent.EXTRA_CHANGED_COMPONENT_NAME_LIST);

@@ -16,6 +16,7 @@
 
 package com.android.server.pm.permission;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -58,9 +59,7 @@ public final class LegacyPermission {
      */
     public static final int TYPE_DYNAMIC = 2;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({
             TYPE_MANIFEST,
             TYPE_CONFIG,
@@ -128,9 +127,7 @@ public final class LegacyPermission {
         return mType;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static boolean read(@NonNull Map<String, LegacyPermission> out,
             @NonNull TypedXmlPullParser parser) {
         final String tagName = parser.getName();
@@ -170,9 +167,7 @@ public final class LegacyPermission {
         return parser.getAttributeInt(namespace, name, defaultValue);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void write(@NonNull TypedXmlSerializer serializer) throws IOException {
         if (mPermissionInfo.packageName == null) {
             return;
@@ -195,9 +190,7 @@ public final class LegacyPermission {
         serializer.endTag(null, TAG_ITEM);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean dump(@NonNull PrintWriter pw, @NonNull String packageName,
             @NonNull Set<String> permissionNames, boolean readEnforced, boolean printedSomething,
             @NonNull DumpState dumpState) {

@@ -16,6 +16,8 @@
 
 package com.android.server.powerstats;
 
+import android.annotation.Hide;
+
 import com.android.internal.annotations.VisibleForTesting;
 
 import org.apache.commons.math.MathException;
@@ -26,8 +28,8 @@ import java.util.Arrays;
 
 /**
  * Adds random noise to provided value, keeping it within the limits of a specified range.
- * @hide
  */
+@Hide
 public class IntervalRandomNoiseGenerator {
     private static final int DISTRIBUTION_SAMPLE_SIZE = 17;
 

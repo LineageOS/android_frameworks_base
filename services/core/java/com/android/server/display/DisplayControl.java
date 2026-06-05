@@ -17,6 +17,7 @@
 package com.android.server.display;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.os.IBinder;
@@ -119,8 +120,8 @@ public class DisplayControl {
      * Returns the system preferred HDR output type in case when HDR conversion mode is
      * {@link android.hardware.display.HdrConversionMode#HDR_CONVERSION_SYSTEM}.
      * Returns Hdr::INVALID in other cases.
-     * @hide
      */
+    @Hide
     public static int setHdrConversionMode(int conversionMode, int preferredHdrOutputType,
             int[] autoHdrTypes) {
         int length = autoHdrTypes != null ? autoHdrTypes.length : 0;
@@ -130,24 +131,24 @@ public class DisplayControl {
 
     /**
      * Returns the HDR output types supported by the device.
-     * @hide
      */
+    @Hide
     public static @Display.HdrCapabilities.HdrType int[] getSupportedHdrOutputTypes() {
         return nativeGetSupportedHdrOutputTypes();
     }
 
     /**
      * Returns the HDR output types which introduces latency on conversion to them.
-     * @hide
      */
+    @Hide
     public static @Display.HdrCapabilities.HdrType int[] getHdrOutputTypesWithLatency() {
         return nativeGetHdrOutputTypesWithLatency();
     }
 
     /**
      * Returns whether the HDR output conversion is supported by the device.
-     * @hide
      */
+    @Hide
     public static boolean getHdrOutputConversionSupport() {
         return nativeGetHdrOutputConversionSupport();
     }

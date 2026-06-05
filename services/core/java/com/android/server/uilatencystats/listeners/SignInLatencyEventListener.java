@@ -18,6 +18,7 @@ package com.android.server.uilatencystats.listeners;
 
 import static com.android.internal.util.FrameworkStatsLog.SIGN_IN_DURATION__TYPE__LOCKSCREEN_UNLOCKING_TO_LAUNCHER_SHOWN;
 
+import android.annotation.Hide;
 import android.os.Trace;
 import android.uilatencystats.Event;
 import android.uilatencystats.EventType;
@@ -36,9 +37,8 @@ import java.util.Optional;
 
 /**
  * A {@link UiLatencyEventListener} to report sign-in UI latency metrics.
- *
- * @hide
  */
+@Hide
 public final class SignInLatencyEventListener implements UiLatencyEventListener {
     private static final String TAG = "SignInLatencyEventListener";
 
@@ -60,7 +60,7 @@ public final class SignInLatencyEventListener implements UiLatencyEventListener 
     @GuardedBy("mLock")
     private PerfettoTriggerCallback mPerfettoTrigger = PerfettoTrigger::trigger;
 
-    /** @hide */
+    @Hide
     public SignInLatencyEventListener() {}
 
     @Override

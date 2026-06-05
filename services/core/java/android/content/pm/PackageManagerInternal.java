@@ -17,6 +17,7 @@
 package android.content.pm;
 
 import android.annotation.AppIdInt;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
@@ -74,9 +75,8 @@ import java.util.function.Consumer;
 
 /**
  * Package manager local system service interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class PackageManagerInternal {
     @LongDef(flag = true, prefix = "RESOLVE_", value = {
             RESOLVE_NON_BROWSER_ONLY,
@@ -1575,8 +1575,8 @@ public abstract class PackageManagerInternal {
      * @param userId The user ID for which to check the package's installation state.
      * @return The final {@link AllowComponentAccessPolicyInfo} object, or null if the
      * package has not declared such a policy in its manifest.
-     * @hide
      */
+    @Hide
     @Nullable
     public abstract AllowComponentAccessPolicyInfo getAllowComponentAccessPolicyInfo(
             @NonNull String packageName, @UserIdInt int userId);

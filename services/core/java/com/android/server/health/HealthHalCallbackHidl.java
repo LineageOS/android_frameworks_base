@@ -18,6 +18,7 @@ package com.android.server.health;
 
 import static android.hardware.health.Translate.h2aTranslate;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.hardware.health.V2_0.IHealth;
 import android.hardware.health.V2_0.Result;
@@ -34,9 +35,8 @@ import android.util.Slog;
  *
  * <p>When the health service has updates to health info, {@link HealthInfoCallback#update} is
  * called.
- *
- * @hide
  */
+@Hide
 class HealthHalCallbackHidl extends IHealthInfoCallback.Stub
         implements HealthServiceWrapperHidl.Callback {
 

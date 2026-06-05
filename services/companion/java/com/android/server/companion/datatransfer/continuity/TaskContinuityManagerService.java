@@ -24,6 +24,7 @@ import static android.Manifest.permission.REQUEST_TASK_HANDOFF;
 import static com.android.server.companion.utils.PermissionsUtils.enforceCallerIsSystemOrCanInteractWithUserId;
 
 import android.annotation.EnforcePermission;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.companion.datatransfer.continuity.IHandoffFeatureStateListener;
 import android.companion.datatransfer.continuity.IHandoffRequestCallback;
@@ -53,9 +54,8 @@ import java.util.Objects;
 
 /**
  * Service to handle task continuity features
- *
- * @hide
  */
+@Hide
 public final class TaskContinuityManagerService extends SystemService {
 
     private static final String TAG = TaskContinuityManagerService.class.getSimpleName();

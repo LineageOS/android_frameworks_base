@@ -16,12 +16,14 @@
 
 package com.android.server.attention;
 
+import android.annotation.Hide;
+
 import androidx.annotation.Keep;
 
 /**
  * Interface for receiving a notification that new interaction data is available.
- * @hide
  */
+@Hide
 @Keep // Used from JNI code.
 public interface InteractionWakeupCallback {
     /**

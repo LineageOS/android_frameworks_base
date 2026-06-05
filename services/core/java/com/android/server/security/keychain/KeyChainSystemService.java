@@ -18,6 +18,7 @@ package com.android.server.security.keychain;
 
 import static android.os.PowerWhitelistManager.REASON_KEY_CHAIN;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.admin.DevicePolicyManager;
@@ -100,9 +101,8 @@ import java.util.List;
  * <p>
  *
  * TODO (b/35968281) The long-term goal is to potentially centralize more logic here.
- *
- * @hide
  */
+@Hide
 public class KeyChainSystemService extends SystemService {
 
     private static final String TAG = "KeyChainSystemService";

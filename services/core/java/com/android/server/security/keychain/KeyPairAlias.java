@@ -16,6 +16,7 @@
 
 package com.android.server.security.keychain;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.security.KeyChainManager;
 
@@ -23,9 +24,8 @@ import java.util.Objects;
 
 /**
  * Encapsulates the identity and scope of a key pair in the KeyChain.
- *
- * @hide
  */
+@Hide
 public final class KeyPairAlias {
     @NonNull public final String alias;
     public final int userId;

@@ -16,6 +16,7 @@
 
 package com.android.server.contentprotection;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.ComponentName;
 import android.content.Context;
@@ -31,9 +32,8 @@ import com.android.internal.infra.ServiceConnector;
 
 /**
  * Connector for the remote content protection service.
- *
- * @hide
  */
+@Hide
 public class RemoteContentProtectionService
         extends ServiceConnector.Impl<IContentProtectionService> {
 

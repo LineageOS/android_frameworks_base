@@ -291,6 +291,7 @@ import android.accounts.Account;
 import android.accounts.AccountManager;
 import android.accounts.AuthenticatorException;
 import android.accounts.OperationCanceledException;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -592,8 +593,8 @@ import java.util.stream.Stream;
 
 /**
  * Implementation of the device policy APIs.
- * @hide
  */
+@Hide
 public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         implements DeviceAdmins.Delegate, PolicyMigrator.Delegate, PolicyHandlerFactory.Delegate {
 
@@ -931,9 +932,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
      * <p>For apps targeting {@link android.os.Build.VERSION_CODES#CINNAMON_BUN} and above,
      * this change includes COPE and MUM as managed states. Apps targeting older SDKs
      * will only consider DO as managed.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.CINNAMON_BUN)
     public static final long EXPAND_DEVICE_MANAGED_SCOPE = 451607072L;

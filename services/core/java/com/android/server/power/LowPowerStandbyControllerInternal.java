@@ -16,11 +16,13 @@
 
 package com.android.server.power;
 
+import android.annotation.Hide;
 import android.os.PowerManager.LowPowerStandbyAllowedReason;
 
 /**
- * @hide Only for use within the system server.
+ * Only for use within the system server.
  */
+@Hide
 public abstract class LowPowerStandbyControllerInternal {
     /**
      * Adds an application to the Low Power Standby allowlist,

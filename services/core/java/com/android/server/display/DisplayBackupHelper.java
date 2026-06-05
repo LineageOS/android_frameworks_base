@@ -17,6 +17,7 @@
 package com.android.server.display;
 
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.backup.BlobBackupHelper;
 import android.hardware.display.DisplayManagerInternal;
@@ -33,8 +34,8 @@ import java.io.IOException;
 /**
  * Display manager specific information backup helper. Backs-up the entire files for the given
  * user.
- * @hide
  */
+@Hide
 public class DisplayBackupHelper extends BlobBackupHelper {
     private static final String TAG = "DisplayBackupHelper";
 

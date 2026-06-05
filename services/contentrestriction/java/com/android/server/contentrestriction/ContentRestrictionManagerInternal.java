@@ -16,6 +16,7 @@
 
 package com.android.server.contentrestriction;
 
+import android.annotation.Hide;
 import android.annotation.UserIdInt;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -25,9 +26,8 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Local system service interface for {@link ContentRestrictionService}.
- *
- * @hide
  */
+@Hide
 public abstract class ContentRestrictionManagerInternal {
     /**
      * Returns whether content restriction is enabled for a given user.

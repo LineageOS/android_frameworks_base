@@ -19,6 +19,7 @@ package com.android.server.appwindowlayout;
 import static android.content.pm.PackageManager.USER_MIN_ASPECT_RATIO_UNSET;
 import static android.os.Process.THREAD_PRIORITY_BACKGROUND;
 
+import android.annotation.Hide;
 import android.annotation.UserIdInt;
 import android.app.AppGlobals;
 import android.content.Context;
@@ -52,9 +53,8 @@ import java.util.List;
  * <p>{@link AppWindowLayoutSettingsService} registers a {@link PackageMonitor} to listen to
  * package-added signals, and when an app is restored, calls
  * {@link IPackageManager#setUserMinAspectRatio(String, int, int)}.
- *
- * @hide
  */
+@Hide
 public class AppWindowLayoutSettingsService extends SystemService {
     private static final String TAG = "AppWinLayoutSetService";
 

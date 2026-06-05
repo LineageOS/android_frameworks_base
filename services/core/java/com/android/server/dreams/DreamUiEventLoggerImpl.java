@@ -16,6 +16,7 @@
 
 package com.android.server.dreams;
 
+import android.annotation.Hide;
 import android.util.MathUtils;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -26,14 +27,13 @@ import com.android.internal.util.FrameworkStatsLog;
  * Standard implementation of DreamUiEventLogger, writing to FrameworkStatsLog.
  *
  * <p>See DreamUiEventReported atom in atoms.proto for more context.
- *
- * @hide
  */
+@Hide
 public class DreamUiEventLoggerImpl implements DreamUiEventLogger {
     private final String[] mLoggableDreamPrefixes;
     private final Injector mInjector;
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public interface Injector {
         /** Writes a DreamUiEventReported atom to statsd. */

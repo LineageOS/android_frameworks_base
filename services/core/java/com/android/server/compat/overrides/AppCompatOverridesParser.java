@@ -22,6 +22,7 @@ import static android.content.pm.PackageManager.MATCH_ANY_USER;
 import static java.util.Collections.emptyMap;
 import static java.util.Collections.emptySet;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.compat.PackageOverride;
 import android.content.pm.ApplicationInfo;
@@ -43,9 +44,8 @@ import java.util.regex.Pattern;
 
 /**
  * A utility class for parsing App Compat Overrides flags.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 final class AppCompatOverridesParser {
     /**

@@ -25,6 +25,7 @@ import static com.android.server.contentsafety.ContentSafetyBundleUtil.sanitizeC
 import static com.android.server.contentsafety.ContentSafetyBundleUtil.validatePfdReadOnly;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -106,9 +107,8 @@ import java.util.concurrent.atomic.AtomicReference;
  *  3. {@link android.service.contentsafety.ContentSafetySettingsService}: A service for handling
  *    settings.
  * It manages their lifecycle and forwards connection status updates to the main service.
- *
- * @hide
  */
+@Hide
 public class ContentSafetyManagerService extends SystemService {
     private static final String TAG = "ContentSafetyManagerService";
     private static final String KEY_SERVICE_ENABLED = "service_enabled";
@@ -154,9 +154,8 @@ public class ContentSafetyManagerService extends SystemService {
 
     /**
      * List of available Sandboxed service types.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(
             value = {
                 SandboxedServiceType.SERVICE_TYPE_PCC,
@@ -1461,9 +1460,8 @@ public class ContentSafetyManagerService extends SystemService {
      *
      * In all other scenarios the system-server might throw a {@link
      * android.os.BadParcelableException} if the Bundle validation fails.
-     *
-     * @hide
      */
+    @Hide
     @Target({ElementType.PARAMETER, ElementType.FIELD})
     public @interface CheckLoadFeatureParams {}
 

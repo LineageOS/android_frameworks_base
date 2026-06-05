@@ -20,6 +20,7 @@ import static com.android.server.soundtrigger.DeviceStateHandler.SoundTriggerDev
 import static com.android.server.soundtrigger.SoundTriggerEvent.SessionEvent.Type;
 import static com.android.server.utils.EventLogger.Event.ALOGW;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -65,8 +66,8 @@ import java.util.function.Supplier;
  * (ii) Generic sound-trigger models: Supports multiple of these.
  *
  * Currently this just acts as an abstraction over all SoundTrigger API calls.
- * @hide
  */
+@Hide
 public class SoundTriggerHelper implements SoundTrigger.StatusListener {
     static final String TAG = "SoundTriggerHelper";
 
@@ -1041,8 +1042,8 @@ public class SoundTriggerHelper implements SoundTrigger.StatusListener {
     /**
      * Stops and unloads all models. This is intended as a clean-up call with the expectation that
      * this instance is not used after.
-     * @hide
      */
+    @Hide
     public void detach() {
         synchronized (mLock) {
             if (mIsDetached) return;

@@ -17,6 +17,7 @@
 package com.android.server.storage;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.ApplicationExitInfo;
@@ -400,9 +401,8 @@ public final class StorageSessionController {
      * request on {@code volumeUuid} for {@code reason}.
      *
      * This blocked state can be queried with {@link #isAppIoBlocked}
-     *
-     * @hide
      */
+    @Hide
     public void notifyAppIoBlocked(String volumeUuid, int uid, int tid,
             @StorageManager.AppIoBlockedReason int reason) {
         final int userId = UserHandle.getUserId(uid);

@@ -22,6 +22,7 @@ import static android.service.storage.ExternalStorageService.FLAG_SESSION_TYPE_F
 
 import static com.android.server.storage.StorageSessionController.ExternalStorageServiceException;
 
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -248,9 +249,8 @@ public final class StorageUserConnection {
      * request on {@code volumeUuid} for {@code reason}.
      *
      * This blocked state can be queried with {@link #isAppIoBlocked}
-     *
-     * @hide
      */
+    @Hide
     public void notifyAppIoBlocked(String volumeUuid, int uid, int tid,
             @StorageManager.AppIoBlockedReason int reason) {
         synchronized (mSessionsLock) {

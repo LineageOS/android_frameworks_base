@@ -16,6 +16,7 @@
 
 package com.android.server.credentials;
 
+import android.annotation.Hide;
 import android.app.Activity;
 import android.content.Intent;
 import android.credentials.CreateCredentialException;
@@ -28,9 +29,8 @@ import android.service.credentials.CredentialProviderService;
 
 /**
  * Helper class for setting up pending intent, and extracting objects from it.
- *
- * @hide
  */
+@Hide
 public class PendingIntentResultHandler {
     /** Returns true if the result is successful and may contain result extras. */
     public static boolean isValidResponse(

@@ -16,6 +16,7 @@
 
 package com.android.server.uilatencystats.listeners;
 
+import android.annotation.Hide;
 import android.os.SystemProperties;
 import android.uilatencystats.Event;
 import android.uilatencystats.EventType;
@@ -30,9 +31,8 @@ import java.util.List;
 
 /**
  * Listener for boot-related UI latency events.
- *
- * @hide
  */
+@Hide
 public final class BootStatsListener implements UiLatencyEventListener {
     private static final String TAG = "BootStatsListener";
     private static final long REGULAR_BOOT_THRESHOLD_MS = 15_000;

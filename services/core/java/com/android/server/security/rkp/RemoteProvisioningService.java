@@ -16,6 +16,7 @@
 
 package com.android.server.security.rkp;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.os.Binder;
 import android.os.OutcomeReceiver;
@@ -38,9 +39,8 @@ import java.util.concurrent.Executor;
  * Implements the remote provisioning system service. This service is backed by a mainline
  * module, allowing the underlying implementation to be updated. The code here is a thin
  * proxy for the code in android.security.rkp.service.
- *
- * @hide
  */
+@Hide
 public class RemoteProvisioningService extends SystemService {
     public static final String TAG = "RemoteProvisionSysSvc";
     private static final Duration CREATE_REGISTRATION_TIMEOUT = Duration.ofSeconds(10);
@@ -75,7 +75,7 @@ public class RemoteProvisioningService extends SystemService {
         }
     }
 
-    /** @hide */
+    @Hide
     public RemoteProvisioningService(Context context) {
         super(context);
     }

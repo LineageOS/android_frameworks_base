@@ -19,6 +19,7 @@ package com.android.server.accounts;
 import android.accounts.AccountManager;
 import android.accounts.AuthenticatorDescription;
 import android.accounts.IAccountAuthenticator;
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.pm.RegisteredServicesCache;
@@ -40,8 +41,8 @@ import java.io.IOException;
  * is built by interrogating the {@link PackageManager} and is updated as packages are added,
  * removed and changed. The authenticators are referred to by their account type and
  * are made available via the {@link RegisteredServicesCache#getServiceInfo} method.
- * @hide
  */
+@Hide
 /* package private */ class AccountAuthenticatorCache
         extends RegisteredServicesCache<AuthenticatorDescription>
         implements IAccountAuthenticatorCache {

@@ -16,6 +16,7 @@
 
 package com.android.server.appwindowlayout;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -23,9 +24,8 @@ import com.android.internal.content.PackageMonitor;
 
 /**
  * {@link PackageMonitor} for {@link AppWindowLayoutSettingsService}.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public class AppWindowLayoutSettingsPackageMonitor extends PackageMonitor {
     private PackageAddedCallback mPackageAddedCallback;

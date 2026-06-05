@@ -29,6 +29,7 @@ import static com.android.server.compat.overrides.AppCompatOverridesParser.FLAG_
 import static java.util.Collections.emptyMap;
 import static java.util.Collections.emptySet;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.compat.PackageOverride;
@@ -66,9 +67,8 @@ import java.util.Set;
  *
  * <p>The service listens both on changes to supported Device Config namespaces and on package
  * added/changed/removed events, and applies overrides accordingly.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class AppCompatOverridesService {
     private static final String TAG = "AppCompatOverridesService";
@@ -374,9 +374,8 @@ public final class AppCompatOverridesService {
 
     /**
      * SystemService lifecycle for AppCompatOverridesService.
-     *
-     * @hide
      */
+    @Hide
     public static final class Lifecycle extends SystemService {
         private AppCompatOverridesService mService;
 

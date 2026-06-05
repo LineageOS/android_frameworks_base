@@ -51,6 +51,7 @@ import static com.android.internal.util.FrameworkStatsLog.CONTENT_CAPTURE_SERVIC
 import static com.android.internal.util.SyncResultReceiver.bundleFor;
 import static com.android.server.wm.ActivityTaskManagerInternal.ASSIST_KEY_CONTENT;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -474,7 +475,7 @@ public class ContentCaptureManagerService extends
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     protected void setFineTuneParamsFromDeviceConfig() {
         boolean enableContentProtectionReceiverOld;
@@ -925,7 +926,7 @@ public class ContentCaptureManagerService extends
         mGlobalContentCaptureOptions.dump(prefix2, pw);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     protected boolean getDeviceConfigEnableContentProtectionReceiver() {
         return DeviceConfig.getBoolean(
@@ -934,7 +935,7 @@ public class ContentCaptureManagerService extends
                 ContentCaptureManager.DEFAULT_ENABLE_CONTENT_PROTECTION_RECEIVER);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @NonNull
     protected ContentProtectionAllowlistManager createContentProtectionAllowlistManager(
@@ -944,7 +945,7 @@ public class ContentCaptureManagerService extends
                 this, BackgroundThread.getHandler(), timeoutMs);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @NonNull
     protected ContentProtectionConsentManager createContentProtectionConsentManager() {
@@ -964,7 +965,7 @@ public class ContentCaptureManagerService extends
         return ComponentName.unflattenFromString(flatComponentName);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @Nullable
     protected String getContentProtectionServiceFlatComponentName() {
@@ -974,9 +975,8 @@ public class ContentCaptureManagerService extends
 
     /**
      * Can also throw runtime exceptions such as {@link SecurityException}.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @NonNull
     protected ContentCaptureServiceInfo createContentProtectionServiceInfo(
@@ -987,7 +987,7 @@ public class ContentCaptureManagerService extends
                 getContext(), componentName, /* isTemp= */ false, getCallingUserId());
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public RemoteContentProtectionService createRemoteContentProtectionService(
             @UserIdInt int userId) {
@@ -1028,7 +1028,7 @@ public class ContentCaptureManagerService extends
                 getCallingUserId());
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @NonNull
     protected RemoteContentProtectionService createRemoteContentProtectionService(
@@ -1043,7 +1043,7 @@ public class ContentCaptureManagerService extends
                 autoDisconnectTimeoutMs);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @NonNull
     protected ContentCaptureManagerServiceStub getContentCaptureManagerServiceStub() {
@@ -1059,9 +1059,8 @@ public class ContentCaptureManagerService extends
      * <p>"a,b" -> [["a", "b"]]
      *
      * <p>"a,b;c;d,e" -> [["a", "b"], ["c"], ["d", "e"]]
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @NonNull
     protected List<List<String>> parseContentProtectionGroupsConfig(@Nullable String config) {
@@ -1096,9 +1095,8 @@ public class ContentCaptureManagerService extends
     /**
      * Use everywhere except in logServiceEvent from DataShareCallbackDelegate which is static. Not
      * worth changing it at this moment, both are private and unrelated to the tests which need it.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @UserIdInt
     protected int getCallingUserId() {

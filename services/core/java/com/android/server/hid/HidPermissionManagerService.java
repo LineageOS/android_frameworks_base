@@ -16,6 +16,7 @@
 
 package com.android.server.hid;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.PermissionManuallyEnforced;
 import android.content.ActivityNotFoundException;
@@ -46,9 +47,8 @@ import java.util.Objects;
  *
  * <p>This service is completely stateless, acting as an on-demand broker between the native
  * hidservice and SystemUI.
- *
- * @hide
  */
+@Hide
 public class HidPermissionManagerService extends IHidPermissionManager.Stub {
     private static final String TAG = "HidPermissionManagerService";
 

@@ -15,12 +15,13 @@
  */
 
 package com.android.server.health;
+import android.annotation.Hide;
+
 
 /**
  * Utils for {@link om.android.server.BatteryService} to deal with health info structs.
- *
- * @hide
  */
+@Hide
 public class Utils {
     private Utils() {}
 

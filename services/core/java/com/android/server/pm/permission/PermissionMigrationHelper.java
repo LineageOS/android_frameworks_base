@@ -16,6 +16,7 @@
 
 package com.android.server.pm.permission;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.pm.PermissionInfo;
 
@@ -23,9 +24,8 @@ import java.util.Map;
 
 /**
  * In-process api for permissions migration.
- *
- * @hide
  */
+@Hide
 public interface PermissionMigrationHelper {
     /**
      * Whether legacy permission definitions/trees exist or not.

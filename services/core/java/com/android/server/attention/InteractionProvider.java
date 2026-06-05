@@ -16,6 +16,7 @@
 
 package com.android.server.attention;
 
+import android.annotation.Hide;
 import android.attention.InteractionState;
 
 import java.util.List;
@@ -23,8 +24,8 @@ import java.util.List;
 /**
  * Interface for interaction data providers. This will be used by AttentionManager to periodically
  * fetch interaction data from other system components like InputManager.
- * @hide
  */
+@Hide
 public interface InteractionProvider {
     /**
      * This will be called periodically by the attention-service.

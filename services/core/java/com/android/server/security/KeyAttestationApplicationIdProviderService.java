@@ -16,6 +16,7 @@
 
 package com.android.server.security;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -30,12 +31,12 @@ import android.security.keystore.KeyAttestationPackageInfo;
 import android.security.keystore.Signature;
 
 /**
- * @hide
  * The KeyAttestationApplicationIdProviderService provides information describing the possible
  * applications identified by a UID. Due to UID sharing, this KeyAttestationApplicationId can
  * comprise information about multiple packages. The Information is used by keystore and credstore
  * to describe the initiating application of a key attestation procedure.
  */
+@Hide
 public class KeyAttestationApplicationIdProviderService
         extends IKeyAttestationApplicationIdProvider.Stub {
 

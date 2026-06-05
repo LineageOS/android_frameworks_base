@@ -16,6 +16,7 @@
 
 package com.android.server.credentials;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -54,9 +55,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Handles connections with the remote credential provider
- *
- * @hide
  */
+@Hide
 public class RemoteCredentialService extends ServiceConnector.Impl<ICredentialProviderService> {
 
     private static final String TAG = CredentialManager.TAG;

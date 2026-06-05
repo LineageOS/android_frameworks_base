@@ -36,6 +36,7 @@ import android.accounts.IAccountAuthenticator;
 import android.accounts.IAccountAuthenticatorResponse;
 import android.accounts.IAccountManager;
 import android.accounts.IAccountManagerResponse;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -156,8 +157,8 @@ import java.util.concurrent.atomic.AtomicReference;
  * {@link IAccountAuthenticator} services. This service is not accessed by users directly,
  * instead one uses an instance of {@link AccountManager}, which can be accessed as follows:
  *    AccountManager accountManager = AccountManager.get(context);
- * @hide
  */
+@Hide
 public class AccountManagerService
         extends IAccountManager.Stub
         implements RegisteredServicesCacheListener<AuthenticatorDescription> {
@@ -310,8 +311,8 @@ public class AccountManagerService
      * This should only be called by system code. One should only call this after the service
      * has started.
      * @return a reference to the AccountManagerService instance
-     * @hide
      */
+    @Hide
     public static AccountManagerService getSingleton() {
         return sThis.get();
     }
@@ -4548,8 +4549,8 @@ public class AccountManagerService
 
     /**
      * Returns the accounts visible to the client within the context of a specific user
-     * @hide
      */
+    @Hide
     @NonNull
     public Account[] getAccounts(int userId, String opPackageName) {
         int callingUid = Binder.getCallingUid();
@@ -4580,8 +4581,8 @@ public class AccountManagerService
      * Returns accounts for all running users, ignores visibility values.
      *
      * Should only be called by System process.
-     * @hide
      */
+    @Hide
     @NonNull
     public AccountAndUser[] getRunningAccountsForSystem() {
         final int[] runningUserIds;
@@ -4598,9 +4599,8 @@ public class AccountManagerService
      * Returns accounts for all users, ignores visibility values.
      *
      * Should only be called by system process
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public AccountAndUser[] getAllAccountsForSystemProcess() {
         final List<UserInfo> users = getUserManager().getAliveUsers();
@@ -4614,9 +4614,8 @@ public class AccountManagerService
     /**
      * Returns all accounts for the given user, ignores all visibility checks.
      * This should only be called by system process.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     private AccountAndUser[] getAccountsForSystem(int[] userIds) {
         final ArrayList<AccountAndUser> runningAccounts = Lists.newArrayList();
@@ -6249,8 +6248,8 @@ public class AccountManagerService
      * <p>
      * Although this is public it can only be accessed via the AccountManagerService object
      * which is in the system. This means we don't need to protect it with permissions.
-     * @hide
      */
+    @Hide
     void grantAppPermission(Account account, String authTokenType, int uid) {
         if (account == null || authTokenType == null) {
             Log.e(TAG, "grantAppPermission: called with invalid arguments", new Exception());
@@ -6284,8 +6283,8 @@ public class AccountManagerService
      * <p>
      * Although this is public it can only be accessed via the AccountManagerService object
      * which is in the system. This means we don't need to protect it with permissions.
-     * @hide
      */
+    @Hide
     private void revokeAppPermission(Account account, String authTokenType, int uid) {
         if (account == null || authTokenType == null) {
             Log.e(TAG, "revokeAppPermission: called with invalid arguments", new Exception());

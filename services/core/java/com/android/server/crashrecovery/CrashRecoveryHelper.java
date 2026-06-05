@@ -16,6 +16,7 @@
 
 package com.android.server.crashrecovery;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -34,8 +35,8 @@ import java.util.List;
 /**
  * Provides helper methods for the CrashRecovery APEX
  *  TODO: b/354112511 Add tests for this class when it is finalized.
- * @hide
  */
+@Hide
 public final class CrashRecoveryHelper {
     private static final String TAG = "CrashRecoveryHelper";
 
@@ -43,7 +44,7 @@ public final class CrashRecoveryHelper {
     private final ConnectivityModuleConnector mConnectivityModuleConnector;
 
 
-    /** @hide */
+    @Hide
     public CrashRecoveryHelper(@NonNull Context context) {
         mContext = context;
         mConnectivityModuleConnector = ConnectivityModuleConnector.getInstance();

@@ -18,6 +18,7 @@ package com.android.server.backup.crossplatform;
 
 import static com.android.server.backup.UserBackupManagerService.CROSS_PLATFORM_MANIFEST_VERSION;
 
+import android.annotation.Hide;
 import android.app.backup.FullBackup.BackupScheme.PlatformSpecificParams;
 import android.content.pm.PackageInfo;
 import android.util.StringBuilderPrinter;
@@ -31,9 +32,8 @@ import java.util.List;
 /**
  * The cross-platform manifest contains metadata that is used during the transfer of data to and
  * from a non-Android platform.
- *
- * @hide
  */
+@Hide
 public class CrossPlatformManifest {
     private final String mPackageName;
     private final String mPlatform;

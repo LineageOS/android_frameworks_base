@@ -16,15 +16,15 @@
 
 package com.android.server.appop;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.util.Map;
 
 /**
  * In-process api for app-ops migration.
- *
- * @hide
  */
+@Hide
 public interface AppOpMigrationHelper {
 
     /**

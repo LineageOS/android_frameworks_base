@@ -16,6 +16,7 @@
 
 package com.android.server.voiceinteraction;
 
+import android.annotation.Hide;
 import android.hardware.soundtrigger.SoundTrigger.Keyphrase;
 import android.hardware.soundtrigger.SoundTrigger.KeyphraseSoundModel;
 
@@ -27,8 +28,8 @@ import java.io.PrintWriter;
  * This interface only supports one keyphrase per {@link KeyphraseSoundModel}.
  * The non-update methods are uniquely keyed on fields of the first keyphrase
  * {@link KeyphraseSoundModel#getKeyphrases()}.
- * @hide
  */
+@Hide
 public interface IEnrolledModelDb {
 
     //TODO(273286174): We only support one keyphrase currently.

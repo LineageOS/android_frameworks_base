@@ -20,6 +20,7 @@ import static android.text.format.DateUtils.MINUTE_IN_MILLIS;
 
 import static com.android.server.utils.quota.Uptc.string;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.AlarmManager;
@@ -61,9 +62,8 @@ import com.android.server.utils.AlarmQueue;
  * applied, then only one category is needed.
  *
  * Note: all limits are enforced per category unless explicitly stated otherwise.
- *
- * @hide
  */
+@Hide
 abstract class QuotaTracker {
     private static final String TAG = QuotaTracker.class.getSimpleName();
     private static final boolean DEBUG = false;

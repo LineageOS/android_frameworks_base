@@ -28,6 +28,7 @@ import static com.android.internal.util.FrameworkStatsLog.HOTWORD_AUDIO_EGRESS_E
 import static com.android.internal.util.FrameworkStatsLog.HOTWORD_AUDIO_EGRESS_EVENT_REPORTED__EVENT__STARTED;
 import static com.android.server.voiceinteraction.HotwordDetectionConnection.DEBUG;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.AppOpsManager;
 import android.os.ParcelFileDescriptor;
@@ -53,9 +54,8 @@ import java.util.concurrent.Executors;
  * lifetime of the {@link ParcelFileDescriptor}s and ensures that the flow of data is in the right
  * direction from the {@link android.service.voice.HotwordDetectionService} to the client (i.e., the
  * voice interactor).
- *
- * @hide
  */
+@Hide
 final class HotwordAudioStreamCopier {
 
     private static final String TAG = "HotwordAudioStreamCopier";

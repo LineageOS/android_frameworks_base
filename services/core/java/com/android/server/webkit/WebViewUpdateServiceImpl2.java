@@ -15,6 +15,7 @@
  */
 package com.android.server.webkit;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager.NameNotFoundException;
@@ -63,9 +64,8 @@ import java.util.List;
  * implementation (from Settings), getting information about the current WebView implementation (for
  * loading WebView into an app process), or notifying the service about Relro creation being
  * completed.
- *
- * @hide
  */
+@Hide
 class WebViewUpdateServiceImpl2 {
     private static final String TAG = WebViewUpdateServiceImpl2.class.getSimpleName();
 

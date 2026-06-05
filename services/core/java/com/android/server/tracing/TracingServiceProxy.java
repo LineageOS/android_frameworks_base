@@ -23,6 +23,7 @@ import static com.android.internal.util.FrameworkStatsLog.TRACING_SERVICE_REPORT
 import static com.android.internal.util.FrameworkStatsLog.TRACING_SERVICE_REPORT_EVENT__EVENT__TRACING_SERVICE_REPORT_SVC_PERM_MISSING;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.ComponentName;
 import android.content.Context;
@@ -57,9 +58,8 @@ import java.io.IOException;
  * other components (e.g. system tracing app Traceur, trace reporting apps).
  *
  * Access to this service is restricted via SELinux. Normal apps do not have access.
- *
- * @hide
  */
+@Hide
 public class TracingServiceProxy extends SystemService {
     public static final String TRACING_SERVICE_PROXY_BINDER_NAME = "tracing.proxy";
     private static final String TAG = "TracingServiceProxy";

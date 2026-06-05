@@ -20,6 +20,8 @@ import static android.os.PowerManager.SOUND_TRIGGER_MODE_ALL_DISABLED;
 import static android.os.PowerManager.SOUND_TRIGGER_MODE_ALL_ENABLED;
 import static android.os.PowerManager.SOUND_TRIGGER_MODE_CRITICAL_ONLY;
 
+import android.annotation.Hide;
+
 import com.android.internal.annotations.GuardedBy;
 import com.android.server.utils.EventLogger;
 
@@ -35,9 +37,8 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Manages device state events which require pausing SoundTrigger recognition
- *
- * @hide
  */
+@Hide
 public class DeviceStateHandler implements PhoneCallStateHandler.Callback {
 
     public static final long CALL_INACTIVE_MSG_DELAY_MS = 1000;

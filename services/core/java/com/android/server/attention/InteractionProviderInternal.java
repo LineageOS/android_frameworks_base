@@ -15,13 +15,14 @@
  */
 
 package com.android.server.attention;
+import android.annotation.Hide;
+
 
 /**
  * Local system service implementation for interaction provider service. This will be used by system
  * services to provide interaction data to the attention manager service.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class InteractionProviderInternal {
     /**
      * Register provider hooks that will be used to fetch user interaction information by the

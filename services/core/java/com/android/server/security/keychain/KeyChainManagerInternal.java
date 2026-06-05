@@ -16,6 +16,7 @@
 
 package com.android.server.security.keychain;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.ServiceSpecificException;
@@ -23,8 +24,9 @@ import android.security.keymaster.KeymasterCertificateChain;
 import android.security.keystore.KeyGenParameterSpec;
 
 /**
- * @hide Provides APIs for the DevicePolicyManagerService. Only for use within the system server.
+ * Provides APIs for the DevicePolicyManagerService. Only for use within the system server.
  */
+@Hide
 public abstract class KeyChainManagerInternal {
 
     /**
