@@ -282,4 +282,9 @@ public class NoOpAudioSystemAdapter extends AudioSystemAdapter {
             List<AudioMixerAttributes> mixerAttrList) {
         return AudioSystem.AUDIO_STATUS_OK;
     }
+
+    @Override
+    public List<android.media.audiopolicy.AudioMix> getRegisteredPolicyMixes() {
+        return Collections.emptyList();
+    }
 }

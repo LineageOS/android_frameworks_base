@@ -38,6 +38,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.spy;
@@ -1017,5 +1018,25 @@ public class AudioServiceTest {
                 mAudioService.isStreamMute(STREAM_MUSIC));
         Assert.assertFalse("STREAM_NOTIFICATION should remain unmuted",
                 mAudioService.isStreamMute(STREAM_NOTIFICATION));
+    }
+
+    @Test
+    public void testGetRegisteredPolicyMixes_withoutPermission_throwsSecurityException() {
+        doThrow(new SecurityException("Permission denied"))
+                .when(mMockPermissionEnforcer)
+                .enforcePermission(eq(android.Manifest.permission.MODIFY_AUDIO_ROUTING),
+                        any(android.content.AttributionSource.class));
+        doThrow(new SecurityException("Permission denied"))
+                .when(mMockPermissionEnforcer)
+                .enforcePermission(eq(android.Manifest.permission.MODIFY_AUDIO_ROUTING),
+                        anyInt(), anyInt());
+
+        Assert.assertThrows(SecurityException.class,
+                () -> mAudioService.getRegisteredPolicyMixes());
+    }
+
+    @Test
+    public void testGetRegisteredPolicyMixes_withPermission_succeeds() {
+        Assert.assertNotNull(mAudioService.getRegisteredPolicyMixes());
     }
 }

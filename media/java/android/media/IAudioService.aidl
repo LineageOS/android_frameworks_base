@@ -407,6 +407,7 @@ interface IAudioService {
 
     oneway void unregisterAudioPolicyAsync(in IAudioPolicyCallback pcb);
 
+    @EnforcePermission("MODIFY_AUDIO_ROUTING")
     List<AudioMix> getRegisteredPolicyMixes();
 
     void unregisterAudioPolicy(in IAudioPolicyCallback pcb);
