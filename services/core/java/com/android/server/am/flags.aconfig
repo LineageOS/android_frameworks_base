@@ -324,13 +324,6 @@ flag {
 }
 
 flag {
-    name: "defer_service_restart_when_frozen"
-    namespace: "backstage_power"
-    description: "Defer service restart if all its binding clients are frozen."
-    bug: "478967958"
-}
-
-flag {
     name: "incremental_has_above_client"
     namespace: "backstage_power"
     description: "Enable incremental reference counting (O(1)) for hasAboveClient state management for shadow-verification against existing connection scanning (O(N))."

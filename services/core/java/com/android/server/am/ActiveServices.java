@@ -6056,8 +6056,7 @@ public final class ActiveServices {
         }
         // Don't restart yet if all auto-create clients are frozen and no
         // explicit start request exists.
-        if (Flags.deferServiceRestartWhenFrozen()
-                && needed == ServiceRecord.NEEDED_BY_AUTO_CREATE
+        if (needed == ServiceRecord.NEEDED_BY_AUTO_CREATE
                 && !r.hasNonFrozenAutoCreateConnections()) {
             Slog.d(TAG_SERVICE, "Delaying restart of " + r + " because all clients are frozen");
             return;
@@ -6084,9 +6083,6 @@ public final class ActiveServices {
      * that were deferred due to the client being frozen.
      */
     void onProcessUnfrozenLocked(@NonNull ProcessServiceRecord psr) {
-        if (!Flags.deferServiceRestartWhenFrozen()) {
-            return;
-        }
         final long now = SystemClock.uptimeMillis();
         for (int i = 0; i < psr.numberOfConnections(); i++) {
             final ConnectionRecord cr = psr.getConnectionAt(i);
