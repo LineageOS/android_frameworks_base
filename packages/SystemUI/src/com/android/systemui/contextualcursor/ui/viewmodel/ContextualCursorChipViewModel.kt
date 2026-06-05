@@ -23,7 +23,7 @@ import com.android.systemui.contextualcursor.domain.interactor.ContextualCursorI
 import com.android.systemui.contextualcursor.domain.interactor.ContextualCursorInteractor.EntryPointType
 import com.android.systemui.contextualcursor.domain.interactor.ContextualCursorInteractor.StatusIconState
 import com.android.systemui.statusbar.quickactions.popups.ui.viewmodel.StatusBarPopupChipViewModel
-import com.android.systemui.statusbar.quickactions.shared.model.ChipContent
+import com.android.systemui.statusbar.quickactions.shared.model.LaunchChipContent
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
 import dagger.assisted.AssistedFactory
@@ -48,7 +48,7 @@ constructor(private val optionalContextualCursorInteractor: Optional<ContextualC
     private fun StatusIconState.toChipModel() =
         QuickActionChipModel.LaunchChip(
             chipId = QuickActionChipId.ContextualCursor,
-            chipContent = ChipContent.IconOnly(icon),
+            chipContent = LaunchChipContent.IconOnly(icon),
             onClick = { context ->
                 optionalContextualCursorInteractor.ifPresent {
                     it.onUserTrigger(

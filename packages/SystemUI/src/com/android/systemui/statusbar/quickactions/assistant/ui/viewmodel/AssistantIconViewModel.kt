@@ -25,7 +25,7 @@ import com.android.systemui.res.R
 import com.android.systemui.statusbar.quickactions.assistant.domain.interactor.AssistantIconInteractor
 import com.android.systemui.statusbar.quickactions.assistant.shared.model.AssistantIconSharedModel
 import com.android.systemui.statusbar.quickactions.popups.ui.viewmodel.StatusBarPopupChipViewModel
-import com.android.systemui.statusbar.quickactions.shared.model.ChipContent
+import com.android.systemui.statusbar.quickactions.shared.model.LaunchChipContent
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
 import dagger.assisted.AssistedFactory
@@ -67,7 +67,7 @@ fun AssistantIconSharedModel.toLaunchChipModel(
         QuickActionChipModel.LaunchChip(
             chipId = QuickActionChipId.AssistantIcon,
             chipContent =
-                ChipContent.IconOnly(
+                LaunchChipContent.IconOnly(
                     Icon.Resource(resId = R.drawable.ic_assistant_icon, contentDescription = null)
                 ),
             onClick = startAssistant,

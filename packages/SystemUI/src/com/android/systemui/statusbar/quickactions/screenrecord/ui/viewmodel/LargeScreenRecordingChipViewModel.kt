@@ -27,8 +27,8 @@ import com.android.systemui.screenrecord.shared.model.ScreenRecordingStatus
 import com.android.systemui.statusbar.chips.ui.model.Chronometer
 import com.android.systemui.statusbar.chips.ui.model.EventTime
 import com.android.systemui.statusbar.quickactions.popups.ui.viewmodel.StatusBarPopupChipViewModel
-import com.android.systemui.statusbar.quickactions.shared.model.ChipContent
 import com.android.systemui.statusbar.quickactions.shared.model.ChipIcon
+import com.android.systemui.statusbar.quickactions.shared.model.PopupChipContent
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
 import com.android.systemui.statusbar.quickactions.ui.compose.ChipColors
@@ -89,7 +89,7 @@ constructor(
                 QuickActionChipModel.PopupChip(
                     chipId = QuickActionChipId.ScreenRecording,
                     icons = emptyList(),
-                    chipContent = ChipContent.Text((timeValue ?: 0L).toString()),
+                    chipContent = PopupChipContent.Text((timeValue ?: 0L).toString()),
                     colors = ChipColors.AvControlsTheme,
                     contentDescription =
                         ContentDescription.Resource(R.string.screenrecord_start_description),
@@ -111,7 +111,7 @@ constructor(
                             )
                         ),
                     chipContent =
-                        ChipContent.Timer(
+                        PopupChipContent.Timer(
                             chronometer =
                                 Chronometer.Running(
                                     eventTime =

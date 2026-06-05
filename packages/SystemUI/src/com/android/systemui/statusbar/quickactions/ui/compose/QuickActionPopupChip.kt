@@ -64,8 +64,8 @@ import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.chips.ui.viewmodel.rememberChronometerState
-import com.android.systemui.statusbar.quickactions.shared.model.ChipContent
 import com.android.systemui.statusbar.quickactions.shared.model.ChipIcon
+import com.android.systemui.statusbar.quickactions.shared.model.PopupChipContent
 
 /**
  * A clickable chip that can show an anchored popup containing relevant system controls. The chip
@@ -75,7 +75,7 @@ import com.android.systemui.statusbar.quickactions.shared.model.ChipIcon
 @Composable
 fun QuickActionPopupChip(
     isSelected: Boolean,
-    chipContent: ChipContent?,
+    chipContent: PopupChipContent?,
     icons: List<ChipIcon>,
     colors: ChipColors,
     contentDescription: ContentDescription?,
@@ -88,8 +88,8 @@ fun QuickActionPopupChip(
             start = 4.dp,
             end =
                 if (
-                    (chipContent is ChipContent.Text || chipContent is ChipContent.Timer) &&
-                        icons.isNotEmpty()
+                    (chipContent is PopupChipContent.Text ||
+                        chipContent is PopupChipContent.Timer) && icons.isNotEmpty()
                 )
                     8.dp
                 else 4.dp,
@@ -138,10 +138,10 @@ fun QuickActionPopupChip(
             ChipIcons(chipIcons = icons, colors = colors, isSelected = isSelected)
 
             when (chipContent) {
-                is ChipContent.Text -> {
+                is PopupChipContent.Text -> {
                     ChipText(text = chipContent.text, colors = colors, isSelected = isSelected)
                 }
-                is ChipContent.Timer -> {
+                is PopupChipContent.Timer -> {
                     val timerState =
                         rememberChronometerState(
                             chronometer = chipContent.chronometer,
@@ -159,7 +159,7 @@ fun QuickActionPopupChip(
                         )
                     }
                 }
-                is ChipContent.IconOnly -> {
+                is PopupChipContent.IconOnly -> {
                     Icon(
                         icon = chipContent.icon,
                         modifier = Modifier.size(13.3.dp).clickable { onClick() },

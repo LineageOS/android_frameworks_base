@@ -42,10 +42,9 @@ import com.android.systemui.common.ui.compose.load
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.shade.ui.composable.ChipHighlightModel
 import com.android.systemui.shade.ui.composable.ShadeHighlightChip
-import com.android.systemui.statusbar.chips.ui.viewmodel.rememberChronometerState
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.DesktopStatusBar
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.WithAdaptiveTint
-import com.android.systemui.statusbar.quickactions.shared.model.ChipContent
+import com.android.systemui.statusbar.quickactions.shared.model.LaunchChipContent
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
 import com.android.systemui.statusbar.shared.ui.compose.StatusBarIcon
 
@@ -53,7 +52,7 @@ import com.android.systemui.statusbar.shared.ui.compose.StatusBarIcon
 @Composable
 fun QuickActionLaunchChip(
     isSelected: Boolean,
-    chipContent: ChipContent,
+    chipContent: LaunchChipContent,
     chipId: QuickActionChipId,
     contentDescription: ContentDescription?,
     onClick: () -> Unit,
@@ -102,24 +101,14 @@ fun QuickActionLaunchChip(
             contentPadding = PaddingValues(0.dp),
         ) {
             when (chipContent) {
-                is ChipContent.IconOnly ->
+                is LaunchChipContent.IconOnly ->
                     StatusBarIcon(
                         icon = chipContent.icon,
                         tint = tint,
                         modifier = Modifier.align(Alignment.CenterVertically),
                     )
-                is ChipContent.Text ->
+                is LaunchChipContent.Text ->
                     Text(text = chipContent.text, color = tint, style = chipTextStyle)
-                is ChipContent.Timer -> {
-                    val timerState =
-                        rememberChronometerState(
-                            chronometer = chipContent.chronometer,
-                            timeSource = chipContent.timeSource,
-                        )
-                    timerState.currentTimeText?.let {
-                        Text(text = it, color = tint, style = chipTextStyle)
-                    }
-                }
             }
         }
     }

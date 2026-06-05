@@ -30,7 +30,7 @@ import com.android.systemui.screenrecord.shared.model.ScreenRecordingStatus.Star
 import com.android.systemui.screenrecord.shared.model.ScreenRecordingStatus.Stopped
 import com.android.systemui.statusbar.chips.ui.model.Chronometer
 import com.android.systemui.statusbar.chips.ui.model.EventTime
-import com.android.systemui.statusbar.quickactions.shared.model.ChipContent
+import com.android.systemui.statusbar.quickactions.shared.model.PopupChipContent
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
 import com.android.systemui.testKosmos
@@ -95,7 +95,7 @@ class LargeScreenRecordingChipViewModelTest : SysuiTestCase() {
             assertThat(latest).isInstanceOf(QuickActionChipModel.PopupChip::class.java)
             val popupChip = latest as QuickActionChipModel.PopupChip
             assertThat(popupChip.chipId).isEqualTo(QuickActionChipId.ScreenRecording)
-            assertThat(popupChip.chipContent).isEqualTo(ChipContent.Text("3"))
+            assertThat(popupChip.chipContent).isEqualTo(PopupChipContent.Text("3"))
             assertThat(popupChip.icons).isEmpty()
         }
 
@@ -113,8 +113,8 @@ class LargeScreenRecordingChipViewModelTest : SysuiTestCase() {
             assertThat(latest).isInstanceOf(QuickActionChipModel.PopupChip::class.java)
             val popupChip = latest as QuickActionChipModel.PopupChip
             assertThat(popupChip.chipId).isEqualTo(QuickActionChipId.ScreenRecording)
-            assertThat(popupChip.chipContent).isInstanceOf(ChipContent.Timer::class.java)
-            val timerContent = popupChip.chipContent as ChipContent.Timer
+            assertThat(popupChip.chipContent).isInstanceOf(PopupChipContent.Timer::class.java)
+            val timerContent = popupChip.chipContent as PopupChipContent.Timer
             assertThat(timerContent.chronometer).isInstanceOf(Chronometer.Running::class.java)
             assertThat((timerContent.chronometer as Chronometer.Running).eventTime)
                 .isEqualTo(EventTime.ElapsedRealtime(1000L))

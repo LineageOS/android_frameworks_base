@@ -32,7 +32,7 @@ import com.android.systemui.contextualcursor.domain.interactor.ContextualCursorI
 import com.android.systemui.contextualcursor.domain.interactor.ContextualCursorInteractor.EntryPointType
 import com.android.systemui.contextualcursor.domain.interactor.ContextualCursorInteractor.StatusIconState
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.statusbar.quickactions.shared.model.ChipContent
+import com.android.systemui.statusbar.quickactions.shared.model.LaunchChipContent
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
 import com.android.systemui.testKosmosNew
@@ -89,7 +89,7 @@ class ContextualCursorChipViewModelTest : SysuiTestCase() {
 
             val chip = underTest.chip as QuickActionChipModel.LaunchChip
             assertThat(chip.chipId).isEqualTo(QuickActionChipId.ContextualCursor)
-            assertThat(chip.chipContent).isEqualTo(ChipContent.IconOnly(icon))
+            assertThat(chip.chipContent).isEqualTo(LaunchChipContent.IconOnly(icon))
             assertThat(chip.isSelected).isFalse()
         }
 
