@@ -249,11 +249,14 @@ public final class AccessibilityUtils {
                 .serviceInfo.applicationInfo.targetSdkVersion;
         final boolean requestA11yButton = (accessibilityServiceInfo.flags
                 & AccessibilityServiceInfo.FLAG_REQUEST_ACCESSIBILITY_BUTTON) != 0;
+        final boolean requireShortcut = android.view.accessibility.Flags.newShortcutLifecycle()
+                && (accessibilityServiceInfo.flags & AccessibilityServiceInfo.FLAG_REQUIRE_SHORTCUT)
+                != 0;
 
         if (targetSdk <= Build.VERSION_CODES.Q) {
             return AccessibilityFragmentType.VOLUME_SHORTCUT_TOGGLE;
         }
-        return requestA11yButton
+        return (requestA11yButton || requireShortcut)
                 ? AccessibilityFragmentType.INVISIBLE_TOGGLE
                 : AccessibilityFragmentType.TOGGLE;
     }

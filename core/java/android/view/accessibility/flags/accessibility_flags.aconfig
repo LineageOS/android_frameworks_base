@@ -265,6 +265,12 @@ flag {
     bug: "297595990"
 }
 
+flag {
+    name: "new_shortcut_lifecycle"
+    namespace: "accessibility"
+    description: "Enables the new shortcut-driven lifecycle for AccessibilityServices."
+    bug: "458748524"
+}
 
 flag {
     name: "prevent_leaking_viewrootimpl"
