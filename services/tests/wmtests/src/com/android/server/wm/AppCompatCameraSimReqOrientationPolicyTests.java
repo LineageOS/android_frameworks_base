@@ -28,6 +28,7 @@ import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
 import static android.content.res.Configuration.ORIENTATION_LANDSCAPE;
 import static android.content.res.Configuration.ORIENTATION_PORTRAIT;
+import static android.hardware.camera2.CameraMetadata.LENS_FACING_FRONT;
 import static android.hardware.camera2.CameraMetadata.SCALER_ROTATE_AND_CROP_180;
 import static android.hardware.camera2.CameraMetadata.SCALER_ROTATE_AND_CROP_270;
 import static android.hardware.camera2.CameraMetadata.SCALER_ROTATE_AND_CROP_90;
@@ -880,6 +881,7 @@ public class AppCompatCameraSimReqOrientationPolicyTests extends WindowTestsBase
                     SCALER_ROTATE_AND_CROP_AUTO});
             // Sensor orientations 0 and 180 are landscape, 90 and 270 are portrait.
             setupCameraSensor(90);
+            setupCameraFacing(LENS_FACING_FRONT);
             try {
                 doReturn(mMockCameraCharacteristics).when(mMockCameraManager)
                         .getCameraCharacteristics(anyString());
@@ -896,6 +898,11 @@ public class AppCompatCameraSimReqOrientationPolicyTests extends WindowTestsBase
         private void setupCameraSensor(int sensorOrientation) {
             doReturn(sensorOrientation).when(mMockCameraCharacteristics).get(
                     CameraCharacteristics.SENSOR_ORIENTATION);
+        }
+
+        private void setupCameraFacing(int cameraFacing) {
+            doReturn(cameraFacing).when(mMockCameraCharacteristics).get(
+                    CameraCharacteristics.LENS_FACING);
         }
 
         private void setupHandler() {

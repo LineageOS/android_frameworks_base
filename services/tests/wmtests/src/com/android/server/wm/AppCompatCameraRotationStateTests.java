@@ -18,6 +18,7 @@ package com.android.server.wm;
 
 import static android.content.res.Configuration.ORIENTATION_LANDSCAPE;
 import static android.content.res.Configuration.ORIENTATION_PORTRAIT;
+import static android.hardware.camera2.CameraMetadata.LENS_FACING_FRONT;
 import static android.view.Display.TYPE_EXTERNAL;
 import static android.view.Display.TYPE_INTERNAL;
 import static android.view.Surface.ROTATION_0;
@@ -318,8 +319,8 @@ public class AppCompatCameraRotationStateTests extends WindowTestsBase {
 
         private void setupCameraSensor(int sensorRotation) {
             final CameraStateMonitor.AvailableCameraCharacteristics characteristics =
-                    new CameraStateMonitor.AvailableCameraCharacteristics(new ArraySet<>(),
-                            sensorRotation);
+                    new CameraStateMonitor.AvailableCameraCharacteristics(LENS_FACING_FRONT,
+                            new ArraySet<>(), sensorRotation);
             doReturn(characteristics).when(mCameraStateMonitor)
                     .getAvailableCameraCharacteristics(anyString());
         }
@@ -337,8 +338,8 @@ public class AppCompatCameraRotationStateTests extends WindowTestsBase {
             final ActivityRecord activity = activity().top();
             final String cameraId = "camera";
             doReturn(cameraId).when(mCameraStateMonitor).getCameraId(activity);
-            doReturn(new CameraStateMonitor.AvailableCameraCharacteristics(new ArraySet<>(),
-                    expected ? 90 : 0))
+            doReturn(new CameraStateMonitor.AvailableCameraCharacteristics(LENS_FACING_FRONT,
+                    new ArraySet<>(), expected ? 90 : 0))
                     .when(mCameraStateMonitor).getAvailableCameraCharacteristics(cameraId);
 
             assertEquals(expected, mCameraInfoProvider.isCameraDeviceNaturalOrientationPortrait(

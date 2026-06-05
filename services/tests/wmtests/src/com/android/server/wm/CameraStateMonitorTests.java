@@ -150,6 +150,57 @@ public final class CameraStateMonitorTests extends WindowTestsBase {
         });
     }
 
+    @Test
+    public void testGetCameraFacing_returnsFacing() {
+        runTestScenario((robot) -> {
+            robot.setupCameraCharacteristics(CAMERA_ID_1, CameraCharacteristics.LENS_FACING_BACK,
+                    new int[] { SCALER_ROTATE_AND_CROP_NONE });
+            robot.onCameraOpened(CAMERA_ID_1, TEST_PACKAGE_1);
+
+            robot.checkCameraFacing(CameraCharacteristics.LENS_FACING_BACK);
+        });
+    }
+
+    @Test
+    public void testGetCameraFacing_cameraAvailableButNotOpened_returnsNull() {
+        runTestScenario((robot) -> {
+            robot.setupCameraCharacteristics(CAMERA_ID_1, CameraCharacteristics.LENS_FACING_BACK,
+                    new int[] { SCALER_ROTATE_AND_CROP_NONE });
+            robot.onCameraAvailable(CAMERA_ID_1);
+
+            robot.checkCameraFacing(null);
+        });
+    }
+
+    @Test
+    public void testOnCameraAvailable_fetchesCameraData() {
+        runTestScenario((robot) -> {
+            robot.setupCameraCharacteristics(CAMERA_ID_1, CameraCharacteristics.LENS_FACING_BACK,
+                    new int[] { SCALER_ROTATE_AND_CROP_NONE });
+
+            robot.onCameraAvailable(CAMERA_ID_1);
+
+            robot.onCameraOpened(CAMERA_ID_1, TEST_PACKAGE_1);
+            robot.checkCameraFacing(CameraCharacteristics.LENS_FACING_BACK);
+        });
+    }
+
+    @Test
+    public void testOnCameraRemoved_removesCameraData() {
+        runTestScenario((robot) -> {
+            robot.setupCameraCharacteristics(CAMERA_ID_1, CameraCharacteristics.LENS_FACING_BACK,
+                    new int[] { SCALER_ROTATE_AND_CROP_NONE });
+            robot.onCameraOpened(CAMERA_ID_1, TEST_PACKAGE_1);
+            robot.checkCameraFacing(CameraCharacteristics.LENS_FACING_BACK);
+
+            robot.onCameraRemoved(CAMERA_ID_1);
+
+            // This will try to fetch camera data again and fail because it's removed.
+            robot.setupCameraCharacteristicsForNonExistantCamera(CAMERA_ID_1);
+            robot.checkCameraFacing(null);
+        });
+    }
+
     /**
      * Runs a test scenario providing a Robot.
      */
@@ -240,9 +291,22 @@ public final class CameraStateMonitorTests extends WindowTestsBase {
 
         private void setupCameraCharacteristics(String cameraId, int[] rotateAndCropModes,
                 int sensorOrientation) {
+            setupCameraCharacteristics(cameraId, CameraCharacteristics.LENS_FACING_FRONT,
+                    rotateAndCropModes, sensorOrientation);
+        }
+
+        private void setupCameraCharacteristics(String cameraId, int lensFacing,
+                int[] rotateAndCropModes) {
+            setupCameraCharacteristics(cameraId, lensFacing, rotateAndCropModes, 0);
+        }
+
+        private void setupCameraCharacteristics(String cameraId, int lensFacing,
+                int[] rotateAndCropModes, int sensorOrientation) {
             final CameraCharacteristics cameraCharacteristics = mock(CameraCharacteristics.class);
             doReturn(rotateAndCropModes).when(cameraCharacteristics).get(
                     CameraCharacteristics.SCALER_AVAILABLE_ROTATE_AND_CROP_MODES);
+            doReturn(lensFacing).when(cameraCharacteristics).get(
+                    CameraCharacteristics.LENS_FACING);
             doReturn(sensorOrientation).when(cameraCharacteristics).get(
                     CameraCharacteristics.SENSOR_ORIENTATION);
             try {
@@ -250,6 +314,17 @@ public final class CameraStateMonitorTests extends WindowTestsBase {
                         .getCameraCharacteristics(eq(cameraId));
             } catch (Exception e) {
                 throw new AssertionError("Unable to setup supported camera compat modes.", e);
+            }
+        }
+
+        private void setupCameraCharacteristicsForNonExistantCamera(String cameraId) {
+            try {
+                doAnswer(invocation -> {
+                    throw new android.hardware.camera2.CameraAccessException(
+                            android.hardware.camera2.CameraAccessException.CAMERA_DISCONNECTED);
+                }).when(mMockCameraManager).getCameraCharacteristics(eq(cameraId));
+            } catch (Exception e) {
+                throw new AssertionError("Unable to setup mock camera manager.", e);
             }
         }
 
@@ -292,6 +367,14 @@ public final class CameraStateMonitorTests extends WindowTestsBase {
             mCameraAvailabilityCallback.onCameraClosed(cameraId);
         }
 
+        private void onCameraAvailable(@NonNull String cameraId) {
+            mCameraAvailabilityCallback.onCameraAvailable(cameraId);
+        }
+
+        private void onCameraRemoved(@NonNull String cameraId) {
+            mCameraAvailabilityCallback.onCameraRemoved(cameraId);
+        }
+
         private void checkCameraRegisteresAsOpenedForCanClosePolicy(boolean expectedIsOpened) {
             assertEquals(expectedIsOpened, getCameraStateMonitor().isCameraRunningForActivity(
                     activity().top()));
@@ -320,6 +403,10 @@ public final class CameraStateMonitorTests extends WindowTestsBase {
         private void checkIsRotateAndCropModeSupported(int rotateAndCropMode, boolean expected) {
             assertEquals(expected, getCameraStateMonitor().isRotateAndCropModeSupported(
                     activity().top(), rotateAndCropMode));
+        }
+
+        private void checkCameraFacing(Integer expectedFacing) {
+            assertEquals(expectedFacing, getCameraStateMonitor().getCameraFacing(activity().top()));
         }
 
         private void waitHandlerIdle() {
