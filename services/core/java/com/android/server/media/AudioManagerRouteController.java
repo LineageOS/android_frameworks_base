@@ -179,6 +179,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
     // Whether this is a TV device.
     private final boolean mIsTv;
 
+    // Whether this is a PC device.
+    private final boolean mIsPc;
+
     // Get the singleton AudioManagerRouteController. Create a new one if it's not available yet.
     public static AudioManagerRouteController getInstance(
             @NonNull Context context,
@@ -241,6 +244,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
         mHandler = new Handler(Objects.requireNonNull(looper));
         mStrategyForMedia = Objects.requireNonNull(strategyForMedia);
         mIsTv = mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK);
+        mIsPc = mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_PC);
 
         mBuiltInSpeakerSuitabilityStatus =
                 DeviceRouteController.getBuiltInSpeakerSuitabilityStatus(mContext);
@@ -997,13 +1001,17 @@ import java.util.concurrent.CopyOnWriteArrayList;
                     // that the default routing logic from the audio framework kicks in. As a result
                     // of this, when the user connects a bluetooth device or a wired headset, the
                     // new device becomes the active route, which is the traditional behavior.
-                    if (Flags.enableRemovePreferredDeviceFixes()) {
-                        if (mActiveAudioRoutingPolicyOnHandler) {
+                    // For PC/laptop form factors, we do not want the active routing policy to be
+                    // cleared on device connection, as we prefer to preserve the current routing.
+                    if (!mIsPc) {
+                        if (Flags.enableRemovePreferredDeviceFixes()) {
+                            if (mActiveAudioRoutingPolicyOnHandler) {
+                                mAudioManager.removePreferredDeviceForStrategy(mStrategyForMedia);
+                                mActiveAudioRoutingPolicyOnHandler = false;
+                            }
+                        } else {
                             mAudioManager.removePreferredDeviceForStrategy(mStrategyForMedia);
-                            mActiveAudioRoutingPolicyOnHandler = false;
                         }
-                    } else {
-                        mAudioManager.removePreferredDeviceForStrategy(mStrategyForMedia);
                     }
                     rebuildAvailableRoutesAndNotify();
                     break;

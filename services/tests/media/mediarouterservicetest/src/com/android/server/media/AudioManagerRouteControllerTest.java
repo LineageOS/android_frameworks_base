@@ -43,6 +43,7 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.media.AudioDeviceAttributes;
 import android.media.AudioDeviceCallback;
@@ -72,19 +73,41 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.Timeout;
 import org.junit.runner.RunWith;
-import org.junit.runners.JUnit4;
+import org.junit.runners.Parameterized;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-@RunWith(JUnit4.class)
+@RunWith(Parameterized.class)
 public class AudioManagerRouteControllerTest {
+    private enum FormFactor {
+        MOBILE,
+        PC,
+        TV
+    }
+
+    @Parameterized.Parameters(name = "formFactor={0}")
+    public static Collection<Object[]> data() {
+        return Arrays.asList(new Object[][] {
+                { FormFactor.MOBILE },
+                { FormFactor.PC },
+                { FormFactor.TV }
+        });
+    }
+
+    private final FormFactor mFormFactor;
+
+    public AudioManagerRouteControllerTest(FormFactor formFactor) {
+        mFormFactor = formFactor;
+    }
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
     @Rule public Timeout globalTimeout = Timeout.seconds(5);
 
@@ -172,8 +195,13 @@ public class AudioManagerRouteControllerTest {
         // concrete class is package private, so we just return the application info through the
         // mock.
         when(mMockContext.getApplicationInfo()).thenReturn(mRealContext.getApplicationInfo());
-        // Needed to check if it is a TV device.
-        when(mMockContext.getPackageManager()).thenReturn(mRealContext.getPackageManager());
+        // Mock as a TV or PC device based on parameterized formfactor.
+        PackageManager mockPackageManager = Mockito.mock(PackageManager.class);
+        when(mockPackageManager.hasSystemFeature(PackageManager.FEATURE_PC))
+                .thenReturn(mFormFactor == FormFactor.PC);
+        when(mockPackageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK))
+                .thenReturn(mFormFactor == FormFactor.TV);
+        when(mMockContext.getPackageManager()).thenReturn(mockPackageManager);
         when(mMockContext.getContentResolver()).thenReturn(mContentResolver);
         mThread = new HandlerThread("AudioManagerRouteControllerTestThread");
         mThread.start();
@@ -300,7 +328,12 @@ public class AudioManagerRouteControllerTest {
         addAvailableAudioDeviceInfo(
                 /* newSelectedDevice= */ FAKE_AUDIO_DEVICE_INFO_WIRED_HEADSET,
                 /* newAvailableDevices...= */ FAKE_AUDIO_DEVICE_INFO_BLUETOOTH_A2DP);
-        verify(mMockAudioManager).removePreferredDeviceForStrategy(mMediaAudioProductStrategy);
+
+        if (mFormFactor == FormFactor.PC) {
+            verify(mMockAudioManager, never()).removePreferredDeviceForStrategy(any());
+        } else {
+            verify(mMockAudioManager).removePreferredDeviceForStrategy(mMediaAudioProductStrategy);
+        }
     }
 
     @Test
