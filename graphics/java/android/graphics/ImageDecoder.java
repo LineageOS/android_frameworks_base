@@ -1746,8 +1746,17 @@ public final class ImageDecoder implements AutoCloseable {
         if (mPostProcessor != null) {
             flags |= DecodeOptions.HAS_POST_PROCESS;
         }
-        if (isP010SupportedForHEVC()) {
-            flags |= DecodeOptions.P10_SUPPORTED;
+        if (mMimeType != null) {
+            boolean p010Supported = false;
+            if (mMimeType.equalsIgnoreCase("image/avif")) {
+                p010Supported = isP010SupportedForAV1();
+            } else if (mMimeType.equalsIgnoreCase("image/heif")
+                    || mMimeType.equalsIgnoreCase("image/heic")) {
+                p010Supported = isP010SupportedForHEVC();
+            }
+            if (p010Supported) {
+                flags |= DecodeOptions.P10_SUPPORTED;
+            }
         }
         if (nIsF16Supported()) {
             flags |= DecodeOptions.F16_HARDWARE_SUPPORTED;
@@ -2215,6 +2224,7 @@ public final class ImageDecoder implements AutoCloseable {
             return sIsP010SupportedForHEVC;
         }
     }
+
 
     /**
      * Checks if the device supports decoding 10-bit for the given mime type.
