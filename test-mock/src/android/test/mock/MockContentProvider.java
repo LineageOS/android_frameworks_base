@@ -16,6 +16,7 @@
 
 package android.test.mock;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.AttributionSource;
@@ -241,9 +242,7 @@ public class MockContentProvider extends ContentProvider {
         throw new UnsupportedOperationException("unimplemented mock method");
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @SuppressWarnings("deprecation")
     public void getTypeAsync(Uri uri, RemoteCallback remoteCallback) {
         AsyncTask.SERIAL_EXECUTOR.execute(() -> {
@@ -258,9 +257,7 @@ public class MockContentProvider extends ContentProvider {
         throw new UnsupportedOperationException("unimplemented mock method");
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @SuppressWarnings("deprecation")
     public void getTypeAnonymousAsync(Uri uri, RemoteCallback remoteCallback) {
         AsyncTask.SERIAL_EXECUTOR.execute(() -> {
@@ -309,9 +306,7 @@ public class MockContentProvider extends ContentProvider {
         throw new UnsupportedOperationException("unimplemented mock method");
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public Bundle call(String method, String request, Bundle args) {
         throw new UnsupportedOperationException("unimplemented mock method call");
@@ -327,9 +322,7 @@ public class MockContentProvider extends ContentProvider {
         throw new UnsupportedOperationException("unimplemented mock method call");
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @SuppressWarnings("deprecation")
     public void canonicalizeAsync(Uri uri, RemoteCallback callback) {
         AsyncTask.SERIAL_EXECUTOR.execute(() -> {
@@ -339,9 +332,7 @@ public class MockContentProvider extends ContentProvider {
         });
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @SuppressWarnings("deprecation")
     public void uncanonicalizeAsync(Uri uri, RemoteCallback callback) {
         AsyncTask.SERIAL_EXECUTOR.execute(() -> {
@@ -351,14 +342,12 @@ public class MockContentProvider extends ContentProvider {
         });
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean refresh(Uri url, Bundle args) {
         throw new UnsupportedOperationException("unimplemented mock method call");
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int checkUriPermission(@NonNull Uri uri, int uid, @Intent.AccessUriMode int modeFlags) {
         throw new UnsupportedOperationException("unimplemented mock method call");
@@ -368,17 +357,14 @@ public class MockContentProvider extends ContentProvider {
      * Returns IContentProvider which calls back same methods in this class.
      * By overriding this class, we avoid the mechanism hidden behind ContentProvider
      * (IPC, etc.)
-     *
-     * @hide
      */
+    @Hide
     @Override
     public final IContentProvider getIContentProvider() {
         return mIContentProvider;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public IBinder getIContentProviderBinder() {
         return new Binder();
     }

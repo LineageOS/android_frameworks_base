@@ -1,5 +1,7 @@
+
 /**
  * Utility classes supporting the junit test framework.
- * @hide
  */
+@Hide
 package junit.textui;
+import android.annotation.Hide;

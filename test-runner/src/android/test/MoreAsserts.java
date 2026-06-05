@@ -16,6 +16,8 @@
 
 package android.test;
 
+import android.annotation.Hide;
+
 import junit.framework.Assert;
 
 import java.util.Arrays;
@@ -131,10 +133,11 @@ public final class MoreAsserts {
     }
 
     /**
-     * @hide Asserts that array {@code actual} is the same size and every element equals
+     * Asserts that array {@code actual} is the same size and every element equals
      * those in array {@code expected}. On failure, message indicates first
      * specific element mismatch.
      */
+    @Hide
     public static void assertEquals(
             String message, long[] expected, long[] actual) {
         if (expected.length != actual.length) {
@@ -148,10 +151,11 @@ public final class MoreAsserts {
     }
 
     /**
-     * @hide Asserts that array {@code actual} is the same size and every element equals
+     * Asserts that array {@code actual} is the same size and every element equals
      * those in array {@code expected}. On failure, message indicates first
      * specific element mismatch.
      */
+    @Hide
     public static void assertEquals(long[] expected, long[] actual) {
         assertEquals(null, expected, actual);
     }

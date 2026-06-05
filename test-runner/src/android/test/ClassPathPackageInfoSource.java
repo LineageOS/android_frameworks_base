@@ -16,6 +16,7 @@
 
 package android.test;
 
+import android.annotation.Hide;
 import android.util.Log;
 import dalvik.system.DexFile;
 
@@ -30,9 +31,8 @@ import java.util.regex.Pattern;
 
 /**
  * Generate {@link ClassPathPackageInfo}s by scanning apk paths.
- *
- * @hide Not needed for 1.0 SDK.
  */
+@Hide
 @Deprecated
 public class ClassPathPackageInfoSource {
 

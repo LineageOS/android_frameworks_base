@@ -1,11 +1,14 @@
 package junit.runner;
+
+import android.annotation.Hide;
+
 /**
  * A listener interface for observing the
  * execution of a test run. Unlike TestListener,
  * this interface using only primitive objects,
  * making it suitable for remote test execution.
- * @hide - Not needed for 1.0 SDK
  */
+@Hide
  public interface TestRunListener {
      /* test status constants*/
      public static final int STATUS_ERROR= 1;

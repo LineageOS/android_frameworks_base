@@ -31,6 +31,10 @@ java_sdk_library {
         ":frameworks-base-test-junit-runner",
     ],
 
+    libs: [
+        "framework-annotations-lib",
+    ],
+
     errorprone: {
         javacflags: ["-Xep:DepAnn:ERROR"],
     },
@@ -82,6 +86,7 @@ java_library {
     libs: [
         "android.test.base_static",
         "android.test.mock.stubs",
+        "framework-annotations-lib",
         "junit",
     ],
 }

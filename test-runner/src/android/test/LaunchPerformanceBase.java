@@ -16,6 +16,7 @@
 
 package android.test;
 
+import android.annotation.Hide;
 import android.app.Instrumentation;
 import android.content.Intent;
 import android.os.Bundle;
@@ -27,7 +28,7 @@ import android.os.Bundle;
 @Deprecated
 public class LaunchPerformanceBase extends Instrumentation {
 
-    /** @hide */
+    @Hide
     public static final String LOG_TAG = "Launch Performance";
 
     protected Bundle mResults;
