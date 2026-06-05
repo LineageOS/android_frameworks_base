@@ -5961,6 +5961,7 @@
   <java-symbol name="customColorSurfaceEffect2" type="color"/>
   <java-symbol name="customColorSurfaceEffect3" type="color"/>
   <java-symbol name="customColorSurfaceEffect0Fallback" type="color"/>
+  <java-symbol name="customColorSurfaceEffect4" type="color"/>
 
   <java-symbol name="system_brand_a_light" type="color"/>
   <java-symbol name="system_brand_b_light" type="color"/>
@@ -5983,6 +5984,7 @@
   <java-symbol name="system_surface_effect_1_light" type="color"/>
   <java-symbol name="system_surface_effect_2_light" type="color"/>
   <java-symbol name="system_surface_effect_3_light" type="color"/>
+  <java-symbol name="system_surface_effect_4_light" type="color"/>
   <java-symbol name="system_theme_app_light" type="color"/>
   <java-symbol name="system_theme_app_ring_light" type="color"/>
   <java-symbol name="system_theme_notif_light" type="color"/>
@@ -6011,6 +6013,7 @@
   <java-symbol name="system_surface_effect_1_dark" type="color"/>
   <java-symbol name="system_surface_effect_2_dark" type="color"/>
   <java-symbol name="system_surface_effect_3_dark" type="color"/>
+  <java-symbol name="system_surface_effect_4_dark" type="color"/>
   <java-symbol name="system_theme_app_dark" type="color"/>
   <java-symbol name="system_theme_app_ring_dark" type="color"/>
   <java-symbol name="system_theme_notif_dark" type="color"/>

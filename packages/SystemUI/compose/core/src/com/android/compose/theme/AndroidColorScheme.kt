@@ -83,6 +83,7 @@ class AndroidColorScheme(
     val surfaceEffect2: Color,
     val surfaceEffect3: Color,
     val surfaceEffect0Fallback: Color,
+    val surfaceEffect4: Color,
 ) {
     companion object {
         internal fun color(context: Context, @ColorRes id: Int): Color {
@@ -133,6 +134,7 @@ class AndroidColorScheme(
                 surfaceEffect2 = color(context, R.color.customColorSurfaceEffect2),
                 surfaceEffect3 = color(context, R.color.customColorSurfaceEffect3),
                 surfaceEffect0Fallback = color(context, R.color.customColorSurfaceEffect0Fallback),
+                surfaceEffect4 = color(context, R.color.customColorSurfaceEffect4),
             )
         }
     }

@@ -182,6 +182,7 @@
     <color name="customColorSurfaceEffect1">@color/system_surface_effect_1_dark</color>
     <color name="customColorSurfaceEffect2">@color/system_surface_effect_2_dark</color>
     <color name="customColorSurfaceEffect3">@color/system_surface_effect_3_dark</color>
+    <color name="customColorSurfaceEffect4">@color/system_surface_effect_4_dark</color>
     <color name="customColorThemeApp">@color/system_theme_app_dark</color>
     <color name="customColorThemeAppRing">@color/system_theme_app_ring_dark</color>
     <color name="customColorThemeNotif">@color/system_theme_notif_dark</color>
