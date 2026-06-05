@@ -17,6 +17,7 @@
 package android.content.pm;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -167,9 +168,8 @@ public class UserInfo implements Parcelable {
      * has no effect because a user that was created ephemeral can never be made non-ephemeral.
      *
      * {@link #FLAG_EPHEMERAL_ON_CREATE} should NOT be set by client's of user manager
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_EPHEMERAL_ON_CREATE = 0x00002000;
 
     /**
@@ -195,14 +195,11 @@ public class UserInfo implements Parcelable {
      *
      * <p>These users are subject to removal during tests and should not be used on actual devices
      * used by humans.
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_FOR_TESTING = 0x00008000;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(flag = true, prefix = "FLAG_", value = {
             FLAG_PRIMARY,
             FLAG_ADMIN,
@@ -336,9 +333,8 @@ public class UserInfo implements Parcelable {
      *
      * @throws IllegalArgumentException if userInfoFlag is more than one type of user or if it
      *                                  is a SYSTEM user.
-     *
-     * @hide
      */
+    @Hide
     public static @NonNull String getDefaultUserType(@UserInfoFlag int userInfoFlag) {
         if ((userInfoFlag & FLAG_SYSTEM) != 0) {
             throw new IllegalArgumentException("Cannot getDefaultUserType for flags "
@@ -371,9 +367,7 @@ public class UserInfo implements Parcelable {
         return isPrimaryUnlogged();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean isPrimaryUnlogged() {
         return (flags & FLAG_PRIMARY) == FLAG_PRIMARY;
     }
@@ -466,9 +460,8 @@ public class UserInfo implements Parcelable {
      *
      * <p>Should be called by methods that don't need to log (for example, because they're internal
      * to user infra) or already logged (to avoid duplicate entries).
-     *
-     * @hide
      */
+    @Hide
     public boolean isMainUnlogged() {
         return (flags & FLAG_MAIN) == FLAG_MAIN;
     }
@@ -492,8 +485,8 @@ public class UserInfo implements Parcelable {
 
     /**
      * Returns whether the given user type, with the given base set of flags, can be switched to.
-     * @hide
      */
+    @Hide
     public static boolean supportsSwitchTo(String userType, @UserInfoFlag int flags) {
         return ((flags & UserInfo.FLAG_FULL) != 0) || isSwitchableHeadlessSystemUser(userType);
     }
@@ -514,9 +507,8 @@ public class UserInfo implements Parcelable {
      * <p>This method checks if {@link #supportsSwitchTo()} is true AND the user is a full user.
      * It specifically excludes the headless system user, as switching to that user
      * is typically a framework-level operation and not available via the usual switcher UIs.
-     *
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodThrow
     public boolean isUiSwitchableHumanUser() {
         return supportsSwitchTo() && isFull();
@@ -527,8 +519,8 @@ public class UserInfo implements Parcelable {
      *
      * Does not evaluate whether the given userType is a valid profile type or not; userTypes
      * that are not recognized (including non-profile types) will be treated as generic profiles.
-     * @hide
      */
+    @Hide
     public boolean canHaveProfile(String userType) {
         if (!isFull() || isProfile() || isGuest() || isRestricted() || isDemo()) {
             return false;
@@ -614,7 +606,7 @@ public class UserInfo implements Parcelable {
         return "UserInfo{" + id + ":" + name + ":" + Integer.toHexString(flags) + "}";
     }
 
-    /** @hide */
+    @Hide
     public String toFullString() {
         return "UserInfo[id=" + id
                 + ", name=" + name
@@ -626,7 +618,7 @@ public class UserInfo implements Parcelable {
                 + "]";
     }
 
-    /** @hide */
+    @Hide
     public static String flagsToString(int flags) {
         return DebugUtils.flagsToString(UserInfo.class, "FLAG_", flags);
     }

@@ -15,6 +15,7 @@
  */
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -76,83 +77,86 @@ public final class ShortcutInfo implements Parcelable {
 
     private static final int IMPLICIT_RANK_MASK = 0x7fffffff;
 
-    /** @hide */
+    @Hide
     public static final int RANK_CHANGED_BIT = ~IMPLICIT_RANK_MASK;
 
-    /** @hide */
+    @Hide
     public static final int RANK_NOT_SET = Integer.MAX_VALUE;
 
-    /** @hide */
+    @Hide
     public static final int FLAG_DYNAMIC = 1 << 0;
 
-    /** @hide */
+    @Hide
     public static final int FLAG_PINNED = 1 << 1;
 
-    /** @hide */
+    @Hide
     public static final int FLAG_HAS_ICON_RES = 1 << 2;
 
-    /** @hide */
+    @Hide
     public static final int FLAG_HAS_ICON_FILE = 1 << 3;
 
-    /** @hide */
+    @Hide
     public static final int FLAG_KEY_FIELDS_ONLY = 1 << 4;
 
-    /** @hide */
+    @Hide
     public static final int FLAG_MANIFEST = 1 << 5;
 
-    /** @hide */
+    @Hide
     public static final int FLAG_DISABLED = 1 << 6;
 
-    /** @hide */
+    @Hide
     public static final int FLAG_STRINGS_RESOLVED = 1 << 7;
 
-    /** @hide */
+    @Hide
     public static final int FLAG_IMMUTABLE = 1 << 8;
 
-    /** @hide */
+    @Hide
     public static final int FLAG_ADAPTIVE_BITMAP = 1 << 9;
 
-    /** @hide */
+    @Hide
     public static final int FLAG_RETURNED_BY_SERVICE = 1 << 10;
 
-    /** @hide When this is set, the bitmap icon is waiting to be saved. */
+    /**
+     * When this is set, the bitmap icon is waiting to be saved.
+     */
+    @Hide
     public static final int FLAG_ICON_FILE_PENDING_SAVE = 1 << 11;
 
     /**
      * "Shadow" shortcuts are the ones that are restored, but the owner package hasn't been
      * installed yet.
-     * @hide
      */
+    @Hide
     public static final int FLAG_SHADOW = 1 << 12;
 
-    /** @hide */
+    @Hide
     public static final int FLAG_LONG_LIVED = 1 << 13;
 
     /**
      * TODO(b/155135057): This is a quick and temporary fix for b/155135890. ShortcutService doesn't
      *  need to be aware of the outside world. Replace this with a more extensible solution.
-     * @hide
      */
+    @Hide
     public static final int FLAG_CACHED_NOTIFICATIONS = 1 << 14;
 
-    /** @hide */
+    @Hide
     public static final int FLAG_HAS_ICON_URI = 1 << 15;
 
     /**
      * TODO(b/155135057): This is a quick and temporary fix for b/155135890. ShortcutService doesn't
      *  need to be aware of the outside world. Replace this with a more extensible solution.
-     * @hide
      */
+    @Hide
     public static final int FLAG_CACHED_PEOPLE_TILE = 1 << 29;
 
     /**
      * TODO(b/155135057): This is a quick and temporary fix for b/155135890. ShortcutService doesn't
      *  need to be aware of the outside world. Replace this with a more extensible solution.
-     * @hide
      */
+    @Hide
     public static final int FLAG_CACHED_BUBBLES = 1 << 30;
 
-    /** @hide */
+    @Hide
     public static final int FLAG_CACHED_ALL =
             FLAG_CACHED_NOTIFICATIONS | FLAG_CACHED_BUBBLES | FLAG_CACHED_PEOPLE_TILE;
 
@@ -160,9 +164,8 @@ public final class ShortcutInfo implements Parcelable {
      * Bitmask-based flags indicating different states associated with the shortcut. Note that if
      * new value is added here, consider adding also the corresponding string representation and
      * queries in {@link AppSearchShortcutInfo}.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = { "FLAG_" }, value = {
             FLAG_DYNAMIC,
             FLAG_PINNED,
@@ -188,37 +191,37 @@ public final class ShortcutInfo implements Parcelable {
 
     // Cloning options.
 
-    /** @hide */
+    @Hide
     private static final int CLONE_REMOVE_ICON = 1 << 0;
 
-    /** @hide */
+    @Hide
     private static final int CLONE_REMOVE_INTENT = 1 << 1;
 
-    /** @hide */
+    @Hide
     public static final int CLONE_REMOVE_NON_KEY_INFO = 1 << 2;
 
-    /** @hide */
+    @Hide
     public static final int CLONE_REMOVE_RES_NAMES = 1 << 3;
 
-    /** @hide */
+    @Hide
     public static final int CLONE_REMOVE_PERSON = 1 << 4;
 
-    /** @hide */
+    @Hide
     public static final int CLONE_REMOVE_FOR_CREATOR = CLONE_REMOVE_ICON | CLONE_REMOVE_RES_NAMES;
 
-    /** @hide */
+    @Hide
     public static final int CLONE_REMOVE_FOR_LAUNCHER = CLONE_REMOVE_ICON | CLONE_REMOVE_INTENT
             | CLONE_REMOVE_RES_NAMES | CLONE_REMOVE_PERSON;
 
-    /** @hide */
+    @Hide
     public static final int CLONE_REMOVE_FOR_LAUNCHER_APPROVAL = CLONE_REMOVE_INTENT
             | CLONE_REMOVE_RES_NAMES | CLONE_REMOVE_PERSON;
 
-    /** @hide */
+    @Hide
     public static final int CLONE_REMOVE_FOR_APP_PREDICTION = CLONE_REMOVE_ICON
             | CLONE_REMOVE_RES_NAMES;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "CLONE_" }, value = {
             CLONE_REMOVE_ICON,
             CLONE_REMOVE_INTENT,
@@ -286,11 +289,11 @@ public final class ShortcutInfo implements Parcelable {
 
     /**
      * The maximum length of Shortcut ID. IDs will be truncated at this limit.
-     * @hide
      */
+    @Hide
     public static final int MAX_ID_LENGTH = 1000;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "DISABLED_REASON_" }, value = {
             DISABLED_REASON_NOT_DISABLED,
             DISABLED_REASON_BY_APP,
@@ -306,8 +309,8 @@ public final class ShortcutInfo implements Parcelable {
 
     /**
      * Return a label for disabled reasons, which are *not* supposed to be shown to the user.
-     * @hide
      */
+    @Hide
     public static String getDisabledReasonDebugString(@DisabledReason int disabledReason) {
         switch (disabledReason) {
             case DISABLED_REASON_NOT_DISABLED:
@@ -334,9 +337,8 @@ public final class ShortcutInfo implements Parcelable {
      *
      * This method returns localized, user-facing strings, which will be returned by
      * {@link #getDisabledMessage()}.
-     *
-     * @hide
      */
+    @Hide
     public static String getDisabledReasonForRestoreIssue(Context context,
             @DisabledReason int disabledReason) {
         final Resources res = context.getResources();
@@ -361,12 +363,12 @@ public final class ShortcutInfo implements Parcelable {
         return null;
     }
 
-    /** @hide */
+    @Hide
     public static boolean isDisabledForRestoreIssue(@DisabledReason int disabledReason) {
         return disabledReason >= DISABLED_REASON_RESTORE_ISSUE_START;
     }
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, value = {SURFACE_LAUNCHER})
     @Retention(RetentionPolicy.SOURCE)
     public @interface Surface {}
@@ -468,7 +470,7 @@ public final class ShortcutInfo implements Parcelable {
 
     private final int mUserId;
 
-    /** @hide */
+    @Hide
     public static final int VERSION_CODE_UNKNOWN = -1;
 
     private int mDisabledReason;
@@ -598,9 +600,8 @@ public final class ShortcutInfo implements Parcelable {
 
     /**
      * Throws if any of the mandatory fields is not set.
-     *
-     * @hide
      */
+    @Hide
     public void enforceMandatoryFields(boolean forPinned) {
         Preconditions.checkStringNotEmpty(mId, "Shortcut ID must be provided");
         if (!forPinned) {
@@ -685,9 +686,7 @@ public final class ShortcutInfo implements Parcelable {
         return createFromGenericDocument(context.getUserId(), document);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static ShortcutInfo createFromGenericDocument(
             final int userId, @NonNull final GenericDocument document) {
         return new AppSearchShortcutInfo(document).toShortcutInfo(userId);
@@ -714,9 +713,8 @@ public final class ShortcutInfo implements Parcelable {
      *
      * @param res {@link Resources} for the publisher.  Must have been loaded with
      * {@link PackageManager#getResourcesForApplication(String)}.
-     *
-     * @hide
      */
+    @Hide
     public void resolveResourceStrings(@NonNull Resources res) {
         mFlags |= FLAG_STRINGS_RESOLVED;
 
@@ -740,9 +738,8 @@ public final class ShortcutInfo implements Parcelable {
      *
      * @return a simple resource name (e.g. "text_1") when {@code withType} is false, or with the
      * type (e.g. "string/text_1").
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static String lookUpResourceName(@NonNull Resources res, int resId, boolean withType,
             @NonNull String packageName) {
@@ -770,8 +767,8 @@ public final class ShortcutInfo implements Parcelable {
     /**
      * Extract the package name from a fully-donated resource name.
      * e.g. "com.android.app1:drawable/icon1" -> "com.android.app1"
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static String getResourcePackageName(@NonNull String fullResourceName) {
         final int p1 = fullResourceName.indexOf(':');
@@ -784,8 +781,8 @@ public final class ShortcutInfo implements Parcelable {
     /**
      * Extract the type name from a fully-donated resource name.
      * e.g. "com.android.app1:drawable/icon1" -> "drawable"
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static String getResourceTypeName(@NonNull String fullResourceName) {
         final int p1 = fullResourceName.indexOf(':');
@@ -802,8 +799,8 @@ public final class ShortcutInfo implements Parcelable {
     /**
      * Extract the type name + the entry name from a fully-donated resource name.
      * e.g. "com.android.app1:drawable/icon1" -> "drawable/icon1"
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static String getResourceTypeAndEntryName(@NonNull String fullResourceName) {
         final int p1 = fullResourceName.indexOf(':');
@@ -816,8 +813,8 @@ public final class ShortcutInfo implements Parcelable {
     /**
      * Extract the entry name from a fully-donated resource name.
      * e.g. "com.android.app1:drawable/icon1" -> "icon1"
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static String getResourceEntryName(@NonNull String fullResourceName) {
         final int p1 = fullResourceName.indexOf('/');
@@ -836,9 +833,8 @@ public final class ShortcutInfo implements Parcelable {
      *
      * @param res {@link Resources} for the publisher.  Must have been loaded with
      * {@link PackageManager#getResourcesForApplication(String)}.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static int lookUpResourceId(@NonNull Resources res, @Nullable String resourceName,
             @Nullable String resourceType, String packageName) {
@@ -866,9 +862,8 @@ public final class ShortcutInfo implements Parcelable {
      *
      * @param res {@link Resources} for the publisher.  Must have been loaded with
      * {@link PackageManager#getResourcesForApplication(String)}.
-     *
-     * @hide
      */
+    @Hide
     public void lookupAndFillInResourceNames(@NonNull Resources res) {
         if ((mTitleResId == 0) && (mTextResId == 0) && (mDisabledMessageResId == 0)
                 && (mIconResId == 0)) {
@@ -890,9 +885,8 @@ public final class ShortcutInfo implements Parcelable {
      * in the resource ID fields.
      *
      * This is called when an app is updated.
-     *
-     * @hide
      */
+    @Hide
     public void lookupAndFillInResourceIds(@NonNull Resources res) {
         if ((mTitleResName == null) && (mTextResName == null) && (mDisabledMessageResName == null)
                 && (mIconResName == null)) {
@@ -910,17 +904,17 @@ public final class ShortcutInfo implements Parcelable {
 
     /**
      * Copy a {@link ShortcutInfo}, optionally removing fields.
-     * @hide
      */
+    @Hide
     public ShortcutInfo clone(@CloneFlags int cloneFlags) {
         return new ShortcutInfo(this, cloneFlags);
     }
 
     /**
-     * @hide
      *
      * @isUpdating set true if it's "update", as opposed to "replace".
      */
+    @Hide
     public void ensureUpdatableWith(ShortcutInfo source, boolean isUpdating) {
         if (isUpdating) {
             Preconditions.checkState(isVisibleToPublisher(),
@@ -947,9 +941,8 @@ public final class ShortcutInfo implements Parcelable {
      * - Current time will be set to timestamp
      *
      * @throws IllegalStateException if source is not compatible.
-     *
-     * @hide
      */
+    @Hide
     public void copyNonNullFieldsFrom(ShortcutInfo source) {
         ensureUpdatableWith(source, /*isUpdating=*/ true);
 
@@ -1023,9 +1016,7 @@ public final class ShortcutInfo implements Parcelable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static Icon validateIcon(Icon icon) {
         switch (icon.getType()) {
             case Icon.TYPE_RESOURCE:
@@ -1044,7 +1035,7 @@ public final class ShortcutInfo implements Parcelable {
         return icon;
     }
 
-    /** @hide */
+    @Hide
     public static IllegalArgumentException getInvalidIconException() {
         return new IllegalArgumentException("Unsupported icon type:"
                 +" only the bitmap and resource types are supported");
@@ -1099,8 +1090,8 @@ public final class ShortcutInfo implements Parcelable {
 
         /**
          * Old style constructor.
-         * @hide
          */
+        @Hide
         @Deprecated
         public Builder(Context context) {
             mContext = context;
@@ -1108,8 +1099,8 @@ public final class ShortcutInfo implements Parcelable {
 
         /**
          * Used with the old style constructor, kept for unit tests.
-         * @hide
          */
+        @Hide
         @NonNull
         @Deprecated
         public Builder setId(@NonNull String id) {
@@ -1208,9 +1199,10 @@ public final class ShortcutInfo implements Parcelable {
         }
 
         /**
-         * @hide We don't support resource strings for dynamic shortcuts for now.  (But unit tests
+         * We don't support resource strings for dynamic shortcuts for now.  (But unit tests
          * use it.)
          */
+        @Hide
         @Deprecated
         public Builder setShortLabelResId(int shortLabelResId) {
             Preconditions.checkState(mTitle == null, "shortLabel already set");
@@ -1239,9 +1231,10 @@ public final class ShortcutInfo implements Parcelable {
         }
 
         /**
-         * @hide We don't support resource strings for dynamic shortcuts for now.  (But unit tests
+         * We don't support resource strings for dynamic shortcuts for now.  (But unit tests
          * use it.)
          */
+        @Hide
         @Deprecated
         public Builder setLongLabelResId(int longLabelResId) {
             Preconditions.checkState(mText == null, "longLabel already set");
@@ -1266,34 +1259,47 @@ public final class ShortcutInfo implements Parcelable {
             return this;
         }
 
-        /** @hide -- old signature, the internal code still uses it. */
+        /**
+         * -- old signature, the internal code still uses it.
+         */
+        @Hide
         @Deprecated
         public Builder setTitle(@NonNull CharSequence value) {
             return setShortLabel(value);
         }
 
-        /** @hide -- old signature, the internal code still uses it. */
+        /**
+         * -- old signature, the internal code still uses it.
+         */
+        @Hide
         @Deprecated
         public Builder setTitleResId(int value) {
             return setShortLabelResId(value);
         }
 
-        /** @hide -- old signature, the internal code still uses it. */
+        /**
+         * -- old signature, the internal code still uses it.
+         */
+        @Hide
         @Deprecated
         public Builder setText(@NonNull CharSequence value) {
             return setLongLabel(value);
         }
 
-        /** @hide -- old signature, the internal code still uses it. */
+        /**
+         * -- old signature, the internal code still uses it.
+         */
+        @Hide
         @Deprecated
         public Builder setTextResId(int value) {
             return setLongLabelResId(value);
         }
 
         /**
-         * @hide We don't support resource strings for dynamic shortcuts for now.  (But unit tests
+         * We don't support resource strings for dynamic shortcuts for now.  (But unit tests
          * use it.)
          */
+        @Hide
         @Deprecated
         public Builder setDisabledMessageResId(int disabledMessageResId) {
             Preconditions.checkState(mDisabledMessage == null, "disabledMessage already set");
@@ -1559,16 +1565,15 @@ public final class ShortcutInfo implements Parcelable {
         return mActivity;
     }
 
-    /** @hide */
+    @Hide
     public void setActivity(ComponentName activity) {
         mActivity = activity;
     }
 
     /**
      * Returns the shortcut icon.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public Icon getIcon() {
@@ -1577,34 +1582,46 @@ public final class ShortcutInfo implements Parcelable {
 
     /**
      * Returns the theme resource name used for the splash screen.
-     * @hide
      */
+    @Hide
     @Nullable
     public String getStartingThemeResName() {
         return mStartingThemeResName;
     }
 
-    /** @hide -- old signature, the internal code still uses it. */
+    /**
+     * -- old signature, the internal code still uses it.
+     */
+    @Hide
     @Nullable
     @Deprecated
     public CharSequence getTitle() {
         return mTitle;
     }
 
-    /** @hide -- old signature, the internal code still uses it. */
+    /**
+     * -- old signature, the internal code still uses it.
+     */
+    @Hide
     @Deprecated
     public int getTitleResId() {
         return mTitleResId;
     }
 
-    /** @hide -- old signature, the internal code still uses it. */
+    /**
+     * -- old signature, the internal code still uses it.
+     */
+    @Hide
     @Nullable
     @Deprecated
     public CharSequence getText() {
         return mText;
     }
 
-    /** @hide -- old signature, the internal code still uses it. */
+    /**
+     * -- old signature, the internal code still uses it.
+     */
+    @Hide
     @Deprecated
     public int getTextResId() {
         return mTextResId;
@@ -1620,7 +1637,7 @@ public final class ShortcutInfo implements Parcelable {
         return mTitle;
     }
 
-    /** @hide */
+    @Hide
     public int getShortLabelResourceId() {
         return mTitleResId;
     }
@@ -1638,8 +1655,8 @@ public final class ShortcutInfo implements Parcelable {
     /**
      * Returns the {@link #getLongLabel()} if it's populated, and if not, the
      * {@link #getShortLabel()}.
-     * @hide
      */
+    @Hide
     @Nullable
     public CharSequence getLabel() {
         CharSequence label = getLongLabel();
@@ -1650,7 +1667,7 @@ public final class ShortcutInfo implements Parcelable {
         return label;
     }
 
-    /** @hide */
+    @Hide
     public int getLongLabelResourceId() {
         return mTextResId;
     }
@@ -1666,12 +1683,12 @@ public final class ShortcutInfo implements Parcelable {
         return mDisabledMessage;
     }
 
-    /** @hide */
+    @Hide
     public int getDisabledMessageResourceId() {
         return mDisabledMessageResId;
     }
 
-    /** @hide */
+    @Hide
     public void setDisabledReason(@DisabledReason int reason) {
         mDisabledReason = reason;
     }
@@ -1740,8 +1757,8 @@ public final class ShortcutInfo implements Parcelable {
 
     /**
      * Return "raw" intents, which is the original intents without the extras.
-     * @hide
      */
+    @Hide
     @Nullable
     public Intent[] getIntentsNoExtras() {
         return mIntents;
@@ -1759,8 +1776,8 @@ public final class ShortcutInfo implements Parcelable {
     /**
      * The extras in the intents.  We convert extras into {@link PersistableBundle} so we can
      * persist them.
-     * @hide
      */
+    @Hide
     @Nullable
     public PersistableBundle[] getIntentPersistableExtrases() {
         return mIntentPersistableExtrases;
@@ -1781,38 +1798,38 @@ public final class ShortcutInfo implements Parcelable {
         return mRank;
     }
 
-    /** @hide */
+    @Hide
     public boolean hasRank() {
         return mRank != RANK_NOT_SET;
     }
 
-    /** @hide */
+    @Hide
     public void setRank(int rank) {
         mRank = rank;
     }
 
-    /** @hide */
+    @Hide
     public void clearImplicitRankAndRankChangedFlag() {
         mImplicitRank = 0;
     }
 
-    /** @hide */
+    @Hide
     public void setImplicitRank(int rank) {
         // Make sure to keep RANK_CHANGED_BIT.
         mImplicitRank = (mImplicitRank & RANK_CHANGED_BIT) | (rank & IMPLICIT_RANK_MASK);
     }
 
-    /** @hide */
+    @Hide
     public int getImplicitRank() {
         return mImplicitRank & IMPLICIT_RANK_MASK;
     }
 
-    /** @hide */
+    @Hide
     public void setRankChanged() {
         mImplicitRank |= RANK_CHANGED_BIT;
     }
 
-    /** @hide */
+    @Hide
     public boolean isRankChanged() {
         return (mImplicitRank & RANK_CHANGED_BIT) != 0;
     }
@@ -1827,7 +1844,7 @@ public final class ShortcutInfo implements Parcelable {
         return mExtras;
     }
 
-    /** @hide */
+    @Hide
     public int getUserId() {
         return mUserId;
     }
@@ -1846,53 +1863,53 @@ public final class ShortcutInfo implements Parcelable {
         return mLastChangedTimestamp;
     }
 
-    /** @hide */
+    @Hide
     @ShortcutFlags
     public int getFlags() {
         return mFlags;
     }
 
-    /** @hide*/
+    @Hide
     public void replaceFlags(@ShortcutFlags int flags) {
         mFlags = flags;
     }
 
-    /** @hide*/
+    @Hide
     public void addFlags(@ShortcutFlags int flags) {
         mFlags |= flags;
     }
 
-    /** @hide*/
+    @Hide
     public void clearFlags(@ShortcutFlags int flags) {
         mFlags &= ~flags;
     }
 
-    /** @hide*/
+    @Hide
     public boolean hasFlags(@ShortcutFlags int flags) {
         return (mFlags & flags) == flags;
     }
 
-    /** @hide */
+    @Hide
     public boolean isReturnedByServer() {
         return hasFlags(FLAG_RETURNED_BY_SERVICE);
     }
 
-    /** @hide */
+    @Hide
     public void setReturnedByServer() {
         addFlags(FLAG_RETURNED_BY_SERVICE);
     }
 
-    /** @hide */
+    @Hide
     public boolean isLongLived() {
         return hasFlags(FLAG_LONG_LIVED);
     }
 
-    /** @hide */
+    @Hide
     public void setLongLived() {
         addFlags(FLAG_LONG_LIVED);
     }
 
-    /** @hide */
+    @Hide
     public void setCached(@ShortcutFlags int cacheFlag) {
         addFlags(cacheFlag);
     }
@@ -1926,7 +1943,10 @@ public final class ShortcutInfo implements Parcelable {
         return hasFlags(FLAG_MANIFEST);
     }
 
-    /** @hide kept for unit tests */
+    /**
+     * kept for unit tests
+     */
+    @Hide
     @Deprecated
     public boolean isManifestShortcut() {
         return isDeclaredInManifest();
@@ -1934,33 +1954,33 @@ public final class ShortcutInfo implements Parcelable {
 
     /**
      * @return true if pinned or cached, but neither static nor dynamic.
-     * @hide
      */
+    @Hide
     public boolean isFloating() {
         return (isPinned() || isCached()) && !(isDynamic() || isManifestShortcut());
     }
 
-    /** @hide */
+    @Hide
     public boolean isOriginallyFromManifest() {
         return hasFlags(FLAG_IMMUTABLE);
     }
 
-    /** @hide */
+    @Hide
     public boolean isDynamicVisible() {
         return isDynamic() && isVisibleToPublisher();
     }
 
-    /** @hide */
+    @Hide
     public boolean isPinnedVisible() {
         return isPinned() && isVisibleToPublisher();
     }
 
-    /** @hide */
+    @Hide
     public boolean isManifestVisible() {
         return isDeclaredInManifest() && isVisibleToPublisher();
     }
 
-    /** @hide */
+    @Hide
     public boolean isNonManifestVisible() {
         return !isDeclaredInManifest() && isVisibleToPublisher()
                 && (isPinned() || isCached() || isDynamic());
@@ -1990,50 +2010,47 @@ public final class ShortcutInfo implements Parcelable {
         return !hasFlags(FLAG_DISABLED);
     }
 
-    /** @hide */
+    @Hide
     public boolean isAlive() {
         return hasFlags(FLAG_PINNED) || hasFlags(FLAG_DYNAMIC) || hasFlags(FLAG_MANIFEST)
                 || isCached();
     }
 
-    /** @hide */
+    @Hide
     public boolean usesQuota() {
         return hasFlags(FLAG_DYNAMIC) || hasFlags(FLAG_MANIFEST);
     }
 
     /**
      * Return whether a shortcut's icon is a resource in the owning package.
-     *
-     * @hide internal/unit tests only
      */
+    @Hide
     public boolean hasIconResource() {
         return hasFlags(FLAG_HAS_ICON_RES);
     }
 
     /**
      * Return whether a shortcut's icon is provided via a URI.
-     *
-     * @hide internal/unit tests only
      */
+    @Hide
     public boolean hasIconUri() {
         return hasFlags(FLAG_HAS_ICON_URI);
     }
 
-    /** @hide */
+    @Hide
     public boolean hasStringResources() {
         return (mTitleResId != 0) || (mTextResId != 0) || (mDisabledMessageResId != 0);
     }
 
-    /** @hide */
+    @Hide
     public boolean hasAnyResources() {
         return hasIconResource() || hasStringResources();
     }
 
     /**
      * Return whether a shortcut's icon is stored as a file.
-     *
-     * @hide internal/unit tests only
      */
+    @Hide
     public boolean hasIconFile() {
         return hasFlags(FLAG_HAS_ICON_FILE);
     }
@@ -2041,24 +2058,23 @@ public final class ShortcutInfo implements Parcelable {
     /**
      * Return whether a shortcut's icon is adaptive bitmap following design guideline
      * defined in {@link android.graphics.drawable.AdaptiveIconDrawable}.
-     *
-     * @hide internal/unit tests only
      */
+    @Hide
     public boolean hasAdaptiveBitmap() {
         return hasFlags(FLAG_ADAPTIVE_BITMAP);
     }
 
-    /** @hide */
+    @Hide
     public boolean isIconPendingSave() {
         return hasFlags(FLAG_ICON_FILE_PENDING_SAVE);
     }
 
-    /** @hide */
+    @Hide
     public void setIconPendingSave() {
         addFlags(FLAG_ICON_FILE_PENDING_SAVE);
     }
 
-    /** @hide */
+    @Hide
     public void clearIconPendingSave() {
         clearFlags(FLAG_ICON_FILE_PENDING_SAVE);
     }
@@ -2099,28 +2115,28 @@ public final class ShortcutInfo implements Parcelable {
         return hasFlags(FLAG_KEY_FIELDS_ONLY);
     }
 
-    /** @hide */
+    @Hide
     public boolean hasStringResourcesResolved() {
         return hasFlags(FLAG_STRINGS_RESOLVED);
     }
 
-    /** @hide */
+    @Hide
     public void updateTimestamp() {
         mLastChangedTimestamp = System.currentTimeMillis();
     }
 
-    /** @hide */
+    @Hide
     // VisibleForTesting
     public void setTimestamp(long value) {
         mLastChangedTimestamp = value;
     }
 
-    /** @hide */
+    @Hide
     public void clearIcon() {
         mIcon = null;
     }
 
-    /** @hide */
+    @Hide
     public void setIconResourceId(int iconResourceId) {
         if (mIconResId != iconResourceId) {
             mIconResName = null;
@@ -2130,21 +2146,21 @@ public final class ShortcutInfo implements Parcelable {
 
     /**
      * Get the resource ID for the icon, valid only when {@link #hasIconResource()} } is true.
-     * @hide internal / tests only.
      */
+    @Hide
     public int getIconResourceId() {
         return mIconResId;
     }
 
-    /** @hide */
+    @Hide
     public void setIconUri(String iconUri) {
         mIconUri = iconUri;
     }
 
     /**
      * Get the Uri for the icon, valid only when {@link #hasIconUri()} } is true.
-     * @hide internal / tests only.
      */
+    @Hide
     public String getIconUri() {
         return mIconUri;
     }
@@ -2152,19 +2168,18 @@ public final class ShortcutInfo implements Parcelable {
     /**
      * Bitmap path.  Note this will be null even if {@link #hasIconFile()} is set when the save
      * is pending.  Use {@link #isIconPendingSave()} to check it.
-     *
-     * @hide
      */
+    @Hide
     public String getBitmapPath() {
         return mBitmapPath;
     }
 
-    /** @hide */
+    @Hide
     public void setBitmapPath(String bitmapPath) {
         mBitmapPath = bitmapPath;
     }
 
-    /** @hide */
+    @Hide
     public void setDisabledMessageResId(int disabledMessageResId) {
         if (mDisabledMessageResId != disabledMessageResId) {
             mDisabledMessageResName = null;
@@ -2173,49 +2188,49 @@ public final class ShortcutInfo implements Parcelable {
         mDisabledMessage = null;
     }
 
-    /** @hide */
+    @Hide
     public void setDisabledMessage(String disabledMessage) {
         mDisabledMessage = disabledMessage;
         mDisabledMessageResId = 0;
         mDisabledMessageResName = null;
     }
 
-    /** @hide */
+    @Hide
     public String getTitleResName() {
         return mTitleResName;
     }
 
-    /** @hide */
+    @Hide
     public void setTitleResName(String titleResName) {
         mTitleResName = titleResName;
     }
 
-    /** @hide */
+    @Hide
     public String getTextResName() {
         return mTextResName;
     }
 
-    /** @hide */
+    @Hide
     public void setTextResName(String textResName) {
         mTextResName = textResName;
     }
 
-    /** @hide */
+    @Hide
     public String getDisabledMessageResName() {
         return mDisabledMessageResName;
     }
 
-    /** @hide */
+    @Hide
     public void setDisabledMessageResName(String disabledMessageResName) {
         mDisabledMessageResName = disabledMessageResName;
     }
 
-    /** @hide */
+    @Hide
     public String getIconResName() {
         return mIconResName;
     }
 
-    /** @hide */
+    @Hide
     public void setIconResName(String iconResName) {
         mIconResName = iconResName;
     }
@@ -2224,9 +2239,8 @@ public final class ShortcutInfo implements Parcelable {
      * Replaces the intent.
      *
      * @throws IllegalArgumentException when extra is not compatible with {@link PersistableBundle}.
-     *
-     * @hide
      */
+    @Hide
     public void setIntents(Intent[] intents) throws IllegalArgumentException {
         Objects.requireNonNull(intents);
         Preconditions.checkArgument(intents.length > 0);
@@ -2235,7 +2249,7 @@ public final class ShortcutInfo implements Parcelable {
         fixUpIntentExtras();
     }
 
-    /** @hide */
+    @Hide
     public static Intent setIntentExtras(Intent intent, PersistableBundle extras) {
         if (extras == null) {
             intent.replaceExtras((Bundle) null);
@@ -2247,9 +2261,8 @@ public final class ShortcutInfo implements Parcelable {
 
     /**
      * Replaces the categories.
-     *
-     * @hide
      */
+    @Hide
     public void setCategories(Set<String> categories) {
         mCategories = cloneCategories(categories);
     }
@@ -2273,8 +2286,8 @@ public final class ShortcutInfo implements Parcelable {
 
     /**
      * Returns an immutable copy of the capability bindings using internal data structure.
-     * @hide
      */
+    @Hide
     @Nullable
     public Map<String, Map<String, List<String>>> getCapabilityBindingsInternal() {
         return cloneCapabilityBindings(mCapabilityBindings);
@@ -2486,18 +2499,18 @@ public final class ShortcutInfo implements Parcelable {
                 /*indent=*/ null);
     }
 
-    /** @hide */
+    @Hide
     public String toInsecureString() {
         return toStringInner(/* secure =*/ false, /* includeInternalData =*/ true,
                 /*indent=*/ null);
     }
 
-    /** @hide */
+    @Hide
     public String toDumpString(String indent) {
         return toStringInner(/* secure =*/ false, /* includeInternalData =*/ true, indent);
     }
 
-    /** @hide */
+    @Hide
     public String toSimpleString() {
         final StringBuilder sb = new StringBuilder();
         sb.append(mId);
@@ -2711,7 +2724,7 @@ public final class ShortcutInfo implements Parcelable {
         return sb.toString();
     }
 
-    /** @hide */
+    @Hide
     public ShortcutInfo(
             @UserIdInt int userId, String id, String packageName, ComponentName activity,
             Icon icon, CharSequence title, int titleResId, String titleResName,

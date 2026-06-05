@@ -18,6 +18,7 @@ package android.window;
 
 import static android.window.DisplayAreaOrganizer.FEATURE_UNDEFINED;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
 import android.content.res.Configuration;
@@ -50,8 +51,8 @@ public final class DisplayAreaInfo implements Parcelable {
 
     /**
      * The feature id of the root display area this display area is associated with.
-     * @hide
      */
+    @Hide
     public int rootDisplayAreaId = FEATURE_UNDEFINED;
 
     public DisplayAreaInfo(@NonNull WindowContainerToken token, int displayId, int featureId) {

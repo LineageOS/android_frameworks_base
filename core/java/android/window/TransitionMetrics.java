@@ -16,6 +16,7 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.SystemClock;
@@ -23,8 +24,8 @@ import android.util.Singleton;
 
 /**
  * A helper class for who plays transition animation can report its metrics easily.
- * @hide
  */
+@Hide
 public class TransitionMetrics {
 
     private final ITransitionMetricsReporter mTransitionMetricsReporter;

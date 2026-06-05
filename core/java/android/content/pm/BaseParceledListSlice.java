@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.BadParcelableException;
@@ -40,9 +41,8 @@ import java.util.List;
  * each object is the same type, or else unparceling then reparceling the data may yield
  * a different result if the class name encoded in the Parcelable is a Base type.
  * See b/17671747.
- *
- * @hide
  */
+@Hide
 abstract class BaseParceledListSlice<T> implements Parcelable {
     private static final String TAG = "ParceledListSlice";
     private static final boolean DEBUG = false;

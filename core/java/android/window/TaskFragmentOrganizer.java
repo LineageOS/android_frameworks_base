@@ -24,6 +24,7 @@ import static android.view.WindowManager.TRANSIT_OPEN;
 import static android.window.ActivityWindowInfo.getActivityWindowInfo;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -67,17 +68,15 @@ public class TaskFragmentOrganizer extends WindowOrganizer {
     /**
      * Key to bundle {@link TaskFragmentInfo}s from the system in
      * {@link #registerOrganizer(boolean, Bundle)}
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_RESTORE_TASK_FRAGMENTS_INFO = "key_restore_task_fragments_info";
 
     /**
      * Key to bundle {@link TaskFragmentParentInfo} from the system in
      * {@link #registerOrganizer(boolean, Bundle)}
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_RESTORE_TASK_FRAGMENT_PARENT_INFO =
             "key_restore_task_fragment_parent_info";
 
@@ -116,9 +115,8 @@ public class TaskFragmentOrganizer extends WindowOrganizer {
      *
      * This value is also used in Transitions.TRANSIT_TASK_FRAGMENT_DRAG_RESIZE and must not
      * conflict with other predefined transition types.
-     *
-     * @hide
      */
+    @Hide
     @WindowManager.TransitionType
     @TaskFragmentTransitionType
     public static final int TASK_FRAGMENT_TRANSIT_DRAG_RESIZE = TRANSIT_FIRST_CUSTOM + 17;
@@ -129,8 +127,8 @@ public class TaskFragmentOrganizer extends WindowOrganizer {
      *
      * Doing this instead of exposing {@link WindowManager.TransitionType} because we want to keep
      * the Shell transition API hidden until it comes fully stable.
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "TASK_FRAGMENT_TRANSIT_" }, value = {
             TASK_FRAGMENT_TRANSIT_NONE,
             TASK_FRAGMENT_TRANSIT_OPEN,
@@ -144,8 +142,8 @@ public class TaskFragmentOrganizer extends WindowOrganizer {
     /**
      * Creates a {@link Bundle} with an exception, operation type and TaskFragmentInfo (if any)
      * that can be passed to {@link ITaskFragmentOrganizer#onTaskFragmentError}.
-     * @hide
      */
+    @Hide
     public static @NonNull Bundle putErrorInfoInBundle(@NonNull Throwable exception,
             @Nullable TaskFragmentInfo info, @TaskFragmentOperation.OperationType int opType) {
         final Bundle errorBundle = new Bundle();
@@ -189,9 +187,8 @@ public class TaskFragmentOrganizer extends WindowOrganizer {
      * will have additional system capabilities, including: (1) it will receive SurfaceControl for
      * the organized TaskFragment, and (2) it needs to update the
      * {@link android.view.SurfaceControl} following the window change accordingly.
-     *
-     * @hide
      */
+    @Hide
     @CallSuper
     @RequiresPermission(value = "android.permission.MANAGE_ACTIVITY_TASKS", conditional = true)
     public void registerOrganizer(boolean isSystemOrganizer) {
@@ -212,8 +209,8 @@ public class TaskFragmentOrganizer extends WindowOrganizer {
      *                           that was killed by the system (e.g. to reclaim memory). Note that
      *                           the save state is dropped and unable to retrieve once the system
      *                           restarts or the organizer is unregistered.
-     * @hide
      */
+    @Hide
     @CallSuper
     @RequiresPermission(value = "android.permission.MANAGE_ACTIVITY_TASKS", conditional = true)
     public void registerOrganizer(boolean isSystemOrganizer, @Nullable Bundle outSavedState) {
@@ -241,8 +238,8 @@ public class TaskFragmentOrganizer extends WindowOrganizer {
      * Registers remote animations per transition type for the organizer. It will override the
      * animations if the transition only contains windows that belong to the organized
      * TaskFragments, and at least one of the transition window is embedded (not filling the Task).
-     * @hide
      */
+    @Hide
     @CallSuper
     public void registerRemoteAnimations(@NonNull RemoteAnimationDefinition definition) {
         try {
@@ -254,8 +251,8 @@ public class TaskFragmentOrganizer extends WindowOrganizer {
 
     /**
      * Unregisters remote animations per transition type for the organizer.
-     * @hide
      */
+    @Hide
     @CallSuper
     public void unregisterRemoteAnimations() {
         try {
@@ -269,10 +266,9 @@ public class TaskFragmentOrganizer extends WindowOrganizer {
      * Saves the state in the system, where the state can be restored if the process of
      * the TaskFragmentOrganizer is restarted.
      *
-     * @hide
-     *
      * @param state the state to save.
      */
+    @Hide
     public void setSavedState(@NonNull Bundle state) {
         if (state.getSize() > 200000) {
             throw new IllegalArgumentException("Saved state too large, " + state.getSize());
@@ -353,9 +349,8 @@ public class TaskFragmentOrganizer extends WindowOrganizer {
     /**
      * Applies a transaction with a {@link RemoteTransition}. Only a system organizer is allowed to
      * use {@link RemoteTransition}. See {@link TaskFragmentOrganizer#registerOrganizer(boolean)}.
-     *
-     * @hide
      */
+    @Hide
     public void applySystemTransaction(@NonNull WindowContainerTransaction wct,
             @TaskFragmentTransitionType int transitionType,
             @Nullable RemoteTransition remoteTransition) {
@@ -409,8 +404,8 @@ public class TaskFragmentOrganizer extends WindowOrganizer {
      * only occupies a portion of Task bounds.
      *
      * @see ActivityWindowInfo for additional window info.
-     * @hide
      */
+    @Hide
     public static boolean isActivityEmbedded(@NonNull Activity activity) {
         Objects.requireNonNull(activity);
         final ActivityWindowInfo activityWindowInfo = getActivityWindowInfo(activity);

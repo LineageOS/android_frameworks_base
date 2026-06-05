@@ -15,6 +15,7 @@
  */
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -40,7 +41,7 @@ public final class ChangedPackages implements Parcelable {
         this.mPackageNames = packageNames;
     }
 
-    /** @hide */
+    @Hide
     protected ChangedPackages(Parcel in) {
         mSequenceNumber = in.readInt();
         mPackageNames = in.createStringArrayList();

@@ -16,6 +16,7 @@
 
 package android.content.pm.pkg;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.pm.PackageManager;
@@ -26,9 +27,9 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * @hide
  * @deprecated Unused by framework.
  */
+@Hide
 @Deprecated
 class FrameworkPackageUserStateDefault implements FrameworkPackageUserState {
 

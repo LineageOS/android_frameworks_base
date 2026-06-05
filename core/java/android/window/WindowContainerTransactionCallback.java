@@ -16,6 +16,7 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
 import android.view.SurfaceControl;
@@ -29,7 +30,7 @@ public abstract class WindowContainerTransactionCallback {
 
     public abstract void onTransactionReady(int id, @NonNull SurfaceControl.Transaction t);
 
-    /** @hide */
+    @Hide
     final IWindowContainerTransactionCallback mInterface =
             new IWindowContainerTransactionCallback.Stub() {
         @Override

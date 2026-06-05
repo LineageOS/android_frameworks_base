@@ -16,6 +16,7 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.StyleRes;
@@ -45,10 +46,11 @@ import java.util.ArrayList;
  * <code>Activity.getSplashScreen()</code> to get the SplashScreen.</p>
  */
 public interface SplashScreen {
+
     /**
      * The splash screen style is not defined.
-     * @hide
      */
+    @Hide
     int SPLASH_SCREEN_STYLE_UNDEFINED = -1;
     /**
      * Flag to be used with {@link ActivityOptions#setSplashScreenStyle}, to avoid showing the
@@ -61,7 +63,7 @@ public interface SplashScreen {
      */
     int SPLASH_SCREEN_STYLE_ICON = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "SPLASH_SCREEN_STYLE_" }, value = {
             SPLASH_SCREEN_STYLE_UNDEFINED,
             SPLASH_SCREEN_STYLE_SOLID_COLOR,
@@ -132,9 +134,7 @@ public interface SplashScreen {
         void onSplashScreenExit(@NonNull SplashScreenView view);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     class SplashScreenImpl implements SplashScreen {
         private static final String TAG = "SplashScreenImpl";
 
@@ -200,9 +200,8 @@ public interface SplashScreen {
 
     /**
      * This class is only used internally to manage the activities for this process.
-     *
-     * @hide
      */
+    @Hide
     class SplashScreenManagerGlobal {
         private static final String TAG = SplashScreen.class.getSimpleName();
         private final Object mGlobalLock = new Object();

@@ -18,11 +18,11 @@ package android.companion;
 
 import static android.companion.AssociationRequest.PERMISSION_GROUP_NEARBY;
 
+import android.annotation.Hide;
+
 import java.util.Set;
 
-/**
- * @hide
- */
+@Hide
 public final class CompanionResources {
 
     // Permission sets for association dialogs

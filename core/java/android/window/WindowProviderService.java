@@ -19,6 +19,7 @@ package android.window;
 import static android.view.Display.DEFAULT_DISPLAY;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -66,9 +67,8 @@ public abstract class WindowProviderService extends Service implements WindowPro
     /**
      * Returns {@code true} if the {@code windowContextOptions} declares that it is a
      * {@link WindowProviderService}.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isWindowProviderService(@Nullable Bundle windowContextOptions) {
         if (windowContextOptions == null) {
             return false;
@@ -183,7 +183,7 @@ public abstract class WindowProviderService extends Service implements WindowPro
         mController.attachToWindowToken(windowToken);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public final Context createServiceBaseContext(ActivityThread mainThread,
             LoadedApk packageInfo) {
@@ -201,7 +201,7 @@ public abstract class WindowProviderService extends Service implements WindowPro
         return context.createTokenContext(mWindowToken, display);
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void attachBaseContext(Context newBase) {
         super.attachBaseContext(newBase);
@@ -235,9 +235,8 @@ public abstract class WindowProviderService extends Service implements WindowPro
 
     /**
      * {@inheritDoc}
-     *
-     * @hide
      */
+    @Hide
     @Override
     public void dispatchConfigurationChanged(@NonNull Configuration configuration) {
         onConfigurationChanged(configuration);

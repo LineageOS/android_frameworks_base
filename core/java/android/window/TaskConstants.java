@@ -16,116 +16,117 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 /**
  * Holds constants related to task managements but not suitable in {@code TaskOrganizer}.
- * @hide
  */
+@Hide
 public class TaskConstants {
 
     /**
      * Sizes of a z-order region assigned to child layers of task layers. Components are allowed to
      * use all values in [assigned value, assigned value + region size).
-     * @hide
      */
+    @Hide
     public static final int TASK_CHILD_LAYER_REGION_SIZE = 10000;
 
     /**
      * Indicates system responding to task drag resizing while app content isn't updated.
-     * @hide
      */
+    @Hide
     public static final int TASK_CHILD_LAYER_TASK_BACKGROUND = -3 * TASK_CHILD_LAYER_REGION_SIZE;
 
     /**
      * Provides solid color letterbox background or blur effect and dimming for the wallpaper
      * letterbox background. It also listens to touches for double tap gesture for repositioning
      * letterbox.
-     * @hide
      */
+    @Hide
     public static final int TASK_CHILD_LAYER_LETTERBOX_BACKGROUND =
             -2 * TASK_CHILD_LAYER_REGION_SIZE;
 
     /**
      * Compat UI components: reachability education, size compat restart
      * button, letterbox education, restart dialog.
-     * @hide
      */
+    @Hide
     public static final int TASK_CHILD_LAYER_COMPAT_UI = TASK_CHILD_LAYER_REGION_SIZE;
 
     /**
      * Settings dialogs belonging to the task (e.g. Open by default settings dialog)
-     * @hide
      */
+    @Hide
     public static final int TASK_CHILD_LAYER_SETTINGS_DIALOG = 2 * TASK_CHILD_LAYER_REGION_SIZE;
 
     /**
      * The starting window layer should cover the entire task but remain behind decorations.
-     * @hide
      */
+    @Hide
     public static final int TASK_CHILD_LAYER_STARTING_WINDOW = 3 * TASK_CHILD_LAYER_REGION_SIZE;
 
     /**
      * Captions, window frames and resize handlers around task windows.
-     * @hide
      */
+    @Hide
     public static final int TASK_CHILD_LAYER_WINDOW_DECORATIONS = 4 * TASK_CHILD_LAYER_REGION_SIZE;
 
     /**
      * Overlays the task when going into PIP w/ gesture navigation.
-     * @hide
      */
+    @Hide
     public static final int TASK_CHILD_LAYER_RECENTS_ANIMATION_PIP_OVERLAY =
             5 * TASK_CHILD_LAYER_REGION_SIZE;
 
     /**
      * Allows other apps to add overlays on the task (i.e. game dashboard)
-     * @hide
      */
+    @Hide
     public static final int TASK_CHILD_LAYER_TASK_OVERLAY = 6 * TASK_CHILD_LAYER_REGION_SIZE;
 
 
     /**
      * Veil to cover task surface and other window decorations during resizes.
-     * @hide
      */
+    @Hide
     public static final int TASK_CHILD_LAYER_RESIZE_VEIL = 7 * TASK_CHILD_LAYER_REGION_SIZE;
 
     /**
      * Floating menus belonging to a task (e.g. maximize menu).
-     * @hide
      */
+    @Hide
     public  static final int TASK_CHILD_LAYER_FLOATING_MENU = 8 * TASK_CHILD_LAYER_REGION_SIZE;
 
     /**
      * The layer to use for Letterbox surfaces in Shell. Letterbox surfaces need to stay below the
      * activity layer which is 0.
-     * @hide
      */
+    @Hide
     public static final int TASK_CHILD_SHELL_LAYER_LETTERBOX_BACKGROUND =
             -1 * TASK_CHILD_LAYER_REGION_SIZE;
 
     /**
      * The layer to use for Letterbox spy surfaces in Shell. Letterbox spy surfaces need to stay
      * above the activity layer which is 0.
-     * @hide
      */
+    @Hide
     public static final int TASK_CHILD_SHELL_LAYER_LETTERBOX_SPY =
             TASK_CHILD_LAYER_REGION_SIZE / 10;
 
     /**
      * The layer to use for the rounded corners used in the Letterbox surfaces implementation
      * in Shell.
-     * @hide
      */
+    @Hide
     public static final int TASK_CHILD_SHELL_LAYER_LETTERBOX_ROUNDED_CORNERS =
             TASK_CHILD_LAYER_REGION_SIZE / 5;
 
     /**
      * Z-orders of task child layers other than activities, task fragments and layers interleaved
      * with them, e.g. IME windows. [-10000, 10000) is reserved for these layers.
-     * @hide
      */
+    @Hide
     @IntDef({
             TASK_CHILD_LAYER_TASK_BACKGROUND,
             TASK_CHILD_LAYER_LETTERBOX_BACKGROUND,

@@ -22,6 +22,7 @@ import static android.window.ImeBackCallbackProxy.RESULT_KEY_CALLBACK;
 import static android.window.ImeBackCallbackProxy.RESULT_KEY_ID;
 import static android.window.ImeBackCallbackProxy.RESULT_KEY_PRIORITY;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.os.Bundle;
@@ -51,11 +52,10 @@ import java.util.function.Consumer;
  * <p>Furthermore, it allows for the registration of the default system callback to be skipped,
  * enabling scenarios where back events should bypass the IME and be handled directly by the
  * application.
- *
- * @hide
  * @see ImeBackCallbackProxy
  * @see WindowOnBackInvokedDispatcher#setImeBackCallbackSender(ImeBackCallbackSender)
  */
+@Hide
 public class ImeBackCallbackSender implements OnBackInvokedDispatcher {
     private static final String TAG = "ImeBackCallbackSender";
 

@@ -16,6 +16,7 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -25,9 +26,8 @@ import java.util.Objects;
 
 /**
  * Data object of params for Keyguard related {@link WindowContainerTransaction} operation.
- *
- * @hide
  */
+@Hide
 public final class KeyguardState implements Parcelable {
 
     private final boolean mKeyguardShowing;

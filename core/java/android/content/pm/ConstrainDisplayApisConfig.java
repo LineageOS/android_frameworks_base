@@ -18,6 +18,7 @@ package android.content.pm;
 
 import static android.provider.DeviceConfig.NAMESPACE_CONSTRAIN_DISPLAY_APIS;
 
+import android.annotation.Hide;
 import android.provider.DeviceConfig;
 import android.util.ArrayMap;
 import android.util.Pair;
@@ -31,9 +32,8 @@ import java.util.Map;
 
 /**
  * Class for processing flags in the Device Config namespace 'constrain_display_apis'.
- *
- * @hide
  */
+@Hide
 public final class ConstrainDisplayApisConfig {
     private static final String TAG = ConstrainDisplayApisConfig.class.getSimpleName();
 

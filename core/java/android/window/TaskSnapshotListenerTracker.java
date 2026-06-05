@@ -16,14 +16,15 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.util.ArrayList;
 
 /**
  * Help tracking task snapshot callback from system.
- * @hide
  */
+@Hide
 class TaskSnapshotListenerTracker extends ITaskSnapshotListener.Stub {
     private final TaskSnapshotManager mManager;
     private final ArrayList<TaskSnapshotListener> mLocalListeners = new ArrayList<>();

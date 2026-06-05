@@ -16,6 +16,7 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Matrix;
@@ -33,9 +34,8 @@ import java.util.Objects;
 /**
  * Represents a set of {@link android.view.SurfaceControl.Transaction} operations used to
  * operate on the {@link android.view.SurfaceControl} for picture-in-picture.
- *
- * @hide
  */
+@Hide
 public final class PictureInPictureSurfaceTransaction implements Parcelable {
     private static final float NOT_SET = -1f;
 

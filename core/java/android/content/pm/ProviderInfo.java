@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.PatternMatcher;
@@ -86,14 +87,14 @@ public final class ProviderInfo extends ComponentInfo
      * Bit in {@link #flags} indicating if the provider should run in the Private Compute Core
      * sandbox.
      * @see android.R.styleable#AndroidManifestProvider_privateComputeCore
-     * @hide
      */
+    @Hide
     public static final int FLAG_RUN_IN_PCC_SANDBOX = 0x80000;
 
     /**
      * Bit in {@link #flags} indicating if the provider is visible to ephemeral applications.
-     * @hide
      */
+    @Hide
     public static final int FLAG_VISIBLE_TO_INSTANT_APP = 0x100000;
 
     /**
@@ -101,8 +102,8 @@ public final class ProviderInfo extends ComponentInfo
      * for the system user.
      * Set from the android.R.attr#systemUserOnly attribute.
      * In Sync with {@link ActivityInfo#FLAG_SYSTEM_USER_ONLY}
-     * @hide
      */
+    @Hide
     public static final int FLAG_SYSTEM_USER_ONLY = ActivityInfo.FLAG_SYSTEM_USER_ONLY;
 
     /**
@@ -149,7 +150,7 @@ public final class ProviderInfo extends ComponentInfo
         dump(pw, prefix, DUMP_FLAG_ALL);
     }
 
-    /** @hide */
+    @Hide
     public void dump(Printer pw, String prefix, int dumpFlags) {
         super.dumpFront(pw, prefix);
         pw.println(prefix + "authority=" + authority);
@@ -193,8 +194,8 @@ public final class ProviderInfo extends ComponentInfo
 
     /**
      * Returns whether if the provider should run in PCC sandbox
-     * @hide
      */
+    @Hide
     @Override
     public boolean shouldRunInPccSandbox() {
         return (flags & FLAG_RUN_IN_PCC_SANDBOX) != 0;

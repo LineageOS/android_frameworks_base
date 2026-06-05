@@ -20,6 +20,7 @@ import static android.window.TransitionInfo.AnimationOptions.DEFAULT_ANIMATION_R
 
 import android.annotation.AnimRes;
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -29,8 +30,8 @@ import java.util.Objects;
 
 /**
  * Data object for animation related override of TaskFragment.
- * @hide
  */
+@Hide
 public final class TaskFragmentAnimationParams implements Parcelable {
 
     /** The default {@link TaskFragmentAnimationParams} to use when there is no app override. */

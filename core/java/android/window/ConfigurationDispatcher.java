@@ -16,6 +16,7 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.ComponentCallbacks;
 import android.content.res.Configuration;
@@ -24,9 +25,8 @@ import android.content.res.Configuration;
  * Indicates a {@link android.content.Context} could propagate the
  * {@link android.content.res.Configuration} from the server side and users may listen to the
  * updates through {@link android.content.Context#registerComponentCallbacks(ComponentCallbacks)}.
- *
- * @hide
  */
+@Hide
 public interface ConfigurationDispatcher {
 
     /**

@@ -42,6 +42,7 @@ import static android.view.WindowManager.transitTypeToString;
 
 import android.annotation.AnimRes;
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -67,15 +68,15 @@ import java.util.Objects;
 
 /**
  * Used to communicate information about what is changing during a transition to a TransitionPlayer.
- * @hide
  */
+@Hide
 public final class TransitionInfo implements Parcelable {
     private static final String TAG = "TransitionInfo";
 
     /**
      * Modes are only a sub-set of all the transit-types since they are per-container
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "TRANSIT_" }, value = {
             TRANSIT_NONE,
@@ -192,7 +193,7 @@ public final class TransitionInfo implements Parcelable {
     /** The change will not participate in the animation. */
     public static final int FLAGS_IS_OCCLUDED_NO_ANIMATION = FLAG_IS_OCCLUDED | FLAG_NO_ANIMATION;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"FLAG_"}, flag = true, value = {
             FLAG_NONE,
@@ -235,7 +236,7 @@ public final class TransitionInfo implements Parcelable {
     /** This is only a BEST-EFFORT id used for log correlation. DO NOT USE for any real work! */
     private int mDebugId = -1;
 
-    /** @hide */
+    @Hide
     public TransitionInfo(@TransitionType int type, @TransitionFlags int flags) {
         mType = type;
         mFlags = flags;
@@ -250,7 +251,7 @@ public final class TransitionInfo implements Parcelable {
         mTrack = in.readInt();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mType);
@@ -275,7 +276,7 @@ public final class TransitionInfo implements Parcelable {
                 }
             };
 
-    /** @hide */
+    @Hide
     @Override
     public int describeContents() {
         return 0;
@@ -445,8 +446,8 @@ public final class TransitionInfo implements Parcelable {
 
     /**
      * Returns a string representation of this transition info.
-     * @hide
      */
+    @Hide
     public String toString(@NonNull String prefix) {
         final boolean shouldPrettyPrint = !prefix.isEmpty() && !mChanges.isEmpty();
         final String innerPrefix = shouldPrettyPrint ? prefix + "    " : "";
@@ -1108,7 +1109,7 @@ public final class TransitionInfo implements Parcelable {
             return mTaskFragmentToken;
         }
 
-        /** @hide */
+        @Hide
         @Override
         public void writeToParcel(@NonNull Parcel dest, int flags) {
             dest.writeTypedObject(mContainer, flags);
@@ -1152,7 +1153,7 @@ public final class TransitionInfo implements Parcelable {
                     }
                 };
 
-        /** @hide */
+        @Hide
         @Override
         public int describeContents() {
             return 0;
@@ -1481,7 +1482,7 @@ public final class TransitionInfo implements Parcelable {
                     }
                 };
 
-        /** @hide */
+        @Hide
         @Override
         public int describeContents() {
             return 0;
@@ -1639,7 +1640,7 @@ public final class TransitionInfo implements Parcelable {
             return mOffset;
         }
 
-        /** @hide */
+        @Hide
         @Override
         public void writeToParcel(@NonNull Parcel dest, int flags) {
             dest.writeInt(mDisplayId);
@@ -1661,7 +1662,7 @@ public final class TransitionInfo implements Parcelable {
                     }
                 };
 
-        /** @hide */
+        @Hide
         @Override
         public int describeContents() {
             return 0;

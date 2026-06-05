@@ -17,6 +17,7 @@
 package android.companion;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.MacAddress;
@@ -42,16 +43,14 @@ public final class DeviceId implements Parcelable {
     private final String mCustomId;
     private final MacAddress mMacAddress;
 
-    /**
-     * @hide
-     */
+    @Hide
     private DeviceId(Builder builder) {
         mCustomId = builder.mCustomId;
         mMacAddress = builder.mMacAddress;
         mKey = builder.mKey;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public String getMacAddressAsString() {
         return mMacAddress != null ? mMacAddress.toString().toUpperCase(Locale.US) : null;
@@ -78,8 +77,8 @@ public final class DeviceId implements Parcelable {
      *
      * To assign a 128-bit key to this device id, you must call
      * {@link CompanionDeviceManager#setDeviceId(int, DeviceId)}.
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_ASSOCIATION_VERIFICATION)
     @Nullable
     public byte[] getKey() {
@@ -209,7 +208,7 @@ public final class DeviceId implements Parcelable {
             return this;
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         public Builder setKey(@Nullable byte[] key) {
             mKey = key;

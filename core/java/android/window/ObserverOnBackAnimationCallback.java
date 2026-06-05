@@ -16,6 +16,7 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /**
@@ -25,8 +26,8 @@ import android.annotation.NonNull;
  * {@link OnBackAnimationCallback#onBackStarted}, {@link OnBackAnimationCallback#onBackInvoked()}
  * and {@link OnBackAnimationCallback#onBackCancelled()} callbacks whenever ANY back navigation
  * happens, including any non-system back navigation.
- * @hide
  */
+@Hide
 public interface ObserverOnBackAnimationCallback extends OnBackAnimationCallback {
 
     @Override

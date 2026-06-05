@@ -15,12 +15,13 @@
  */
 
 package android.window.sharedsurface;
+import android.annotation.Hide;
+
 
 /**
  * The common interface to control the animator created from description from WmShell.
- *
- * @hide
  */
+@Hide
 public abstract class CommonAnimator {
     /**
      * Start the animator.

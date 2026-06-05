@@ -16,6 +16,7 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -27,9 +28,8 @@ import java.lang.reflect.Method;
 
 /**
  * A helper class to handle operations on the optional window manager extensions.
- *
- * @hide
  */
+@Hide
 public class WindowExtensionsHelper {
     private static final String TAG = "WindowExtensionsHelper";
 

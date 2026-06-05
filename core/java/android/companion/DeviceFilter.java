@@ -17,6 +17,7 @@
 
 package android.companion;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -34,38 +35,38 @@ import java.lang.annotation.RetentionPolicy;
  */
 public interface DeviceFilter<D extends Parcelable> extends Parcelable {
 
-    /** @hide */
+    @Hide
     int MEDIUM_TYPE_BLUETOOTH = 0;
-    /** @hide */
+
+    @Hide
     int MEDIUM_TYPE_BLUETOOTH_LE = 1;
-    /** @hide */
+
+    @Hide
     int MEDIUM_TYPE_WIFI = 2;
 
     /**
      * @return whether the given device matches this filter
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     boolean matches(D device);
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     String getDeviceDisplayName(D device);
 
-    /**  @hide */
+    @Hide
     @MediumType int getMediumType();
 
     /**
      * A nullsafe {@link #matches(Parcelable)}, returning true if the filter is null
-     *
-     * @hide
      */
+    @Hide
     static <D extends Parcelable> boolean matches(@Nullable DeviceFilter<D> filter, D device) {
         return filter == null || filter.matches(device);
     }
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "MEDIUM_TYPE_" }, value = {
             MEDIUM_TYPE_BLUETOOTH,
             MEDIUM_TYPE_BLUETOOTH_LE,

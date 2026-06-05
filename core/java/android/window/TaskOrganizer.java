@@ -20,6 +20,7 @@ import static android.view.WindowManager.TRANSIT_TO_BACK;
 
 import android.annotation.BinderThread;
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -51,7 +52,7 @@ public class TaskOrganizer extends WindowOrganizer {
         this(null /*taskOrganizerController*/, null /*executor*/);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public TaskOrganizer(ITaskOrganizerController taskOrganizerController, Executor executor) {
         mExecutor = executor != null ? executor : Runnable::run;
@@ -93,16 +94,16 @@ public class TaskOrganizer extends WindowOrganizer {
      * has create a starting window for the Task.
      *
      * @param info The information about the Task that's available
-     * @hide
      */
+    @Hide
     @BinderThread
     public void addStartingWindow(@NonNull StartingWindowInfo info) {}
 
     /**
      * Called when the Task want to remove the starting window.
      * @param removalInfo The information used to remove the starting window.
-     * @hide
      */
+    @Hide
     @BinderThread
     public void removeStartingWindow(@NonNull StartingWindowRemovalInfo removalInfo) {}
 
@@ -141,16 +142,16 @@ public class TaskOrganizer extends WindowOrganizer {
     public void onBackOnTaskRoot(@NonNull ActivityManager.RunningTaskInfo taskInfo,
             boolean isFromBackPress, boolean isOptInOnBackInvoked, boolean hasOpaqueSibling) {}
 
-    /** @hide */
+    @Hide
     @BinderThread
     public void onImeDrawnOnTask(int taskId) {}
 
-    /** @hide */
+    @Hide
     @BinderThread
     public void onTransitionReady(@NonNull IBinder iBinder, @NonNull TransitionInfo transitionInfo,
             @NonNull SurfaceControl.Transaction t, @NonNull SurfaceControl.Transaction finishT) {}
 
-    /** @hide */
+    @Hide
     @BinderThread
     public void requestStartTransition(@NonNull IBinder iBinder,
             @NonNull TransitionRequestInfo request) {}
@@ -160,8 +161,8 @@ public class TaskOrganizer extends WindowOrganizer {
      * use {@link WindowContainerTransaction#continuePackageUpdate} to continue the update.
      *
      * @param updatingTasks The tasks that are going through the package update process.
-     * @hide
      */
+    @Hide
     @BinderThread
     public void onPackageUpdateRequested(
             @NonNull List<ActivityManager.RunningTaskInfo> updatingTasks) {
@@ -176,8 +177,8 @@ public class TaskOrganizer extends WindowOrganizer {
      * Called when a package update is finished.
      *
      * @param updatedTasks The tasks that are updated.
-     * @hide
      */
+    @Hide
     @BinderThread
     public void onPackageUpdateFinished(
             @NonNull List<ActivityManager.RunningTaskInfo> updatedTasks) { }
@@ -190,8 +191,8 @@ public class TaskOrganizer extends WindowOrganizer {
      * @param displayId The ID of the display.
      * @param taskInfo The RunningTaskInfo of the top Activity which is occluding the Keyguard, or
      *     {@code null} if no task is occluding it.
-     * @hide
      */
+    @Hide
     public void onKeyguardOccludingTaskChanged(
             int displayId, @Nullable ActivityManager.RunningTaskInfo taskInfo) {}
 
@@ -308,8 +309,8 @@ public class TaskOrganizer extends WindowOrganizer {
 
     /**
      * Restarts the top activity in the given task by killing its process if it is visible.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_ACTIVITY_TASKS)
     public void restartTaskTopActivityProcessIfVisible(@NonNull WindowContainerToken task) {
         try {
@@ -321,8 +322,8 @@ public class TaskOrganizer extends WindowOrganizer {
 
     /**
      * Restarts all the activities in the given task by killing its process if it is visible.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_ACTIVITY_TASKS)
     public void restartTaskProcessIfVisible(@NonNull WindowContainerToken task) {
         try {
@@ -338,8 +339,8 @@ public class TaskOrganizer extends WindowOrganizer {
      * Warning: MUST NOT pass layers that are managed by the Window Manager (e.g., from a Task or
      * Activity). Doing so may cause the corresponding layer to be destroyed when
      * clearExcludeLayersFromTaskSnapshot is called.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_ACTIVITY_TASKS)
     public void setExcludeLayersFromTaskSnapshot(@NonNull WindowContainerToken task,
             SurfaceControl[] layers) {
@@ -352,8 +353,8 @@ public class TaskOrganizer extends WindowOrganizer {
 
     /**
      * Clears all layers that were set for exclusion via setExcludeLayersFromTaskSnapshot.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_ACTIVITY_TASKS)
     public void clearExcludeLayersFromTaskSnapshot(@NonNull WindowContainerToken task) {
         try {
@@ -365,8 +366,8 @@ public class TaskOrganizer extends WindowOrganizer {
 
     /**
      * Gets the executor to run callbacks on.
-     * @hide
      */
+    @Hide
     @NonNull
     public Executor getExecutor() {
         return mExecutor;

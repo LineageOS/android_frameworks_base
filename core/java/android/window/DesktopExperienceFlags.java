@@ -19,6 +19,7 @@ package android.window;
 import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT;
 import static com.android.server.display.feature.flags.Flags.enableDisplayContentModeManagement;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityThread;
@@ -48,9 +49,8 @@ import java.util.function.BooleanSupplier;
  *
  * <p>NOTE: Flags should only be added to this enum when they have received Product and UX alignment
  * that the feature is ready for developer preview, otherwise just do a flag check.
- *
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public enum DesktopExperienceFlags {
     // go/keep-sorted start

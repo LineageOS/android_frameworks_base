@@ -19,6 +19,7 @@ package android.window;
 import static android.view.WindowInsets.Type.displayCutout;
 import static android.view.WindowInsets.Type.navigationBars;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.Point;
 import android.graphics.Rect;
@@ -29,9 +30,8 @@ import android.view.WindowMetrics;
 /**
  * Helper class to calculate size with {@link android.graphics.Insets} based on provided
  * {@link WindowMetrics}
- *
- * @hide
  */
+@Hide
 public final class WindowMetricsHelper {
     private WindowMetricsHelper() {}
 

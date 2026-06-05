@@ -19,6 +19,7 @@ package android.window;
 import static com.android.graphics.surfaceflinger.flags.Flags.FLAG_READBACK_SCREENSHOT;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -59,7 +60,7 @@ public class ScreenCapture {
     @FlaggedApi(FLAG_READBACK_SCREENSHOT)
     public static final class ScreenCaptureParams implements Parcelable {
 
-        /** @hide */
+        @Hide
         @IntDef(
                 prefix = {"SECURE_CONTENT_POLICY_"},
                 value = {
@@ -73,26 +74,23 @@ public class ScreenCapture {
 
         /**
          * When a secure window is encountered, redact it by blacking out its content.
-         *
-         * @hide
          */
+        @Hide
         public static final int SECURE_CONTENT_POLICY_REDACT = 0;
 
         /**
          * When a secure window is encountered, attempt to capture its content.
-         *
-         * @hide
          */
+        @Hide
         public static final int SECURE_CONTENT_POLICY_CAPTURE = 1;
 
         /**
          * When a secure window is encountered, throw an exception.
-         *
-         * @hide
          */
+        @Hide
         public static final int SECURE_CONTENT_POLICY_THROW_EXCEPTION = 2;
 
-        /** @hide */
+        @Hide
         @IntDef(
                 prefix = {"PROTECTED_CONTENT_POLICY_"},
                 value = {PROTECTED_CONTENT_POLICY_REDACT,
@@ -104,27 +102,24 @@ public class ScreenCapture {
 
         /**
          * When a protected window is encountered, redact it by blacking out its content.
-         *
-         * @hide
          */
+        @Hide
         public static final int PROTECTED_CONTENT_POLICY_REDACT = 0;
 
         /**
          * When a protected window is encountered, capture its content. The resulting buffer will
          * also be protected.
-         *
-         * @hide
          */
+        @Hide
         public static final int PROTECTED_CONTENT_POLICY_CAPTURE = 1;
 
         /**
          * When a protected window is encountered, throw an exception.
-         *
-         * @hide
          */
+        @Hide
         public static final int PROTECTED_CONTENT_POLICY_THROW_EXCEPTION = 2;
 
-        /** @hide */
+        @Hide
         @IntDef(
                 prefix = {"CAPTURE_MODE_"},
                 value = {CAPTURE_MODE_NONE, CAPTURE_MODE_REQUIRE_OPTIMIZED})
@@ -150,32 +145,28 @@ public class ScreenCapture {
 
         /**
          * Indicates a window should be treated as a mouse cursor in screen capturing.
-         *
-         * @hide
          */
+        @Hide
         public static final int FLAG_MOUSE_CURSOR =
                 android.gui.CompositionFilterFlag.FLAG_MOUSE_CURSOR;
 
         /**
          * Indicates a window should be treated as screenshot UI elements in screen capturing.
-         *
-         * @hide
          */
+        @Hide
         public static final int FLAG_SCREENSHOT_UI =
                 android.gui.CompositionFilterFlag.FLAG_SCREENSHOT_UI;
 
         /**
          * Indicates the window should be treated as a status bar in screen capturing.
-         *
-         * @hide
          */
+        @Hide
         public static final int FLAG_STATUS_BAR = android.gui.CompositionFilterFlag.FLAG_STATUS_BAR;
 
         /**
          * Indicates the window should be treated as a IME window in screen capturing.
-         *
-         * @hide
          */
+        @Hide
         public static final int FLAG_IME = android.gui.CompositionFilterFlag.FLAG_IME;
 
         /**
@@ -185,9 +176,8 @@ public class ScreenCapture {
          *
          * <p>See
          * {@link android.view.SurfaceControl.Transaction#setCompositionFilterFlag(SurfaceControl, int)}}
-         *
-         * @hide
          */
+        @Hide
         @IntDef(value = {FLAG_MOUSE_CURSOR, FLAG_SCREENSHOT_UI, FLAG_STATUS_BAR, FLAG_IME})
         public @interface CompositionFilterFlag {
         }
@@ -221,8 +211,8 @@ public class ScreenCapture {
          * Returns the policy for handling secure content.
          *
          * @see Builder#setSecureContentPolicy(int)
-         * @hide
          */
+        @Hide
         public @SecureContentPolicy int getSecureContentPolicy() {
             return mSecureContentPolicy;
         }
@@ -231,8 +221,8 @@ public class ScreenCapture {
          * Returns the policy for handling protected content.
          *
          * @see Builder#setProtectedContentPolicy(int)
-         * @hide
          */
+        @Hide
         public @ProtectedContentPolicy int getProtectedContentPolicy() {
             return mProtectedContentPolicy;
         }
@@ -259,8 +249,8 @@ public class ScreenCapture {
          * Returns whether to use the display's native orientation for the capture.
          *
          * @see Builder#setUseDisplayInstallationOrientation(boolean)
-         * @hide
          */
+        @Hide
         public boolean isUseDisplayInstallationOrientation() {
             return mUseDisplayInstallationOrientation;
         }
@@ -269,8 +259,8 @@ public class ScreenCapture {
          * Returns whether to include system overlays in the capture.
          *
          * @see Builder#setIncludeSystemOverlays(boolean)
-         * @hide
          */
+        @Hide
         public boolean isIncludeSystemOverlays() {
             return mIncludeSystemOverlays;
         }
@@ -279,8 +269,8 @@ public class ScreenCapture {
          * Returns whether to preserve the display's colors in the capture.
          *
          * @see Builder#setPreserveDisplayColors(boolean)
-         * @hide
          */
+        @Hide
         public boolean isPreserveDisplayColors() {
             return mPreserveDisplayColors;
         }
@@ -374,9 +364,8 @@ public class ScreenCapture {
              * android.view.WindowManager.LayoutParams.FLAG_SECURE} set.
              *
              * <p>Default value is {@link #SECURE_CONTENT_POLICY_REDACT}.
-             *
-             * @hide
              */
+            @Hide
             public @NonNull Builder setSecureContentPolicy(
                     @SecureContentPolicy int secureContentPolicy) {
                 mSecureContentPolicy = secureContentPolicy;
@@ -389,9 +378,8 @@ public class ScreenCapture {
              * <p>A protected window is a window that has buffers with the protected bit set.
              *
              * <p>Default value is {@link #PROTECTED_CONTENT_POLICY_REDACT}.
-             *
-             * @hide
              */
+            @Hide
             public @NonNull Builder setProtectedContentPolicy(
                     @ProtectedContentPolicy int protectedContentPolicy) {
                 mProtectedContentPolicy = protectedContentPolicy;
@@ -427,9 +415,8 @@ public class ScreenCapture {
              * orientation of the display, including any software rotation.
              *
              * <p>Default value is {@code false}
-             *
-             * @hide
              */
+            @Hide
             public @NonNull Builder setUseDisplayInstallationOrientation(
                     boolean useDisplayInstallationOrientation) {
                 mUseDisplayInstallationOrientation = useDisplayInstallationOrientation;
@@ -446,9 +433,8 @@ public class ScreenCapture {
              * user-visible content.
              *
              * <p>Default value is {@code false}
-             *
-             * @hide
              */
+            @Hide
             public @NonNull Builder setIncludeSystemOverlays(boolean includeSystemOverlays) {
                 mIncludeSystemOverlays = includeSystemOverlays;
                 return this;
@@ -459,9 +445,8 @@ public class ScreenCapture {
              * content, using identical processing as the display's.
              *
              * <p>Default value is {@code false}
-             *
-             * @hide
              */
+            @Hide
             public @NonNull Builder setPreserveDisplayColors(boolean preserveDisplayColors) {
                 mPreserveDisplayColors = preserveDisplayColors;
                 return this;
@@ -544,7 +529,7 @@ public class ScreenCapture {
         }
     }
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"SCREEN_CAPTURE_ERROR_CODE_"},
             value = {SCREEN_CAPTURE_ERROR_CODE_UNKNOWN,
@@ -555,23 +540,20 @@ public class ScreenCapture {
 
     /**
      * Unknown screen capture error.
-     *
-     * @hide
      */
+    @Hide
     public static final int SCREEN_CAPTURE_ERROR_CODE_UNKNOWN = 1;
 
     /**
      * Screen capture failed because sensitive content (secure or protected windows) exists.
-     *
-     * @hide
      */
+    @Hide
     public static final int SCREEN_CAPTURE_ERROR_SENSITIVE_CONTENT = 2;
 
     /**
      * Screen capture failed due to missing permissions.
-     *
-     * @hide
      */
+    @Hide
     public static final int SCREEN_CAPTURE_ERROR_MISSING_PERMISSIONS = 3;
 
     /** Capture a screenshot. */

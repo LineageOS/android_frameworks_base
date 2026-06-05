@@ -18,14 +18,15 @@ package android.window;
 
 import static android.window.SystemOverrideOnBackInvokedCallback.OVERRIDE_UNDEFINED;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 /**
  * Data object to hold an {@link IOnBackInvokedCallback} and its priority.
- * @hide
  */
+@Hide
 public final class OnBackInvokedCallbackInfo implements Parcelable {
     @NonNull
     private final IOnBackInvokedCallback mCallback;

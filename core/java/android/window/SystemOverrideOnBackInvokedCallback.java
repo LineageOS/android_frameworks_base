@@ -16,6 +16,7 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -23,8 +24,8 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Non-default ahead-of-time system OnBackInvokedCallback.
- * @hide
  */
+@Hide
 public interface SystemOverrideOnBackInvokedCallback extends OnBackInvokedCallback {
     /**
      * No override request
@@ -41,7 +42,7 @@ public interface SystemOverrideOnBackInvokedCallback extends OnBackInvokedCallba
      */
     int OVERRIDE_FINISH_AND_REMOVE_TASK = 2;
 
-    /** @hide */
+    @Hide
     @IntDef({
             OVERRIDE_UNDEFINED,
             OVERRIDE_MOVE_TASK_TO_BACK,

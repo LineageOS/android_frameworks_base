@@ -16,6 +16,7 @@
 package android.companion;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Parcel;
@@ -32,7 +33,8 @@ import java.util.Objects;
  */
 @FlaggedApi(Flags.FLAG_ENABLE_DATA_SYNC)
 public final class ActionResult implements Parcelable {
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = {"RESULT_"}, value = {
             RESULT_ACTIVATED,
             RESULT_FAILED_TO_ACTIVATE,

@@ -23,6 +23,7 @@ import static android.Manifest.permission.READ_FRAME_BUFFER;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -165,25 +166,25 @@ public class LauncherApps {
 
     /**
      * Cache shortcuts which are used in notifications.
-     * @hide
      */
+    @Hide
     public static final int FLAG_CACHE_NOTIFICATION_SHORTCUTS = 0;
 
     /**
      * Cache shortcuts which are used in bubbles.
-     * @hide
      */
+    @Hide
     public static final int FLAG_CACHE_BUBBLE_SHORTCUTS = 1;
 
     /**
      * Cache shortcuts which are used in People Tile.
-     * @hide
      */
+    @Hide
     public static final int FLAG_CACHE_PEOPLE_TILE_SHORTCUTS = 2;
 
     private static final String LAUNCHER_USER_INFO_EXTRA_KEY = "launcher_user_info";
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = { "FLAG_CACHE_" }, value = {
             FLAG_CACHE_NOTIFICATION_SHORTCUTS,
             FLAG_CACHE_BUBBLE_SHORTCUTS,
@@ -374,7 +375,10 @@ public class LauncherApps {
          */
         public static final int FLAG_MATCH_DYNAMIC = 1 << 0;
 
-        /** @hide kept for unit tests */
+        /**
+         * kept for unit tests
+         */
+        @Hide
         @Deprecated
         public static final int FLAG_GET_DYNAMIC = FLAG_MATCH_DYNAMIC;
 
@@ -391,7 +395,10 @@ public class LauncherApps {
          */
         public static final int FLAG_MATCH_PINNED = 1 << 1;
 
-        /** @hide kept for unit tests */
+        /**
+         * kept for unit tests
+         */
+        @Hide
         @Deprecated
         public static final int FLAG_GET_PINNED = FLAG_MATCH_PINNED;
 
@@ -405,7 +412,10 @@ public class LauncherApps {
          */
         public static final int FLAG_MATCH_CACHED = 1 << 4;
 
-        /** @hide kept for unit tests */
+        /**
+         * kept for unit tests
+         */
+        @Hide
         @Deprecated
         public static final int FLAG_GET_MANIFEST = FLAG_MATCH_MANIFEST;
 
@@ -427,19 +437,22 @@ public class LauncherApps {
 
         /**
          * FLAG_MATCH_DYNAMIC | FLAG_MATCH_PINNED | FLAG_MATCH_MANIFEST | FLAG_MATCH_CACHED
-         * @hide
          */
+        @Hide
         public static final int FLAG_MATCH_ALL_KINDS =
                 FLAG_MATCH_DYNAMIC | FLAG_MATCH_PINNED | FLAG_MATCH_MANIFEST | FLAG_MATCH_CACHED;
 
         /**
          * FLAG_MATCH_DYNAMIC | FLAG_MATCH_PINNED | FLAG_MATCH_MANIFEST | FLAG_MATCH_ALL_PINNED
-         * @hide
          */
+        @Hide
         public static final int FLAG_MATCH_ALL_KINDS_WITH_ALL_PINNED =
                 FLAG_MATCH_ALL_KINDS | FLAG_MATCH_PINNED_BY_ANY_LAUNCHER;
 
-        /** @hide kept for unit tests */
+        /**
+         * kept for unit tests
+         */
+        @Hide
         @Deprecated
         public static final int FLAG_GET_ALL_KINDS = FLAG_MATCH_ALL_KINDS;
 
@@ -480,7 +493,7 @@ public class LauncherApps {
         @SystemApi
         public static final int FLAG_GET_PERSISTED_DATA = 1 << 12;
 
-        /** @hide */
+        @Hide
         @IntDef(flag = true, prefix = { "FLAG_" }, value = {
                 FLAG_MATCH_DYNAMIC,
                 FLAG_MATCH_PINNED,
@@ -581,9 +594,8 @@ public class LauncherApps {
 
     /**
      * Callbacks for shortcut changes to this and related managed profiles.
-     *
-     * @hide
      */
+    @Hide
     public interface ShortcutChangeCallback {
         /**
          * Indicates that one or more shortcuts, that match the {@link ShortcutQuery} used to
@@ -626,9 +638,8 @@ public class LauncherApps {
 
     /**
      * Callback proxy class for {@link ShortcutChangeCallback}
-     *
-     * @hide
      */
+    @Hide
     private static class ShortcutChangeCallbackProxy extends
             android.content.pm.IShortcutChangeCallback.Stub {
         private final WeakReference<Pair<Executor, ShortcutChangeCallback>> mRemoteReferences;
@@ -670,7 +681,7 @@ public class LauncherApps {
         }
     }
 
-    /** @hide */
+    @Hide
     public LauncherApps(Context context, ILauncherApps service) {
         mContext = context;
         mService = service;
@@ -794,8 +805,8 @@ public class LauncherApps {
      * @param component The ComponentName of the activity to launch
      * @param startActivityOptions This parameter is no longer supported
      * @param user The UserHandle of the profile
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.START_TASKS_FROM_RECENTS)
     @Nullable
     public PendingIntent getMainActivityLaunchIntent(@NonNull ComponentName component,
@@ -989,9 +1000,8 @@ public class LauncherApps {
      * @return {@link Map} whose keys are package names and whose values are the
      * {@link LauncherActivityInfo}s that should be used for those packages' shortcuts. If there are
      * no activity overrides, an empty {@link Map} will be returned.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public Map<String, LauncherActivityInfo> getActivityOverrides() {
         Map<String, LauncherActivityInfo> activityOverrides = new ArrayMap<>();
@@ -1065,9 +1075,8 @@ public class LauncherApps {
      * @return A map where the keys are {@link ComponentName} instances representing app components,
      *         and the values are {@link Intent} instances used to launch these apps.
      * @throws SecurityException If the caller lacks the necessary permissions.
-     * @hide
-     *
      */
+    @Hide
     public @NonNull Map<ComponentName, Intent> getActivityLaunchIntentForAllApps(
             @NonNull UserHandle user) {
         logErrorForInvalidProfileAccess(user);
@@ -1111,9 +1120,8 @@ public class LauncherApps {
      * @return A list of {@link ShortcutInfo} objects representing the available shortcuts
      * for the specified user.
      * @throws SecurityException If the caller lacks the necessary permissions.
-     * @hide
-     *
      */
+    @Hide
     public @NonNull List<ShortcutInfo> getAvailableShortcuts(@NonNull UserHandle user) {
         logErrorForInvalidProfileAccess(user);
         try {
@@ -1503,8 +1511,8 @@ public class LauncherApps {
 
     /**
      * Register a callback to be called right before the wmtrace data is moved to the bugreport.
-     * @hide
      */
+    @Hide
     @RequiresPermission(READ_FRAME_BUFFER)
     public void registerDumpCallback(IDumpCallback cb) {
         try {
@@ -1516,8 +1524,8 @@ public class LauncherApps {
 
     /**
      * Unregister a callback, so that it won't be called when LauncherApps dumps.
-     * @hide
      */
+    @Hide
     @RequiresPermission(READ_FRAME_BUFFER)
     public void unRegisterDumpCallback(IDumpCallback cb) {
         try {
@@ -1562,8 +1570,9 @@ public class LauncherApps {
     }
 
     /**
-     * @hide // No longer used.  Use getShortcuts() instead.  Kept for unit tests.
+     * // No longer used.  Use getShortcuts() instead.  Kept for unit tests.
      */
+    @Hide
     @Nullable
     @Deprecated
     public List<ShortcutInfo> getShortcutInfo(@NonNull String packageName,
@@ -1629,9 +1638,8 @@ public class LauncherApps {
      * is locked or not running.
      *
      * @see ShortcutManager
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.ACCESS_SHORTCUTS)
     public void cacheShortcuts(@NonNull String packageName, @NonNull List<String> shortcutIds,
             @NonNull UserHandle user, @ShortcutCacheFlags int cacheFlags) {
@@ -1660,9 +1668,8 @@ public class LauncherApps {
      * is locked or not running.
      *
      * @see ShortcutManager
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.ACCESS_SHORTCUTS)
     public void uncacheShortcuts(@NonNull String packageName, @NonNull List<String> shortcutIds,
             @NonNull UserHandle user, @ShortcutCacheFlags int cacheFlags) {
@@ -1676,16 +1683,18 @@ public class LauncherApps {
     }
 
     /**
-     * @hide kept for testing.
+     * kept for testing.
      */
+    @Hide
     @Deprecated
     public int getShortcutIconResId(@NonNull ShortcutInfo shortcut) {
         return shortcut.getIconResourceId();
     }
 
     /**
-     * @hide kept for testing.
+     * kept for testing.
      */
+    @Hide
     @Deprecated
     public int getShortcutIconResId(@NonNull String packageName, @NonNull String shortcutId,
             @NonNull UserHandle user) {
@@ -1699,8 +1708,9 @@ public class LauncherApps {
     }
 
     /**
-     * @hide internal/unit tests only
+     * internal/unit tests only
      */
+    @Hide
     public ParcelFileDescriptor getShortcutIconFd(
             @NonNull ShortcutInfo shortcut) {
         return getShortcutIconFd(shortcut.getPackage(), shortcut.getId(),
@@ -1708,8 +1718,9 @@ public class LauncherApps {
     }
 
     /**
-     * @hide internal/unit tests only
+     * internal/unit tests only
      */
+    @Hide
     public ParcelFileDescriptor getShortcutIconFd(
             @NonNull String packageName, @NonNull String shortcutId, @NonNull UserHandle user) {
         return getShortcutIconFd(packageName, shortcutId, user.getIdentifier());
@@ -1726,8 +1737,9 @@ public class LauncherApps {
     }
 
     /**
-     * @hide internal/unit tests only
+     * internal/unit tests only
      */
+    @Hide
     @VisibleForTesting
     public ParcelFileDescriptor getUriShortcutIconFd(@NonNull ShortcutInfo shortcut) {
         return getUriShortcutIconFd(shortcut.getPackage(), shortcut.getId(), shortcut.getUserId());
@@ -1829,9 +1841,7 @@ public class LauncherApps {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public Icon getShortcutIcon(@NonNull ShortcutInfo shortcut) {
         if (shortcut.hasIconFile()) {
             final ParcelFileDescriptor pfd = getShortcutIconFd(shortcut);
@@ -2242,12 +2252,12 @@ public class LauncherApps {
 
         private boolean mEnableUnarchivalConfirmation = true;
 
-        /** @hide */
+        @Hide
         public boolean isEnableIconOverlay() {
             return mEnableIconOverlay;
         }
 
-        /** @hide */
+        @Hide
         public boolean isEnableUnarchivalConfirmation() {
             return mEnableUnarchivalConfirmation;
         }
@@ -2515,9 +2525,8 @@ public class LauncherApps {
      * shortcuts will be returned by the callback.
      * @param executor {@link Executor} to handle the callbacks. To dispatch callbacks to the main
      * thread of your application, you can use {@link android.content.Context#getMainExecutor()}.
-     *
-     * @hide
      */
+    @Hide
     public void registerShortcutChangeCallback(@NonNull ShortcutChangeCallback callback,
             @NonNull ShortcutQuery query, @NonNull @CallbackExecutor Executor executor) {
         Objects.requireNonNull(callback, "Callback cannot be null");
@@ -2541,9 +2550,8 @@ public class LauncherApps {
      * @see #registerShortcutChangeCallback(ShortcutChangeCallback, ShortcutQuery, Executor)
      *
      * @param callback Callback to be unregistered.
-     *
-     * @hide
      */
+    @Hide
     public void unregisterShortcutChangeCallback(@NonNull ShortcutChangeCallback callback) {
         Objects.requireNonNull(callback, "Callback cannot be null");
 
@@ -2612,7 +2620,7 @@ public class LauncherApps {
         /** This is a request to pin app widget. */
         public static final int REQUEST_TYPE_APPWIDGET = 2;
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = { "REQUEST_TYPE_" }, value = {
                 REQUEST_TYPE_SHORTCUT,
                 REQUEST_TYPE_APPWIDGET
@@ -2623,9 +2631,7 @@ public class LauncherApps {
         private final int mRequestType;
         private final IPinItemRequest mInner;
 
-        /**
-         * @hide
-         */
+        @Hide
         public PinItemRequest(IPinItemRequest inner, int type) {
             mInner = inner;
             mRequestType = type;
@@ -2786,7 +2792,7 @@ public class LauncherApps {
         private final long mTotalUsageLimit;
         private final long mUsageRemaining;
 
-        /** @hide */
+        @Hide
         public AppUsageLimit(long totalUsageLimit, long usageRemaining) {
             this.mTotalUsageLimit = totalUsageLimit;
             this.mUsageRemaining = usageRemaining;

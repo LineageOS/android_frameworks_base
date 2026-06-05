@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -38,9 +39,8 @@ public final class Capability implements Parcelable {
      * @param name Name of the capability, usually maps to a built-in intent,
      *            e.g. actions.intent.GET_MESSAGE. Note the character "/" is not permitted.
      * @throws IllegalArgumentException If specified capability name contains the character "/".
-     *
-     * @hide
      */
+    @Hide
     Capability(@NonNull final String name) {
         Objects.requireNonNull(name);
         if (name.contains("/")) {
@@ -51,9 +51,8 @@ public final class Capability implements Parcelable {
 
     /**
      * Copy constructor.
-     *
-     * @hide
      */
+    @Hide
     Capability(@NonNull final Capability orig) {
         this(orig.mName);
     }

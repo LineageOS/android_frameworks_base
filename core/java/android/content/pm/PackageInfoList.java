@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcel.ReadWriteHelper;
@@ -29,9 +30,8 @@ import java.util.List;
  *
  * <p>This class is used to parcel a list of {@link PackageInfo}s efficiently, deduping common
  * strings that are reused across packages and paginating a list that is too large.
- *
- * @hide
  */
+@Hide
 public final class PackageInfoList extends ParceledListSlice<PackageInfo> {
     private static final String TAG = "PackageInfoList";
 

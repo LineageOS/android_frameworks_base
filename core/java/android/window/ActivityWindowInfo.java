@@ -16,6 +16,7 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Activity;
@@ -27,8 +28,8 @@ import android.os.Parcelable;
 /**
  * Stores the window information about a particular Activity.
  * It contains the info that is not part of {@link android.content.res.Configuration}.
- * @hide
  */
+@Hide
 public final class ActivityWindowInfo implements Parcelable {
 
     private boolean mIsEmbedded;

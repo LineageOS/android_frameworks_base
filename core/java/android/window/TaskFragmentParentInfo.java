@@ -16,6 +16,7 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -47,7 +48,7 @@ public final class TaskFragmentParentInfo implements Parcelable {
 
     @Nullable private final SurfaceControl mDecorSurface;
 
-    /** @hide */
+    @Hide
     public TaskFragmentParentInfo(@NonNull Configuration configuration, int displayId,
             int taskId, boolean visible, boolean hasDirectActivity,
             @Nullable SurfaceControl decorSurface) {
@@ -59,7 +60,7 @@ public final class TaskFragmentParentInfo implements Parcelable {
         mDecorSurface = decorSurface;
     }
 
-    /** @hide */
+    @Hide
     public TaskFragmentParentInfo(@NonNull TaskFragmentParentInfo info) {
         mConfiguration.setTo(info.getConfiguration());
         mDisplayId = info.mDisplayId;
@@ -71,9 +72,8 @@ public final class TaskFragmentParentInfo implements Parcelable {
 
     /**
      * The {@link Configuration} of the parent Task
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public Configuration getConfiguration() {
         return mConfiguration;
@@ -82,27 +82,24 @@ public final class TaskFragmentParentInfo implements Parcelable {
     /**
      * The display ID of the parent Task. {@link android.view.Display#INVALID_DISPLAY} means the
      * Task is detached from previously associated display.
-     *
-     * @hide
      */
+    @Hide
     public int getDisplayId() {
         return mDisplayId;
     }
 
     /**
      * The id of the parent Task.
-     *
-     * @hide
      */
+    @Hide
     public int getTaskId() {
         return mTaskId;
     }
 
     /**
      * Whether the parent Task is visible or not
-     *
-     * @hide
      */
+    @Hide
     public boolean isVisible() {
         return mVisible;
     }
@@ -110,9 +107,8 @@ public final class TaskFragmentParentInfo implements Parcelable {
     /**
      * Whether the parent Task has any direct child activity, which is not embedded in any
      * TaskFragment, or not.
-     *
-     * @hide
      */
+    @Hide
     public boolean hasDirectActivity() {
         return mHasDirectActivity;
     }
@@ -124,9 +120,8 @@ public final class TaskFragmentParentInfo implements Parcelable {
      * {@link com.android.server.wm.WindowOrganizerController#configurationsAreEqualForOrganizer(
      * Configuration, Configuration)} to determine if this {@link TaskFragmentParentInfo} should
      * be dispatched to the client.
-     *
-     * @hide
      */
+    @Hide
     public boolean equalsForTaskFragmentOrganizer(@Nullable TaskFragmentParentInfo that) {
         if (that == null) {
             return false;
@@ -137,7 +132,7 @@ public final class TaskFragmentParentInfo implements Parcelable {
                 && mDecorSurface == that.mDecorSurface;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public SurfaceControl getDecorSurface() {
         return mDecorSurface;

@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -50,8 +51,8 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * A {@link GenericDocument} representation of {@link ShortcutInfo} object.
- * @hide
  */
+@Hide
 public class AppSearchShortcutInfo extends GenericDocument {
 
     /** The TTL (time-to-live) of the shortcut, in milli-second. */
@@ -60,7 +61,7 @@ public class AppSearchShortcutInfo extends GenericDocument {
     /** The name of the schema type for {@link ShortcutInfo} documents.*/
     public static final String SCHEMA_TYPE = "Shortcut";
 
-    /** @hide */
+    @Hide
     public static final int SCHEMA_VERSION = 3;
 
     /**
@@ -81,9 +82,7 @@ public class AppSearchShortcutInfo extends GenericDocument {
      */
     public static final String KEY_LONG_LABEL = "longLabel";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String KEY_DISABLED_MESSAGE = "disabledMessage";
 
     /**
@@ -98,9 +97,7 @@ public class AppSearchShortcutInfo extends GenericDocument {
      */
     public static final String KEY_INTENTS = "intents";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String KEY_INTENT_PERSISTABLE_EXTRAS = "intentPersistableExtras";
 
     /**
@@ -115,9 +112,7 @@ public class AppSearchShortcutInfo extends GenericDocument {
      */
     public static final String KEY_LOCUS_ID = "locusId";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String KEY_EXTRAS = "extras";
 
     /**
@@ -130,24 +125,16 @@ public class AppSearchShortcutInfo extends GenericDocument {
      */
     public static final String KEY_FLAGS = "flags";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String KEY_ICON_RES_ID = "iconResId";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String KEY_ICON_RES_NAME = "iconResName";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String KEY_ICON_URI = "iconUri";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String KEY_DISABLED_REASON = "disabledReason";
 
     /**
@@ -327,9 +314,7 @@ public class AppSearchShortcutInfo extends GenericDocument {
         super(document);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @NonNull
     public static AppSearchShortcutInfo instance(@NonNull final ShortcutInfo shortcutInfo) {
         Objects.requireNonNull(shortcutInfo);
@@ -428,9 +413,7 @@ public class AppSearchShortcutInfo extends GenericDocument {
                 null, capabilityBindings);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @NonNull
     public static List<GenericDocument> toGenericDocuments(
             @NonNull final Collection<ShortcutInfo> shortcuts) {
@@ -441,7 +424,7 @@ public class AppSearchShortcutInfo extends GenericDocument {
         return docs;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static class Builder extends GenericDocument.Builder<Builder> {
 
@@ -451,9 +434,7 @@ public class AppSearchShortcutInfo extends GenericDocument {
             super(/*namespace=*/ packageName, id, SCHEMA_TYPE);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @NonNull
         public Builder setLocusId(@Nullable final LocusId locusId) {
             if (locusId != null) {
@@ -462,9 +443,7 @@ public class AppSearchShortcutInfo extends GenericDocument {
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @NonNull
         public Builder setActivity(@Nullable final ComponentName activity) {
             if (activity != null) {
@@ -473,9 +452,7 @@ public class AppSearchShortcutInfo extends GenericDocument {
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @NonNull
         public Builder setShortLabel(@Nullable final CharSequence shortLabel) {
             if (!TextUtils.isEmpty(shortLabel)) {
@@ -485,9 +462,7 @@ public class AppSearchShortcutInfo extends GenericDocument {
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @NonNull
         public Builder setLongLabel(@Nullable final CharSequence longLabel) {
             if (!TextUtils.isEmpty(longLabel)) {
@@ -497,9 +472,7 @@ public class AppSearchShortcutInfo extends GenericDocument {
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @NonNull
         public Builder setDisabledMessage(@Nullable final CharSequence disabledMessage) {
             if (!TextUtils.isEmpty(disabledMessage)) {
@@ -509,9 +482,7 @@ public class AppSearchShortcutInfo extends GenericDocument {
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @NonNull
         public Builder setCategories(@Nullable final Set<String> categories) {
             if (categories != null && !categories.isEmpty()) {
@@ -520,9 +491,7 @@ public class AppSearchShortcutInfo extends GenericDocument {
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @NonNull
         public Builder setIntent(@Nullable final Intent intent) {
             if (intent == null) {
@@ -531,9 +500,7 @@ public class AppSearchShortcutInfo extends GenericDocument {
             return setIntents(new Intent[]{intent});
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @NonNull
         public Builder setIntents(@Nullable final Intent[] intents) {
             if (intents == null || intents.length == 0) {
@@ -556,9 +523,7 @@ public class AppSearchShortcutInfo extends GenericDocument {
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @NonNull
         public Builder setPerson(@Nullable final Person person) {
             if (person == null) {
@@ -567,9 +532,7 @@ public class AppSearchShortcutInfo extends GenericDocument {
             return setPersons(new Person[]{person});
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @NonNull
         public Builder setPersons(@Nullable final Person[] persons) {
             if (persons == null || persons.length == 0) {
@@ -587,9 +550,7 @@ public class AppSearchShortcutInfo extends GenericDocument {
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @NonNull
         public Builder setExtras(@Nullable final PersistableBundle extras) {
             if (extras != null) {
@@ -598,9 +559,7 @@ public class AppSearchShortcutInfo extends GenericDocument {
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public Builder setFlags(@ShortcutInfo.ShortcutFlags final int flags) {
             final String[] flagArray = flattenFlags(flags);
             if (flagArray != null && flagArray.length > 0) {
@@ -609,18 +568,14 @@ public class AppSearchShortcutInfo extends GenericDocument {
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @NonNull
         public Builder setIconResId(@Nullable final int iconResId) {
             setPropertyLong(KEY_ICON_RES_ID, iconResId);
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public Builder setIconResName(@Nullable final String iconResName) {
             if (!TextUtils.isEmpty(iconResName)) {
                 setPropertyString(KEY_ICON_RES_NAME, iconResName);
@@ -628,9 +583,7 @@ public class AppSearchShortcutInfo extends GenericDocument {
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public Builder setIconUri(@Nullable final String iconUri) {
             if (!TextUtils.isEmpty(iconUri)) {
                 setPropertyString(KEY_ICON_URI, iconUri);
@@ -638,17 +591,13 @@ public class AppSearchShortcutInfo extends GenericDocument {
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public Builder setDisabledReason(@ShortcutInfo.DisabledReason final int disabledReason) {
             setPropertyString(KEY_DISABLED_REASON, String.valueOf(disabledReason));
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public Builder setCapabilityBindings(
                 @Nullable final Map<String, Map<String, List<String>>> bindings) {
             if (bindings != null && !bindings.isEmpty()) {
@@ -670,9 +619,7 @@ public class AppSearchShortcutInfo extends GenericDocument {
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @NonNull
         @Override
         public AppSearchShortcutInfo build() {

@@ -16,6 +16,7 @@
 package android.window.sharedsurface;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -38,9 +39,8 @@ import java.util.Objects;
 /**
  * Allows a SharedAnimationProvider to declare an animation style for either geometric and/or
  * crossfade effects.
- *
- * @hide
  */
+@Hide
 @FlaggedApi(com.android.window.flags.Flags.FLAG_SHARED_SURFACE_TRANSITION_ANIMATION)
 public final class SharedAnimationParams implements Parcelable {
     /**
@@ -67,7 +67,7 @@ public final class SharedAnimationParams implements Parcelable {
     private static final int ANIMATION_EVERYTHING = ANIMATION_GEOMETRIC | ANIMATION_CROSS_FADE
             | ANIMATION_CORNER_RADIUS;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"ANIMATION_"}, flag = true, value = {
             ANIMATION_UNDEFINED,
@@ -330,9 +330,8 @@ public final class SharedAnimationParams implements Parcelable {
 
     /**
      * Create all animators requested from client.
-     *
-     * @hide
      */
+    @Hide
     public SparseArray<CommonAnimator> createAnimators() {
         final SparseArray<CommonAnimator> animators = new SparseArray<>();
         // Cache animators by value equality to ensure identical descriptions get shared animators

@@ -16,6 +16,7 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -29,34 +30,34 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Information when removing a starting window of a particular task.
- * @hide
  */
+@Hide
 public final class StartingWindowRemovalInfo implements Parcelable {
 
     /**
      * The identifier of a task.
-     * @hide
      */
+    @Hide
     public int taskId;
 
     /**
      * The animation container layer of the top activity.
-     * @hide
      */
+    @Hide
     @Nullable
     public SurfaceControl windowAnimationLeash;
 
     /**
      * The main window frame for the window of the top activity.
-     * @hide
      */
+    @Hide
     @Nullable
     public Rect mainFrame;
 
     /**
      * Whether need to play reveal animation.
-     * @hide
      */
+    @Hide
     public boolean playRevealAnimation;
 
     /** The mode is default defer removing the snapshot starting window. */
@@ -85,14 +86,14 @@ public final class StartingWindowRemovalInfo implements Parcelable {
 
     /**
      * Whether need to defer removing the snapshot starting window.
-     * @hide
      */
+    @Hide
     public @DeferMode int deferRemoveMode;
 
     /**
      * The rounded corner radius
-     * @hide
      */
+    @Hide
     public float roundedCornerRadius;
 
     /**

@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -32,9 +33,8 @@ import java.util.Random;
  * 13-character string using RFC 4648's Base32 encoding without the trailing
  * padding. This makes it easy for users to read and write the code without
  * confusing 'I' (letter) with '1' (one) or 'O' (letter) with '0' (zero).
- *
- * @hide
  */
+@Hide
 public class VerifierDeviceIdentity implements Parcelable {
     /**
      * Encoded size of a long (64-bit) into Base32. This format will end up

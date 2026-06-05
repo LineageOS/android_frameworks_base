@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -258,7 +259,7 @@ public final class InstantAppResolveInfo implements Parcelable {
             this(hostName, -1 /*maxDigests*/);
         }
 
-        /** @hide */
+        @Hide
         public InstantAppDigest(@NonNull String hostName, int maxDigests) {
             if (hostName == null) {
                 throw new IllegalArgumentException();
@@ -337,8 +338,8 @@ public final class InstantAppResolveInfo implements Parcelable {
 
         /**
          * Returns a digest prefix with additional random prefixes interspersed.
-         * @hide
          */
+        @Hide
         public int[] getDigestPrefixSecure() {
             if (this == InstantAppResolveInfo.InstantAppDigest.UNDEFINED) {
                 return getDigestPrefix();

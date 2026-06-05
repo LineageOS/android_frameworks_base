@@ -16,6 +16,7 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -33,13 +34,14 @@ import java.lang.annotation.RetentionPolicy;
  * target (a.k.a. the callback to be invoked next), or its behavior.
  */
 public interface OnBackInvokedDispatcher {
-    /** @hide */
+
+    @Hide
     String TAG = "OnBackInvokedDispatcher";
 
-    /** @hide */
+    @Hide
     boolean DEBUG = false;
 
-    /** @hide */
+    @Hide
     @IntDef({
             PRIORITY_DEFAULT,
             PRIORITY_OVERLAY,
@@ -63,8 +65,8 @@ public interface OnBackInvokedDispatcher {
      * Priority level of {@link OnBackInvokedCallback}s registered by the system.
      *
      * System back animation will play when the callback to receive dispatch has this priority.
-     * @hide
      */
+    @Hide
     int PRIORITY_SYSTEM = -1;
 
     /**
@@ -116,8 +118,8 @@ public interface OnBackInvokedDispatcher {
 
     /**
      * Registers a {@link OnBackInvokedCallback} with system priority.
-     * @hide
      */
+    @Hide
     default void registerSystemOnBackInvokedCallback(@NonNull OnBackInvokedCallback callback) { }
 
 
@@ -126,8 +128,7 @@ public interface OnBackInvokedDispatcher {
      * from IME to the app process to be registered on the app window.
      *
      * This should only be called on the IME window.
-     *
-     * @hide
      */
+    @Hide
     default void setImeBackCallbackSender(@NonNull ImeBackCallbackSender imeBackCallbackSender) { }
 }

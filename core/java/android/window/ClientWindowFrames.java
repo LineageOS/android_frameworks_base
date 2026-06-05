@@ -18,6 +18,7 @@ package android.window;
 
 import static android.util.SequenceUtils.getInitSeq;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Rect;
@@ -28,8 +29,8 @@ import java.util.Objects;
 
 /**
  * The window frame container class used by client side for layout.
- * @hide
  */
+@Hide
 public class ClientWindowFrames implements Parcelable {
     /** The actual window bounds. */
     public final @NonNull Rect frame = new Rect();

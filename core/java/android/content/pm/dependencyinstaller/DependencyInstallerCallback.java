@@ -17,6 +17,7 @@
 package android.content.pm.dependencyinstaller;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.content.pm.Flags;
@@ -39,7 +40,7 @@ public final class DependencyInstallerCallback implements Parcelable {
     private final IBinder mBinder;
     private final IDependencyInstallerCallback mCallback;
 
-    /** @hide */
+    @Hide
     public DependencyInstallerCallback(IBinder binder) {
         mBinder = binder;
         mCallback = IDependencyInstallerCallback.Stub.asInterface(binder);

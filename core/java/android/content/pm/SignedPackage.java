@@ -17,6 +17,7 @@
 package android.content.pm;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -62,7 +63,7 @@ public final class SignedPackage implements Parcelable {
         mCertificateDigest = certificateDigest;
     }
 
-    /** @hide */
+    @Hide
     public SignedPackage(@NonNull Parcel data) {
         String packageName = Objects.requireNonNull(data.readString8());
         mWildcardPackageName = WILDCARD_PACKAGE_NAME.equals(packageName);
@@ -70,14 +71,14 @@ public final class SignedPackage implements Parcelable {
         mCertificateDigest = data.createByteArray();
     }
 
-    /** @hide */
+    @Hide
     public SignedPackage(@NonNull SignedPackageParcel data) {
         mWildcardPackageName = WILDCARD_PACKAGE_NAME.equals(data.packageName);
         mPackageName = mWildcardPackageName ? null : data.packageName;
         mCertificateDigest = data.certificateDigest;
     }
 
-    /** @hide */
+    @Hide
     public SignedPackageParcel toSignedPackageParcel() {
         SignedPackageParcel parcel = new SignedPackageParcel();
         parcel.packageName = mWildcardPackageName ? WILDCARD_PACKAGE_NAME : mPackageName;

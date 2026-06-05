@@ -19,6 +19,7 @@ package android.window;
 import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 import static android.view.Display.INVALID_DISPLAY;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -38,9 +39,8 @@ import java.util.function.Supplier;
 /**
  * Abstract class to control the policies of the windows that can be displayed on the virtual
  * display.
- *
- * @hide
  */
+@Hide
 public abstract class DisplayWindowPolicyController {
     /**
      * The window flags that we are interested in.

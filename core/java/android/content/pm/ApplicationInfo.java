@@ -20,6 +20,7 @@ import static android.os.Build.VERSION_CODES.DONUT;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -110,8 +111,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * budgets in its manifest. This list is a faithful copy of the manifest data (so it is empty if
      * no budgets were declared in the manifest).  The MemoryLimiter consumes this list and resolves
      * overlapping budgets.
-     * @hide
      */
+    @Hide
     public final @NonNull List<MemoryBudget> memoryBudgets = new ArrayList<>();
 
     /**
@@ -147,25 +148,25 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
 
     /**
      * Specifies the process that the backup agent will run in.
-     * @hide
      */
+    @Hide
     public @BackupAgentProcess int backupAgentProcess = BACKUP_AGENT_PROCESS_MAIN;
 
     /**
      * Specifies that the backup agent should run in the default main process of the application
      * that runs under the regular uid of the application.
-     * @hide
      */
+    @Hide
     public static final int BACKUP_AGENT_PROCESS_MAIN = 0;
 
     /**
      * Specifies that the backup agent should run in a private compute core process of
      * the application.
-     * @hide
      */
+    @Hide
     public static final int BACKUP_AGENT_PROCESS_PCC = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"BACKUP_AGENT_PROCESS_"},
             value = {
@@ -187,9 +188,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      *
      * @see android.content.Context#getNoBackupFilesDir()
      * @see #FLAG_ALLOW_BACKUP
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public int fullBackupContent = 0;
 
@@ -200,16 +200,15 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      *<p>
      * Set from the {@link android.R.styleable#AndroidManifestApplication_dataExtractionRules}
      * attribute in the manifest.
-     *
-     * @hide
      */
+    @Hide
     public int dataExtractionRulesRes = 0;
 
     /**
      * <code>true</code> if the package is capable of presenting a unified interface representing
      * multiple profiles.
-     * @hide
      */
+    @Hide
     public boolean crossProfile;
 
     /**
@@ -551,8 +550,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
     /**
      * Value for {@link #privateFlags}: true if the application is hidden via restrictions and for
      * most purposes is considered as not installed.
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_HIDDEN = 1<<0;
 
     /**
@@ -563,9 +562,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * <p>Comes from the
      * android.R.styleable#AndroidManifestApplication_cantSaveState
      * attribute of the &lt;application&gt; tag.
-     *
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_CANT_SAVE_STATE = 1<<1;
 
     /**
@@ -579,67 +577,59 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
     /**
      * Value for {@link #privateFlags}: {@code true} if the application has any IntentFiler
      * with some data URI using HTTP or HTTPS with an associated VIEW action.
-     *
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_HAS_DOMAIN_URLS = 1<<4;
 
     /**
      * When set, the default data storage directory for this app is pointed at
      * the device-protected location.
-     *
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_DEFAULT_TO_DEVICE_PROTECTED_STORAGE = 1 << 5;
 
     /**
      * When set, assume that all components under the given app are direct boot
      * aware, unless otherwise specified.
-     *
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_DIRECT_BOOT_AWARE = 1 << 6;
 
     /**
      * Value for {@link #privateFlags}: {@code true} if the application is installed
      * as instant app.
-     *
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_INSTANT = 1 << 7;
 
     /**
      * When set, at least one component inside this application is direct boot
      * aware.
-     *
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_PARTIALLY_DIRECT_BOOT_AWARE = 1 << 8;
 
 
     /**
      * When set, signals that the application is required for the system user and should not be
      * uninstalled.
-     *
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_REQUIRED_FOR_SYSTEM_USER = 1 << 9;
 
     /**
      * When set, the application explicitly requested that its activities be resizeable by default.
      * @see android.R.styleable#AndroidManifestActivity_resizeableActivity
-     *
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE = 1 << 10;
 
     /**
      * When set, the application explicitly requested that its activities *not* be resizeable by
      * default.
      * @see android.R.styleable#AndroidManifestActivity_resizeableActivity
-     *
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_UNRESIZEABLE = 1 << 11;
 
     /**
@@ -651,9 +641,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * NOTE: This only affects apps with target SDK >= N where the resizeableActivity attribute was
      * introduced. It shouldn't be confused with {@link ActivityInfo#RESIZE_MODE_FORCE_RESIZEABLE}
      * where certain pre-N apps are forced to the resizeable.
-     *
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION =
             1 << 12;
 
@@ -661,87 +650,87 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * Value for {@link #privateFlags}: {@code true} means the OS should go ahead and
      * run full-data backup operations for the app even when it is in a
      * foreground-equivalent run state.  Defaults to {@code false} if unspecified.
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_BACKUP_IN_FOREGROUND = 1 << 13;
 
     /**
      * Value for {@link #privateFlags}: {@code true} means this application
      * contains a static shared library. Defaults to {@code false} if unspecified.
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_STATIC_SHARED_LIBRARY = 1 << 14;
 
     /**
      * Value for {@link #privateFlags}: When set, the application will only have its splits loaded
      * if they are required to load a component. Splits can be loaded on demand using the
      * {@link Context#createContextForSplit(String)} API.
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_ISOLATED_SPLIT_LOADING = 1 << 15;
 
     /**
      * Value for {@link #privateFlags}: When set, the application was installed as
      * a virtual preload.
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_VIRTUAL_PRELOAD = 1 << 16;
 
     /**
      * Value for {@link #privateFlags}: whether this app is pre-installed on the
      * OEM partition of the system image.
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_OEM = 1 << 17;
 
     /**
      * Value for {@link #privateFlags}: whether this app is pre-installed on the
      * vendor partition of the system image.
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_VENDOR = 1 << 18;
 
     /**
      * Value for {@link #privateFlags}: whether this app is pre-installed on the
      * product partition of the system image.
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_PRODUCT = 1 << 19;
 
     /**
      * Value for {@link #privateFlags}: whether this app is signed with the
      * platform key.
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_SIGNED_WITH_PLATFORM_KEY = 1 << 20;
 
     /**
      * Value for {@link #privateFlags}: whether this app is pre-installed on the
      * system_ext partition of the system image.
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_SYSTEM_EXT = 1 << 21;
 
     /**
      * Indicates whether this package requires access to non-SDK APIs.
      * Only system apps and tests are allowed to use this property.
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_USES_NON_SDK_API = 1 << 22;
 
     /**
      * Indicates whether this application can be profiled by the shell user,
      * even when running on a device that is running in user mode.
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_PROFILEABLE_BY_SHELL = 1 << 23;
 
     /**
      * Indicates whether this application has declared its user data as fragile,
      * causing the system to prompt the user on whether to keep the user data
      * on uninstall.
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_HAS_FRAGILE_USER_DATA = 1 << 24;
 
     /**
@@ -750,9 +739,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * signature. Such apps will always run in JIT mode (same when they are first installed), and
      * the system will never generate ahead-of-time compiled code for them. Depending on the app's
      * workload, there may be some run time performance change, noteably the cold start time.
-     *
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_USE_EMBEDDED_DEX = 1 << 25;
 
     /**
@@ -762,50 +750,46 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * <p>Comes from the
      * android.R.styleable#AndroidManifestApplication_allowClearUserDataOnFailedRestore attribute
      * of the &lt;application&gt; tag.
-     *
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_ALLOW_CLEAR_USER_DATA_ON_FAILED_RESTORE = 1 << 26;
 
     /**
      * Value for {@link #privateFlags}: true if the application allows its audio playback
      * to be captured by other apps.
-     *
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_ALLOW_AUDIO_PLAYBACK_CAPTURE  = 1 << 27;
 
     /**
      * Indicates whether this package is in fact a runtime resource overlay.
-     *
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_IS_RESOURCE_OVERLAY = 1 << 28;
 
     /**
      * Value for {@link #privateFlags}: If {@code true} this app requests
      * full external storage access. The request may not be honored due to
      * policy or other reasons.
-     *
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_REQUEST_LEGACY_EXTERNAL_STORAGE = 1 << 29;
 
     /**
      * Value for {@link #privateFlags}: whether this app is pre-installed on the
      * ODM partition of the system image.
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_ODM = 1 << 30;
 
     /**
      * Value for {@link #privateFlags}: If {@code true} this app allows heap tagging.
      * {@link com.android.server.am.ProcessList#NATIVE_HEAP_POINTER_TAGGING}
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING = 1 << 31;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "PRIVATE_FLAG_" }, value = {
             PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE,
             PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION,
@@ -844,23 +828,23 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
     /**
      * Value for {@link #privateFlagsExt}: whether this application can be profiled, either by the
      * shell user or the system.
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_EXT_PROFILEABLE = 1 << 0;
 
     /**
      * Value for {@link #privateFlagsExt}: whether this application has requested
      * exemption from the foreground service restriction introduced in S
      * (https://developer.android.com/about/versions/12/foreground-services).
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_EXT_REQUEST_FOREGROUND_SERVICE_EXEMPTION = 1 << 1;
 
     /**
      * Value for {@link #privateFlagsExt}: whether attributions provided by the application are
      * meant to be user-visible.
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_EXT_ATTRIBUTIONS_ARE_USER_VISIBLE = 1 << 2;
 
     /**
@@ -868,10 +852,9 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * the Activities, Dialogs and Views and {@link android.app.Activity#onBackPressed()},
      * {@link android.app.Dialog#onBackPressed} will be called. Otherwise, those events will be
      * replaced by a call to {@link OnBackInvokedCallback#onBackInvoked()} on the focused window.
-     *
-     * @hide
      * @see android.R.styleable.AndroidManifestApplication_enableOnBackInvokedCallback
      */
+    @Hide
     public static final int PRIVATE_FLAG_EXT_ENABLE_ON_BACK_INVOKED_CALLBACK = 1 << 3;
 
     /**
@@ -880,24 +863,23 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      *
      * This is an internal flag and should never be used outside of this class. The real API for
      * the hidden API enforcement policy is {@link #getHiddenApiEnforcementPolicy()}.
-     *
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_EXT_ALLOWLISTED_FOR_HIDDEN_APIS = 1 << 4;
 
     /**
      * Whether AbiOverride was used when installing this application.
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_EXT_CPU_OVERRIDE = 1 << 5;
 
     /**
      * Whether the app has been previously not launched
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_EXT_NOT_LAUNCHED = 1 << 6;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "PRIVATE_FLAG_EXT_" }, value = {
             PRIVATE_FLAG_EXT_PROFILEABLE,
             PRIVATE_FLAG_EXT_REQUEST_FOREGROUND_SERVICE_EXEMPTION,
@@ -909,28 +891,26 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface ApplicationInfoPrivateFlagsExt {}
+
     /**
      * Constant corresponding to <code>allowed</code> in the
      * {@link android.R.attr#autoRevokePermissions} attribute.
-     *
-     * @hide
      */
+    @Hide
     public static final int AUTO_REVOKE_ALLOWED = 0;
 
     /**
      * Constant corresponding to <code>discouraged</code> in the
      * {@link android.R.attr#autoRevokePermissions} attribute.
-     *
-     * @hide
      */
+    @Hide
     public static final int AUTO_REVOKE_DISCOURAGED = 1;
 
     /**
      * Constant corresponding to <code>disallowed</code> in the
      * {@link android.R.attr#autoRevokePermissions} attribute.
-     *
-     * @hide
      */
+    @Hide
     public static final int AUTO_REVOKE_DISALLOWED = 2;
 
     /**
@@ -942,13 +922,11 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
 
     /**
      * More private/hidden flags. See {@code PRIVATE_FLAG_EXT_...} constants.
-     * @hide
      */
+    @Hide
     public @ApplicationInfoPrivateFlagsExt int privateFlagsExt;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String METADATA_PRELOADED_FONTS = "preloaded_fonts";
 
     /**
@@ -980,8 +958,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * <p>
      * 0 means unset.
      * @See {@link android.R.attr#maxAspectRatio}.
-     * @hide
      */
+    @Hide
     public float maxAspectRatio;
 
     /**
@@ -989,11 +967,11 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * <p>
      * 0 means unset.
      * @see {@link android.R.attr#minAspectRatio}.
-     * @hide
      */
+    @Hide
     public float minAspectRatio;
 
-    /** @hide */
+    @Hide
     public String volumeUuid;
 
     /**
@@ -1004,10 +982,11 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      */
     public UUID storageUuid;
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public String scanSourceDir;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public String scanPublicSourceDir;
 
@@ -1068,36 +1047,32 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      *
      * NOTE: Any change to the way split dependencies are stored must update the logic that
      *       creates the class loader context for dexopt (DexoptUtils#getClassLoaderContexts).
-     *
-     * @hide
      */
+    @Hide
     public SparseArray<int[]> splitDependencies;
 
     /**
      * Full paths to the locations of extra resource packages (runtime overlays)
      * this application uses. This field is only used if there are extra resource
      * packages, otherwise it is null.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public String[] resourceDirs;
 
     /**
      * Contains the contents of {@link #resourceDirs} and along with paths for overlays that may or
      * may not be APK packages.
-     *
-     * @hide
      */
+    @Hide
     public String[] overlayPaths;
 
     /**
      * String retrieved from the seinfo tag found in selinux policy. This value can be set through
      * the mac_permissions.xml policy construct. This value is used for setting an SELinux security
      * context on the process as well as its data directory.
-     *
-     * @hide
      */
+    @Hide
     public String seInfo;
 
     /**
@@ -1109,9 +1084,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * multiple times. This needs to be refactored since we're performing more
      * work than necessary and these values should only be set once. When that
      * happens, we can merge the per-user value with the seInfo state above.
-     *
-     * @hide
      */
+    @Hide
     public String seInfoUser;
 
     /**
@@ -1129,9 +1103,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * the structure.
      *
      * NOTE: the list also contains the result of {@link #getOptionalSharedLibraryInfos}.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public List<SharedLibraryInfo> sharedLibraryInfos;
 
@@ -1140,9 +1113,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * This field is only set if the {@link PackageManager#GET_SHARED_LIBRARY_FILES
      * PackageManager.GET_SHARED_LIBRARY_FILES} flag was used when retrieving
      * the structure.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public List<SharedLibraryInfo> optionalSharedLibraryInfos;
 
@@ -1184,9 +1156,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * nativeLibraryRootDir & nativeLibraryRootRequiresIsa there as well.
      * (e.g {@code [ "/system/app-lib/Foo/arm", "/system/app-lib/Foo/arm64" ]}
      * instead of {@code [ "/system/lib/Foo", "/system/lib64/Foo" ]}.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public String secondaryNativeLibraryDir;
 
@@ -1196,18 +1167,16 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * When {@link #nativeLibraryRootRequiresIsa} is set, the libraries are
      * placed in ISA-specific subdirectories under this path, otherwise the
      * libraries are placed directly at this path.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public String nativeLibraryRootDir;
 
     /**
      * Flag indicating that ISA must be appended to
      * {@link #nativeLibraryRootDir} to be useful.
-     *
-     * @hide
      */
+    @Hide
     public boolean nativeLibraryRootRequiresIsa;
 
     /**
@@ -1216,9 +1185,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * if this application does not require any particular ABI.
      *
      * If non-null, the application will always be launched with this ABI.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public String primaryCpuAbi;
 
@@ -1226,9 +1194,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * The secondary ABI for this application. Might be non-null for multi-arch
      * installs. The application itself never uses this ABI, but other applications that
      * use its code might.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public String secondaryCpuAbi;
 
@@ -1243,9 +1210,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * The pcc UID that has been assigned to this application. The PCC
      * will be -1 in case the application does not have any PCC components
      * inside of it.
-     *
-     * @hide
      */
+    @Hide
     public int pccUid;
 
     /**
@@ -1266,8 +1232,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
 
     /**
      * The app's declared version code.
-     * @hide
      */
+    @Hide
     public long longVersionCode;
 
     /**
@@ -1275,16 +1241,16 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * some apps were using reflection to access it before the move to long in
      * {@link android.os.Build.VERSION_CODES#P}
      * @deprecated Use {@link #longVersionCode} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public int versionCode;
 
     /**
      * The timestamp of when this ApplicationInfo was created.
-     * @hide
      */
+    @Hide
     public long createTimestamp;
 
     /**
@@ -1314,22 +1280,22 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
 
     /**
      * For convenient access to the current enabled setting of this app.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public int enabledSetting = PackageManager.COMPONENT_ENABLED_STATE_DEFAULT;
 
     /**
      * For convenient access to package's install location.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public int installLocation = PackageInfo.INSTALL_LOCATION_UNSPECIFIED;
 
     /**
      * Resource file providing the application's Network Security Config.
-     * @hide
      */
+    @Hide
     public int networkSecurityConfigRes;
 
     /**
@@ -1347,14 +1313,14 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
 
     /**
      * Resource id of {@link com.android.internal.R.styleable.AndroidManifestProvider_icon}
-     * @hide
      */
+    @Hide
     public int iconRes;
 
     /**
      * Resource id of {@link com.android.internal.R.styleable.AndroidManifestProvider_roundIcon}
-     * @hide
      */
+    @Hide
     public int roundIconRes;
 
     /**
@@ -1370,7 +1336,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      */
     public @Category int category = CATEGORY_UNDEFINED;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "CATEGORY_" }, value = {
             CATEGORY_UNDEFINED,
             CATEGORY_GAME,
@@ -1498,31 +1464,27 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
 
     /**
      * Use this to report any errors during alignment checks
-     *
-     * @hide
      */
+    @Hide
     public static final int PAGE_SIZE_APP_COMPAT_FLAG_ERROR = -1;
 
     /**
      * Initial value for mPageSizeAppCompatFlags
-     *
-     * @hide
      */
+    @Hide
     public static final int PAGE_SIZE_APP_COMPAT_FLAG_UNDEFINED = 0;
 
     /**
      * if set, extract libs forcefully for 16 KB device and show warning dialog.
-     *
-     * @hide
      */
+    @Hide
     public static final int PAGE_SIZE_APP_COMPAT_FLAG_UNCOMPRESSED_LIBS_NOT_ALIGNED = 1 << 1;
 
     /**
      * if set, load 4 KB aligned LOAD segments on 16 KB device in compat
      * mode and show warning dialog.
-     *
-     * @hide
      */
+    @Hide
     public static final int PAGE_SIZE_APP_COMPAT_FLAG_LOAD_NOT_ALIGNED = 1 << 2;
 
 
@@ -1530,55 +1492,48 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
     /**
      * Run in 16 KB app compat mode. This flag will be set explicitly through settings. If set, 16
      * KB app compat warning dialogs will still show up.
-     *
-     * @hide
      */
+    @Hide
     public static final int PAGE_SIZE_APP_COMPAT_FLAG_SETTINGS_OVERRIDE_ENABLED = 1 << 3;
 
     /**
      * Disable 16 KB app compat mode through settings. It should only affect ELF loading as app is
      * already installed.
-     *
-     * @hide
      */
+    @Hide
     public static final int PAGE_SIZE_APP_COMPAT_FLAG_SETTINGS_OVERRIDE_DISABLED = 1 << 4;
 
     /**
      * Run in 16 KB app compat mode. This flag will be set explicitly through manifest. If set, hide
      * the 16 KB app compat warning dialogs. This has the highest priority to enable compat mode.
-     *
-     * @hide
      */
+    @Hide
     public static final int PAGE_SIZE_APP_COMPAT_FLAG_MANIFEST_OVERRIDE_ENABLED = 1 << 5;
 
     /**
      * Disable 16 KB app compat mode. This has the highest priority to disable compat mode.
-     *
-     * @hide
      */
+    @Hide
     public static final int PAGE_SIZE_APP_COMPAT_FLAG_MANIFEST_OVERRIDE_DISABLED = 1 << 6;
 
     /**
      * Reserved slot. Do not reuse this bit to ensure seamless backward
      * compatibility during OTA system upgrades.
-     *
-     * @hide
      */
+    @Hide
     public static final int PAGE_SIZE_APP_COMPAT_FLAG_UNUSED = 1 << 7;
 
     /**
      * if set, load 4 KB aligned RELRO segments on 16 KB device in compat
      * mode and show warning dialog.
-     *
-     * @hide
      */
+    @Hide
     public static final int PAGE_SIZE_APP_COMPAT_FLAG_RELRO_NOT_ALIGNED = 1 << 8;
 
     /**
      * Max value for page size app compat
-     *
-     * @hide
      */
+    @Hide
     public static final int PAGE_SIZE_APP_COMPAT_FLAG_MAX = 1 << 16;
 
     /**
@@ -1589,7 +1544,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
     private @PageSizeAppCompatFlags int mPageSizeAppCompatFlags =
             ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_UNDEFINED;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"PAGE_SIZE_APP_COMPAT_FLAG_"},
             value = {
@@ -1611,26 +1566,26 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
     /**
      * If mPageSizeCompatFlags indicates a mismatch, this will contain detailed
      * information for each native library that was found to be unaligned.
-     * @hide
      */
+    @Hide
     public LibraryAlignmentInfo[] unalignedNativeLibraries;
 
-    /** @hide */
+    @Hide
     public String classLoaderName;
 
-    /** @hide */
+    @Hide
     public String[] splitClassLoaderNames;
 
-    /** @hide */
+    @Hide
     public boolean hiddenUntilInstalled;
 
-    /** @hide */
+    @Hide
     public String zygotePreloadName;
 
-    /** @hide */
+    @Hide
     public String zygotePreloadNativeLib;
 
-    /** @hide */
+    @Hide
     public String zygotePreloadNativeFunc;
 
     /**
@@ -1650,8 +1605,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
 
     /**
      * These constants need to match the values of gwpAsanMode in application manifest.
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"GWP_ASAN_"}, value = {
             GWP_ASAN_DEFAULT,
             GWP_ASAN_NEVER,
@@ -1688,8 +1643,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
 
     /**
      * These constants need to match the values of memtagMode in application manifest.
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"MEMTAG_"}, value = {
             MEMTAG_DEFAULT,
             MEMTAG_OFF,
@@ -1720,9 +1675,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      */
     public static final int ZEROINIT_ENABLED = 1;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = {"ZEROINIT_"}, value = {
             ZEROINIT_DEFAULT,
             ZEROINIT_DISABLED,
@@ -1747,8 +1700,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * If {@code false}, this app does not allow its activities to be replaced by another app.
      * Is set from application manifest application tag's allowCrossUidActivitySwitchFromBelow
      * attribute.
-     * @hide
      */
+    @Hide
     public boolean allowCrossUidActivitySwitchFromBelow = true;
 
 
@@ -1807,8 +1760,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
     /**
      * Values in this IntDef MUST be kept in sync with enum hiddenapi::EnforcementPolicy in
      * art/runtime/hidden_api.h
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "HIDDEN_API_ENFORCEMENT_" }, value = {
             HIDDEN_API_ENFORCEMENT_DEFAULT,
             HIDDEN_API_ENFORCEMENT_DISABLED,
@@ -1818,7 +1771,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface HiddenApiEnforcementPolicy {}
 
-    /** @hide */
+    @Hide
     public static boolean isValidHiddenApiEnforcementPolicy(int policy) {
         return policy >= HIDDEN_API_ENFORCEMENT_MIN && policy <= HIDDEN_API_ENFORCEMENT_MAX;
     }
@@ -1850,7 +1803,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
         dump(pw, prefix, DUMP_FLAG_ALL);
     }
 
-    /** @hide */
+    @Hide
     public void dump(Printer pw, String prefix, int dumpFlags) {
         super.dumpFront(pw, prefix);
         if ((dumpFlags & DUMP_FLAG_DETAILS) != 0) {
@@ -1987,7 +1940,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
         super.dumpBack(pw, prefix);
     }
 
-    /** @hide */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto, long fieldId, int dumpFlags) {
         long token = proto.start(fieldId);
         super.dumpDebug(proto, ApplicationInfoProto.PACKAGE, dumpFlags);
@@ -2117,14 +2070,14 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
 
     /**
      * @return true if "supportsRtl" has been set to true in the AndroidManifest
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean hasRtlSupport() {
         return (flags & FLAG_SUPPORTS_RTL) == FLAG_SUPPORTS_RTL;
     }
 
-    /** @hide */
+    @Hide
     public boolean hasCode() {
         return (flags & FLAG_HAS_CODE) != 0;
     }
@@ -2517,9 +2470,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
 
     /**
      * Disable compatibility mode
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public void disableCompatibilityMode() {
         flags |= (FLAG_SUPPORTS_LARGE_SCREENS | FLAG_SUPPORTS_NORMAL_SCREENS |
@@ -2529,9 +2481,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
 
     /**
      * Is using compatibility mode for non densty aware legacy applications.
-     *
-     * @hide
      */
+    @Hide
     public boolean usesCompatibilityMode() {
         return targetSdkVersion < DONUT ||
                 (flags & (FLAG_SUPPORTS_LARGE_SCREENS | FLAG_SUPPORTS_NORMAL_SCREENS |
@@ -2539,7 +2490,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
                  FLAG_SUPPORTS_SCREEN_DENSITIES | FLAG_SUPPORTS_XLARGE_SCREENS)) == 0;
     }
 
-    /** @hide */
+    @Hide
     @android.ravenwood.annotation.RavenwoodThrow(blockedBy = Environment.class)
     public void initForUser(int userId) {
         uid = UserHandle.getUid(userId, UserHandle.getAppId(uid));
@@ -2568,9 +2519,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
         return (privateFlagsExt & PRIVATE_FLAG_EXT_ALLOWLISTED_FOR_HIDDEN_APIS) != 0;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean usesNonSdkApi() {
         return (privateFlags & PRIVATE_FLAG_USES_NON_SDK_API) != 0;
     }
@@ -2598,9 +2547,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
 
     /**
      * If {@code true} this app requested to run in the legacy storage mode.
-     *
-     * @hide
      */
+    @Hide
     public boolean hasRequestedLegacyExternalStorage() {
         return (privateFlags & PRIVATE_FLAG_REQUEST_LEGACY_EXTERNAL_STORAGE) != 0;
     }
@@ -2625,8 +2573,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * These constants need to match the value of
      * {@link android.R.styleable#AndroidManifestApplication_requestRawExternalStorageAccess}.
      * in application manifest.
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"RAW_EXTERNAL_STORAGE_"}, value = {
             RAW_EXTERNAL_STORAGE_ACCESS_DEFAULT,
             RAW_EXTERNAL_STORAGE_ACCESS_REQUESTED,
@@ -2661,9 +2609,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
 
     /**
      * If {@code true} this app allows heap pointer tagging.
-     *
-     * @hide
      */
+    @Hide
     public boolean allowsNativeHeapPointerTagging() {
         return (privateFlags & PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING) != 0;
     }
@@ -2678,9 +2625,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public @HiddenApiEnforcementPolicy int getHiddenApiEnforcementPolicy() {
         if (isAllowedToUseHiddenApis()) {
             return HIDDEN_API_ENFORCEMENT_DISABLED;
@@ -2702,9 +2647,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
         return networkSecurityConfigRes;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setHiddenApiEnforcementPolicy(@HiddenApiEnforcementPolicy int policy) {
         if (!isValidHiddenApiEnforcementPolicy(policy)) {
             throw new IllegalArgumentException("Invalid API enforcement policy: " + policy);
@@ -2720,8 +2663,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      *
      * @param policy configured policy for this app, or {@link #HIDDEN_API_ENFORCEMENT_DEFAULT}
      *        if nothing configured.
-     * @hide
      */
+    @Hide
     public void maybeUpdateHiddenApiEnforcementPolicy(@HiddenApiEnforcementPolicy int policy) {
         if (isPackageWhitelistedForHiddenApis()) {
             return;
@@ -2729,17 +2672,13 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
         setHiddenApiEnforcementPolicy(policy);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setVersionCode(long newVersionCode) {
         longVersionCode = newVersionCode;
         versionCode = (int) newVersionCode;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     @android.ravenwood.annotation.RavenwoodThrow(blockedBy = android.content.res.Resources.class)
     public Drawable loadDefaultIcon(PackageManager pm) {
@@ -2761,13 +2700,13 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public boolean isDefaultToDeviceProtectedStorage() {
         return (privateFlags
                 & ApplicationInfo.PRIVATE_FLAG_DEFAULT_TO_DEVICE_PROTECTED_STORAGE) != 0;
     }
 
-    /** @hide */
+    @Hide
     public boolean isDirectBootAware() {
         return (privateFlags & ApplicationInfo.PRIVATE_FLAG_DIRECT_BOOT_AWARE) != 0;
     }
@@ -2783,7 +2722,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
         return isDirectBootAware() || isPartiallyDirectBootAware();
     }
 
-    /** @hide */
+    @Hide
     public boolean isExternal() {
         return (flags & ApplicationInfo.FLAG_EXTERNAL_STORAGE) != 0;
     }
@@ -2796,7 +2735,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
         return (privateFlags & ApplicationInfo.PRIVATE_FLAG_INSTANT) != 0;
     }
 
-    /** @hide */
+    @Hide
     public boolean isInternal() {
         return (flags & ApplicationInfo.FLAG_EXTERNAL_STORAGE) == 0;
     }
@@ -2809,17 +2748,17 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
         return (privateFlags & ApplicationInfo.PRIVATE_FLAG_OEM) != 0;
     }
 
-    /** @hide */
+    @Hide
     public boolean isOdm() {
         return (privateFlags & ApplicationInfo.PRIVATE_FLAG_ODM) != 0;
     }
 
-    /** @hide */
+    @Hide
     public boolean isPartiallyDirectBootAware() {
         return (privateFlags & ApplicationInfo.PRIVATE_FLAG_PARTIALLY_DIRECT_BOOT_AWARE) != 0;
     }
 
-    /** @hide */
+    @Hide
     public boolean isSignedWithPlatformKey() {
         return (privateFlags & ApplicationInfo.PRIVATE_FLAG_SIGNED_WITH_PLATFORM_KEY) != 0;
     }
@@ -2833,12 +2772,12 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
         return (privateFlags & ApplicationInfo.PRIVATE_FLAG_PRIVILEGED) != 0;
     }
 
-    /** @hide */
+    @Hide
     public boolean isRequiredForSystemUser() {
         return (privateFlags & ApplicationInfo.PRIVATE_FLAG_REQUIRED_FOR_SYSTEM_USER) != 0;
     }
 
-    /** @hide */
+    @Hide
     public boolean isStaticSharedLibrary() {
         return (privateFlags & ApplicationInfo.PRIVATE_FLAG_STATIC_SHARED_LIBRARY) != 0;
     }
@@ -2848,7 +2787,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
         return (flags & ApplicationInfo.FLAG_SYSTEM) != 0;
     }
 
-    /** @hide */
+    @Hide
     public boolean isUpdatedSystemApp() {
         return (flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0;
     }
@@ -2869,12 +2808,12 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
         return (privateFlags & ApplicationInfo.PRIVATE_FLAG_PRODUCT) != 0;
     }
 
-    /** @hide */
+    @Hide
     public boolean isSystemExt() {
         return (privateFlags & ApplicationInfo.PRIVATE_FLAG_SYSTEM_EXT) != 0;
     }
 
-    /** @hide */
+    @Hide
     public boolean isEmbeddedDexUsed() {
         return (privateFlags & PRIVATE_FLAG_USE_EMBEDDED_DEX) != 0;
     }
@@ -2913,8 +2852,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
     /**
      * Returns true if the app has declared in its manifest that it wants its split APKs to be
      * loaded into isolated Contexts, with their own ClassLoaders and Resources objects.
-     * @hide
      */
+    @Hide
     public boolean requestsIsolatedSplitLoading() {
         return (privateFlags & ApplicationInfo.PRIVATE_FLAG_ISOLATED_SPLIT_LOADING) != 0;
     }
@@ -2929,16 +2868,16 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
 
     /**
      * Returns whether the app in the STOPPED state.
-     * @hide
      */
+    @Hide
     public boolean isStopped() {
         return (flags & ApplicationInfo.FLAG_STOPPED) != 0;
     }
 
     /**
      * Returns whether the app was never launched (any process started) before.
-     * @hide
      */
+    @Hide
     public boolean isNotLaunched() {
         return (privateFlagsExt & ApplicationInfo.PRIVATE_FLAG_EXT_NOT_LAUNCHED) != 0;
     }
@@ -2947,8 +2886,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * Checks if a changeId is enabled for the current user
      * @param changeId The changeId to verify
      * @return True of the changeId is enabled
-     * @hide
      */
+    @Hide
     public boolean isChangeEnabled(long changeId) {
         return CompatChanges.isChangeEnabled(changeId, packageName,
                 UserHandle.getUserHandleForUid(uid));
@@ -2974,9 +2913,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
         return ((privateFlagsExt & PRIVATE_FLAG_EXT_ENABLE_ON_BACK_INVOKED_CALLBACK)) != 0;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override public ApplicationInfo getApplicationInfo() {
         return this;
     }
@@ -2984,8 +2921,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
     /**
      * Return all the APK paths that may be required to load this application, including all
      * splits, shared libraries, and resource overlays.
-     * @hide
      */
+    @Hide
     public String[] getAllApkPaths() {
         final String[][] inputLists = {
                 splitSourceDirs, sharedLibraryFiles, resourceDirs, overlayPaths
@@ -3004,23 +2941,32 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
         return output.toArray(new String[output.size()]);
     }
 
-    /** @hide */ public void setCodePath(String codePath) { scanSourceDir = codePath; }
-    /** @hide */ public void setBaseCodePath(String baseCodePath) { sourceDir = baseCodePath; }
-    /** @hide */ public void setSplitCodePaths(String[] splitCodePaths) { splitSourceDirs = splitCodePaths; }
-    /** @hide */ public void setResourcePath(String resourcePath) { scanPublicSourceDir = resourcePath; }
-    /** @hide */ public void setBaseResourcePath(String baseResourcePath) { publicSourceDir = baseResourcePath; }
-    /** @hide */ public void setSplitResourcePaths(String[] splitResourcePaths) { splitPublicSourceDirs = splitResourcePaths; }
-    /** @hide */ public void setGwpAsanMode(@GwpAsanMode int value) { gwpAsanMode = value; }
-    /** @hide */ public void setMemtagMode(@MemtagMode int value) { memtagMode = value; }
-    /** @hide */ public void setNativeHeapZeroInitialized(@NativeHeapZeroInitialized int value) {
+    @Hide public void setCodePath(String codePath) { scanSourceDir = codePath; }
+
+    @Hide public void setBaseCodePath(String baseCodePath) { sourceDir = baseCodePath; }
+
+    @Hide public void setSplitCodePaths(String[] splitCodePaths) { splitSourceDirs = splitCodePaths; }
+
+    @Hide public void setResourcePath(String resourcePath) { scanPublicSourceDir = resourcePath; }
+
+    @Hide public void setBaseResourcePath(String baseResourcePath) { publicSourceDir = baseResourcePath; }
+
+    @Hide public void setSplitResourcePaths(String[] splitResourcePaths) { splitPublicSourceDirs = splitResourcePaths; }
+
+    @Hide public void setGwpAsanMode(@GwpAsanMode int value) { gwpAsanMode = value; }
+
+    @Hide public void setMemtagMode(@MemtagMode int value) { memtagMode = value; }
+
+    @Hide public void setNativeHeapZeroInitialized(@NativeHeapZeroInitialized int value) {
         nativeHeapZeroInitialized = value;
     }
-    /** @hide */
+
+    @Hide
     public void setRequestRawExternalStorageAccess(@Nullable Boolean value) {
         requestRawExternalStorageAccess = value;
     }
 
-    /** @hide */
+    @Hide
     public void setPageSizeAppCompatFlags(@PageSizeAppCompatFlags int value) {
         mPageSizeAppCompatFlags |= value;
     }
@@ -3028,8 +2974,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
     /**
      * Replaces {@link #mAppClassNamesByProcess}. This takes over the ownership of the passed map.
      * Do not modify the argument at the callsite.
-     * @hide
      */
+    @Hide
     public void setAppClassNamesByProcess(@Nullable ArrayMap<String, String> value) {
         if (ArrayUtils.size(value) == 0) {
             mAppClassNamesByProcess = null;
@@ -3038,16 +2984,21 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public String getCodePath() { return scanSourceDir; }
-    /** @hide */ public String getBaseCodePath() { return sourceDir; }
-    /** @hide */ public String[] getSplitCodePaths() { return splitSourceDirs; }
-    /** @hide */ public String getResourcePath() { return scanPublicSourceDir; }
-    /** @hide */
+
+    @Hide public String getBaseCodePath() { return sourceDir; }
+
+    @Hide public String[] getSplitCodePaths() { return splitSourceDirs; }
+
+    @Hide public String getResourcePath() { return scanPublicSourceDir; }
+
+    @Hide
     @UnsupportedAppUsage
     public String getBaseResourcePath() { return publicSourceDir; }
-    /** @hide */ public String[] getSplitResourcePaths() { return splitPublicSourceDirs; }
+
+    @Hide public String[] getSplitResourcePaths() { return splitPublicSourceDirs; }
     @GwpAsanMode
     public int getGwpAsanMode() { return gwpAsanMode; }
 
@@ -3073,8 +3024,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * Return the application class name defined in the manifest. The class name set in the
      * <processes> tag for this process, then return it. Otherwise it'll return the class
      * name set in the <application> tag. If neither is set, it'll return null.
-     * @hide
      */
+    @Hide
     @Nullable
     @RavenwoodIgnore(reason = "Custom Application class not supported yet")
     public String getCustomApplicationClassNameForProcess(String processName) {
@@ -3087,14 +3038,13 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
         return className;
     }
 
-    /** @hide */ public void setLocaleConfigRes(int value) { localeConfigRes = value; }
+    @Hide public void setLocaleConfigRes(int value) { localeConfigRes = value; }
 
     /**
      * Return the resource id pointing to the resource file that provides the application's locales
      * configuration.
-     *
-     * @hide
      */
+    @Hide
     public int getLocaleConfigRes() {
         return localeConfigRes;
     }
@@ -3145,8 +3095,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * Sets the trusted host certificates of apps that are allowed to embed activities of this
      * application.
      * @see #getKnownActivityEmbeddingCerts()
-     * @hide
      */
+    @Hide
     public void setKnownActivityEmbeddingCerts(@NonNull Set<String> knownActivityEmbeddingCerts) {
         // Convert the provided digest to upper case for consistent Set membership
         // checks when verifying the signing certificate digests of requesting apps.
@@ -3172,7 +3122,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public boolean isBundledApp() {
         boolean bundled = isSystemApp() && !isUpdatedSystemApp();
 
@@ -3201,8 +3151,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
 
     /**
      * Returns whether the backup agent should run in pcc process.
-     * @hide
      */
+    @Hide
     public boolean shouldBackupAgentRunInPccProcess() {
         return android.app.privatecompute.flags.Flags.enablePccFrameworkSupport()
                 && backupAgentProcess == BACKUP_AGENT_PROCESS_PCC;
@@ -3210,8 +3160,8 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
 
     /**
      * Returns the uid that the backup agent should run under.
-     * @hide
      */
+    @Hide
     public int getBackupAgentUid() {
         return shouldBackupAgentRunInPccProcess() ? pccUid : uid;
     }

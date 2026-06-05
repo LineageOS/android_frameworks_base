@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -24,8 +25,8 @@ import android.os.Bundle;
 
 /**
  * Information needed to make an instant application resolution request.
- * @hide
  */
+@Hide
 public final class InstantAppRequest {
 
     /** Response from the first phase of instant application resolution */

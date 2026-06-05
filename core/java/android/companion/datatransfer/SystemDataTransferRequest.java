@@ -16,18 +16,18 @@
 
 package android.companion.datatransfer;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.UserIdInt;
 import android.os.Parcel;
 
 /**
  * A request for users to allow the companion app to transfer system data to the companion devices.
- *
- * @hide
  */
+@Hide
 public abstract class SystemDataTransferRequest {
 
-    /** @hide */
+    @Hide
     public static final int DATA_TYPE_PERMISSION_SYNC = 1;
 
     final int mAssociationId;
@@ -47,43 +47,43 @@ public abstract class SystemDataTransferRequest {
      */
     boolean mUserConsented = false;
 
-    /** @hide */
+    @Hide
     SystemDataTransferRequest(int associationId, int dataType) {
         mAssociationId = associationId;
         mDataType = dataType;
     }
 
-    /** @hide */
+    @Hide
     public int getAssociationId() {
         return mAssociationId;
     }
 
-    /** @hide */
+    @Hide
     public int getDataType() {
         return mDataType;
     }
 
-    /** @hide */
+    @Hide
     public int getUserId() {
         return mUserId;
     }
 
-    /** @hide */
+    @Hide
     public boolean isUserConsented() {
         return mUserConsented;
     }
 
-    /** @hide */
+    @Hide
     public void setUserId(@UserIdInt int userId) {
         mUserId = userId;
     }
 
-    /** @hide */
+    @Hide
     public void setUserConsented(boolean isUserConsented) {
         mUserConsented = isUserConsented;
     }
 
-    /** @hide */
+    @Hide
     SystemDataTransferRequest(Parcel in) {
         mAssociationId = in.readInt();
         mDataType = in.readInt();
@@ -91,7 +91,7 @@ public abstract class SystemDataTransferRequest {
         mUserConsented = in.readBoolean();
     }
 
-    /** @hide */
+    @Hide
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mAssociationId);
         dest.writeInt(mDataType);
@@ -99,7 +99,7 @@ public abstract class SystemDataTransferRequest {
         dest.writeBoolean(mUserConsented);
     }
 
-    /** @hide */
+    @Hide
     public int describeContents() {
         return 0;
     }
@@ -110,8 +110,7 @@ public abstract class SystemDataTransferRequest {
      * This method must be implemented to ensure that backup-and-restore can correctly re-map
      * the restored requests to the restored associations that can potentially have different
      * IDs than what was originally backed up.
-     *
-     * @hide
      */
+    @Hide
     public abstract SystemDataTransferRequest copyWithNewId(int associationId);
 }

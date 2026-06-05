@@ -16,6 +16,7 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -36,9 +37,8 @@ import java.util.function.BooleanSupplier;
  *
  * <p> Note: No new flag should be added to this class. For new features, please add the flags to
  * {@link DesktopExperienceFlags}.
- *
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public enum DesktopModeFlags {
     // All desktop mode related flags to be overridden by developer option toggle will be added here

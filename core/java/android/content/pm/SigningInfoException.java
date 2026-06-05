@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
@@ -27,7 +28,7 @@ import android.annotation.Nullable;
 public class SigningInfoException extends Exception {
     private final int mCode;
 
-    /** @hide */
+    @Hide
     public SigningInfoException(int code, @NonNull String message, @Nullable Throwable cause) {
         super(message, cause);
         mCode = code;

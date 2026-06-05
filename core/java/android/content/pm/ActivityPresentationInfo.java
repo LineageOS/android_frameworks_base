@@ -15,14 +15,14 @@
  */
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.ComponentName;
 
 /**
  * Holds basic information about an activity.
- *
- * @hide
  */
+@Hide
 public final class ActivityPresentationInfo {
     public final int taskId;
     public final int displayId;

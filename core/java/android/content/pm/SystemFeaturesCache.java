@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.util.ArrayMap;
@@ -31,9 +32,8 @@ import java.util.Collection;
  * The dense representation minimizes any per-process memory impact (<1KB). The tradeoff is that
  * custom, non-SDK defined features are not captured by the cache, for which we can rely on the
  * usual IPC cache for related queries.
- *
- * @hide
  */
+@Hide
 public final class SystemFeaturesCache {
 
     // Sentinel value used for SDK-declared features that are unavailable on the current device.

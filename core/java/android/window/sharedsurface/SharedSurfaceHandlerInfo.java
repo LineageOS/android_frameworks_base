@@ -15,6 +15,7 @@
  */
 package android.window.sharedsurface;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.Rect;
 import android.os.Parcel;
@@ -25,9 +26,7 @@ import android.util.Log;
 import java.util.Objects;
 import java.util.concurrent.Executor;
 
-/**
- * @hide
- */
+@Hide
 public final class SharedSurfaceHandlerInfo implements Parcelable {
     private static final String TAG = SharedAnimationController.TAG;
     private final ISharedSurfaceHandler mSharedSurfaceHandler;
@@ -68,9 +67,8 @@ public final class SharedSurfaceHandlerInfo implements Parcelable {
     /**
      * Called when the animation is complete, the surface provider can now remove the shared
      * surface.
-     *
-     * @hide
      */
+    @Hide
     public void onRemoveSharingSurface() {
         if (mSharedSurfaceHandler == null) {
             Log.w(TAG, "onRemoveSharingSurface: SharedSurfaceHandler is null");
@@ -106,17 +104,16 @@ public final class SharedSurfaceHandlerInfo implements Parcelable {
 
     /**
      * Get the bounds of the Shared Surface on the pivot window.
-     *
-     * @hide
      */
+    @Hide
     public @NonNull Rect getSharedSurfaceBounds() {
         return mSharedSurfaceBounds;
     }
 
     /**
      * Get the initial alpha of the Shared Surface requested to.
-     * @hide
      */
+    @Hide
     public float getInitialAlpha() {
         return mInitialAlpha;
     }
@@ -124,16 +121,16 @@ public final class SharedSurfaceHandlerInfo implements Parcelable {
 
     /**
      * Get the final alpha of the Shared Surface requested to.
-     * @hide
      */
+    @Hide
     public float getFinalAlpha() {
         return mFinalAlpha;
     }
 
     /**
      * Get the initial corner radius of the Shared Surface requested to.
-     * @hide
      */
+    @Hide
     public float getInitialCornerRadius() {
         return mInitialCornerRadius;
     }
@@ -141,8 +138,8 @@ public final class SharedSurfaceHandlerInfo implements Parcelable {
 
     /**
      * Get the final corner radius of the Shared Surface requested to.
-     * @hide
      */
+    @Hide
     public float getFinalCornerRadius() {
         return mFinalCornerRadius;
     }

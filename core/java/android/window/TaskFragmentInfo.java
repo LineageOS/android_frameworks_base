@@ -20,6 +20,7 @@ import static android.app.WindowConfiguration.WindowingMode;
 
 import static java.util.Objects.requireNonNull;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -104,7 +105,7 @@ public final class TaskFragmentInfo implements Parcelable {
 
     private final boolean mIsTopNonFishingChild;
 
-    /** @hide */
+    @Hide
     public TaskFragmentInfo(
             @NonNull IBinder fragmentToken, @NonNull WindowContainerToken token,
             @NonNull Configuration configuration, int runningActivityCount,
@@ -179,12 +180,12 @@ public final class TaskFragmentInfo implements Parcelable {
         return mIsTaskClearedForReuse;
     }
 
-    /** @hide */
+    @Hide
     public boolean isTaskFragmentClearedForPip() {
         return mIsTaskFragmentClearedForPip;
     }
 
-    /** @hide */
+    @Hide
     public boolean isClearedForReorderActivityToFront() {
         return mIsClearedForReorderActivityToFront;
     }
@@ -198,8 +199,8 @@ public final class TaskFragmentInfo implements Parcelable {
      * Returns the minimum width this TaskFragment can be resized to.
      * Client side must not {@link WindowContainerTransaction#setRelativeBounds}
      * that {@link Rect#width()} is shorter than the reported value.
-     * @hide pending unhide
      */
+    @Hide
     public int getMinimumWidth() {
         return mMinimumDimensions.x;
     }
@@ -208,8 +209,8 @@ public final class TaskFragmentInfo implements Parcelable {
      * Returns the minimum width this TaskFragment can be resized to.
      * Client side must not {@link WindowContainerTransaction#setRelativeBounds}
      * that {@link Rect#height()} is shorter than the reported value.
-     * @hide pending unhide
      */
+    @Hide
     public int getMinimumHeight() {
         return mMinimumDimensions.y;
     }
@@ -217,9 +218,8 @@ public final class TaskFragmentInfo implements Parcelable {
     /**
      * Indicates that this TaskFragment is the top non-finishing child of its parent container
      * among all Activities and TaskFragment siblings.
-     *
-     * @hide
      */
+    @Hide
     public boolean isTopNonFinishingChild() {
         return mIsTopNonFishingChild;
     }
@@ -269,7 +269,7 @@ public final class TaskFragmentInfo implements Parcelable {
         mIsTopNonFishingChild = in.readBoolean();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeStrongBinder(mFragmentToken);
@@ -319,7 +319,7 @@ public final class TaskFragmentInfo implements Parcelable {
                 + "}";
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int describeContents() {
         return 0;

@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -39,7 +40,7 @@ public final class InstallSourceInfo implements Parcelable {
 
     @Nullable private final int mPackageSource;
 
-    /** @hide */
+    @Hide
     public InstallSourceInfo(@Nullable String initiatingPackageName,
             @Nullable SigningInfo initiatingPackageSigningInfo,
             @Nullable String originatingPackageName, @Nullable String installingPackageName) {
@@ -48,7 +49,7 @@ public final class InstallSourceInfo implements Parcelable {
                 PackageInstaller.PACKAGE_SOURCE_UNSPECIFIED);
     }
 
-    /** @hide */
+    @Hide
     public InstallSourceInfo(@Nullable String initiatingPackageName,
             @Nullable SigningInfo initiatingPackageSigningInfo,
             @Nullable String originatingPackageName, @Nullable String installingPackageName,

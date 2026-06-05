@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.content.ComponentName;
@@ -54,7 +55,7 @@ public class DataLoaderParams {
         return new DataLoaderParams(DataLoaderType.INCREMENTAL, componentName, arguments);
     }
 
-    /** @hide */
+    @Hide
     public DataLoaderParams(@NonNull @DataLoaderType int type, @NonNull ComponentName componentName,
             @NonNull String arguments) {
         DataLoaderParamsParcel data = new DataLoaderParamsParcel();
@@ -65,12 +66,12 @@ public class DataLoaderParams {
         mData = data;
     }
 
-    /** @hide */
+    @Hide
     DataLoaderParams(@NonNull DataLoaderParamsParcel data) {
         mData = data;
     }
 
-    /** @hide */
+    @Hide
     public final @NonNull DataLoaderParamsParcel getData() {
         return mData;
     }

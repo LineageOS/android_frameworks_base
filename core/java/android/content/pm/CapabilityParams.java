@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -64,8 +65,8 @@ public final class CapabilityParams implements Parcelable {
 
     /**
      * Copy constructor.
-     * @hide
      */
+    @Hide
     CapabilityParams(@NonNull final CapabilityParams orig) {
         this(orig.mName, orig.mPrimaryValue, orig.mAliases);
     }
@@ -110,8 +111,8 @@ public final class CapabilityParams implements Parcelable {
     /**
      * A list of values for this parameter. The first value will be the primary name, while the
      * rest will be alternative names.
-     * @hide
      */
+    @Hide
     @NonNull
     List<String> getValues() {
         if (mAliases == null) {

@@ -16,6 +16,7 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Bitmap;
@@ -43,9 +44,8 @@ import java.util.function.ObjIntConsumer;
 
 /**
  * Handles display and layer captures for the system.
- *
- * @hide
  */
+@Hide
 public class ScreenCaptureInternal {
     private static final String TAG = "ScreenCaptureInternal";
     private static final int SCREENSHOT_WAIT_TIME_S = 4 * Build.HW_TIMEOUT_MULTIPLIER;
@@ -70,8 +70,8 @@ public class ScreenCaptureInternal {
     /**
      * @param captureArgs     Arguments about how to take the screenshot
      * @param captureListener A listener to receive the screenshot callback
-     * @hide
      */
+    @Hide
     public static void captureDisplay(@NonNull DisplayCaptureArgs captureArgs,
             @NonNull ScreenCaptureListener captureListener) {
         int status = captureDisplayInternal(captureArgs, captureListener);
@@ -91,9 +91,8 @@ public class ScreenCaptureInternal {
     /**
      * Captures all the surfaces in a display and returns a {@link ScreenshotHardwareBuffer} with
      * the content.
-     *
-     * @hide
      */
+    @Hide
     public static ScreenshotHardwareBuffer captureDisplay(
             DisplayCaptureArgs captureArgs) {
         SynchronousScreenCaptureListener syncScreenCapture = createSyncCaptureListener();
@@ -120,8 +119,8 @@ public class ScreenCaptureInternal {
      * @param frameScale The desired scale of the returned buffer; the raw screen will be scaled
      *                   up/down.
      * @return Returns a HardwareBuffer that contains the layer capture.
-     * @hide
      */
+    @Hide
     public static ScreenshotHardwareBuffer captureLayers(SurfaceControl layer, Rect sourceCrop,
             float frameScale) {
         return captureLayers(layer, sourceCrop, frameScale, PixelFormat.RGBA_8888);
@@ -139,8 +138,8 @@ public class ScreenCaptureInternal {
      *                   up/down.
      * @param format     The desired pixel format of the returned buffer.
      * @return Returns a HardwareBuffer that contains the layer capture.
-     * @hide
      */
+    @Hide
     public static ScreenshotHardwareBuffer captureLayers(@NonNull SurfaceControl layer,
             @Nullable Rect sourceCrop, float frameScale, int format) {
         LayerCaptureArgs captureArgs = new LayerCaptureArgs.Builder(layer)
@@ -152,9 +151,7 @@ public class ScreenCaptureInternal {
         return captureLayers(captureArgs);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static ScreenshotHardwareBuffer captureLayers(LayerCaptureArgs captureArgs) {
         SynchronousScreenCaptureListener syncScreenCapture = createSyncCaptureListener();
         int status = nativeCaptureLayers(captureArgs, syncScreenCapture.mNativeObject,
@@ -173,9 +170,8 @@ public class ScreenCaptureInternal {
     /**
      * Like {@link #captureLayers(SurfaceControl, Rect, float, int)} but with an array of layer
      * handles to exclude.
-     *
-     * @hide
      */
+    @Hide
     public static ScreenshotHardwareBuffer captureLayersExcluding(SurfaceControl layer,
             Rect sourceCrop, float frameScale, int format, SurfaceControl[] exclude) {
         LayerCaptureArgs captureArgs = new LayerCaptureArgs.Builder(layer)
@@ -191,8 +187,8 @@ public class ScreenCaptureInternal {
     /**
      * @param captureArgs     Arguments about how to take the screenshot
      * @param captureListener A listener to receive the screenshot callback
-     * @hide
      */
+    @Hide
     public static int captureLayers(@NonNull LayerCaptureArgs captureArgs,
             @NonNull ScreenCaptureListener captureListener) {
         return nativeCaptureLayers(captureArgs, captureListener.mNativeObject, false /* sync */);
@@ -206,9 +202,8 @@ public class ScreenCaptureInternal {
     /**
      * A wrapper around HardwareBuffer that contains extra information about how to
      * interpret the screenshot HardwareBuffer.
-     *
-     * @hide
      */
+    @Hide
     public static class ScreenshotHardwareBuffer {
         private static final float EPSILON = 1.0f / 64.0f;
 
@@ -318,9 +313,8 @@ public class ScreenCaptureInternal {
     /**
      * A common arguments class used for various screenshot requests. This contains arguments that
      * are shared between {@link DisplayCaptureArgs} and {@link LayerCaptureArgs}
-     *
-     * @hide
      */
+    @Hide
     public static class CaptureArgs implements Parcelable {
         public final int mPixelFormat;
         public final Rect mSourceCrop = new Rect();
@@ -643,10 +637,9 @@ public class ScreenCaptureInternal {
 
     /**
      * The arguments class used to make display capture requests.
-     *
-     * @hide
      * @see #nativeCaptureDisplay(DisplayCaptureArgs, long)
      */
+    @Hide
     public static class DisplayCaptureArgs extends CaptureArgs {
         private final IBinder mDisplayToken;
         private final int mWidth;
@@ -718,10 +711,9 @@ public class ScreenCaptureInternal {
 
     /**
      * The arguments class used to make layer capture requests.
-     *
-     * @hide
      * @see #nativeCaptureLayers(LayerCaptureArgs, long)
      */
+    @Hide
     public static class LayerCaptureArgs extends CaptureArgs {
         private final long mNativeLayer;
         private final boolean mChildrenOnly;

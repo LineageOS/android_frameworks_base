@@ -20,6 +20,7 @@ import static android.companion.BluetoothDeviceFilterUtils.getDeviceDisplayNameI
 
 import static java.util.Objects.requireNonNull;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.bluetooth.BluetoothDevice;
@@ -61,7 +62,7 @@ public final class WifiDeviceFilter implements DeviceFilter<ScanResult> {
     @NonNull
     private final MacAddress mBssidMask;
 
-    /** @hide */
+    @Hide
     @Override
     public boolean matches(ScanResult device) {
         return BluetoothDeviceFilterUtils.matchesName(getNamePattern(), device)
@@ -69,19 +70,19 @@ public final class WifiDeviceFilter implements DeviceFilter<ScanResult> {
                         || MacAddress.fromString(device.BSSID).matches(mBssid, mBssidMask));
     }
 
-    /** @hide */
+    @Hide
     @Override
     public String getDeviceDisplayName(ScanResult device) {
         return getDeviceDisplayNameInternal(device);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int getMediumType() {
         return MEDIUM_TYPE_WIFI;
     }
 
-    /** @hide */
+    @Hide
     private WifiDeviceFilter(Builder builder) {
         this.mNamePattern = builder.mNamePattern;
         this.mBssid = builder.mBssid;
@@ -91,9 +92,8 @@ public final class WifiDeviceFilter implements DeviceFilter<ScanResult> {
     /**
      * If set, only devices with {@link BluetoothDevice#getName name} matching the given regular
      * expression will be shown
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public Pattern getNamePattern() {
         return mNamePattern;
@@ -101,9 +101,8 @@ public final class WifiDeviceFilter implements DeviceFilter<ScanResult> {
 
     /**
      * If set, only devices with BSSID matching the given one will be shown
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public MacAddress getBssid() {
         return mBssid;
@@ -112,9 +111,8 @@ public final class WifiDeviceFilter implements DeviceFilter<ScanResult> {
     /**
      * If set, only bits at positions set in this mask, will be compared to the given
      * {@link Builder#setBssid BSSID} filter.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public MacAddress getBssidMask() {
         return mBssidMask;
@@ -164,7 +162,7 @@ public final class WifiDeviceFilter implements DeviceFilter<ScanResult> {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     /* package-private */ WifiDeviceFilter(@NonNull Parcel in) {
         byte flg = in.readByte();
         Pattern namePattern = sParcellingForNamePattern.unparcel(in);

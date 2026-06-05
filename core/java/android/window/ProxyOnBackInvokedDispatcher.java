@@ -16,6 +16,7 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -38,9 +39,8 @@ import java.util.List;
  * This dispatcher will continue to keep track of callback registrations and when a dispatcher is
  * removed or set it will unregister the callbacks from the old one and register them on the new
  * one unless {@link #reset()} is called before.
- *
- * @hide
  */
+@Hide
 public class ProxyOnBackInvokedDispatcher implements OnBackInvokedDispatcher {
 
     /**

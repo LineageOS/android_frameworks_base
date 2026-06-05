@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -80,8 +81,8 @@ public class Signature implements Parcelable {
      * compatibility.
      *
      * @throws CertificateEncodingException
-     * @hide
      */
+    @Hide
     public Signature(Certificate[] certificateChain) throws CertificateEncodingException {
         mSignature = certificateChain[0].getEncoded();
         if (certificateChain.length > 1) {
@@ -131,9 +132,8 @@ public class Signature implements Parcelable {
 
     /**
      * Copy constructor that creates a new instance from the provided {@code other} Signature.
-     *
-     * @hide
      */
+    @Hide
     public Signature(Signature other) {
         mSignature = other.mSignature.clone();
         Certificate[] otherCertificateChain = other.mCertificateChain;
@@ -146,16 +146,16 @@ public class Signature implements Parcelable {
 
     /**
      * Sets the flags representing the capabilities of the past signing certificate.
-     * @hide
      */
+    @Hide
     public void setFlags(int flags) {
         this.mFlags = flags;
     }
 
     /**
      * Returns the flags representing the capabilities of the past signing certificate.
-     * @hide
      */
+    @Hide
     public int getFlags() {
         return mFlags;
     }
@@ -221,8 +221,8 @@ public class Signature implements Parcelable {
      *
      * @throws CertificateException when Signature isn't a valid X.509
      *             certificate; shouldn't happen.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public PublicKey getPublicKey() throws CertificateException {
         final CertificateFactory certFactory = CertificateFactory.getInstance("X.509");
@@ -236,8 +236,8 @@ public class Signature implements Parcelable {
      * during upgrades.
      *
      * @throws CertificateEncodingException
-     * @hide
      */
+    @Hide
     public Signature[] getChainSignatures() throws CertificateEncodingException {
         if (mCertificateChain == null) {
             return new Signature[] { this };
@@ -299,7 +299,7 @@ public class Signature implements Parcelable {
         }
     };
 
-    /** @hide */
+    @Hide
     public void writeToXmlAttributeBytesHex(@NonNull TypedXmlSerializer out,
             @Nullable String namespace, @NonNull String name) throws IOException {
         out.attributeBytesHex(namespace, name, mSignature);
@@ -311,8 +311,8 @@ public class Signature implements Parcelable {
 
     /**
      * Test if given {@link SigningDetails} are exactly equal.
-     * @hide
      */
+    @Hide
     public static boolean areExactMatch(SigningDetails ad, SigningDetails bd) {
         if (android.security.Flags.apkPqcHybridSigning()) {
             if (ad.isV32Hybrid() != bd.isV32Hybrid()) {
@@ -344,8 +344,8 @@ public class Signature implements Parcelable {
 
     /**
      * Test if given {@link SigningDetails} and {@link Signature} set are exactly equal.
-     * @hide
      */
+    @Hide
     public static boolean areExactMatch(SigningDetails ad, Signature[] b) {
         return areExactArraysMatch(ad.getSignatures(), b);
     }
@@ -353,8 +353,8 @@ public class Signature implements Parcelable {
 
     /**
      * Test if given {@link Signature} sets are exactly equal.
-     * @hide
      */
+    @Hide
     static boolean areExactArraysMatch(Signature[] a, Signature[] b) {
         return (ArrayUtils.size(a) == ArrayUtils.size(b)) && ArrayUtils.containsAll(a, b)
                 && ArrayUtils.containsAll(b, a);
@@ -371,8 +371,8 @@ public class Signature implements Parcelable {
      *
      * @throws CertificateException if the before/after length differs
      *             substantially, usually a signal of something fishy going on.
-     * @hide
      */
+    @Hide
     public static boolean areEffectiveMatch(SigningDetails a, SigningDetails b)
             throws CertificateException {
         if (android.security.Flags.apkPqcHybridSigning()) {
@@ -431,8 +431,8 @@ public class Signature implements Parcelable {
      *
      * @throws CertificateException if the before/after length differs
      *             substantially, usually a signal of something fishy going on.
-     * @hide
      */
+    @Hide
     public static boolean areEffectiveMatch(Signature a, Signature b)
             throws CertificateException {
         final CertificateFactory cf = CertificateFactory.getInstance("X.509");
@@ -448,8 +448,8 @@ public class Signature implements Parcelable {
      *
      * @throws CertificateException if the before/after length differs
      *             substantially, usually a signal of something fishy going on.
-     * @hide
      */
+    @Hide
     public static Signature bounce(CertificateFactory cf, Signature s) throws CertificateException {
         final InputStream is = new ByteArrayInputStream(s.mSignature);
         final X509Certificate cert = (X509Certificate) cf.generateCertificate(is);

@@ -15,6 +15,7 @@
  */
 package android.window;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.drawable.Drawable;
@@ -32,9 +33,8 @@ import androidx.annotation.Nullable;
 
 /**
  * A helper class that has the minimum implementation of {@link Window}.
- *
- * @hide
  */
+@Hide
 public abstract class WindowBase extends Window {
 
     public WindowBase(Context context) {

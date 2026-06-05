@@ -16,6 +16,7 @@
 package android.companion;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Parcel;
@@ -32,7 +33,8 @@ import java.util.Objects;
  */
 @FlaggedApi(Flags.FLAG_ENABLE_DATA_SYNC)
 public final class ActionRequest implements Parcelable {
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = {"OP_"}, value = {
             OP_ACTIVATE,
             OP_DEACTIVATE
@@ -50,7 +52,7 @@ public final class ActionRequest implements Parcelable {
      */
     public static final int OP_DEACTIVATE = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"REQUEST_"}, value = {
             REQUEST_NEARBY_SCANNING,
             REQUEST_NEARBY_ADVERTISING,
@@ -162,8 +164,8 @@ public final class ActionRequest implements Parcelable {
 
     /**
      * @param action The action to convert to a string.
-     * @hide
      */
+    @Hide
     public static String actionToString(int action) {
         return switch (action) {
             case ActionRequest.REQUEST_NEARBY_SCANNING -> "REQUEST_NEARBY_SCANNING";

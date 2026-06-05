@@ -16,6 +16,7 @@
 package android.window.sharedsurface;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityTaskManager;
@@ -30,9 +31,8 @@ import java.util.Objects;
 /**
  * Allows a SharedAnimationProvider to declare that it can provide a shared surface when a
  * transition occurs with predefined condition.
- *
- * @hide
  */
+@Hide
 @FlaggedApi(com.android.window.flags.Flags.FLAG_SHARED_SURFACE_TRANSITION_ANIMATION)
 public final class SharedAnimationFilter implements Parcelable {
 

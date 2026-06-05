@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Parcel;
@@ -26,8 +27,8 @@ import com.android.internal.content.InstallLocationUtils;
 /**
  * Basic information about a package as specified in its manifest.
  * Utility class used in PackageManager methods
- * @hide
  */
+@Hide
 public class PackageInfoLite implements Parcelable {
     /**
      * The name of this package.  From the &lt;manifest&gt; tag's "name"
@@ -48,9 +49,9 @@ public class PackageInfoLite implements Parcelable {
     public int versionCode;
 
     /**
-     * @hide
      * The android:versionCodeMajor of the package.
      */
+    @Hide
     public int versionCodeMajor;
 
     /**
