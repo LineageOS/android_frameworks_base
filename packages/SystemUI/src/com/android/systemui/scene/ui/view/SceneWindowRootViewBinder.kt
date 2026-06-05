@@ -18,7 +18,6 @@ package com.android.systemui.scene.ui.view
 
 import android.content.Context
 import android.util.Log
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
@@ -71,7 +70,6 @@ import com.android.systemui.scene.ui.compose.assertPointerState
 import com.android.systemui.scene.ui.viewmodel.DualShadeEducationalTooltipsViewModel
 import com.android.systemui.scene.ui.viewmodel.SceneContainerViewModel
 import com.android.systemui.scene.ui.viewmodel.ToBouncerTransitionViewModel
-import com.android.systemui.shade.TouchLogger
 import com.android.systemui.shade.ui.composable.LocalStatusIconContext
 import com.android.systemui.shade.ui.composable.rememberStatusIconContext
 import com.android.systemui.statusbar.notification.stack.ui.view.SharedNotificationContainer
@@ -251,51 +249,48 @@ object SceneWindowRootViewBinder {
         onSnap: (idle: TransitionState.Idle) -> Unit,
         tunableRegistry: TunableRegistry,
     ): View {
-        val composeView =
-            ComposeView(context).apply {
-                setSnapshotBinding {
-                    accessibilityPaneTitle = viewModel.accessibilityTitle?.let(context::getString)
-                    // Hide this view from accessibility if it's occluded by something else, such as
-                    // the bouncer overlay. This prevents accessibility tools such as TalkBack from
-                    // being able to focus on elements behind the bouncer.
-                    importantForAccessibility =
-                        if (viewModel.isImportantForAccessibility) {
-                            View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
-                        } else {
-                            View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-                        }
-                }
-                setContent {
-                    SceneContainerContainer(
-                        windowInsets = windowInsets,
-                        tintedIconManagerFactory = tintedIconManagerFactory,
-                        tunableRegistry = tunableRegistry,
-                        modifier =
-                            Modifier
-                                // Gated because attaching a pointer modifier (even a passive one)
-                                // can
-                                // subtly change event propagation or hit-testing behavior.
-                                .thenIf(Flags.notificationDeveloperLogging()) {
-                                    Modifier.assertPointerState { Log.wtf(TAG, it) }
-                                },
-                    ) { modifier ->
-                        SceneContainer(
-                            viewModel = viewModel,
-                            sceneByKey = sceneByKey,
-                            overlayByKey = overlayByKey,
-                            initialSceneKey = containerConfig.initialSceneKey,
-                            transitionsBuilder = containerConfig.transitionsBuilder,
-                            dataSourceDelegator = dataSourceDelegator,
-                            sceneJankMonitorFactory = sceneJankMonitorFactory,
-                            sceneTransitionLatencyMonitor = sceneTransitionLatencyMonitor,
-                            onTransitionStart = onTransitionStart,
-                            onSnap = onSnap,
-                            modifier = modifier,
-                        )
+        return ComposeView(context).apply {
+            setSnapshotBinding {
+                accessibilityPaneTitle = viewModel.accessibilityTitle?.let(context::getString)
+                // Hide this view from accessibility if it's occluded by something else, such as
+                // the bouncer overlay. This prevents accessibility tools such as TalkBack from
+                // being able to focus on elements behind the bouncer.
+                importantForAccessibility =
+                    if (viewModel.isImportantForAccessibility) {
+                        View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+                    } else {
+                        View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                     }
+            }
+            setContent {
+                SceneContainerContainer(
+                    windowInsets = windowInsets,
+                    tintedIconManagerFactory = tintedIconManagerFactory,
+                    tunableRegistry = tunableRegistry,
+                    modifier =
+                        Modifier
+                            // Gated because attaching a pointer modifier (even a passive one) can
+                            // subtly change event propagation or hit-testing behavior.
+                            .thenIf(Flags.notificationDeveloperLogging()) {
+                                Modifier.assertPointerState { Log.wtf(TAG, it) }
+                            },
+                ) { modifier ->
+                    SceneContainer(
+                        viewModel = viewModel,
+                        sceneByKey = sceneByKey,
+                        overlayByKey = overlayByKey,
+                        initialSceneKey = containerConfig.initialSceneKey,
+                        transitionsBuilder = containerConfig.transitionsBuilder,
+                        dataSourceDelegator = dataSourceDelegator,
+                        sceneJankMonitorFactory = sceneJankMonitorFactory,
+                        sceneTransitionLatencyMonitor = sceneTransitionLatencyMonitor,
+                        onTransitionStart = onTransitionStart,
+                        onSnap = onSnap,
+                        modifier = modifier,
+                    )
                 }
             }
-        return TouchLoggingViewWrapper(context, "SceneContainer").apply { addView(composeView) }
+        }
     }
 
     private fun createDualShadeEducationalTooltipsView(
@@ -303,33 +298,30 @@ object SceneWindowRootViewBinder {
         viewModelFactory: DualShadeEducationalTooltipsViewModel.Factory,
         windowInsets: State<WindowInsets?>,
     ): View {
-        val composeView =
-            ComposeView(context).apply {
-                setContent {
-                    PlatformTheme {
-                        ScreenDecorProvider(windowInsets = { windowInsets.value }) {
-                            DualShadeEducationalTooltips(
-                                viewModelFactory = viewModelFactory,
-                                onImportantForAccessibilityChange = { isImportant ->
-                                    importantForAccessibility =
-                                        if (isImportant) {
-                                            View.IMPORTANT_FOR_ACCESSIBILITY_YES
-                                        } else {
-                                            View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-                                        }
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-        return TouchLoggingViewWrapper(context, "DualShadeEducationalTooltips").apply {
+        return ComposeView(context).apply {
             layoutParams =
                 FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT,
                     FrameLayout.LayoutParams.WRAP_CONTENT,
                 )
-            addView(composeView)
+
+            setContent {
+                PlatformTheme {
+                    ScreenDecorProvider(windowInsets = { windowInsets.value }) {
+                        DualShadeEducationalTooltips(
+                            viewModelFactory = viewModelFactory,
+                            onImportantForAccessibilityChange = { isImportant ->
+                                importantForAccessibility =
+                                    if (isImportant) {
+                                        View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                                    } else {
+                                        View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                                    }
+                            },
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -343,26 +335,22 @@ object SceneWindowRootViewBinder {
         toBouncerTransitionViewModel: ToBouncerTransitionViewModel,
         tunableRegistry: TunableRegistry,
     ): View {
-        val composeView =
-            ComposeView(context).apply {
-                setContent {
-                    SceneContainerContainer(
-                        windowInsets = windowInsets,
-                        tintedIconManagerFactory = tintedIconManagerFactory,
-                        tunableRegistry = tunableRegistry,
-                    ) { modifier ->
-                        BouncerSceneContainer(
-                            viewModel = viewModel,
-                            state = state,
-                            bouncerOverlay = bouncerOverlay,
-                            modifier = modifier,
-                            toBouncerTransitionViewModel = toBouncerTransitionViewModel,
-                        )
-                    }
+        return ComposeView(context).apply {
+            setContent {
+                SceneContainerContainer(
+                    windowInsets = windowInsets,
+                    tintedIconManagerFactory = tintedIconManagerFactory,
+                    tunableRegistry = tunableRegistry,
+                ) { modifier ->
+                    BouncerSceneContainer(
+                        viewModel = viewModel,
+                        state = state,
+                        bouncerOverlay = bouncerOverlay,
+                        modifier = modifier,
+                        toBouncerTransitionViewModel = toBouncerTransitionViewModel,
+                    )
                 }
             }
-        return TouchLoggingViewWrapper(context, "BouncerSceneContainer").apply {
-            addView(composeView)
         }
     }
 
@@ -371,24 +359,20 @@ object SceneWindowRootViewBinder {
         viewModelFactory: AuthRippleScrimViewModel.Factory,
         windowInsets: State<WindowInsets?>,
     ): View {
-        val composeView =
-            ComposeView(context).apply {
-                setContent {
-                    PlatformTheme {
-                        ScreenDecorProvider(windowInsets = { windowInsets.value }) {
-                            AuthRippleScrim(viewModelFactory = viewModelFactory)
-                        }
-                    }
-                }
-            }
-        return TouchLoggingViewWrapper(context, "AuthRippleScrim").apply {
+        return ComposeView(context).apply {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             layoutParams =
                 FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT,
                     FrameLayout.LayoutParams.MATCH_PARENT,
                 )
-            addView(composeView)
+            setContent {
+                PlatformTheme {
+                    ScreenDecorProvider(windowInsets = { windowInsets.value }) {
+                        AuthRippleScrim(viewModelFactory = viewModelFactory)
+                    }
+                }
+            }
         }
     }
 
@@ -435,11 +419,4 @@ object SceneWindowRootViewBinder {
     }
 
     private const val TAG = "SceneWindowRootViewBinder"
-}
-
-class TouchLoggingViewWrapper(context: Context, private val loggerTag: String) :
-    FrameLayout(context) {
-    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        return TouchLogger.logDispatchTouch(loggerTag, ev, super.dispatchTouchEvent(ev))
-    }
 }
