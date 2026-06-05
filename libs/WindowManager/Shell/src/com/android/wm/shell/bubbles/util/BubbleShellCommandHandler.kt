@@ -38,6 +38,7 @@ class BubbleShellCommandHandler(
     override fun onShellCommand(args: Array<out String>, pw: PrintWriter): Boolean {
         when (args[0]) {
             "removeAll" -> return runRemoveAll(pw)
+            "clearOverflow" -> return runClearOverflow(pw)
             "addBubble" -> return addBubble(args, pw)
             else -> {
                 pw.println("Invalid command: " + args[0])
@@ -50,6 +51,8 @@ class BubbleShellCommandHandler(
     override fun printShellCommandHelp(pw: PrintWriter, prefix: String) {
         pw.println("${prefix}removeAll")
         pw.println("$prefix  Removes all active bubbles")
+        pw.println("${prefix}clearOverflow")
+        pw.println("$prefix  Removes all overflow bubbles from memory and the repository")
         pw.println("${prefix}addBubble <packageName>")
         pw.println("$prefix  Adds and expands a bubble with the provided packageName")
     }
@@ -61,6 +64,17 @@ class BubbleShellCommandHandler(
             }
         } catch (e: RemoteException) {
             pw.println("Exception while removing all bubbles")
+            e.printStackTrace(pw)
+            return false
+        }
+        return true
+    }
+
+    private fun runClearOverflow(pw: PrintWriter): Boolean {
+        try {
+            bubbleController.mainExecutor.run { bubbleController.clearOverflowBubbles() }
+        } catch (e: RemoteException) {
+            pw.println("Exception while clearing overflow bubbles")
             e.printStackTrace(pw)
             return false
         }

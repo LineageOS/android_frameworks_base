@@ -1143,6 +1143,21 @@ public class BubbleData {
     }
 
     /**
+     * Clears all overflow bubbles.
+     */
+    public void clearOverflowBubbles() {
+        if (mOverflowBubbles.isEmpty()) {
+            return;
+        }
+        ArrayList<Bubble> overflowToRemove = new ArrayList<>(mOverflowBubbles);
+        for (Bubble b : overflowToRemove) {
+            BubbleLog.d("BubbleData.clearOverflowBubbles() removing bubble: %s", b.getKey());
+            doRemove(b.getKey(), Bubbles.DISMISS_SHORTCUT_REMOVED);
+        }
+        dispatchPendingChanges();
+    }
+
+    /**
      * Called in response to the visibility of a locusId changing. A locusId is set on a task
      * and if there's a matching bubble for that locusId then the bubble may be hidden or shown
      * depending on the visibility of the locusId.
