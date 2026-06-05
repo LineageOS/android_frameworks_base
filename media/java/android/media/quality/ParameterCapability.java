@@ -17,6 +17,7 @@
 package android.media.quality;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.StringDef;
 import android.media.tv.flags.Flags;
@@ -35,7 +36,7 @@ import java.lang.annotation.RetentionPolicy;
 @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW)
 public final class ParameterCapability implements Parcelable {
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "TYPE_" }, value = {
             TYPE_NONE,
             TYPE_INT,
@@ -71,7 +72,7 @@ public final class ParameterCapability implements Parcelable {
      */
     public static final int TYPE_STRING = 4;
 
-    /** @hide */
+    @Hide
     @StringDef(prefix = { "CAPABILITY_" }, value = {
             CAPABILITY_MAX,
             CAPABILITY_MIN,
@@ -110,7 +111,7 @@ public final class ParameterCapability implements Parcelable {
     @NonNull
     private final Bundle mCaps;
 
-    /** @hide */
+    @Hide
     protected ParameterCapability(Parcel in) {
         mName = in.readString();
         mIsSupported = in.readBoolean();
@@ -149,9 +150,8 @@ public final class ParameterCapability implements Parcelable {
 
     /**
      * Creates a new ParameterCapability.
-     *
-     * @hide
      */
+    @Hide
     public ParameterCapability(
             @NonNull String name,
             boolean isSupported,

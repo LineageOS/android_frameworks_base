@@ -16,6 +16,7 @@
 
 package android.media.effect.effects;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.filterfw.core.OneShotScheduler;
 import android.media.effect.EffectContext;
@@ -35,9 +36,8 @@ import android.filterpacks.videoproc.BackDropperFilter.LearningDoneListener;
  * Effect parameters:
  *   source: A URI for the background video
  * Listener: Called when learning period is complete
- *
- * @hide
  */
+@Hide
 public class BackDropperEffect extends FilterGraphEffect {
     private static final String mGraphDefinition =
             "@import android.filterpacks.base;\n" +

@@ -16,14 +16,16 @@
 
 package android.media;
 
+import android.annotation.Hide;
+
 import java.io.InputStream;
 import java.io.IOException;
 
 
 /**
  * ResampleInputStream
- * @hide
  */
+@Hide
 public final class ResampleInputStream extends InputStream
 {    
     static {

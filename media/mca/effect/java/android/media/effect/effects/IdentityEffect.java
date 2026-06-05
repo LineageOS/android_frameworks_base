@@ -17,13 +17,12 @@
 
 package android.media.effect.effects;
 
+import android.annotation.Hide;
 import android.filterfw.core.Frame;
 import android.media.effect.EffectContext;
 import android.media.effect.FilterEffect;
 
-/**
- * @hide
- */
+@Hide
 public class IdentityEffect extends FilterEffect {
 
     public IdentityEffect(EffectContext context, String name) {

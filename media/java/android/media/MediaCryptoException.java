@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 
 /**
@@ -27,9 +28,7 @@ public final class MediaCryptoException extends Exception implements MediaDrmThr
         this(detailMessage, 0, 0, 0);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public MediaCryptoException(String message, int vendorError, int oemError, int errorContext) {
         super(message);
         mVendorError = vendorError;

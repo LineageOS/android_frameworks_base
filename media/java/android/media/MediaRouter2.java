@@ -30,6 +30,7 @@ import static com.android.media.flags.Flags.FLAG_ENABLE_SUGGESTED_DEVICE_API;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -97,9 +98,8 @@ public final class MediaRouter2 {
 
     /**
      * The state of a router not requesting route scanning.
-     *
-     * @hide
      */
+    @Hide
     public static final int SCANNING_STATE_NOT_SCANNING = 0;
 
     /**
@@ -107,9 +107,8 @@ public final class MediaRouter2 {
      *
      * <p>The device's screen must be on and the app must be in the foreground to trigger scanning
      * under this state.
-     *
-     * @hide
      */
+    @Hide
     public static final int SCANNING_STATE_WHILE_INTERACTIVE = 1;
 
     /**
@@ -121,12 +120,11 @@ public final class MediaRouter2 {
      * <p>Routers requesting unrestricted scanning must hold {@link
      * Manifest.permission#MEDIA_ROUTING_CONTROL} or {@link
      * Manifest.permission#MEDIA_CONTENT_CONTROL}.
-     *
-     * @hide
      */
+    @Hide
     public static final int SCANNING_STATE_SCANNING_FULL = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = "SCANNING_STATE",
             value = {
@@ -420,8 +418,8 @@ public final class MediaRouter2 {
      * @throws SecurityException if {@code user} does not match {@link Process#myUserHandle()} and
      *     the caller does not hold {@code Manifest.permission#INTERACT_ACROSS_USERS_FULL}.
      * @throws IllegalArgumentException if {@code clientPackageName} does not exist in {@code user}.
-     * @hide
      */
+    @Hide
     @RequiresPermission(
             anyOf = {
                 Manifest.permission.MEDIA_CONTENT_CONTROL,
@@ -997,9 +995,8 @@ public final class MediaRouter2 {
     /**
      * Notifies other suggestion providers that a suggestion has been requested. Calling this method
      * on local routers is a no-op.
-     *
-     * @hide
      */
+    @Hide
     @FlaggedApi(FLAG_ENABLE_SUGGESTED_DEVICE_API)
     public void notifyDeviceSuggestionRequested() {
         mImpl.notifyDeviceSuggestionRequested();
@@ -1083,8 +1080,8 @@ public final class MediaRouter2 {
      *
      * <p>This is only used for proxy MediaRouter2 instances, where the manager can see the
      * routes, but the target app may not.
-     * @hide
      */
+    @Hide
     @NonNull
     public Set<String> getMissingPermissions() {
         synchronized (mLock) {
@@ -1167,8 +1164,8 @@ public final class MediaRouter2 {
      * @param listener the {@link SystemSessionOverridesListener} to register
      * @throws UnsupportedOperationException if this method is called on a non-proxy instance
      *     (instances created using {@link #getInstance(Context)})
-     * @hide
      */
+    @Hide
     public void registerSystemSessionOverridesListener(
             @NonNull Executor executor, @NonNull SystemSessionOverridesListener listener) {
         Objects.requireNonNull(executor);
@@ -1182,8 +1179,8 @@ public final class MediaRouter2 {
      * @param listener the {@link SystemSessionOverridesListener} to unregister
      * @throws UnsupportedOperationException if this method is called on a non-proxy instance
      *     (instances created using {@link #getInstance(Context)})
-     * @hide
      */
+    @Hide
     public void unregisterSystemSessionOverridesListener(
             @NonNull SystemSessionOverridesListener listener) {
         mImpl.unregisterSystemSessionOverridesListener(listener);
@@ -1222,8 +1219,8 @@ public final class MediaRouter2 {
      *     RoutingChangeInfo}
      * @see TransferCallback#onTransfer
      * @see TransferCallback#onTransferFailure
-     * @hide
      */
+    @Hide
     public void transferTo(
             @NonNull MediaRoute2Info route, @NonNull RoutingChangeInfo routingChangeInfo) {
         mImpl.transferTo(route, routingChangeInfo);
@@ -1260,8 +1257,8 @@ public final class MediaRouter2 {
      * @param route the route you want to transfer the media to.
      * @param routingChangeInfo information about the start of the media routing session. See {@link
      *     android.media.RoutingChangeInfo}
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MEDIA_CONTENT_CONTROL)
     public void transfer(
             @NonNull RoutingController controller,
@@ -1402,8 +1399,8 @@ public final class MediaRouter2 {
      * <p>This method is only supported by proxy routers.
      *
      * @see SystemSessionOverridesListener
-     * @hide
      */
+    @Hide
     public Set<AppId> getSystemSessionOverridesAppIds() {
         return mImpl.getSystemSessionOverridesAppIds();
     }
@@ -2043,8 +2040,8 @@ public final class MediaRouter2 {
          *
          * @param missingPermissions The list of permissions as per {@link #getMissingPermissions()}
          * @see #getMissingPermissions()
-         * @hide
          */
+        @Hide
         public void onMissingPermissionsUpdated(@NonNull Set<String> missingPermissions) {}
     }
 
@@ -2090,8 +2087,8 @@ public final class MediaRouter2 {
          *
          * @param reason Reason for failure as per {@link
          *     android.media.MediaRoute2ProviderService.Reason}
-         * @hide
          */
+        @Hide
         public void onRequestFailed(int reason) {}
     }
 
@@ -2141,9 +2138,8 @@ public final class MediaRouter2 {
          * <p>By default, this method invokes {@link #onControllerUpdated(RoutingController)}, which
          * means it's sufficient to override any of the methods in this class to receive controller
          * update events.
-         *
-         * @hide
          */
+        @Hide
         public void onControllerUpdated(
                 @NonNull RoutingController controller, boolean shouldShowVolumeUi) {
             this.onControllerUpdated(controller);
@@ -2174,8 +2170,8 @@ public final class MediaRouter2 {
      * session changes.
      *
      * @see #registerSystemSessionOverridesListener
-     * @hide
      */
+    @Hide
     public interface SystemSessionOverridesListener {
 
         /** Called when the set of apps with an overriding system session changes. */
@@ -2534,9 +2530,8 @@ public final class MediaRouter2 {
         /**
          * Same as {@link #selectRoute(MediaRoute2Info)} but also takes {@link RoutingChangeInfo} as
          * a parameter for logging purposes.
-         *
-         * @hide
          */
+        @Hide
         public void selectRoute(
                 @NonNull MediaRoute2Info route, @Nullable RoutingChangeInfo routingChangeInfo) {
             Objects.requireNonNull(route, "route must not be null");
@@ -2584,9 +2579,8 @@ public final class MediaRouter2 {
         /**
          * Same as {@link #deselectRoute(MediaRoute2Info)} but also takes {@link RoutingChangeInfo}
          * as a parameter for logging purposes.
-         *
-         * @hide
          */
+        @Hide
         public void deselectRoute(
                 @NonNull MediaRoute2Info route, RoutingChangeInfo routingChangeInfo) {
             Objects.requireNonNull(route, "route must not be null");
@@ -5000,9 +4994,8 @@ public final class MediaRouter2 {
      *
      * <p>You must also call {@link #resetStateForTesting()} after a test to ensure two tests don't
      * share state with each other.
-     *
-     * @hide
      */
+    @Hide
     public static void instrument(@NonNull IMediaRouterService service) {
         Objects.requireNonNull(service);
         synchronized (sRouterLock) {
@@ -5025,9 +5018,8 @@ public final class MediaRouter2 {
      * #instrument}.
      *
      * <p>You must call this in-between tests to prevent them from sharing state.
-     *
-     * @hide
      */
+    @Hide
     public static void resetStateForTesting() {
         sServiceInstrumentation = null;
         synchronized (sRouterLock) {

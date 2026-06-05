@@ -16,17 +16,18 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * @hide
  *
  * The DecoderCapabilities class is used to retrieve the types of the
  * video and audio decoder(s) supported on a specific Android platform.
  */
+@Hide
 public class DecoderCapabilities
 {
     /**

@@ -16,6 +16,8 @@
 
 package android.media;
 
+import android.annotation.Hide;
+
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
@@ -56,7 +58,8 @@ import android.annotation.IntDef;
  * sync source is vsync. Negative values can be used to clear a previous hint.
  */
 public final class SyncParams {
-    /** @hide */
+
+    @Hide
     @IntDef(
         value = {
                 SYNC_SOURCE_DEFAULT,
@@ -109,7 +112,7 @@ public final class SyncParams {
      */
     public static final int SYNC_SOURCE_VSYNC = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(
         value = {
                 AUDIO_ADJUST_MODE_DEFAULT,

@@ -18,6 +18,7 @@ package android.media;
 
 import android.Manifest;
 import android.annotation.DrawableRes;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -745,8 +746,8 @@ public class MediaRouter {
 
     /**
      * Temporary interop constant to identify remote displays.
-     * @hide To be removed when media router API is updated.
      */
+    @Hide
     public static final int ROUTE_TYPE_REMOTE_DISPLAY = 1 << 2;
 
     /**
@@ -791,18 +792,16 @@ public class MediaRouter {
 
     /**
      * Explicitly requests discovery.
-     *
-     * @hide Future API ported from support library.  Revisit this later.
      */
+    @Hide
     public static final int CALLBACK_FLAG_REQUEST_DISCOVERY = 1 << 2;
 
     /**
      * Requests that discovery be performed but only if there is some other active
      * callback already registered.
-     *
-     * @hide Compatibility workaround for the fact that applications do not currently
      * request discovery explicitly (except when using the support library API).
      */
+    @Hide
     public static final int CALLBACK_FLAG_PASSIVE_DISCOVERY = 1 << 3;
 
     /**
@@ -813,16 +812,15 @@ public class MediaRouter {
      * to the user.  There is no point offering the chooser if there are no
      * non-default choices.
      * </p>
-     *
-     * @hide Future API ported from support library.  Revisit this later.
      */
+    @Hide
     public static final int AVAILABILITY_FLAG_IGNORE_DEFAULT_ROUTE = 1 << 0;
 
     /**
      * The route group id used for sharing the selected mirroring device.
      * System UI and Settings use this to synchronize their mirroring status.
-     * @hide
      */
+    @Hide
     public static final String MIRRORING_GROUP_ID = "android.media.mirroring_group";
 
     // Maps application contexts
@@ -845,7 +843,7 @@ public class MediaRouter {
         return result.toString();
     }
 
-    /** @hide */
+    @Hide
     public MediaRouter(Context context) {
         synchronized (Static.class) {
             if (sStatic == null) {
@@ -870,21 +868,22 @@ public class MediaRouter {
 
     /**
      * Returns a Bluetooth route if available, otherwise the default route.
-     * @hide
      */
+    @Hide
     public RouteInfo getFallbackRoute() {
         return (sStatic.mBluetoothA2dpRoute != null)
                 ? sStatic.mBluetoothA2dpRoute : sStatic.mDefaultAudioVideo;
     }
 
     /**
-     * @hide for use by framework routing UI
+     * for use by framework routing UI
      */
+    @Hide
     public RouteCategory getSystemCategory() {
         return sStatic.mSystemCategory;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public RouteInfo getSelectedRoute() {
         return getSelectedRoute(ROUTE_TYPE_ANY);
@@ -925,9 +924,8 @@ public class MediaRouter {
      * @param flags Flags to control the determination of whether a route may be available.
      * May be zero or {@link #AVAILABILITY_FLAG_IGNORE_DEFAULT_ROUTE}.
      * @return True if a matching route may be available.
-     *
-     * @hide Future API ported from support library.  Revisit this later.
      */
+    @Hide
     public boolean isRouteAvailable(int types, int flags) {
         final int count = sStatic.mRoutes.size();
         for (int i = 0; i < count; i++) {
@@ -957,8 +955,8 @@ public class MediaRouter {
      *
      * {@link android.Manifest.permission#CONFIGURE_WIFI_DISPLAY} permission is required to
      * call this method.
-     * @hide
      */
+    @Hide
     public void setRouterGroupId(@Nullable String groupId) {
         sStatic.setRouterGroupId(groupId);
     }
@@ -1056,8 +1054,9 @@ public class MediaRouter {
     }
 
     /**
-     * @hide internal use
+     * internal use
      */
+    @Hide
     @UnsupportedAppUsage
     public void selectRouteInt(int types, RouteInfo route, boolean explicit) {
         selectRouteStatic(types, route, explicit);
@@ -1171,8 +1170,9 @@ public class MediaRouter {
     }
 
     /**
-     * @hide Framework use only
+     * Framework use only
      */
+    @Hide
     public void addRouteInt(RouteInfo info) {
         addRouteStatic(info);
     }
@@ -1228,8 +1228,9 @@ public class MediaRouter {
     }
 
     /**
-     * @hide internal use only
+     * internal use only
      */
+    @Hide
     public void removeRouteInt(RouteInfo info) {
         removeRouteStatic(info);
     }
@@ -1355,9 +1356,8 @@ public class MediaRouter {
      * Ideally the current user would be pulled from the Context but we need to break
      * down MediaRouter.Static before we can get there.
      * </p>
-     *
-     * @hide
      */
+    @Hide
     public void rebindAsUser(int userId) {
         sStatic.rebindAsUser(userId);
     }
@@ -1677,17 +1677,23 @@ public class MediaRouter {
         private int mRealStatusCode;
         private int mResolvedStatusCode;
 
-        /** @hide */ public static final int STATUS_NONE = 0;
-        /** @hide */ public static final int STATUS_SCANNING = 1;
-        /** @hide */
+        @Hide public static final int STATUS_NONE = 0;
+
+        @Hide public static final int STATUS_SCANNING = 1;
+
+        @Hide
         @UnsupportedAppUsage
         public static final int STATUS_CONNECTING = 2;
-        /** @hide */ public static final int STATUS_AVAILABLE = 3;
-        /** @hide */ public static final int STATUS_NOT_AVAILABLE = 4;
-        /** @hide */ public static final int STATUS_IN_USE = 5;
-        /** @hide */ public static final int STATUS_CONNECTED = 6;
 
-        /** @hide */
+        @Hide public static final int STATUS_AVAILABLE = 3;
+
+        @Hide public static final int STATUS_NOT_AVAILABLE = 4;
+
+        @Hide public static final int STATUS_IN_USE = 5;
+
+        @Hide public static final int STATUS_CONNECTED = 6;
+
+        @Hide
         @IntDef({DEVICE_TYPE_UNKNOWN, DEVICE_TYPE_TV, DEVICE_TYPE_SPEAKER, DEVICE_TYPE_BLUETOOTH})
         @Retention(RetentionPolicy.SOURCE)
         public @interface DeviceType {}
@@ -1725,7 +1731,7 @@ public class MediaRouter {
 
         private Object mTag;
 
-        /** @hide */
+        @Hide
         @IntDef({PLAYBACK_TYPE_LOCAL, PLAYBACK_TYPE_REMOTE})
         @Retention(RetentionPolicy.SOURCE)
         public @interface PlaybackType {}
@@ -1744,7 +1750,7 @@ public class MediaRouter {
          */
         public final static int PLAYBACK_TYPE_REMOTE = 1;
 
-        /** @hide */
+        @Hide
          @IntDef({PLAYBACK_VOLUME_FIXED,PLAYBACK_VOLUME_VARIABLE})
          @Retention(RetentionPolicy.SOURCE)
          private @interface PlaybackVolume {}
@@ -1779,7 +1785,7 @@ public class MediaRouter {
          */
         private static final int DEFAULT_PLAYBACK_VOLUME = DEFAULT_PLAYBACK_MAX_VOLUME;
 
-        /** @hide */
+        @Hide
         @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
         public RouteInfo(RouteCategory category) {
             mCategory = category;
@@ -1829,8 +1835,8 @@ public class MediaRouter {
          * <p>This id is used to find the route in the list of routes provided by the MediaRouter.
          *
          * @return The route id.
-         * @hide
          */
+        @Hide
         public String getRouteId() {
             return mGlobalRouteId;
         }
@@ -1920,9 +1926,7 @@ public class MediaRouter {
             return true;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @UnsupportedAppUsage
         public int getStatusCode() {
             return mResolvedStatusCode;
@@ -1947,7 +1951,7 @@ public class MediaRouter {
             return mDeviceType;
         }
 
-        /** @hide */
+        @Hide
         @UnsupportedAppUsage
         public boolean matchesTypes(int types) {
             return (mSupportedTypes & types) != 0;
@@ -2128,7 +2132,7 @@ public class MediaRouter {
             return mPresentationDisplay;
         }
 
-        /** @hide */
+        @Hide
         @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
         public boolean updatePresentationDisplay() {
             Display display = choosePresentationDisplay();
@@ -2191,13 +2195,13 @@ public class MediaRouter {
             return null;
         }
 
-        /** @hide */
+        @Hide
         @VisibleForTesting
         public Display[] getAllPresentationDisplays() {
             return sStatic.getAllPresentationDisplays();
         }
 
-        /** @hide */
+        @Hide
         @VisibleForTesting
         public RouteInfo getDefaultAudioVideo() {
             return sStatic.mDefaultAudioVideo;
@@ -2214,7 +2218,7 @@ public class MediaRouter {
             return getDeviceAddress().equals(networkAddress.toString());
         }
 
-        /** @hide */
+        @Hide
         @UnsupportedAppUsage
         public String getDeviceAddress() {
             return mDeviceAddress;
@@ -2239,24 +2243,24 @@ public class MediaRouter {
             return mResolvedStatusCode == STATUS_CONNECTING;
         }
 
-        /** @hide */
+        @Hide
         @UnsupportedAppUsage
         public boolean isSelected() {
             return this == sStatic.mSelectedRoute;
         }
 
-        /** @hide */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
         public boolean isDefault() {
             return this == sStatic.mDefaultAudioVideo;
         }
 
-        /** @hide */
+        @Hide
         public boolean isBluetooth() {
             return mDeviceType == RouteInfo.DEVICE_TYPE_BLUETOOTH;
         }
 
-        /** @hide */
+        @Hide
         @UnsupportedAppUsage
         public void select() {
             selectRouteStatic(mSupportedTypes, this, true);
@@ -2959,8 +2963,8 @@ public class MediaRouter {
 
         /**
          * @return true if this is the category reserved for system routes.
-         * @hide
          */
+        @Hide
         public boolean isSystem() {
             return mIsSystem;
         }

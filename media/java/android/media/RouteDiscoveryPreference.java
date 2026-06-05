@@ -21,6 +21,7 @@ import static android.media.MediaRoute2Info.ROUTING_TYPE_REMOTE;
 import static com.android.media.flags.Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.content.Context;
@@ -140,8 +141,8 @@ public final class RouteDiscoveryPreference implements Parcelable {
      * first in the provided list will remain.
      *
      * @see #shouldRemoveDuplicates()
-     * @hide
      */
+    @Hide
     @NonNull
     public List<String> getDeduplicationPackageOrder() {
         return mPackageOrder;
@@ -162,8 +163,8 @@ public final class RouteDiscoveryPreference implements Parcelable {
      * Gets whether duplicate routes removal is enabled.
      *
      * @see #getDeduplicationPackageOrder()
-     * @hide
      */
+    @Hide
     public boolean shouldRemoveDuplicates() {
         return !mPackageOrder.isEmpty();
     }
@@ -185,9 +186,8 @@ public final class RouteDiscoveryPreference implements Parcelable {
      * Dumps current state of the instance. Use with {@code dumpsys}.
      *
      * See {@link android.os.Binder#dump(FileDescriptor, PrintWriter, String[])}.
-     *
-     * @hide
      */
+    @Hide
     public void dump(@NonNull PrintWriter pw, @NonNull String prefix) {
         pw.println(prefix + "RouteDiscoveryPreference");
 
@@ -270,9 +270,8 @@ public final class RouteDiscoveryPreference implements Parcelable {
         /**
          * A constructor to combine multiple preferences into a single preference.
          * It ignores extras of preferences.
-         *
-         * @hide
          */
+        @Hide
         public Builder(@NonNull Collection<RouteDiscoveryPreference> preferences) {
             Objects.requireNonNull(preferences, "preferences must not be null");
 
@@ -360,8 +359,8 @@ public final class RouteDiscoveryPreference implements Parcelable {
          *
          * @param packageOrder ordered list of package names used to remove duplicate routes, or an
          *                     empty list if deduplication should not be enabled.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setDeduplicationPackageOrder(@NonNull List<String> packageOrder) {
             Objects.requireNonNull(packageOrder, "packageOrder must not be null");

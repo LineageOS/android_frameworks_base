@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -127,7 +128,7 @@ public final class MicrophoneInfo {
      */
     public static final float SPL_UNKNOWN = -Float.MAX_VALUE;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "LOCATION_" }, value = {
             LOCATION_UNKNOWN,
             LOCATION_MAINBODY,
@@ -137,7 +138,7 @@ public final class MicrophoneInfo {
     @Retention(RetentionPolicy.SOURCE)
     public @interface MicrophoneLocation {}
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "DIRECTIONALITY_" }, value = {
             DIRECTIONALITY_UNKNOWN,
             DIRECTIONALITY_OMNI,
@@ -207,13 +208,13 @@ public final class MicrophoneInfo {
     }
 
     /**
-     * @hide
      * Returns the internal device type (e.g AudioSystem.DEVICE_IN_BUILTIN_MIC).
      * The internal device type could be used when getting microphone's port id
      * by matching type and address.
      *
      * @return the internal device type
      */
+    @Hide
     public int getInternalDeviceType() {
         return mType;
     }
@@ -363,16 +364,16 @@ public final class MicrophoneInfo {
 
     /**
      * Set the port id for the device.
-     * @hide
      */
+    @Hide
     public void setId(int portId) {
         mPortId = portId;
     }
 
     /**
      * Set the channel mapping for the device.
-     * @hide
      */
+    @Hide
     public void setChannelMapping(List<Pair<Integer, Integer>> channelMapping) {
         mChannelMapping = channelMapping;
     }

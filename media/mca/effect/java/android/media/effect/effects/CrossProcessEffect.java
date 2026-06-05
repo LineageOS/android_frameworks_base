@@ -17,13 +17,12 @@
 
 package android.media.effect.effects;
 
+import android.annotation.Hide;
 import android.media.effect.EffectContext;
 import android.media.effect.SingleFilterEffect;
 import android.filterpacks.imageproc.CrossProcessFilter;
 
-/**
- * @hide
- */
+@Hide
 public class CrossProcessEffect extends SingleFilterEffect {
     public CrossProcessEffect(EffectContext context, String name) {
         super(context, name, CrossProcessFilter.class, "image", "image");

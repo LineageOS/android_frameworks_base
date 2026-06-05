@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -180,8 +181,8 @@ public final class AudioMetadata {
          *
          * An Integer value which is nonzero if Atmos is present in an E-AC3 stream.
          * The integer representation is used for communication to the native side.
-         * @hide
          */
+        @Hide
         @NonNull public static final Key<Integer> KEY_HAS_ATMOS =
                 createKey("has-atmos", Integer.class);
 
@@ -269,8 +270,8 @@ public final class AudioMetadata {
      * @return a new key interface.
      *
      * Creating keys is currently only allowed by the Framework.
-     * @hide
      */
+    @Hide
     @NonNull
     public static <T> Key<T> createKey(@NonNull String name, @NonNull Class<T> type) {
         // Implementation specific.
@@ -313,7 +314,6 @@ public final class AudioMetadata {
     }
 
     /**
-     * @hide
      *
      * AudioMetadata is based on interfaces in order to allow multiple inheritance
      * and maximum flexibility in implementation.
@@ -324,6 +324,7 @@ public final class AudioMetadata {
      * It is possible to require the keys to be of a certain class
      * before allowing a set or get operation.
      */
+    @Hide
     public static class BaseMap implements AudioMetadataMap {
         @Override
         public <T> boolean containsKey(@NonNull Key<T> key) {
@@ -562,11 +563,11 @@ public final class AudioMetadata {
     }
 
     /**
-     * @hide
      * Describes a unpacking/packing contract of type {@code T} out of a {@link ByteBuffer}
      *
      * @param <T> the type being unpack
      */
+    @Hide
     private interface DataPackage<T> {
         /**
          * Read an item from a {@link ByteBuffer}.
@@ -846,12 +847,12 @@ public final class AudioMetadata {
     }
 
     /**
-     * @hide
      * Extract a {@link BaseMap} from a given {@link ByteBuffer}
      * @param buffer is a byte string that contains information to unpack.
      * @return a {@link BaseMap} object if extracting successfully from given byte buffer.
      *     Otherwise, returns {@code null}.
      */
+    @Hide
     @Nullable
     public static BaseMap fromByteBuffer(ByteBuffer buffer) {
         DataPackage dataPackage = DATA_PACKAGES.get(AUDIO_METADATA_OBJ_TYPE_BASEMAP);
@@ -868,13 +869,13 @@ public final class AudioMetadata {
     }
 
     /**
-     * @hide
      * Pack a {link BaseMap} to a {@link ByteBuffer}
      * @param data is the object for packing
      * @param order is the byte order
      * @return a {@link ByteBuffer} if successfully packing the data.
      *     Otherwise, returns {@code null};
      */
+    @Hide
     @Nullable
     public static ByteBuffer toByteBuffer(BaseMap data, ByteOrder order) {
         DataPackage dataPackage = DATA_PACKAGES.get(AUDIO_METADATA_OBJ_TYPE_BASEMAP);

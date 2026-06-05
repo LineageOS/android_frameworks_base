@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
@@ -23,8 +24,8 @@ import android.text.TextUtils;
 
 /**
  * Information available from AudioService about the current routes.
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public class AudioRoutesInfo implements Parcelable {
     public static final int MAIN_SPEAKER = 0;

@@ -20,6 +20,7 @@ import static com.android.media.editing.flags.Flags.FLAG_ADD_MEDIA_METRICS_EDITI
 import static android.media.metrics.Flags.FLAG_ENABLE_EXTENDED_BUNDLE_METRICS;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.media.MediaMetrics;
@@ -35,7 +36,7 @@ import java.util.Objects;
  */
 public final class EditingSession extends BaseSession {
 
-    /** @hide */
+    @Hide
     public EditingSession(@NonNull String id, @NonNull MediaMetricsManager manager) {
         super(id, manager);
     }

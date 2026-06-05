@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -193,8 +194,8 @@ public class MediaSyncEvent implements Parcelable {
     /**
      * Returns the string representation for the type.
      * @param type one of the {@link MediaSyncEvent} type constants
-     * @hide
      */
+    @Hide
     public static @NonNull String typeToString(int type) {
         switch (type) {
             case SYNC_EVENT_NONE:

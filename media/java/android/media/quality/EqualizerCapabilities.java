@@ -17,6 +17,7 @@
 package android.media.quality;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.media.tv.flags.Flags;
 import android.os.Parcel;
@@ -42,9 +43,8 @@ public final class EqualizerCapabilities implements Parcelable {
      * @param maxLevelDb The maximum supported gain level in decibels (dB).
      * @param supportedFrequenciesHz An array of all supported band center frequencies in Hertz.
      * @param hasAdjustableQ Indicates whether the equalizer supports an adjustable Q factor.
-     *
-     * @hide
      */
+    @Hide
     public EqualizerCapabilities(int minLevelDb, int maxLevelDb,
             @NonNull List<Integer> supportedFrequenciesHz, boolean hasAdjustableQ) {
         if (minLevelDb > maxLevelDb) {

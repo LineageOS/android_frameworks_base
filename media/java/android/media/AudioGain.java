@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
@@ -41,8 +42,8 @@ import android.ravenwood.annotation.RavenwoodKeepWholeClass;
  * This object is always created by the framework and read only by applications.
  * Applications get a list of AudioGainDescriptors from AudioPortDescriptor.gains() and can build a
  * valid gain configuration from AudioGain.buildConfig()
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public class AudioGain {
 

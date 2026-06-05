@@ -23,6 +23,7 @@ import static java.util.Objects.requireNonNull;
 import android.Manifest;
 import android.annotation.CallSuper;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -93,9 +94,8 @@ public abstract class MediaRoute2ProviderService extends Service {
      *
      * <p>Declaring this category helps the system save resources by avoiding the launch of services
      * whose routes are known to be private to the app that provides them.
-     *
-     * @hide
      */
+    @Hide
     public static final String CATEGORY_SELF_SCAN_ONLY =
             "android.media.MediaRoute2ProviderService.SELF_SCAN_ONLY";
 
@@ -160,7 +160,7 @@ public abstract class MediaRoute2ProviderService extends Service {
     @FlaggedApi(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
     public static final int REASON_FAILED_TO_REROUTE_SYSTEM_MEDIA = 6;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = "REASON_",
             value = {

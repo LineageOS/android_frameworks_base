@@ -17,13 +17,12 @@
 
 package android.media.effect.effects;
 
+import android.annotation.Hide;
 import android.media.effect.EffectContext;
 import android.media.effect.SingleFilterEffect;
 import android.filterpacks.imageproc.FlipFilter;
 
-/**
- * @hide
- */
+@Hide
 public class FlipEffect extends SingleFilterEffect {
     public FlipEffect(EffectContext context, String name) {
         super(context, name, FlipFilter.class, "image", "image");

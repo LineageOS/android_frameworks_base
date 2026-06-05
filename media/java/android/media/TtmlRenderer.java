@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.os.Build;
@@ -42,7 +43,7 @@ import java.util.Vector;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** @hide */
+@Hide
 public class TtmlRenderer extends SubtitleController.Renderer {
     private final Context mContext;
 
@@ -74,9 +75,8 @@ public class TtmlRenderer extends SubtitleController.Renderer {
 
 /**
  * A class which provides utillity methods for TTML parsing.
- *
- * @hide
  */
+@Hide
 final class TtmlUtils {
     public static final String TAG_TT = "tt";
     public static final String TAG_HEAD = "head";
@@ -274,8 +274,8 @@ final class TtmlUtils {
 
 /**
  * A container class which represents a cue in TTML.
- * @hide
  */
+@Hide
 class TtmlCue extends SubtitleTrack.Cue {
     public String mText;
     public String mTtmlFragment;
@@ -290,9 +290,8 @@ class TtmlCue extends SubtitleTrack.Cue {
 
 /**
  * A container class which represents a node in TTML.
- *
- * @hide
  */
+@Hide
 class TtmlNode {
     public final String mName;
     public final String mAttributes;
@@ -347,9 +346,8 @@ class TtmlNode {
  * <li>time-offset-with-ticks
  * </ul>
  * </p>
- *
- * @hide
  */
+@Hide
 class TtmlParser {
     static final String TAG = "TtmlParser";
 
@@ -520,13 +518,13 @@ class TtmlParser {
     }
 }
 
-/** @hide */
+@Hide
 interface TtmlNodeListener {
     void onTtmlNodeParsed(TtmlNode node);
     void onRootNodeParsed(TtmlNode node);
 }
 
-/** @hide */
+@Hide
 class TtmlTrack extends SubtitleTrack implements TtmlNodeListener {
     private static final String TAG = "TtmlTrack";
 
@@ -665,9 +663,8 @@ class TtmlTrack extends SubtitleTrack implements TtmlNodeListener {
 
 /**
  * Widget capable of rendering TTML captions.
- *
- * @hide
  */
+@Hide
 class TtmlRenderingWidget extends LinearLayout implements SubtitleTrack.RenderingWidget {
 
     /** Callback for rendering changes. */

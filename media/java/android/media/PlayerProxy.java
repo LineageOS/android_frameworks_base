@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.media.VolumeShaper;
@@ -37,10 +38,10 @@ public class PlayerProxy {
     private final AudioPlaybackConfiguration mConf; // never null
 
     /**
-     * @hide
      * Constructor. Proxy for this player associated with this AudioPlaybackConfiguration
      * @param conf the configuration being proxied.
      */
+    @Hide
     PlayerProxy(@NonNull AudioPlaybackConfiguration apc) {
         if (apc == null) {
             throw new IllegalArgumentException("Illegal null AudioPlaybackConfiguration");
@@ -122,11 +123,11 @@ public class PlayerProxy {
     }
 
     /**
-     * @hide
      * @param configuration
      * @param operation
      * @return volume shaper id or error
      */
+    @Hide
     public void applyVolumeShaper(
             @NonNull VolumeShaper.Configuration configuration,
             @NonNull VolumeShaper.Operation operation) {

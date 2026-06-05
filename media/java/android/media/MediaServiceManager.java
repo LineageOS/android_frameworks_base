@@ -15,6 +15,7 @@
  */
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -34,9 +35,7 @@ public class MediaServiceManager {
     private static final String MEDIA_TRANSCODING_SERVICE = "media.transcoding";
     private static final String MEDIA_COMMUNICATION_SERVICE = "media_communication";
 
-    /**
-     * @hide
-     */
+    @Hide
     public MediaServiceManager() {}
 
     /**
@@ -46,17 +45,13 @@ public class MediaServiceManager {
         private final String mServiceName;
         private final boolean mLazyStart;
 
-        /**
-         * @hide
-         */
+        @Hide
         public ServiceRegisterer(String serviceName, boolean lazyStart) {
             mServiceName = serviceName;
             mLazyStart = lazyStart;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public ServiceRegisterer(String serviceName) {
             this(serviceName, false /*lazyStart*/);
         }

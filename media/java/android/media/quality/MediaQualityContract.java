@@ -18,6 +18,7 @@ package android.media.quality;
 
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.StringDef;
 import android.media.tv.flags.Flags;
@@ -32,7 +33,7 @@ import java.lang.annotation.RetentionPolicy;
 @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW)
 public class MediaQualityContract {
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = "LEVEL_", value = {
             LEVEL_LOW,
@@ -93,7 +94,7 @@ public class MediaQualityContract {
     @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_C)
     public static final String LEVEL_UNKNOWN = "level_unknown";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = "COLOR_TEMP", value = {
             COLOR_TEMP_USER,
@@ -227,7 +228,7 @@ public class MediaQualityContract {
     @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_C)
     public static final String COLOR_TEMP_UNKNOWN = "color_temp_unknown";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = "LEVEL_RANGE", value = {
             LEVEL_RANGE_AUTO,
@@ -271,7 +272,7 @@ public class MediaQualityContract {
     @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_C)
     public static final String LEVEL_RANGE_UNKNOWN = "UNKNOWN";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = "HDMIRGB_RANGE", value = {
             HDMIRGB_RANGE_AUTO,
@@ -315,7 +316,7 @@ public class MediaQualityContract {
     @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_C)
     public static final String HDMIRGB_RANGE_UNKNOWN = "UNKNOWN";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = "COLOR_SPACE", value = {
             COLOR_SPACE_AUTO,
@@ -403,8 +404,8 @@ public class MediaQualityContract {
      * to query if a specific panel technology is used by the device.
      *
      * <p>More panel technologies will be added here in the future.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "PANEL_TECHNOLOGY" }, value = {
             PANEL_TECHNOLOGY_OLED,
@@ -431,7 +432,7 @@ public class MediaQualityContract {
     @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_C)
     public static final int PANEL_TECHNOLOGY_UNKNOWN = -1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = "GAMMA", value = {
             GAMMA_DARK,
@@ -475,7 +476,7 @@ public class MediaQualityContract {
     @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_C)
     public static final String GAMMA_UNKNOWN = "UNKNOWN";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = "PICTURE_QUALITY_EVENT_TYPE", value = {
             PICTURE_QUALITY_EVENT_TYPE_NONE,
@@ -566,7 +567,7 @@ public class MediaQualityContract {
     @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_C)
     public static final String PICTURE_QUALITY_EVENT_TYPE_UNKNOWN = "UNKNOWN";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = "STREAM_STATUS", value = {
             STREAM_STATUS_SDR,
@@ -737,7 +738,7 @@ public class MediaQualityContract {
     @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_C)
     public static final String STREAM_STATUS_UNKNOWN = "UNKNOWN";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = "DOWN_MIX_MODE", value = {
             DOWN_MIX_MODE_STEREO,
@@ -774,7 +775,7 @@ public class MediaQualityContract {
     @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_C)
     public static final String DOWN_MIX_MODE_UNKNOWN = "UNKNOWN";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = "SOUND_STYLE", value = {
             SOUND_STYLE_USER,
@@ -870,9 +871,8 @@ public class MediaQualityContract {
      * allowing the display to correctly interpret and render the separate images
      * intended for the left and right eyes. The mode typically corresponds to
      * common 3D formats such as Side-by-Side, Top-and-Bottom, or Frame Packing.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = "THREE_D_MODE_", value = {
             THREE_D_MODE_OFF,
@@ -921,7 +921,7 @@ public class MediaQualityContract {
     @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_C)
     public static final String THREE_D_MODE_UNKNOWN = "unknown";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = "DIGITAL_OUTPUT_MODE", value = {
             DIGITAL_OUTPUT_MODE_AUTO,
@@ -994,7 +994,7 @@ public class MediaQualityContract {
     @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_C)
     public static final String DIGITAL_OUTPUT_MODE_UNKNOWN = "UNKNOWN";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = "DOLBY_SOUND_MODE", value = {
             DOLBY_SOUND_MODE_GAME,
@@ -1075,7 +1075,7 @@ public class MediaQualityContract {
     public static final String DOLBY_SOUND_MODE_UNKNOWN = "UNKNOWN";
 
 
-    /** @hide */
+    @Hide
     public interface BaseParameters {
         String PARAMETER_ID = "_id";
         String PARAMETER_TYPE = "_type";
@@ -2249,17 +2249,11 @@ public class MediaQualityContract {
         public static final String PARAMETER_COLOR_TUNER_LUMINANCE_FLESH =
                 "color_tuner_luminance_flesh";
 
-        /**
-         * @hide
-         *
-         */
+        @Hide
         public static final String PARAMETER_PICTURE_QUALITY_EVENT_TYPE =
                 "picture_quality_event_type";
 
-        /**
-         * @hide
-         *
-         */
+        @Hide
         public static final String PARAMETER_STREAM_STATUS =
                 "stream_status";
 
@@ -2776,7 +2770,7 @@ public class MediaQualityContract {
         @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_C)
         public static final String PARAMETER_PAN_FADE_ENABLE = "pan_fade_enable";
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(prefix = "DOLBY_SOUND_MODE_", value = {
                 DOLBY_SOUND_MODE_GAME,
@@ -2791,50 +2785,50 @@ public class MediaQualityContract {
 
         /**
          * Dolby Sound Mode: Optimized for gaming content.
-         * @hide
          */
+        @Hide
         @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_D)
         public static final int DOLBY_SOUND_MODE_GAME = 0;
 
         /**
          * Dolby Sound Mode: Optimized for movies.
-         * @hide
          */
+        @Hide
         @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_D)
         public static final int DOLBY_SOUND_MODE_MOVIE = 1;
 
         /**
          * Dolby Sound Mode: Optimized for music.
-         * @hide
          */
+        @Hide
         @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_D)
         public static final int DOLBY_SOUND_MODE_MUSIC = 2;
 
         /**
          * Dolby Sound Mode: Optimized for news and dialogue.
-         * @hide
          */
+        @Hide
         @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_D)
         public static final int DOLBY_SOUND_MODE_NEWS = 3;
 
         /**
          * Dolby Sound Mode: Simulates a stadium environment.
-         * @hide
          */
+        @Hide
         @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_D)
         public static final int DOLBY_SOUND_MODE_STADIUM = 4;
 
         /**
          * Dolby Sound Mode: Standard/Neutral profile.
-         * @hide
          */
+        @Hide
         @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_D)
         public static final int DOLBY_SOUND_MODE_STANDARD = 5;
 
         /**
          * Dolby Sound Mode: User-customized settings.
-         * @hide
          */
+        @Hide
         @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_D)
         public static final int DOLBY_SOUND_MODE_USER = 6;
 

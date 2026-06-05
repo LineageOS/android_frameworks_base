@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
@@ -37,12 +38,12 @@ import java.util.List;
  * - the device type (e.g AudioManager.DEVICE_OUT_SPEAKER)
  * - the device address (e.g MAC address for AD2P sink).
  * @see AudioPort
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public class AudioDevicePort extends AudioPort {
 
-    /** @hide */
+    @Hide
     // TODO: b/316864909 - Remove this method once there's a way to fake audio device ports further
     // down the stack.
     @VisibleForTesting
@@ -62,7 +63,7 @@ public class AudioDevicePort extends AudioPort {
                 /* encapsulationMetadataTypes= */ null);
     }
 
-    /** @hide */
+    @Hide
     // TODO: b/316864909 - Remove this method once there's a way to fake audio device ports further
     // down the stack.
     @VisibleForTesting
@@ -236,8 +237,8 @@ public class AudioDevicePort extends AudioPort {
      * which allows matching devices across native audio server restarts.
      * @param other the other audio device port to compare to.
      * @return true if both device port correspond to the same audio device, false otherwise.
-     * @hide
      */
+    @Hide
     public boolean isSameAs(AudioDevicePort other) {
         if (mType != other.type()) {
             return false;

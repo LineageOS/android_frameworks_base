@@ -15,6 +15,7 @@
  */
 package android.media;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.UserHandle;
@@ -23,9 +24,8 @@ import java.util.Objects;
 
 /**
  * A pair of {@link UserHandle} and package name to uniquely identify apps.
- *
- * @hide
  */
+@Hide
 public final class AppId implements Parcelable {
 
     public static final Creator<AppId> CREATOR =

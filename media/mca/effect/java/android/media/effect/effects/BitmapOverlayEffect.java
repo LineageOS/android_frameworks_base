@@ -18,13 +18,12 @@
 
 package android.media.effect.effects;
 
+import android.annotation.Hide;
 import android.media.effect.EffectContext;
 import android.media.effect.SingleFilterEffect;
 import android.filterpacks.imageproc.BitmapOverlayFilter;
 
-/**
- * @hide
- */
+@Hide
 public class BitmapOverlayEffect extends SingleFilterEffect {
     public BitmapOverlayEffect(EffectContext context, String name) {
         super(context, name, BitmapOverlayFilter.class, "image", "image");

@@ -25,6 +25,7 @@ import static com.android.internal.util.function.pooled.PooledLambda.obtainMessa
 
 import android.Manifest;
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -66,13 +67,13 @@ import java.util.stream.Collectors;
  * A class that monitors and controls media routing of other apps.
  * {@link android.Manifest.permission#MEDIA_CONTENT_CONTROL} is required to use this class,
  * or {@link SecurityException} will be thrown.
- * @hide
  */
+@Hide
 public final class MediaRouter2Manager {
     private static final String TAG = "MR2Manager";
     private static final Object sLock = new Object();
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static final int TRANSFER_TIMEOUT_MS = 30_000;
 
@@ -897,9 +898,8 @@ public final class MediaRouter2Manager {
 
     /**
      * Transfers the remote session to the given route.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MEDIA_CONTENT_CONTROL)
     private void transferToRoute(
             @NonNull RoutingSessionInfo session,

@@ -17,6 +17,7 @@
 package android.media.voice;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -49,9 +50,7 @@ public final class KeyphraseModelManager {
 
     private final IVoiceInteractionManagerService mVoiceInteractionManagerService;
 
-    /**
-     * @hide
-     */
+    @Hide
     public KeyphraseModelManager(
             IVoiceInteractionManagerService voiceInteractionManagerService) {
         if (DBG) {

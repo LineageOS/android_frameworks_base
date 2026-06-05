@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -68,8 +69,8 @@ public interface AudioMetadataReadMap {
 
     /**
      * Returns a {@code Set} of keys associated with the map.
-     * @hide
      */
+    @Hide
     @NonNull
     Set<AudioMetadata.Key<?>> keySet();
 

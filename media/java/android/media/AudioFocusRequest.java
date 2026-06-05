@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -234,7 +235,7 @@ public final class AudioFocusRequest {
     private final static AudioAttributes FOCUS_DEFAULT_ATTR = new AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_MEDIA).build();
 
-    /** @hide */
+    @Hide
     public static final String KEY_ACCESSIBILITY_FORCE_FOCUS_DUCKING = "a11y_force_ducking";
 
     private final @Nullable OnAudioFocusChangeListener mFocusListener;
@@ -253,11 +254,11 @@ public final class AudioFocusRequest {
     }
 
     /**
-     * @hide
      * Checks whether a focus gain constant is a valid value for an audio focus request.
      * @param focusGain value to check
      * @return true if focusGain is a valid value for an audio focus request.
      */
+    @Hide
     final static boolean isValidFocusGain(int focusGain) {
         switch (focusGain) {
             case AudioManager.AUDIOFOCUS_GAIN:
@@ -280,12 +281,12 @@ public final class AudioFocusRequest {
     }
 
     /**
-     * @hide
      * Returns the {@link Handler} to be used for the focus change listener.
      * @return the same {@code Handler} set in.
      *   {@link Builder#setOnAudioFocusChangeListener(OnAudioFocusChangeListener, Handler)}, or null
      *   if no listener was set.
      */
+    @Hide
     public @Nullable Handler getOnAudioFocusChangeListenerHandler() {
         return mListenerHandler;
     }
@@ -442,12 +443,12 @@ public final class AudioFocusRequest {
         }
 
         /**
-         * @hide
          * Internal listener setter, no null checks on listener nor handler
          * @param listener
          * @param handler
          * @return this {@code Builder} instance.
          */
+        @Hide
         @NonNull Builder setOnAudioFocusChangeListenerInt(
                 OnAudioFocusChangeListener listener, Handler handler) {
             mFocusListener = listener;

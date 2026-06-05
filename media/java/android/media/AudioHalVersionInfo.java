@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
@@ -49,7 +50,7 @@ public final class AudioHalVersionInfo implements Parcelable, Comparable<AudioHa
      */
     public static final int AUDIO_HAL_TYPE_AIDL = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(
             flag = false,
             prefix = "AUDIO_HAL_TYPE_",

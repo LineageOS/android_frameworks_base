@@ -17,6 +17,7 @@
 package android.media;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -299,7 +300,7 @@ public final class RouteListingPreference implements Parcelable {
     /** Holds preference information for a specific route in a {@link RouteListingPreference}. */
     public static final class Item implements Parcelable {
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(
                 prefix = {"SELECTION_BEHAVIOR_"},
@@ -322,7 +323,7 @@ public final class RouteListingPreference implements Parcelable {
          */
         public static final int SELECTION_BEHAVIOR_GO_TO_APP = 2;
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(
                 flag = true,
@@ -362,7 +363,7 @@ public final class RouteListingPreference implements Parcelable {
          */
         public static final int FLAG_SUGGESTED = 1 << 2;
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(
                 prefix = {"SUBTEXT_"},

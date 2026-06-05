@@ -17,6 +17,7 @@
 package android.media.metrics;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -75,7 +76,7 @@ public final class TrackChangeEvent extends Event implements Parcelable {
 
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "TRACK_STATE_", value = {
         TRACK_STATE_OFF,
         TRACK_STATE_ON
@@ -83,7 +84,7 @@ public final class TrackChangeEvent extends Event implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface TrackState {}
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "TRACK_CHANGE_REASON_", value = {
         TRACK_CHANGE_REASON_UNKNOWN,
         TRACK_CHANGE_REASON_OTHER,
@@ -94,7 +95,7 @@ public final class TrackChangeEvent extends Event implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface TrackChangeReason {}
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "TRACK_TYPE_", value = {
         TRACK_TYPE_AUDIO,
         TRACK_TYPE_VIDEO,
@@ -646,7 +647,7 @@ public final class TrackChangeEvent extends Event implements Parcelable {
         }
     }
 
-    /** @hide **/
+    @Hide
     public ReportedTrackChangeEvent toReportable() {
 
         ReportedTrackChangeEvent reportable = new ReportedTrackChangeEvent();

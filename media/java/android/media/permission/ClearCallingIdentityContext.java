@@ -16,6 +16,7 @@
 
 package android.media.permission;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Binder;
 
@@ -32,9 +33,8 @@ import android.os.Binder;
  *   }
  *   // Outside the scope the calling identity is restored to its prior state.
  * </pre>
- *
- * @hide
  */
+@Hide
 public class ClearCallingIdentityContext implements SafeCloseable {
     private final long mRestoreKey;
 

@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Handler;
@@ -30,8 +31,8 @@ import java.util.ArrayList;
 /**
  * The AudioPortEventHandler handles AudioManager.OnAudioPortUpdateListener callbacks
  * posted from JNI
- * @hide
  */
+@Hide
 
 class AudioPortEventHandler {
     private Handler mHandler;

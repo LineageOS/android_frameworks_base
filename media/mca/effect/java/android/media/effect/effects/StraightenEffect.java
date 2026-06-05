@@ -17,13 +17,12 @@
 
 package android.media.effect.effects;
 
+import android.annotation.Hide;
 import android.media.effect.EffectContext;
 import android.media.effect.SingleFilterEffect;
 import android.filterpacks.imageproc.StraightenFilter;
 
-/**
- * @hide
- */
+@Hide
 public class StraightenEffect extends SingleFilterEffect {
     public StraightenEffect(EffectContext context, String name) {
         super(context, name, StraightenFilter.class, "image", "image");

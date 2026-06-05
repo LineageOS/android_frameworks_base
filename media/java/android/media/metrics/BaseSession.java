@@ -16,6 +16,7 @@
 
 package android.media.metrics;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.PersistableBundle;
@@ -32,7 +33,7 @@ abstract class BaseSession implements AutoCloseable {
     protected final @NonNull MediaMetricsManager mManager;
     private final @NonNull LogSessionId mLogSessionId;
 
-    /** @hide */
+    @Hide
     BaseSession(@NonNull String id, @NonNull MediaMetricsManager manager) {
         mId = id;
         mManager = manager;

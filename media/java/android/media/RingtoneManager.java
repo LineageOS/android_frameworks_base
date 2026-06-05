@@ -19,6 +19,7 @@ package android.media;
 import static android.annotation.SystemApi.Client.MODULE_LIBRARIES;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
@@ -195,11 +196,11 @@ public class RingtoneManager {
     public static final String EXTRA_RINGTONE_TITLE = "android.intent.extra.ringtone.TITLE";
 
     /**
-     * @hide
      * Given to the ringtone picker as an int. Additional AudioAttributes flags to use
      * when playing the ringtone in the picker.
      * @see #ACTION_RINGTONE_PICKER
      */
+    @Hide
     public static final String EXTRA_RINGTONE_AUDIO_ATTRIBUTES_FLAGS =
             "android.intent.extra.ringtone.AUDIO_ATTRIBUTES_FLAGS";
 
@@ -273,7 +274,7 @@ public class RingtoneManager {
 
     private static final String EMERGENCY_PHONE_ACCOUNT_HANDLE_ID = "E";
 
-    /** @hide */
+    @Hide
     public static final String RINGTONE_DELIMITER_FOR_PHONE_ACCOUNT_HANDLE = "_id_";
 
     /**
@@ -317,9 +318,8 @@ public class RingtoneManager {
      * @param activity The activity used to get a managed cursor.
      * @param includeParentRingtones if true, this ringtone manager's cursor will also retrieve
      *            ringtones from the parent of the user specified in the given activity
-     *
-     * @hide
      */
+    @Hide
     public RingtoneManager(Activity activity, boolean includeParentRingtones) {
         mActivity = activity;
         mContext = activity;
@@ -344,9 +344,8 @@ public class RingtoneManager {
      * @param context The context to used to get a cursor.
      * @param includeParentRingtones if true, this ringtone manager's cursor will also retrieve
      *            ringtones from the parent of the user specified in the given context
-     *
-     * @hide
      */
+    @Hide
     public RingtoneManager(Context context, boolean includeParentRingtones) {
         mActivity = null;
         mContext = context;
@@ -550,8 +549,8 @@ public class RingtoneManager {
      * @param ringtoneType an integer representation of the kind of uri that is being restored, can
      *     be RingtoneManager.TYPE_RINGTONE, RingtoneManager.TYPE_NOTIFICATION, or
      *     RingtoneManager.TYPE_ALARM.
-     * @hide
      */
+    @Hide
     public static @Nullable Uri getRingtoneUriForRestore(
             @NonNull ContentResolver contentResolver, @Nullable String value, int ringtoneType)
             throws FileNotFoundException, IllegalArgumentException {
@@ -817,9 +816,8 @@ public class RingtoneManager {
      * @param ringtoneUri The {@link Uri} of a sound or ringtone.
      * @param volumeShaperConfig config for volume shaper of the ringtone if applied.
      * @return A {@link Ringtone} for the given URI, or null.
-     *
-     * @hide
      */
+    @Hide
     public static Ringtone getRingtone(
             final Context context, Uri ringtoneUri,
             @Nullable VolumeShaper.Configuration volumeShaperConfig) {
@@ -827,9 +825,7 @@ public class RingtoneManager {
         return getRingtone(context, ringtoneUri, -1 /* streamType */, volumeShaperConfig, true);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static Ringtone getRingtone(final Context context, Uri ringtoneUri,
             @Nullable VolumeShaper.Configuration volumeShaperConfig,
             boolean createLocalMediaPlayer) {
@@ -935,8 +931,8 @@ public class RingtoneManager {
      * @param context A context used to query.
      * @param uri The {@link Uri} of a default ringtone.
      * @return The {@link Uri} of the actual sound.
-     * @hide
      */
+    @Hide
     static Uri getActualUriFromSettingsUri(Context context, Uri uri) {
         final PhoneAccountHandle phoneAccountHandle = createPhoneAccountHandleFromUri(uri);
         final int type = getDefaultType(uri);
@@ -955,8 +951,8 @@ public class RingtoneManager {
      * @param context A context used for the operation.
      * @param uri The {@link Uri} of a default ringtone setting.
      * @return The {@link Uri} of the cache.
-     * @hide
      */
+    @Hide
     static Uri getCacheUriFromSettingsUri(Context context, Uri uri) {
         final PhoneAccountHandle phoneAccountHandle = createPhoneAccountHandleFromUri(uri);
         final int type = getDefaultType(uri);
@@ -1146,9 +1142,8 @@ public class RingtoneManager {
      * @throws IOException if the audio file failed to copy to ringtone storage; for example, if
      *         external storage was not available, or if the file was copied but the media scanner
      *         did not recognize it as a ringtone.
-     *
-     * @hide
      */
+    @Hide
     @WorkerThread
     public Uri addCustomExternalRingtone(@NonNull final Uri fileUri, final int type)
             throws FileNotFoundException, IllegalArgumentException, IOException {
@@ -1217,12 +1212,12 @@ public class RingtoneManager {
                         + phoneAccountHandle.getId();
     }
 
-    /** @hide */
+    @Hide
     public static Uri getCacheForType(int type) {
         return getCacheForType(type, UserHandle.getCallingUserId());
     }
 
-    /** @hide */
+    @Hide
     public static Uri getCacheForType(int type, int userId) {
         if ((type & TYPE_RINGTONE) != 0) {
             return ContentProvider.maybeAddUserId(Settings.System.RINGTONE_CACHE_URI, userId);
@@ -1395,8 +1390,8 @@ public class RingtoneManager {
      * Attempts to create a context for the given user.
      *
      * @return created context, or null if package does not exist
-     * @hide
      */
+    @Hide
     private static Context createPackageContextAsUser(Context context, int userId) {
         try {
             return context.createPackageContextAsUser(context.getPackageName(), 0 /* flags */,

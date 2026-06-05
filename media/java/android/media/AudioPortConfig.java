@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
@@ -31,8 +32,8 @@ import android.ravenwood.annotation.RavenwoodKeepWholeClass;
  * audio ports and their specific attributes:
  * - AudioDevicePortConfig for input (e.g micropohone) and output devices (e.g speaker)
  * - AudioMixPortConfig for input or output streams of the audio framework.
- * @hide
  */
+@Hide
 
 @RavenwoodKeepWholeClass
 public class AudioPortConfig {

@@ -17,13 +17,12 @@
 
 package android.media.effect.effects;
 
+import android.annotation.Hide;
 import android.media.effect.EffectContext;
 import android.media.effect.SingleFilterEffect;
 import android.filterpacks.imageproc.SharpenFilter;
 
-/**
- * @hide
- */
+@Hide
 public class SharpenEffect extends SingleFilterEffect {
     public SharpenEffect(EffectContext context, String name) {
         super(context, name, SharpenFilter.class, "image", "image");

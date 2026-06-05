@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
@@ -26,8 +27,8 @@ import android.ravenwood.annotation.RavenwoodKeepWholeClass;
  * exposed by an audio port.
  * @see AudioGain
  * @see AudioPort
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public class AudioGainConfig {
     AudioGain mGain;

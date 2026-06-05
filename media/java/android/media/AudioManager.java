@@ -47,6 +47,7 @@ import static java.lang.Math.min;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -177,12 +178,12 @@ public class AudioManager {
     public static final String RINGER_MODE_CHANGED_ACTION = "android.media.RINGER_MODE_CHANGED";
 
     /**
-     * @hide
      * Sticky broadcast intent action indicating that the internal ringer mode has
      * changed. Includes the new ringer mode.
      *
      * @see #EXTRA_RINGER_MODE
      */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     public static final String INTERNAL_RINGER_MODE_CHANGED_ACTION =
             "android.media.INTERNAL_RINGER_MODE_CHANGED_ACTION";
@@ -211,7 +212,6 @@ public class AudioManager {
         "android.media.VIBRATE_SETTING_CHANGED";
 
     /**
-     * @hide Broadcast intent when the volume for a particular stream type changes.
      * Includes the stream, the new volume and previous volumes.
      * Notes:
      *  - for internal platform use only, do not make public,
@@ -221,6 +221,7 @@ public class AudioManager {
      * @see #EXTRA_VOLUME_STREAM_VALUE
      * @see #EXTRA_PREV_VOLUME_STREAM_VALUE
      */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     @UnsupportedAppUsage
     public static final String VOLUME_CHANGED_ACTION = "android.media.VOLUME_CHANGED_ACTION";
@@ -241,7 +242,6 @@ public class AudioManager {
     public static final String ACTION_VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION";
 
     /**
-     * @hide Broadcast intent when the devices for a particular stream type changes.
      * Includes the stream, the new devices and previous devices.
      * Notes:
      *  - for internal platform use only, do not make public,
@@ -252,27 +252,28 @@ public class AudioManager {
      * @see #EXTRA_PREV_VOLUME_STREAM_DEVICES
      * @see #getDevicesForStream
      */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     public static final String STREAM_DEVICES_CHANGED_ACTION =
         "android.media.STREAM_DEVICES_CHANGED_ACTION";
 
     /**
-     * @hide Broadcast intent when a stream mute state changes.
      * Includes the stream that changed and the new mute state
      *
      * @see #EXTRA_VOLUME_STREAM_TYPE
      * @see #EXTRA_STREAM_VOLUME_MUTED
      */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     public static final String STREAM_MUTE_CHANGED_ACTION =
         "android.media.STREAM_MUTE_CHANGED_ACTION";
 
     /**
-     * @hide Broadcast intent when the master mute state changes.
      * Includes the the new volume
      *
      * @see #EXTRA_MASTER_VOLUME_MUTED
      */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     public static final String MASTER_MUTE_CHANGED_ACTION =
         "android.media.MASTER_MUTE_CHANGED_ACTION";
@@ -309,13 +310,13 @@ public class AudioManager {
     public static final String EXTRA_VOLUME_STREAM_TYPE = "android.media.EXTRA_VOLUME_STREAM_TYPE";
 
     /**
-     * @hide
      * The stream type alias for the volume changed intent.
      * For instance the intent may indicate a change of the {@link #STREAM_NOTIFICATION} stream
      * type (as indicated by the {@link #EXTRA_VOLUME_STREAM_TYPE} extra), but this is also
      * reflected by a change of the volume of its alias, {@link #STREAM_RING} on some devices,
      * {@link #STREAM_MUSIC} on others (e.g. a television).
      */
+    @Hide
     public static final String EXTRA_VOLUME_STREAM_TYPE_ALIAS =
             "android.media.EXTRA_VOLUME_STREAM_TYPE_ALIAS";
 
@@ -328,34 +329,39 @@ public class AudioManager {
         "android.media.EXTRA_VOLUME_STREAM_VALUE";
 
     /**
-     * @hide The previous volume associated with the stream for the volume changed intent.
+     * The previous volume associated with the stream for the volume changed intent.
      */
+    @Hide
     public static final String EXTRA_PREV_VOLUME_STREAM_VALUE =
         "android.media.EXTRA_PREV_VOLUME_STREAM_VALUE";
 
     /**
-     * @hide The devices associated with the stream for the stream devices changed intent.
+     * The devices associated with the stream for the stream devices changed intent.
      */
+    @Hide
     public static final String EXTRA_VOLUME_STREAM_DEVICES =
         "android.media.EXTRA_VOLUME_STREAM_DEVICES";
 
     /**
-     * @hide The previous devices associated with the stream for the stream devices changed intent.
+     * The previous devices associated with the stream for the stream devices changed intent.
      */
+    @Hide
     public static final String EXTRA_PREV_VOLUME_STREAM_DEVICES =
         "android.media.EXTRA_PREV_VOLUME_STREAM_DEVICES";
 
     /**
-     * @hide The new master volume mute state for the master mute changed intent.
+     * The new master volume mute state for the master mute changed intent.
      * Value is boolean
      */
+    @Hide
     public static final String EXTRA_MASTER_VOLUME_MUTED =
         "android.media.EXTRA_MASTER_VOLUME_MUTED";
 
     /**
-     * @hide The new stream volume mute state for the stream mute changed intent.
+     * The new stream volume mute state for the stream mute changed intent.
      * Value is boolean
      */
+    @Hide
     public static final String EXTRA_STREAM_VOLUME_MUTED =
         "android.media.EXTRA_STREAM_VOLUME_MUTED";
 
@@ -436,14 +442,22 @@ public class AudioManager {
     @SystemApi
     @FlaggedApi(FLAG_DEPRECATE_STREAM_BT_SCO)
     public static final int STREAM_BLUETOOTH_SCO = AudioSystem.STREAM_BLUETOOTH_SCO;
-    /** @hide Used to identify the volume of audio streams for enforced system sounds
-     *        in certain countries (e.g camera in Japan) */
+
+    /**
+     * Used to identify the volume of audio streams for enforced system sounds
+     *        in certain countries (e.g camera in Japan)
+     */
+    @Hide
     @UnsupportedAppUsage
     public static final int STREAM_SYSTEM_ENFORCED = AudioSystem.STREAM_SYSTEM_ENFORCED;
     /** Used to identify the volume of audio streams for DTMF Tones */
     public static final int STREAM_DTMF = AudioSystem.STREAM_DTMF;
-    /** @hide Used to identify the volume of audio streams exclusively transmitted through the
-     *        speaker (TTS) of the device */
+
+    /**
+     * Used to identify the volume of audio streams exclusively transmitted through the
+     *        speaker (TTS) of the device
+     */
+    @Hide
     @UnsupportedAppUsage
     public static final int STREAM_TTS = AudioSystem.STREAM_TTS;
     /** Used to identify the volume of audio streams for accessibility prompts */
@@ -458,13 +472,13 @@ public class AudioManager {
      */
     @Deprecated public static final int NUM_STREAMS = AudioSystem.NUM_STREAMS;
 
-    /** @hide */
+    @Hide
     private static final int[] PUBLIC_STREAM_TYPES = { AudioManager.STREAM_VOICE_CALL,
             AudioManager.STREAM_SYSTEM, AudioManager.STREAM_RING, AudioManager.STREAM_MUSIC,
             AudioManager.STREAM_ALARM, AudioManager.STREAM_NOTIFICATION,
             AudioManager.STREAM_DTMF,  AudioManager.STREAM_ACCESSIBILITY };
 
-    /** @hide */
+    @Hide
     private static final int[] PUBLIC_STREAM_TYPES_WITH_ASSISTANT = {AudioManager.STREAM_VOICE_CALL,
             AudioManager.STREAM_SYSTEM, AudioManager.STREAM_RING, AudioManager.STREAM_MUSIC,
             AudioManager.STREAM_ALARM, AudioManager.STREAM_NOTIFICATION,
@@ -529,7 +543,7 @@ public class AudioManager {
      */
     public static final int ADJUST_TOGGLE_MUTE = 101;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = "ADJUST", value = {
             ADJUST_RAISE,
             ADJUST_LOWER,
@@ -541,7 +555,7 @@ public class AudioManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface VolumeAdjustment {}
 
-    /** @hide */
+    @Hide
     @RavenwoodKeep
     public static final String adjustToString(int adj) {
         switch (adj) {
@@ -611,8 +625,8 @@ public class AudioManager {
     /**
      * Indicates to VolumePanel that the volume slider should be disabled as user
      * cannot change the stream volume
-     * @hide
      */
+    @Hide
     public static final int FLAG_FIXED_VOLUME = 1 << 5;
 
     /**
@@ -623,32 +637,32 @@ public class AudioManager {
 
     /**
      * Adjusting the volume was prevented due to silent mode, display a hint in the UI.
-     * @hide
      */
+    @Hide
     public static final int FLAG_SHOW_SILENT_HINT = 1 << 7;
 
     /**
      * Indicates the volume call is for Hdmi Cec system audio volume
-     * @hide
      */
+    @Hide
     public static final int FLAG_HDMI_SYSTEM_AUDIO_VOLUME = 1 << 8;
 
     /**
      * Indicates that this should only be handled if media is actively playing.
-     * @hide
      */
+    @Hide
     public static final int FLAG_ACTIVE_MEDIA_ONLY = 1 << 9;
 
     /**
      * Like FLAG_SHOW_UI, but only dialog warnings and confirmations, no sliders.
-     * @hide
      */
+    @Hide
     public static final int FLAG_SHOW_UI_WARNINGS = 1 << 10;
 
     /**
      * Adjusting the volume down from vibrated was prevented, display a hint in the UI.
-     * @hide
      */
+    @Hide
     public static final int FLAG_SHOW_VIBRATE_HINT = 1 << 11;
 
     /**
@@ -662,11 +676,11 @@ public class AudioManager {
     /**
      * Indicates that an absolute volume controller is notifying AudioService of a change in the
      * volume or mute status of an external audio system.
-     * @hide
      */
+    @Hide
     public static final int FLAG_ABSOLUTE_VOLUME = 1 << 13;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"ENCODED_SURROUND_OUTPUT_"}, value = {
             ENCODED_SURROUND_OUTPUT_UNKNOWN,
             ENCODED_SURROUND_OUTPUT_AUTO,
@@ -709,9 +723,10 @@ public class AudioManager {
     public static final int ENCODED_SURROUND_OUTPUT_MANUAL = 3;
 
     /**
-     * @hide
      * This list contains all the flags that can be used in internal APIs for volume
-     * related operations */
+     * related operations
+     */
+    @Hide
     @IntDef(flag = true, prefix = "FLAG", value = {
             FLAG_SHOW_UI,
             FLAG_ALLOW_RINGER_MODES,
@@ -733,7 +748,6 @@ public class AudioManager {
     public @interface Flags {}
 
     /**
-     * @hide
      * This list contains all the flags that can be used in SDK-visible methods for volume
      * related operations.
      * See for instance {@link #adjustVolume(int, int)},
@@ -743,7 +757,9 @@ public class AudioManager {
      * {@link #setStreamVolume(int, int, int)}
      * The list contains all volume flags, but the values commented out of the list are there for
      * maintenance reasons (for when adding flags or changing their visibility),
-     * and to document why some are not in the list (hidden or SystemApi). */
+     * and to document why some are not in the list (hidden or SystemApi).
+     */
+    @Hide
     @IntDef(flag = true, prefix = "FLAG", value = {
             FLAG_SHOW_UI,
             FLAG_ALLOW_RINGER_MODES,
@@ -764,7 +780,6 @@ public class AudioManager {
     public @interface PublicVolumeFlags {}
 
     /**
-     * @hide
      * Like PublicVolumeFlags, but for all the flags that can be used in @SystemApi methods for
      * volume related operations.
      * See for instance {@link #setVolumeIndexForAttributes(AudioAttributes, int, int)},
@@ -774,7 +789,9 @@ public class AudioManager {
      * {@link #adjustSuggestedStreamVolumeForUid(int, int, int, String, int, int, int)}
      * The list contains all volume flags, but the values commented out of the list are there for
      * maintenance reasons (for when adding flags or changing their visibility),
-     * and to document which hidden values are not in the list. */
+     * and to document which hidden values are not in the list.
+     */
+    @Hide
     @IntDef(flag = true, prefix = "FLAG", value = {
             FLAG_SHOW_UI,
             FLAG_ALLOW_RINGER_MODES,
@@ -814,7 +831,7 @@ public class AudioManager {
         FLAG_NAMES.put(FLAG_ABSOLUTE_VOLUME, "FLAG_ABSOLUTE_VOLUME");
     }
 
-    /** @hide */
+    @Hide
     public static String flagsToString(int flags) {
         final StringBuilder sb = new StringBuilder();
         for (Map.Entry<Integer, String> entry : FLAG_NAMES.entrySet()) {
@@ -867,8 +884,8 @@ public class AudioManager {
 
     /**
      * Maximum valid ringer mode value. Values must start from 0 and be contiguous.
-     * @hide
      */
+    @Hide
     public static final int RINGER_MODE_MAX = RINGER_MODE_NORMAL;
 
     /**
@@ -930,7 +947,7 @@ public class AudioManager {
      */
     public static final int USE_DEFAULT_STREAM_TYPE = Integer.MIN_VALUE;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = "DEVICE_STATE", value = {
             DEVICE_CONNECTION_STATE_DISCONNECTED,
             DEVICE_CONNECTION_STATE_CONNECTED}
@@ -957,16 +974,14 @@ public class AudioManager {
     private static IAudioService sService;
 
     /**
-     * @hide
      * For test purposes only, will throw NPE with some methods that require a Context.
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public AudioManager() {
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public AudioManager(Context context) {
         setContext(context);
@@ -1032,9 +1047,7 @@ public class AudioManager {
         helper.sendMediaButtonEvent(keyEvent, false);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void preDispatchKeyEvent(KeyEvent event, int stream) {
         /*
          * If the user hits another key within the play sound delay, then
@@ -1188,7 +1201,7 @@ public class AudioManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_ROUTING)
     public void setMasterMute(boolean mute, int flags) {
@@ -1245,8 +1258,8 @@ public class AudioManager {
      * @return true if the ringer mode indicated is valid, false otherwise.
      *
      * @see #setRingerMode(int)
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static boolean isValidRingerMode(int ringerMode) {
         if (ringerMode < 0 || ringerMode > RINGER_MODE_MAX) {
@@ -1262,18 +1275,20 @@ public class AudioManager {
 
     /**
      * API string for caching the min volume for each stream
-     * @hide
-     **/
+     */
+    @Hide
     public static final String VOLUME_MIN_CACHING_API = "getStreamMinVolume";
+
     /**
      * API string for caching the max volume for each stream
-     * @hide
-     **/
+     */
+    @Hide
     public static final String VOLUME_MAX_CACHING_API = "getStreamMaxVolume";
+
     /**
      * API string for caching the volume for each stream
-     * @hide
-     **/
+     */
+    @Hide
     public static final String VOLUME_CACHING_API = "getStreamVolume";
     private static final int VOLUME_CACHING_SIZE = 16;
 
@@ -1313,8 +1328,8 @@ public class AudioManager {
 
     /**
      * Used to invalidate the cache for the given API
-     * @hide
-     **/
+     */
+    @Hide
     public static void clearVolumeCache(String api) {
         if (VOLUME_MAX_CACHING_API.equals(api) || VOLUME_MIN_CACHING_API.equals(api)) {
             IpcDataCache.invalidateCache(IpcDataCache.MODULE_SYSTEM, api);
@@ -1328,7 +1343,8 @@ public class AudioManager {
     private static final int QUERY_VOL_MIN = 1;
     private static final int QUERY_VOL_MAX = 2;
     private static final int QUERY_VOL = 3;
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = "QUERY_VOL", value = {
             QUERY_VOL_MIN,
             QUERY_VOL_MAX,
@@ -1408,7 +1424,7 @@ public class AudioManager {
     // keep in sync with frameworks/av/services/audiopolicy/common/include/Volume.h
     private static final float VOLUME_MIN_DB = -758.0f;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = "STREAM", value = {
             STREAM_VOICE_CALL,
             STREAM_SYSTEM,
@@ -1423,7 +1439,7 @@ public class AudioManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface PublicStreamTypes {}
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, value = {
             USE_DEFAULT_STREAM_TYPE,
             STREAM_VOICE_CALL,
@@ -1473,11 +1489,11 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Checks whether a stream type is part of the public SDK
      * @param streamType
      * @return true if the stream type is available in SDK
      */
+    @Hide
     public static boolean isPublicStreamType(int streamType) {
         if (streamAssistantPublic()) {
             if (streamType == STREAM_ASSISTANT) {
@@ -1501,12 +1517,12 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Checks whether a stream type can be used to control the volume (e.g.: as part of a
      * {@link VolumeInfo}.
      * @param streamType
      * @return true if the stream type can be used to control the volume
      */
+    @Hide
     public static boolean isVolumeControlStreamType(int streamType) {
         switch (streamType) {
             case STREAM_VOICE_CALL:
@@ -1542,8 +1558,8 @@ public class AudioManager {
      * Get the stream type whose volume is driving the UI sounds volume.
      * UI sounds are screen lock/unlock, camera shutter, key clicks...
      * It is assumed that this stream type is also tied to ringer mode changes.
-     * @hide
      */
+    @Hide
     public int getUiSoundsStreamType() {
         final IAudioService service = getService();
         try {
@@ -2072,9 +2088,8 @@ public class AudioManager {
 
     /**
      * get master mute state.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean isMasterMute() {
         final IAudioService service = getService();
@@ -2089,9 +2104,8 @@ public class AudioManager {
      * forces the stream controlled by hard volume keys
      * specifying streamType == -1 releases control to the
      * logic.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
     @UnsupportedAppUsage
     public void forceVolumeControlStream(int streamType) {
@@ -3089,7 +3103,7 @@ public class AudioManager {
     public static final int DIRECT_PLAYBACK_BITSTREAM_SUPPORTED =
             AudioSystem.DIRECT_BITSTREAM_SUPPORTED;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = "DIRECT_PLAYBACK_", value = {
             DIRECT_PLAYBACK_NOT_SUPPORTED,
             DIRECT_PLAYBACK_OFFLOAD_SUPPORTED,
@@ -3172,7 +3186,7 @@ public class AudioManager {
     public static final int PLAYBACK_OFFLOAD_GAPLESS_SUPPORTED =
             AudioSystem.OFFLOAD_GAPLESS_SUPPORTED;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = "PLAYBACK_OFFLOAD_", value = {
             PLAYBACK_OFFLOAD_NOT_SUPPORTED,
             PLAYBACK_OFFLOAD_SUPPORTED,
@@ -3392,7 +3406,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Start bluetooth SCO audio connection in virtual call mode.
      * <p>Requires Permission:
      *   {@link Manifest.permission#MODIFY_AUDIO_SETTINGS}.
@@ -3407,6 +3420,7 @@ public class AudioManager {
      * @see #ACTION_SCO_AUDIO_STATE_UPDATED
      * @deprecated Use {@link AudioManager#setCommunicationDevice(AudioDeviceInfo)} instead.
      */
+    @Hide
     @FlaggedApi(FLAG_AMSCO_AVAILABLE_API)
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
@@ -3558,7 +3572,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Sets the microphone from switch mute on or off.
      * <p>
      * This method should only be used by InputManager to notify
@@ -3567,6 +3580,7 @@ public class AudioManager {
      * @param on set <var>true</var> to mute the microphone;
      *           <var>false</var> to turn mute off
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setMicrophoneMuteFromSwitch(boolean on) {
         final IAudioService service = getService();
@@ -3651,8 +3665,8 @@ public class AudioManager {
 
     /**
      * This change id controls use of audio modes for call audio redirection.
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.TIRAMISU)
     public static final long CALL_REDIRECTION_AUDIO_MODES = 189472651L; // buganizer id
@@ -3826,7 +3840,7 @@ public class AudioManager {
     @FlaggedApi(FLAG_ASSISTANT_VOLUME_CONTROL)
     public static final int MODE_ASSISTANT_CONVERSATION = AudioSystem.MODE_ASSISTANT_CONVERSATION;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = "MODE_", value = {
             MODE_NORMAL,
             MODE_RINGTONE,
@@ -3929,11 +3943,11 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Checks whether any music or media is actively playing on a remote device (e.g. wireless
      *   display). Note that BT audio sinks are not considered remote devices.
      * @return true if {@link AudioManager#STREAM_MUSIC} is active on a remote device
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public boolean isMusicActiveRemotely() {
         final IAudioService service = getService();
@@ -3945,11 +3959,11 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Checks whether the current audio focus is exclusive.
      * @return true if the top of the audio focus stack requested focus
      *     with {@link #AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE}
      */
+    @Hide
     public boolean isAudioFocusExclusive() {
         final IAudioService service = getService();
         try {
@@ -4006,10 +4020,11 @@ public class AudioManager {
      * param key   name of parameter to set. Must not be null.
      * param value value of parameter. Must not be null.
      */
+
     /**
-     * @hide
      * @deprecated Use {@link #setParameters(String)} instead
      */
+    @Hide
     @Deprecated public void setParameter(String key, String value) {
         setParameters(key+"="+value);
     }
@@ -4150,17 +4165,16 @@ public class AudioManager {
     public static final int FX_BACK = 10;
 
     /**
-     * @hide Home sound
      * <p>
      * To be played by the framework when the home app becomes active if config_enableHomeSound is
      * set to true. This is currently only used on TV devices.
      * Note that this sound is only available if a sound file is specified in audio_assets.xml.
      * @see #playSoundEffect(int)
      */
+    @Hide
     public static final int FX_HOME = 11;
 
     /**
-     * @hide Navigation repeat sound 1
      * <p>
      * To be played by the framework when a focus navigation is repeatedly triggered
      * (e.g. due to long-pressing) and {@link #areNavigationRepeatSoundEffectsEnabled()} is true.
@@ -4168,10 +4182,10 @@ public class AudioManager {
      * Note that this sound is only available if a sound file is specified in audio_assets.xml
      * @see #playSoundEffect(int)
      */
+    @Hide
     public static final int FX_FOCUS_NAVIGATION_REPEAT_1 = 12;
 
     /**
-     * @hide Navigation repeat sound 2
      * <p>
      * To be played by the framework when a focus navigation is repeatedly triggered
      * (e.g. due to long-pressing) and {@link #areNavigationRepeatSoundEffectsEnabled()} is true.
@@ -4179,10 +4193,10 @@ public class AudioManager {
      * Note that this sound is only available if a sound file is specified in audio_assets.xml
      * @see #playSoundEffect(int)
      */
+    @Hide
     public static final int FX_FOCUS_NAVIGATION_REPEAT_2 = 13;
 
     /**
-     * @hide Navigation repeat sound 3
      * <p>
      * To be played by the framework when a focus navigation is repeatedly triggered
      * (e.g. due to long-pressing) and {@link #areNavigationRepeatSoundEffectsEnabled()} is true.
@@ -4190,10 +4204,10 @@ public class AudioManager {
      * Note that this sound is only available if a sound file is specified in audio_assets.xml
      * @see #playSoundEffect(int)
      */
+    @Hide
     public static final int FX_FOCUS_NAVIGATION_REPEAT_3 = 14;
 
     /**
-     * @hide Navigation repeat sound 4
      * <p>
      * To be played by the framework when a focus navigation is repeatedly triggered
      * (e.g. due to long-pressing) and {@link #areNavigationRepeatSoundEffectsEnabled()} is true.
@@ -4201,15 +4215,17 @@ public class AudioManager {
      * Note that this sound is only available if a sound file is specified in audio_assets.xml
      * @see #playSoundEffect(int)
      */
+    @Hide
     public static final int FX_FOCUS_NAVIGATION_REPEAT_4 = 15;
 
     /**
-     * @hide Number of sound effects
+     * Number of sound effects
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int NUM_SOUND_EFFECTS = 16;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "FX_" }, value = {
             FX_KEY_CLICK,
             FX_FOCUS_NAVIGATION_UP,
@@ -4227,15 +4243,16 @@ public class AudioManager {
     public @interface SystemSoundEffect {}
 
     /**
-     * @hide Number of FX_FOCUS_NAVIGATION_REPEAT_* sound effects
+     * Number of FX_FOCUS_NAVIGATION_REPEAT_* sound effects
      */
+    @Hide
     public static final int NUM_NAVIGATION_REPEAT_SOUND_EFFECTS = 4;
 
     /**
-     * @hide
      * @param n a value in [0, {@link #NUM_NAVIGATION_REPEAT_SOUND_EFFECTS}[
      * @return The id of a navigation repeat sound effect or -1 if out of bounds
      */
+    @Hide
     public static int getNthNavigationRepeatSoundEffect(int n) {
         switch (n) {
             case 0:
@@ -4252,9 +4269,7 @@ public class AudioManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setNavigationRepeatSoundEffectsEnabled(boolean enabled) {
         try {
             getService().setNavigationRepeatSoundEffectsEnabled(enabled);
@@ -4264,9 +4279,9 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * @return true if the navigation repeat sound effects are enabled
      */
+    @Hide
     public boolean areNavigationRepeatSoundEffectsEnabled() {
         try {
             return getService().areNavigationRepeatSoundEffectsEnabled();
@@ -4276,9 +4291,9 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * @param enabled
      */
+    @Hide
     public void setHomeSoundEffectEnabled(boolean enabled) {
         try {
             getService().setHomeSoundEffectEnabled(enabled);
@@ -4288,9 +4303,9 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * @return true if the home sound effect is enabled
      */
+    @Hide
     public boolean isHomeSoundEffectEnabled() {
         try {
             return getService().isHomeSoundEffectEnabled();
@@ -4315,8 +4330,8 @@ public class AudioManager {
      * @param userId The current user to pull sound settings from
      * NOTE: This version uses the UI settings to determine
      * whether sounds are heard or not.
-     * @hide
      */
+    @Hide
     public void playSoundEffect(@SystemSoundEffect int effectType, int userId) {
         if (effectType < 0 || effectType >= NUM_SOUND_EFFECTS) {
             return;
@@ -4417,9 +4432,7 @@ public class AudioManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RavenwoodKeep
     public static String audioFocusToString(int focus) {
         switch (focus) {
@@ -4667,11 +4680,11 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Registers a listener to be called when audio focus changes and keeps track of the associated
      * focus request (including Handler to use for the listener).
      * @param afr the full request parameters
      */
+    @Hide
     public void registerAudioFocusRequest(@NonNull AudioFocusRequest afr) {
         final Handler h = afr.getOnAudioFocusChangeListenerHandler();
         final FocusRequestInfo fri = new FocusRequestInfo(afr, (h == null) ? null :
@@ -4681,10 +4694,10 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Causes the specified listener to not be called anymore when focus is gained or lost.
      * @param l the listener to unregister.
      */
+    @Hide
     public void unregisterAudioFocusRequest(OnAudioFocusChangeListener l) {
         // remove locally
         mAudioFocusIdListenerMap.remove(getIdForAudioFocusListener(l));
@@ -4708,7 +4721,7 @@ public class AudioManager {
       */
     public static final int AUDIOFOCUS_REQUEST_DELAYED = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = "AUDIOFOCUS_REQUEST", value = {
             AUDIOFOCUS_REQUEST_FAILED,
             AUDIOFOCUS_REQUEST_GRANTED,
@@ -4718,10 +4731,10 @@ public class AudioManager {
     public @interface FocusRequestResult {}
 
     /**
-     * @hide
      * code returned when a synchronous focus request on the client-side is to be blocked
      * until the external audio focus policy decides on the response for the client
      */
+    @Hide
     public static final int AUDIOFOCUS_REQUEST_WAITING_FOR_EXT_POLICY = 100;
 
     /**
@@ -4826,15 +4839,17 @@ public class AudioManager {
     public static final int AUDIOFOCUS_FLAG_LOCK     = 0x1 << 2;
 
     /**
-     * @hide
      * flag set on test API calls,
      * see {@link #requestAudioFocusForTest(AudioFocusRequest, String, int, int)},
      */
+    @Hide
     public static final int AUDIOFOCUS_FLAG_TEST = 0x1 << 3;
-    /** @hide */
+
+    @Hide
     public static final int AUDIOFOCUS_FLAGS_APPS = AUDIOFOCUS_FLAG_DELAY_OK
             | AUDIOFOCUS_FLAG_PAUSES_ON_DUCKABLE_LOSS;
-    /** @hide */
+
+    @Hide
     public static final int AUDIOFOCUS_FLAGS_SYSTEM = AUDIOFOCUS_FLAG_DELAY_OK
             | AUDIOFOCUS_FLAG_PAUSES_ON_DUCKABLE_LOSS | AUDIOFOCUS_FLAG_LOCK;
 
@@ -5042,11 +5057,11 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Create a separate audio focus environment.
      * @param focusEnvToken the IBinder token that can be used to identify the requested focus
      *                     environment.
      */
+    @Hide
     @RequiresPermission(anyOf = {
             Manifest.permission.MODIFY_AUDIO_ROUTING,
             Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED
@@ -5061,12 +5076,12 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Destroy an audio focus environment identified by its IBinder token.
      * @param focusEnvToken the IBinder token that can be used to identify the focus environment
      *                     to be destroyed.
      * @return true if the focus environment was destroyed, false otherwise
      */
+    @Hide
     @RequiresPermission(anyOf = {
             Manifest.permission.MODIFY_AUDIO_ROUTING,
             Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED
@@ -5128,8 +5143,8 @@ public class AudioManager {
      * @param uid The uid of the app's audio focus management to isolate.
      * @return The isolation token to pass to {@link #exitFocusIsolation} in order to take the uid
      *     out of isolation, or null if focus isolation failed.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)
     public @Nullable FocusIsolationToken enterFocusIsolation(int uid) {
         if (!audioFocusIsolation()) {
@@ -5161,8 +5176,8 @@ public class AudioManager {
      * @param mode Describes what to do with any active audio focus requests from the affected uid.
      * @return Whether the operation was successful.
      * @see #enterFocusIsolation
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)
     public boolean exitFocusIsolation(
             @NonNull FocusIsolationToken token, @FocusIsolationExitMode int mode) {
@@ -5178,7 +5193,7 @@ public class AudioManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public static class FocusIsolationToken {
         private final IBinder mIBinder;
 
@@ -5188,18 +5203,20 @@ public class AudioManager {
     }
 
     /**
-     * @hide When exiting focus isolation, if the uid had requested focus, it will retain audio
+     * When exiting focus isolation, if the uid had requested focus, it will retain audio
      *     focus. Other focus owners will lose focus
      */
+    @Hide
     public static final int FOCUS_ISOLATION_EXIT_RETAIN_FOCUS = 1;
 
     /**
-     * @hide When exiting focus isolation, if the uid had requested focus, it will lose audio focus,
+     * When exiting focus isolation, if the uid had requested focus, it will lose audio focus,
      *     and this will have no impact on other focus owners
      */
+    @Hide
     public static final int FOCUS_ISOLATION_EXIT_LOSE_FOCUS = 2;
 
-    /** @hide */
+    @Hide
     @IntDef({
         FOCUS_ISOLATION_EXIT_RETAIN_FOCUS,
         FOCUS_ISOLATION_EXIT_LOSE_FOCUS,
@@ -5210,10 +5227,10 @@ public class AudioManager {
     // ===========================================================
 
     /**
-     * @hide
      * Returns whether a client is currently holding audio focus.
      * @param pckgName the name of the package of the client
      */
+    @Hide
     @RequiresPermission("android.permission.QUERY_AUDIO_STATE")
     public boolean hasAudioFocus(@NonNull String pckgName) {
         try {
@@ -5502,7 +5519,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Used internally by telephony package to request audio focus. Will cause the focus request
      * to be associated with the "voice communication" identifier only used in AudioService
      * to identify this use case.
@@ -5511,6 +5527,7 @@ public class AudioManager {
      * @param focusReqType the type of focus request. AUDIOFOCUS_GAIN_TRANSIENT is recommended so
      *    media applications resume after a call
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void requestAudioFocusForCall(int streamType, int focusReqType) {
         final IAudioService service = getService();
@@ -5531,13 +5548,13 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Return the volume ramping time for a sound to be played after the given focus request,
      *   and to play a sound of the given attributes
      * @param focusGain
      * @param attr
      * @return
      */
+    @Hide
     public int getFocusRampTimeMs(int focusGain, AudioAttributes attr) {
         final IAudioService service = getService();
         try {
@@ -5674,11 +5691,11 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Used internally by telephony package to abandon audio focus, typically after a call or
      * when ringing ends and the call is rejected or not answered.
      * Should match one or more calls to {@link #requestAudioFocusForCall(int, int)}.
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void abandonAudioFocusForCall() {
         final IAudioService service = getService();
@@ -5800,9 +5817,9 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * no-op if (pi == null) or (eventReceiver == null)
      */
+    @Hide
     public void registerMediaButtonIntent(PendingIntent pi, ComponentName eventReceiver) {
         if (pi == null) {
             Log.e(TAG, "Cannot call registerMediaButtonIntent() with a null parameter");
@@ -5847,9 +5864,7 @@ public class AudioManager {
         unregisterMediaButtonIntent(eventReceiver);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void unregisterMediaButtonIntent(PendingIntent pi) {
         MediaSessionLegacyHelper helper = MediaSessionLegacyHelper.getHelper(getContext());
         helper.removeMediaButtonListener(pi);
@@ -6368,24 +6383,32 @@ public class AudioManager {
      * constants for the recording events, to keep in sync
      * with frameworks/av/include/media/AudioPolicy.h
      */
-    /** @hide */
+
+    @Hide
     public static final int RECORD_CONFIG_EVENT_NONE = -1;
-    /** @hide */
+
+    @Hide
     public static final int RECORD_CONFIG_EVENT_START = 0;
-    /** @hide */
+
+    @Hide
     public static final int RECORD_CONFIG_EVENT_STOP = 1;
-    /** @hide */
+
+    @Hide
     public static final int RECORD_CONFIG_EVENT_UPDATE = 2;
-    /** @hide */
+
+    @Hide
     public static final int RECORD_CONFIG_EVENT_RELEASE = 3;
     /**
      * keep in sync with frameworks/native/include/audiomanager/AudioManager.h
      */
-    /** @hide */
+
+    @Hide
     public static final int RECORD_RIID_INVALID = -1;
-    /** @hide */
+
+    @Hide
     public static final int RECORDER_STATE_STARTED = 0;
-    /** @hide */
+
+    @Hide
     public static final int RECORDER_STATE_STOPPED = 1;
 
     /**
@@ -6449,11 +6472,11 @@ public class AudioManager {
     //=====================================================================
 
     /**
-     *  @hide
      *  Reload audio settings. This method is called by Settings backup
      *  agent when audio settings are restored and causes the AudioService
      *  to read and apply restored settings.
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void reloadAudioSettings() {
         final IAudioService service = getService();
@@ -6464,17 +6487,15 @@ public class AudioManager {
         }
     }
 
-     /**
-      * @hide
-      */
+     @Hide
      private final IBinder mICallBack = new Binder();
 
      /**
       * Process-wide callback token for routing requests, for legacy APIs that don't explicitly
       * return sessions. All APIs which update the routing preferences for a process which utilize
       * this callback will override the existing preference for the process.
-      * @hide
       */
+     @Hide
      private static final IBinder sLegacyRouteToken = new Binder();
 
 
@@ -6484,9 +6505,8 @@ public class AudioManager {
      * @return true if phone is in silent mode, with or without vibrate.
      *
      * @see #getRingerMode()
-     *
-     * @hide pending API Council approval
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean isSilentMode() {
         int ringerMode = getRingerMode();
@@ -6500,272 +6520,386 @@ public class AudioManager {
     // class is not used by other parts of the framework, which instead use definitions and methods
     // from AudioManager. AudioSystem is an internal class used by AudioManager and AudioService.
 
-    /** @hide
-     * The audio device code for representing "no device." */
+    /**
+     * The audio device code for representing "no device."
+     */
+    @Hide
     public static final int DEVICE_NONE = AudioSystem.DEVICE_NONE;
-    /** @hide
+
+    /**
      *  The audio output device code for the small speaker at the front of the device used
      *  when placing calls.  Does not refer to an in-ear headphone without attached microphone,
      *  such as earbuds, earphones, or in-ear monitors (IEM). Those would be handled as a
      *  {@link #DEVICE_OUT_WIRED_HEADPHONE}.
      */
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_EARPIECE = AudioSystem.DEVICE_OUT_EARPIECE;
-    /** @hide
-     *  The audio output device code for the built-in speaker */
+
+    /**
+     *  The audio output device code for the built-in speaker
+     */
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_SPEAKER = AudioSystem.DEVICE_OUT_SPEAKER;
-    /** @hide
-     * The audio output device code for a wired headset with attached microphone */
+
+    /**
+     * The audio output device code for a wired headset with attached microphone
+     */
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_WIRED_HEADSET = AudioSystem.DEVICE_OUT_WIRED_HEADSET;
-    /** @hide
-     * The audio output device code for a wired headphone without attached microphone */
+
+    /**
+     * The audio output device code for a wired headphone without attached microphone
+     */
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_WIRED_HEADPHONE = AudioSystem.DEVICE_OUT_WIRED_HEADPHONE;
-    /** @hide
-     * The audio output device code for a USB headphone with attached microphone */
+
+    /**
+     * The audio output device code for a USB headphone with attached microphone
+     */
+    @Hide
     public static final int DEVICE_OUT_USB_HEADSET = AudioSystem.DEVICE_OUT_USB_HEADSET;
-    /** @hide
-     * The audio output device code for generic Bluetooth SCO, for voice */
+
+    /**
+     * The audio output device code for generic Bluetooth SCO, for voice
+     */
+    @Hide
     public static final int DEVICE_OUT_BLUETOOTH_SCO = AudioSystem.DEVICE_OUT_BLUETOOTH_SCO;
-    /** @hide
+
+    /**
      * The audio output device code for Bluetooth SCO Headset Profile (HSP) and
      * Hands-Free Profile (HFP), for voice
      */
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_BLUETOOTH_SCO_HEADSET =
             AudioSystem.DEVICE_OUT_BLUETOOTH_SCO_HEADSET;
-    /** @hide
-     * The audio output device code for Bluetooth SCO car audio, for voice */
+
+    /**
+     * The audio output device code for Bluetooth SCO car audio, for voice
+     */
+    @Hide
     public static final int DEVICE_OUT_BLUETOOTH_SCO_CARKIT =
             AudioSystem.DEVICE_OUT_BLUETOOTH_SCO_CARKIT;
-    /** @hide
-     * The audio output device code for generic Bluetooth A2DP, for music */
+
+    /**
+     * The audio output device code for generic Bluetooth A2DP, for music
+     */
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_BLUETOOTH_A2DP = AudioSystem.DEVICE_OUT_BLUETOOTH_A2DP;
-    /** @hide
-     * The audio output device code for Bluetooth A2DP headphones, for music */
+
+    /**
+     * The audio output device code for Bluetooth A2DP headphones, for music
+     */
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_BLUETOOTH_A2DP_HEADPHONES =
             AudioSystem.DEVICE_OUT_BLUETOOTH_A2DP_HEADPHONES;
-    /** @hide
-     * The audio output device code for Bluetooth A2DP external speaker, for music */
+
+    /**
+     * The audio output device code for Bluetooth A2DP external speaker, for music
+     */
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_BLUETOOTH_A2DP_SPEAKER =
             AudioSystem.DEVICE_OUT_BLUETOOTH_A2DP_SPEAKER;
-    /** @hide
+
+    /**
      * The audio output device code for S/PDIF (legacy) or HDMI
-     * Deprecated: replaced by {@link #DEVICE_OUT_HDMI} */
+     * Deprecated: replaced by {@link #DEVICE_OUT_HDMI}
+     */
+    @Hide
     public static final int DEVICE_OUT_AUX_DIGITAL = AudioSystem.DEVICE_OUT_AUX_DIGITAL;
-    /** @hide
-     * The audio output device code for HDMI */
+
+    /**
+     * The audio output device code for HDMI
+     */
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_HDMI = AudioSystem.DEVICE_OUT_HDMI;
-    /** @hide
+
+    /**
      * The audio output device code for an analog wired headset attached via a
      *  docking station
      */
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_ANLG_DOCK_HEADSET = AudioSystem.DEVICE_OUT_ANLG_DOCK_HEADSET;
-    /** @hide
+
+    /**
      * The audio output device code for a digital wired headset attached via a
      *  docking station
      */
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_DGTL_DOCK_HEADSET = AudioSystem.DEVICE_OUT_DGTL_DOCK_HEADSET;
-    /** @hide
+
+    /**
      * The audio output device code for a USB audio accessory. The accessory is in USB host
      * mode and the Android device in USB device mode
      */
+    @Hide
     public static final int DEVICE_OUT_USB_ACCESSORY = AudioSystem.DEVICE_OUT_USB_ACCESSORY;
-    /** @hide
+
+    /**
      * The audio output device code for a USB audio device. The device is in USB device
      * mode and the Android device in USB host mode
      */
+    @Hide
     public static final int DEVICE_OUT_USB_DEVICE = AudioSystem.DEVICE_OUT_USB_DEVICE;
-    /** @hide
+
+    /**
      * The audio output device code for projection output.
      */
+    @Hide
     public static final int DEVICE_OUT_REMOTE_SUBMIX = AudioSystem.DEVICE_OUT_REMOTE_SUBMIX;
-    /** @hide
+
+    /**
      * The audio output device code the telephony voice TX path.
      */
+    @Hide
     public static final int DEVICE_OUT_TELEPHONY_TX = AudioSystem.DEVICE_OUT_TELEPHONY_TX;
-    /** @hide
+
+    /**
      * The audio output device code for an analog jack with line impedance detected.
      */
+    @Hide
     public static final int DEVICE_OUT_LINE = AudioSystem.DEVICE_OUT_LINE;
-    /** @hide
+
+    /**
      * The audio output device code for HDMI Audio Return Channel.
      */
+    @Hide
     public static final int DEVICE_OUT_HDMI_ARC = AudioSystem.DEVICE_OUT_HDMI_ARC;
-    /** @hide
+
+    /**
      * The audio output device code for HDMI enhanced Audio Return Channel.
      */
+    @Hide
     public static final int DEVICE_OUT_HDMI_EARC = AudioSystem.DEVICE_OUT_HDMI_EARC;
-    /** @hide
+
+    /**
      * The audio output device code for S/PDIF digital connection.
      */
+    @Hide
     public static final int DEVICE_OUT_SPDIF = AudioSystem.DEVICE_OUT_SPDIF;
-    /** @hide
+
+    /**
      * The audio output device code for built-in FM transmitter.
      */
+    @Hide
     public static final int DEVICE_OUT_FM = AudioSystem.DEVICE_OUT_FM;
-    /** @hide
+
+    /**
      * The audio output device code for echo reference injection point.
      */
+    @Hide
     public static final int DEVICE_OUT_ECHO_CANCELLER = AudioSystem.DEVICE_OUT_ECHO_CANCELLER;
-    /** @hide
+
+    /**
      * The audio output device code for a BLE audio headset.
      */
+    @Hide
     public static final int DEVICE_OUT_BLE_HEADSET = AudioSystem.DEVICE_OUT_BLE_HEADSET;
-    /** @hide
+
+    /**
      * The audio output device code for a BLE audio speaker.
      */
+    @Hide
     public static final int DEVICE_OUT_BLE_SPEAKER = AudioSystem.DEVICE_OUT_BLE_SPEAKER;
-    /** @hide
+
+    /**
      * The audio output device code for a BLE audio brodcast group.
      */
+    @Hide
     public static final int DEVICE_OUT_BLE_BROADCAST = AudioSystem.DEVICE_OUT_BLE_BROADCAST;
-    /** @hide
+
+    /**
      * The audio output device code for a BLE audio hearing aid.
      */
+    @Hide
     public static final int DEVICE_OUT_BLE_HEARING_AID = AudioSystem.DEVICE_OUT_BLE_HEARING_AID;
-    /** @hide
+
+    /**
      * The audio output device code for a wireless speaker group supporting multichannel content.
      */
+    @Hide
     public static final int DEVICE_OUT_MULTICHANNEL_GROUP =
             AudioSystem.DEVICE_OUT_MULTICHANNEL_GROUP;
-    /** @hide
+
+    /**
      * A device corresponding to the transmit path in an android implementation
      * operating in a Bluetooth audio peripheral mode (LE Audio, A2DP or HFP profiles).
      */
+    @Hide
     public static final int DEVICE_OUT_BLE_CENTRAL =
             AudioSystem.DEVICE_OUT_BLE_CENTRAL;
 
-    /** @hide
+    /**
      * This is not used as a returned value from {@link #getDevicesForStream}, but could be
      *  used in the future in a set method to select whatever default device is chosen by the
      *  platform-specific implementation.
      */
+    @Hide
     public static final int DEVICE_OUT_DEFAULT = AudioSystem.DEVICE_OUT_DEFAULT;
 
-    /** @hide
+    /**
      * The audio input device code for default built-in microphone
      */
+    @Hide
     public static final int DEVICE_IN_BUILTIN_MIC = AudioSystem.DEVICE_IN_BUILTIN_MIC;
-    /** @hide
+
+    /**
      * The audio input device code for a Bluetooth SCO headset
      */
+    @Hide
     public static final int DEVICE_IN_BLUETOOTH_SCO_HEADSET =
                                     AudioSystem.DEVICE_IN_BLUETOOTH_SCO_HEADSET;
-    /** @hide
+
+    /**
      * The audio input device code for wired headset microphone
      */
+    @Hide
     public static final int DEVICE_IN_WIRED_HEADSET =
                                     AudioSystem.DEVICE_IN_WIRED_HEADSET;
-    /** @hide
+
+    /**
      * The audio input device code for HDMI
      */
+    @Hide
     public static final int DEVICE_IN_HDMI =
                                     AudioSystem.DEVICE_IN_HDMI;
-    /** @hide
+
+    /**
      * The audio input device code for HDMI ARC
      */
+    @Hide
     public static final int DEVICE_IN_HDMI_ARC =
                                     AudioSystem.DEVICE_IN_HDMI_ARC;
 
-    /** @hide
+    /**
      * The audio input device code for HDMI EARC
      */
+    @Hide
     public static final int DEVICE_IN_HDMI_EARC =
                                     AudioSystem.DEVICE_IN_HDMI_EARC;
 
-    /** @hide
+    /**
      * The audio input device code for telephony voice RX path
      */
+    @Hide
     public static final int DEVICE_IN_TELEPHONY_RX =
                                     AudioSystem.DEVICE_IN_TELEPHONY_RX;
-    /** @hide
+
+    /**
      * The audio input device code for built-in microphone pointing to the back
      */
+    @Hide
     public static final int DEVICE_IN_BACK_MIC =
                                     AudioSystem.DEVICE_IN_BACK_MIC;
-    /** @hide
+
+    /**
      * The audio input device code for analog from a docking station
      */
+    @Hide
     public static final int DEVICE_IN_ANLG_DOCK_HEADSET =
                                     AudioSystem.DEVICE_IN_ANLG_DOCK_HEADSET;
-    /** @hide
+
+    /**
      * The audio input device code for digital from a docking station
      */
+    @Hide
     public static final int DEVICE_IN_DGTL_DOCK_HEADSET =
                                     AudioSystem.DEVICE_IN_DGTL_DOCK_HEADSET;
-    /** @hide
+
+    /**
      * The audio input device code for a USB audio accessory. The accessory is in USB host
      * mode and the Android device in USB device mode
      */
+    @Hide
     public static final int DEVICE_IN_USB_ACCESSORY =
                                     AudioSystem.DEVICE_IN_USB_ACCESSORY;
-    /** @hide
+
+    /**
      * The audio input device code for a USB audio device. The device is in USB device
      * mode and the Android device in USB host mode
      */
+    @Hide
     public static final int DEVICE_IN_USB_DEVICE =
                                     AudioSystem.DEVICE_IN_USB_DEVICE;
-    /** @hide
+
+    /**
      * The audio input device code for a FM radio tuner
      */
+    @Hide
     public static final int DEVICE_IN_FM_TUNER = AudioSystem.DEVICE_IN_FM_TUNER;
-    /** @hide
+
+    /**
      * The audio input device code for a TV tuner
      */
+    @Hide
     public static final int DEVICE_IN_TV_TUNER = AudioSystem.DEVICE_IN_TV_TUNER;
-    /** @hide
+
+    /**
      * The audio input device code for an analog jack with line impedance detected
      */
+    @Hide
     public static final int DEVICE_IN_LINE = AudioSystem.DEVICE_IN_LINE;
-    /** @hide
+
+    /**
      * The audio input device code for a S/PDIF digital connection
      */
+    @Hide
     public static final int DEVICE_IN_SPDIF = AudioSystem.DEVICE_IN_SPDIF;
-    /** @hide
+
+    /**
      * The audio input device code for audio loopback
      */
+    @Hide
     public static final int DEVICE_IN_LOOPBACK = AudioSystem.DEVICE_IN_LOOPBACK;
-    /** @hide
+
+    /**
      * The audio input device code for an echo reference capture point.
      */
+    @Hide
     public static final int DEVICE_IN_ECHO_REFERENCE = AudioSystem.DEVICE_IN_ECHO_REFERENCE;
-    /** @hide
+
+    /**
      * The audio input device code for a BLE audio headset.
      */
+    @Hide
     public static final int DEVICE_IN_BLE_HEADSET = AudioSystem.DEVICE_IN_BLE_HEADSET;
 
-    /** @hide
+    /**
      * The audio input device code for a BLE audio hearing aid.
      */
+    @Hide
     public static final int DEVICE_IN_BLE_HEARING_AID = AudioSystem.DEVICE_IN_BLE_HEARING_AID;
 
-    /** @hide
+    /**
      * A device corresponding to the receive path in an android implementation
      * operating in a Bluetooth audio peripheral mode (LE Audio, A2DP or HFP profiles).
      */
+    @Hide
     public static final int DEVICE_IN_BLE_CENTRAL =
             AudioSystem.DEVICE_IN_BLE_CENTRAL;
 
-    /** @hide
+    /**
      * A device corresponding to the receive path in an android implementation
      * operating in a Bluetooth LE audio peripheral mode in a broadcast group.
      */
+    @Hide
     public static final int DEVICE_IN_BLE_CENTRAL_BROADCAST =
             AudioSystem.DEVICE_IN_BLE_CENTRAL_BROADCAST;
 
     /**
      * Return true if the device code corresponds to an output device.
-     * @hide
      */
+    @Hide
     @RavenwoodKeep
     public static boolean isOutputDevice(int device)
     {
@@ -6774,8 +6908,8 @@ public class AudioManager {
 
     /**
      * Return true if the device code corresponds to an input device.
-     * @hide
      */
+    @Hide
     @RavenwoodKeep
     public static boolean isInputDevice(int device)
     {
@@ -6832,8 +6966,8 @@ public class AudioManager {
      *             Prefer to use {@link #getDevicesForAttributes()} instead,
      *             noting that getDevicesForStream() has a few small discrepancies
      *             for better volume handling.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @Deprecated
     public int getDevicesForStream(int streamType) {
@@ -7075,11 +7209,11 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Volume behavior for an audio device that has no particular volume behavior set. Invalid as
      * an argument to {@link #setDeviceVolumeBehavior(AudioDeviceAttributes, int)} and should not
      * be returned by {@link #getDeviceVolumeBehavior(AudioDeviceAttributes)}.
      */
+    @Hide
     public static final int DEVICE_VOLUME_BEHAVIOR_UNSET = -1;
 
     /**
@@ -7147,7 +7281,7 @@ public class AudioManager {
     @FlaggedApi(FLAG_UNIFY_ABSOLUTE_VOLUME_MANAGEMENT)
     public static final int DEVICE_VOLUME_BEHAVIOR_ABSOLUTE_ADJUST_ONLY = 5;
 
-    /** @hide */
+    @Hide
     @IntDef({
             DEVICE_VOLUME_BEHAVIOR_VARIABLE,
             DEVICE_VOLUME_BEHAVIOR_FULL,
@@ -7194,11 +7328,11 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Controls whether DEVICE_VOLUME_BEHAVIOR_ABSOLUTE_ADJUST_ONLY may be returned by
      * getDeviceVolumeBehavior. If this is disabled, DEVICE_VOLUME_BEHAVIOR_FULL is returned
      * in its place.
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     @Overridable
@@ -7241,8 +7375,8 @@ public class AudioManager {
      * @param device type of device connected/disconnected (AudioManager.DEVICE_OUT_xxx)
      * @param state  new connection state: 1 connected, 0 disconnected
      * @param name   device name
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_ROUTING)
     public void setWiredDeviceConnectionState(int device, int state, String address, String name) {
@@ -7340,7 +7474,7 @@ public class AudioManager {
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int HFP_AUDIO_DISCONNECT_INTERNAL_ERROR = 4;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = "HFP_AUDIO_DISCONNECT_REASON_", value = {
             HFP_AUDIO_DISCONNECT_REMOTE_INITIATED,
             HFP_AUDIO_DISCONNECT_CODEC_NEGOTIATION_FAILED,
@@ -7382,7 +7516,7 @@ public class AudioManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public IRingtonePlayer getRingtonePlayer() {
         try {
             return getService().getRingtonePlayer();
@@ -7545,8 +7679,8 @@ public class AudioManager {
      *
      * DO NOT UNHIDE. The existing approach for doing A/V sync has too many problems. We need
      * a better solution.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public int getOutputLatency(int streamType) {
         return AudioSystem.getOutputLatency(streamType);
@@ -7554,9 +7688,8 @@ public class AudioManager {
 
     /**
      * Registers a global volume controller interface.  Currently limited to SystemUI.
-     *
-     * @hide
      */
+    @Hide
     public void setVolumeController(IVolumeController controller) {
         try {
             getService().setVolumeController(controller);
@@ -7567,9 +7700,8 @@ public class AudioManager {
 
     /**
      * Returns the registered volume controller interface.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public IVolumeController getVolumeController() {
         try {
@@ -7582,9 +7714,8 @@ public class AudioManager {
     /**
      * Notify audio manager about volume controller visibility changes.
      * Currently limited to SystemUI.
-     *
-     * @hide
      */
+    @Hide
     public void notifyVolumeControllerVisible(IVolumeController controller, boolean visible) {
         try {
             getService().notifyVolumeControllerVisible(controller, visible);
@@ -7614,8 +7745,8 @@ public class AudioManager {
 
     /**
      * Only useful for volume controllers.
-     * @hide
      */
+    @Hide
     public boolean isStreamAffectedByRingerMode(int streamType) {
         try {
             return getService().isStreamAffectedByRingerMode(streamType);
@@ -7626,8 +7757,8 @@ public class AudioManager {
 
     /**
      * Only useful for volume controllers.
-     * @hide
      */
+    @Hide
     public boolean isStreamAffectedByMute(int streamType) {
         try {
             return getService().isStreamAffectedByMute(streamType);
@@ -7642,9 +7773,8 @@ public class AudioManager {
      * <p>Only useful for volume controllers.
      *
      * @param streamType type of stream to check if it's mutable from UI
-     *
-     * @hide
      */
+    @Hide
     public boolean isStreamMutableByUi(int streamType) {
         try {
             return getService().isStreamMutableByUi(streamType);
@@ -7655,8 +7785,8 @@ public class AudioManager {
 
     /**
      * Only useful for volume controllers.
-     * @hide
      */
+    @Hide
     public void disableSafeMediaVolume() {
         try {
             getService().disableSafeMediaVolume(mApplicationContext.getOpPackageName());
@@ -7666,9 +7796,9 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Lower media volume to RS1 interval
      */
+    @Hide
     public void lowerVolumeToRs1() {
         try {
             getService().lowerVolumeToRs1(mApplicationContext.getOpPackageName());
@@ -7776,11 +7906,11 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Returns whether CSD as a feature can be manipulated by a client. This method
      * returns {@code true} in countries where there isn't a safe hearing regulation
      * enforced.
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)
     public boolean isCsdAsAFeatureAvailable() {
         try {
@@ -7791,10 +7921,10 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Returns {@code true} if the client has enabled CSD. This function should only
      * be called if {@link AudioManager#isCsdAsAFeatureAvailable()} returns {@code true}.
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)
     public boolean isCsdAsAFeatureEnabled() {
         try {
@@ -7805,10 +7935,10 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Enables/disables the CSD feature. This function should only be called if
      * {@link AudioManager#isCsdAsAFeatureAvailable()} returns {@code true}.
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)
     public void setCsdAsAFeatureEnabled(boolean csdToggleValue) {
         try {
@@ -7819,55 +7949,55 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Describes an audio device that has not been categorized with a specific
      * audio type.
      */
+    @Hide
     public static final int AUDIO_DEVICE_CATEGORY_UNKNOWN = 0;
 
     /**
-     * @hide
      * Describes an audio device which is categorized as something different.
      */
+    @Hide
     public static final int AUDIO_DEVICE_CATEGORY_OTHER = 1;
 
     /**
-     * @hide
      * Describes an audio device which was categorized as speakers.
      */
+    @Hide
     public static final int AUDIO_DEVICE_CATEGORY_SPEAKER = 2;
 
     /**
-     * @hide
      * Describes an audio device which was categorized as headphones.
      */
+    @Hide
     public static final int AUDIO_DEVICE_CATEGORY_HEADPHONES = 3;
 
     /**
-     * @hide
      * Describes an audio device which was categorized as car-kit.
      */
+    @Hide
     public static final int AUDIO_DEVICE_CATEGORY_CARKIT = 4;
 
     /**
-     * @hide
      * Describes an audio device which was categorized as watch.
      */
+    @Hide
     public static final int AUDIO_DEVICE_CATEGORY_WATCH = 5;
 
     /**
-     * @hide
      * Describes an audio device which was categorized as hearing aid.
      */
+    @Hide
     public static final int AUDIO_DEVICE_CATEGORY_HEARING_AID = 6;
 
     /**
-     * @hide
      * Describes an audio device which was categorized as receiver.
      */
+    @Hide
     public static final int AUDIO_DEVICE_CATEGORY_RECEIVER = 7;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = "AUDIO_DEVICE_CATEGORY", value = {
             AUDIO_DEVICE_CATEGORY_UNKNOWN,
             AUDIO_DEVICE_CATEGORY_OTHER,
@@ -7881,7 +8011,7 @@ public class AudioManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface AudioDeviceCategory {}
 
-    /** @hide */
+    @Hide
     @RavenwoodKeep
     public static String audioDeviceCategoryToString(int audioDeviceCategory) {
         switch (audioDeviceCategory) {
@@ -7900,13 +8030,13 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Sets the audio device type of a Bluetooth device given its MAC address
      *
      * @return {@code true} if the device type was set successfully. If the
      *         audio device type was automatically identified this method will
      *         return {@code false}.
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)
     public boolean setBluetoothAudioDeviceCategory(@NonNull String address,
             @AudioDeviceCategory int btAudioDeviceCategory) {
@@ -7933,10 +8063,10 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Returns {@code true} if the audio device type of a Bluetooth device can
      * be automatically identified
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)
     public boolean isBluetoothAudioDeviceCategoryFixed(@NonNull String address) {
         try {
@@ -7947,27 +8077,30 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Sound dose warning at every 100% of dose during integration window
      */
+    @Hide
     public static final int CSD_WARNING_DOSE_REACHED_1X = 1;
+
     /**
-     * @hide
      * Sound dose warning when 500% of dose is reached during integration window
      */
+    @Hide
     public static final int CSD_WARNING_DOSE_REPEATED_5X = 2;
+
     /**
-     * @hide
      * Sound dose warning after a momentary exposure event
      */
+    @Hide
     public static final int CSD_WARNING_MOMENTARY_EXPOSURE = 3;
+
     /**
-     * @hide
      * Sound dose warning at every 100% of dose during integration window
      */
+    @Hide
     public static final int CSD_WARNING_ACCUMULATION_START = 4;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, value = {
             CSD_WARNING_DOSE_REACHED_1X,
             CSD_WARNING_DOSE_REPEATED_5X,
@@ -7979,8 +8112,8 @@ public class AudioManager {
 
     /**
      * Only useful for volume controllers.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void setRingerModeInternal(int ringerMode) {
         try {
@@ -7992,8 +8125,8 @@ public class AudioManager {
 
     /**
      * Only useful for volume controllers.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public int getRingerModeInternal() {
         try {
@@ -8005,8 +8138,8 @@ public class AudioManager {
 
     /**
      * Only useful for volume controllers.
-     * @hide
      */
+    @Hide
     public void setVolumePolicy(VolumePolicy policy) {
         try {
             getService().setVolumePolicy(policy);
@@ -8034,8 +8167,8 @@ public class AudioManager {
      *
      * @param on whether to be on system audio mode
      * @return output device type. 0 (DEVICE_NONE) if failed to set device.
-     * @hide
      */
+    @Hide
     public int setHdmiSystemAudioSupported(boolean on) {
         try {
             return getService().setHdmiSystemAudioSupported(on);
@@ -8067,18 +8200,20 @@ public class AudioManager {
      * A default error code.
      */
     public static final int ERROR = AudioSystem.ERROR;
-    /** @hide
+
+    /**
      * CANDIDATE FOR PUBLIC API
      */
+    @Hide
     public static final int ERROR_BAD_VALUE = AudioSystem.BAD_VALUE;
-    /** @hide
-     */
+
+    @Hide
     public static final int ERROR_INVALID_OPERATION = AudioSystem.INVALID_OPERATION;
-    /** @hide
-     */
+
+    @Hide
     public static final int ERROR_PERMISSION_DENIED = AudioSystem.PERMISSION_DENIED;
-    /** @hide
-     */
+
+    @Hide
     public static final int ERROR_NO_INIT = AudioSystem.NO_INIT;
     /**
      * An error code indicating that the object reporting it is no longer valid and needs to
@@ -8092,8 +8227,8 @@ public class AudioManager {
      * or connected and disconnected with createAudioPatch() or releaseAudioPatch().
      * See AudioPort for a list of attributes of each audio port.
      * @param ports An AudioPort ArrayList where the list will be returned.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static int listAudioPorts(ArrayList<AudioPort> ports) {
         return updateAudioPortCache(ports, null, AudioPort.TYPE_NONE);
@@ -8103,8 +8238,8 @@ public class AudioManager {
      * Returns a list of descriptors for all audio ports managed by the audio framework as
      * it was before the last update callback.
      * @param ports An AudioPort ArrayList where the list will be returned.
-     * @hide
      */
+    @Hide
     public static int listPreviousAudioPorts(ArrayList<AudioPort> ports) {
         return updateAudioPortCache(null, ports, AudioPort.TYPE_NONE);
     }
@@ -8112,8 +8247,8 @@ public class AudioManager {
     /**
      * Specialized version of listAudioPorts() listing only audio devices (AudioDevicePort)
      * @see listAudioPorts(ArrayList<AudioPort>)
-     * @hide
      */
+    @Hide
     public static int listAudioDevicePorts(ArrayList<AudioDevicePort> devices) {
         if (devices == null) {
             return ERROR_BAD_VALUE;
@@ -8133,8 +8268,8 @@ public class AudioManager {
     /**
      * Specialized version of listPreviousAudioPorts() listing only audio devices (AudioDevicePort)
      * @see listPreviousAudioPorts(ArrayList<AudioPort>)
-     * @hide
      */
+    @Hide
     public static int listPreviousAudioDevicePorts(ArrayList<AudioDevicePort> devices) {
         if (devices == null) {
             return ERROR_BAD_VALUE;
@@ -8172,8 +8307,8 @@ public class AudioManager {
      *         - {@link #ERROR} if patch cannot be connected for any other reason.
      *
      *         patch[0] contains the newly created patch
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static int createAudioPatch(AudioPatch[] patch,
                                  AudioPortConfig[] sources,
@@ -8190,8 +8325,8 @@ public class AudioManager {
      *         a patch.
      *         - {@link #ERROR_DEAD_OBJECT} if the server process is dead
      *         - {@link #ERROR} if patch cannot be released for any other reason.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static int releaseAudioPatch(AudioPatch patch) {
         return AudioSystem.releaseAudioPatch(patch);
@@ -8268,8 +8403,8 @@ public class AudioManager {
     /**
      * List all existing connections between audio ports.
      * @param patches An AudioPatch array where the list will be returned.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static int listAudioPatches(ArrayList<AudioPatch> patches) {
         return updateAudioPatchCache(patches);
@@ -8278,8 +8413,8 @@ public class AudioManager {
     /**
      * Set the gain on the specified AudioPort. The AudioGainConfig config is build by
      * AudioGain.buildConfig()
-     * @hide
      */
+    @Hide
     public static int setAudioPortGain(AudioPort port, AudioGainConfig gain) {
         if (port == null || gain == null) {
             return ERROR_BAD_VALUE;
@@ -8294,8 +8429,8 @@ public class AudioManager {
     /**
      * Listener registered by client to be notified upon new audio port connections,
      * disconnections or attributes update.
-     * @hide
      */
+    @Hide
     public interface OnAudioPortUpdateListener {
         /**
          * Callback method called upon audio port list update.
@@ -8317,8 +8452,8 @@ public class AudioManager {
 
     /**
      * Register an audio port list update listener.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void registerAudioPortUpdateListener(OnAudioPortUpdateListener l) {
         sAudioPortEventHandler.init();
@@ -8327,8 +8462,8 @@ public class AudioManager {
 
     /**
      * Unregister an audio port list update listener.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void unregisterAudioPortUpdateListener(OnAudioPortUpdateListener l) {
         sAudioPortEventHandler.unregisterListener(l);
@@ -8552,7 +8687,7 @@ public class AudioManager {
      */
     public static final int GET_DEVICES_OUTPUTS   = 0x0002;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = "GET_DEVICES", value = {
             GET_DEVICES_INPUTS,
             GET_DEVICES_OUTPUTS }
@@ -8710,8 +8845,8 @@ public class AudioManager {
      * @see #GET_DEVICES_INPUTS
      * @see #GET_DEVICES_ALL
      * @return A (possibly zero-length) array of AudioDeviceInfo objects.
-     * @hide
      */
+    @Hide
     public static AudioDeviceInfo[] getDevicesStatic(int flags) {
         ArrayList<AudioDevicePort> ports = new ArrayList<AudioDevicePort>();
         int status = AudioManager.listAudioDevicePorts(ports);
@@ -8731,8 +8866,8 @@ public class AudioManager {
      * @see #GET_DEVICES_INPUTS
      * @see #GET_DEVICES_ALL
      * @return An AudioDeviceInfo or null if no device with matching port ID is found.
-     * @hide
      */
+    @Hide
     public static AudioDeviceInfo getDeviceForPortId(int portId, int flags) {
         if (portId == 0) {
             return null;
@@ -8792,8 +8927,8 @@ public class AudioManager {
 
     /**
      * Set port id for microphones by matching device type and address.
-     * @hide
      */
+    @Hide
     public static void setPortIdForMicrophones(ArrayList<MicrophoneInfo> microphones) {
         AudioDeviceInfo[] devices = getDevicesStatic(AudioManager.GET_DEVICES_INPUTS);
         for (int i = microphones.size() - 1; i >= 0; i--) {
@@ -8817,8 +8952,8 @@ public class AudioManager {
 
     /**
      * Convert {@link AudioDeviceInfo} to {@link MicrophoneInfo}.
-     * @hide
      */
+    @Hide
     public static MicrophoneInfo microphoneInfoFromAudioDeviceInfo(AudioDeviceInfo deviceInfo) {
         @AudioDeviceInfo.AudioDeviceType int deviceType = deviceInfo.getType();
         int micLocation = (deviceType == AudioDeviceInfo.TYPE_BUILTIN_MIC
@@ -9428,8 +9563,8 @@ public class AudioManager {
      * @param context the {@link Context} to resolve the uri.
      * @param uri the {@link Uri} of the asset.
      * @return true if the assert contains haptic channels.
-     * @hide
      */
+    @Hide
     public static boolean hasHapticChannelsImpl(@NonNull Context context, @NonNull Uri uri) {
         MediaExtractor extractor = new MediaExtractor();
         if (context.getUserId() == UserHandle.USER_CURRENT) {
@@ -9460,8 +9595,8 @@ public class AudioManager {
      * @param context the {@link Context} to resolve the uri.
      * @param uri the {@link Uri} of the asset.
      * @return true if the assert contains haptic channels.
-     * @hide
      */
+    @Hide
     public static boolean hasHapticChannels(@Nullable Context context, @NonNull Uri uri) {
         Objects.requireNonNull(uri);
 
@@ -9626,10 +9761,10 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Configures whether multi-audio focus is enabled or not.
      * @param enabled whether multi-audio focus is enabled or not.
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_ROUTING)
     public void setMultiAudioFocusEnabled(boolean enabled) {
         try {
@@ -9968,7 +10103,6 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Returns an {@link AudioDeviceInfo} corresponding to a connected device of the type and
      * address provided.
      * The type must be a valid output type defined in <code>AudioDeviceInfo</code> class,
@@ -9984,6 +10118,7 @@ public class AudioManager {
      * @return An AudioDeviceInfo object or null if no matching device is connected.
      * @throws IllegalArgumentException If an invalid device type is specified.
      */
+    @Hide
     @Nullable
     public static AudioDeviceInfo getDeviceInfoFromTypeAndAddress(
             @AudioDeviceInfo.AudioDeviceTypeOut int type, @Nullable String address) {
@@ -10090,7 +10225,7 @@ public class AudioManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = "CALL_REDIRECT_", value = {
             CALL_REDIRECT_NONE,
             CALL_REDIRECT_PSTN,
@@ -10101,18 +10236,20 @@ public class AudioManager {
 
     /**
      * Not used for call redirection
-     * @hide
      */
+    @Hide
     public static final int CALL_REDIRECT_NONE = 0;
+
     /**
      * Used to redirect  PSTN call
-     * @hide
      */
+    @Hide
     public static final int CALL_REDIRECT_PSTN = 1;
+
     /**
      * Used to redirect  VoIP call
-     * @hide
      */
+    @Hide
     public static final int CALL_REDIRECT_VOIP = 2;
 
 
@@ -10459,7 +10596,7 @@ public class AudioManager {
          */
         public static final int EVENT_CANCEL     = 3;
 
-        /** @hide */
+        @Hide
         @IntDef(flag = false, prefix = "EVENT_", value = {
                 EVENT_CONNECTION,
                 EVENT_TIMEOUT,
@@ -11083,30 +11220,30 @@ public class AudioManager {
     }
 
     /**
-     * @hide
      * Default hardening mode: follows flag and other compatibility rules.
      */
+    @Hide
     public static final int HARDENING_DEFAULT = IAudioPolicyService.HardeningOverride.DEFAULT;
 
     /**
-     * @hide
      * Enabled hardening mode: enforces restrictions regardless of compatibility.
      */
+    @Hide
     public static final int HARDENING_ENABLE = IAudioPolicyService.HardeningOverride.ENABLE;
 
     /**
-     * @hide
      * Disabled hardening mode: disables restrictions regardless of compatibility.
      */
+    @Hide
     public static final int HARDENING_DISABLE = IAudioPolicyService.HardeningOverride.DISABLE;
 
     /**
-     * @hide
      * Throw hardening mode: throws an IllegalStateException when restrictions are encountered.
      */
+    @Hide
     public static final int HARDENING_THROW = IAudioPolicyService.HardeningOverride.THROW;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "HARDENING_" }, value = {
             HARDENING_DEFAULT,
             HARDENING_ENABLE,
@@ -11121,8 +11258,8 @@ public class AudioManager {
      * exemptions for debugging purposes.
      * Enforced hardening can be found in the audio dumpsys with the API being restricted and the
      * level of restriction which was encountered.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)
     public void setHardeningOverride(@HardeningMode int hardeningMode) {
         final IAudioService service = getService();

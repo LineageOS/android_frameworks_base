@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.cas.V1_2.Status;
@@ -108,9 +109,8 @@ public class MediaCasStateException extends IllegalStateException {
 
     /**
      * Retrieve the associated error code
-     *
-     * @hide
      */
+    @Hide
     public int getErrorCode() {
         return mErrorCode;
     }

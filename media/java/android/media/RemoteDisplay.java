@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Handler;
@@ -25,9 +26,8 @@ import dalvik.system.CloseGuard;
 
 /**
  * Listens for Wifi remote display connections managed by the media server.
- *
- * @hide
  */
+@Hide
 public final class RemoteDisplay {
     /* these constants must be kept in sync with IRemoteDisplayClient.h */
 

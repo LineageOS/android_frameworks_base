@@ -17,6 +17,7 @@
 package android.media.quality;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -38,7 +39,7 @@ public final class PictureProfileHandle implements Parcelable {
 
     private final long mId;
 
-    /** @hide */
+    @Hide
     public PictureProfileHandle(long id) {
         mId = id;
     }

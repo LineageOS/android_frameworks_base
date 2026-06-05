@@ -22,6 +22,7 @@ import static android.media.audio.Flags.FLAG_LOUDNESS_CONFIGURATOR_API;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.media.permission.SafeCloseable;
 import android.os.Bundle;
 import android.util.Log;
@@ -162,8 +163,8 @@ public class LoudnessCodecController implements SafeCloseable {
      * @param service  interface for communicating with AudioService
      *
      * @return the {@link LoudnessCodecController} instance
-     * @hide
      */
+    @Hide
     public static @NonNull LoudnessCodecController createForTesting(
             int sessionId,
             @NonNull @CallbackExecutor Executor executor,
@@ -181,7 +182,7 @@ public class LoudnessCodecController implements SafeCloseable {
         return controller;
     }
 
-    /** @hide */
+    @Hide
     private LoudnessCodecController(@NonNull LoudnessCodecDispatcher lcDispatcher, int sessionId) {
         mLcDispatcher = Objects.requireNonNull(lcDispatcher, "Dispatcher cannot be null");
         mSessionId = sessionId;
@@ -329,12 +330,12 @@ public class LoudnessCodecController implements SafeCloseable {
         mLcDispatcher.stopLoudnessCodecUpdates(mSessionId);
     }
 
-    /** @hide */
+    @Hide
     /*package*/ int getSessionId() {
         return mSessionId;
     }
 
-    /** @hide */
+    @Hide
     /*package*/ void mediaCodecsConsume(
             Consumer<Entry<LoudnessCodecInfo, Set<MediaCodec>>> consumer) {
         synchronized (mControllerLock) {

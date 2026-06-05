@@ -17,13 +17,12 @@
 
 package android.media.effect.effects;
 
+import android.annotation.Hide;
 import android.media.effect.EffectContext;
 import android.media.effect.SingleFilterEffect;
 import android.filterpacks.imageproc.NegativeFilter;
 
-/**
- * @hide
- */
+@Hide
 public class NegativeEffect extends SingleFilterEffect {
     public NegativeEffect(EffectContext context, String name) {
         super(context, name, NegativeFilter.class, "image", "image");

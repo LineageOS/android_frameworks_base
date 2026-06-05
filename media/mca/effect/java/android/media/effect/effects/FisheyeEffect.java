@@ -17,13 +17,12 @@
 
 package android.media.effect.effects;
 
+import android.annotation.Hide;
 import android.media.effect.EffectContext;
 import android.media.effect.SingleFilterEffect;
 import android.filterpacks.imageproc.FisheyeFilter;
 
-/**
- * @hide
- */
+@Hide
 public class FisheyeEffect extends SingleFilterEffect {
     public FisheyeEffect(EffectContext context, String name) {
         super(context, name, FisheyeFilter.class, "image", "image");

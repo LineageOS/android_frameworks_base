@@ -15,11 +15,13 @@
  */
 
 package android.media;
+import android.annotation.Hide;
+
 
 /**
  * Interface implemented by classes using { @link AudioRecordingMonitor} interface.
- * @hide
  */
+@Hide
 public interface AudioRecordingMonitorClient {
     /**
      * @return the unique port ID allocated by audio framework to this recorder

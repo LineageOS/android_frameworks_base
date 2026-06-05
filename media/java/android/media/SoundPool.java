@@ -18,6 +18,7 @@ package android.media;
 
 import static android.media.AudioManager.AUDIO_SESSION_ID_GENERATE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -441,8 +442,8 @@ public class SoundPool extends PlayerBase {
 
     /**
      * Similar, except set volume of all channels to same value.
-     * @hide
      */
+    @Hide
     public void setVolume(int streamID, float volume) {
         setVolume(streamID, volume, volume);
     }

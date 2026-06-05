@@ -16,6 +16,7 @@
 
 package android.media.session;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Binder;
 import android.os.IBinder;
@@ -36,8 +37,8 @@ import java.util.function.Consumer;
  * the opposite direction.
  *
  * @param <T> the type of {@link Parcelable}
- * @hide
  */
+@Hide
 public class ParcelableListBinder<T extends Parcelable> extends Binder {
 
     private static final int SUGGESTED_MAX_IPC_SIZE = IBinder.getSuggestedMaxIpcSizeBytes();

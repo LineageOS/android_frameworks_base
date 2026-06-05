@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -66,9 +67,8 @@ public final class NearbyDevice implements Parcelable {
 
     /**
      * The various range zones a device can be in, in relation to the current device.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"RANGE_"}, value = {
             RANGE_UNKNOWN,
             RANGE_FAR,
@@ -82,9 +82,8 @@ public final class NearbyDevice implements Parcelable {
 
     /**
      * Gets a human-readable string of the range zone.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static String rangeZoneToString(@RangeZone int rangeZone) {
         switch (rangeZone) {
@@ -143,9 +142,8 @@ public final class NearbyDevice implements Parcelable {
      * Compares two ranges and return result.
      *
      * @return 0 means two ranges are the same, -1 means first range is closer, 1 means farther
-     *
-     * @hide
      */
+    @Hide
     public static int compareRangeZones(@RangeZone int rangeZone, @RangeZone int anotherRangeZone) {
         if (rangeZone == anotherRangeZone) {
             return 0;

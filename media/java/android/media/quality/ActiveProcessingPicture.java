@@ -17,6 +17,7 @@
 package android.media.quality;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.media.tv.flags.Flags;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -39,14 +40,14 @@ public final class ActiveProcessingPicture implements Parcelable {
         mForGlobal = true;
     }
 
-    /** @hide */
+    @Hide
     public ActiveProcessingPicture(int id, @NonNull String profileId, boolean forGlobal) {
         mId = id;
         mProfileId = profileId;
         mForGlobal = forGlobal;
     }
 
-    /** @hide */
+    @Hide
     ActiveProcessingPicture(Parcel in) {
         mId = in.readInt();
         mProfileId = in.readString();
@@ -83,9 +84,7 @@ public final class ActiveProcessingPicture implements Parcelable {
         return mProfileId;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @NonNull
     public boolean isForGlobal() {
         return mForGlobal;

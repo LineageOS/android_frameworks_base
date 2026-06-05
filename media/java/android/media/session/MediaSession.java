@@ -19,6 +19,7 @@ package android.media.session;
 import static com.android.media.mediasession.flags.Flags.FLAG_EXPOSE_BITMAP_SIZE_LIMIT_API;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -118,17 +119,13 @@ public final class MediaSession {
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int FLAG_EXCLUSIVE_GLOBAL_PRIORITY = 1 << 16;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int INVALID_UID = -1;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int INVALID_PID = -1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, value = {
             FLAG_HANDLES_MEDIA_BUTTONS,
@@ -725,8 +722,8 @@ public final class MediaSession {
      * Notify the system that the remote volume changed.
      *
      * @param provider The provider that is handling volume changes.
-     * @hide
      */
+    @Hide
     public void notifyRemoteVolumeChanged(VolumeProvider provider) {
         synchronized (mLock) {
             if (provider == null || provider != mVolumeProvider) {
@@ -745,9 +742,8 @@ public final class MediaSession {
      * Returns the name of the package that sent the last media button, transport control, or
      * command from controllers and the system. This is only valid while in a request callback, such
      * as {@link Callback#onPlay}.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public String getCallingPackage() {
         if (mCallback != null && mCallback.mCurrentControllerInfo != null) {
@@ -909,9 +905,7 @@ public final class MediaSession {
         private final int mUid;
         private final ISessionController mBinder;
 
-        /**
-         * @hide
-         */
+        @Hide
         public Token(int uid, ISessionController binder) {
             mUid = uid;
             mBinder = binder;
@@ -969,8 +963,8 @@ public final class MediaSession {
 
         /**
          * Gets the controller binder in this token.
-         * @hide
          */
+        @Hide
         public ISessionController getBinder() {
             return mBinder;
         }
@@ -1336,9 +1330,7 @@ public final class MediaSession {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static class CallbackStub extends ISessionCallback.Stub {
         private WeakReference<MediaSession> mMediaSession;
 

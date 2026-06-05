@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.SystemServiceRegistry;
 import android.content.Context;
@@ -32,9 +33,8 @@ import java.util.Objects;
  * MEDIA_SESSION_SERVICE is moved onto com.android.media apex.
  * Once that's done, we can move the code that registers the service onto the
  * MediaFrameworkInitializer class on the apex.
- *
- * @hide
  */
+@Hide
 public class MediaFrameworkPlatformInitializer {
     private MediaFrameworkPlatformInitializer() {
     }
@@ -56,7 +56,7 @@ public class MediaFrameworkPlatformInitializer {
         sMediaServiceManager = Objects.requireNonNull(mediaServiceManager);
     }
 
-    /** @hide */
+    @Hide
     public static MediaServiceManager getMediaServiceManager() {
         return sMediaServiceManager;
     }

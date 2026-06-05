@@ -17,13 +17,12 @@
 
 package android.media.effect.effects;
 
+import android.annotation.Hide;
 import android.media.effect.EffectContext;
 import android.media.effect.SingleFilterEffect;
 import android.filterpacks.imageproc.BrightnessFilter;
 
-/**
- * @hide
- */
+@Hide
 public class BrightnessEffect extends SingleFilterEffect {
     public BrightnessEffect(EffectContext context, String name) {
         super(context, name, BrightnessFilter.class, "image", "image");

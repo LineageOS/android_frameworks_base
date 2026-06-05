@@ -17,13 +17,12 @@
 
 package android.media.effect.effects;
 
+import android.annotation.Hide;
 import android.media.effect.EffectContext;
 import android.media.effect.SingleFilterEffect;
 import android.filterpacks.imageproc.DuotoneFilter;
 
-/**
- * @hide
- */
+@Hide
 public class DuotoneEffect extends SingleFilterEffect {
     public DuotoneEffect(EffectContext context, String name) {
         super(context, name, DuotoneFilter.class, "image", "image");

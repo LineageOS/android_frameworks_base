@@ -16,6 +16,7 @@
 
 package android.media.metrics;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemService;
 import android.content.Context;
@@ -40,9 +41,7 @@ public final class MediaMetricsManager {
     private IMediaMetricsManager mService;
     private int mUserId;
 
-    /**
-     * @hide
-     */
+    @Hide
     public MediaMetricsManager(IMediaMetricsManager service, int userId) {
         mService = service;
         mUserId = userId;
@@ -50,8 +49,8 @@ public final class MediaMetricsManager {
 
     /**
      * Reports playback metrics.
-     * @hide
      */
+    @Hide
     public void reportPlaybackMetrics(@NonNull String sessionId, PlaybackMetrics event) {
         try {
             ReportedPlaybackMetrics reportable = event.toReportable();
@@ -61,10 +60,11 @@ public final class MediaMetricsManager {
             throw e.rethrowFromSystemServer();
         }
     }
+
     /**
      * Reports bundle metrics.
-     * @hide
      */
+    @Hide
     public void reportBundleMetrics(@NonNull String sessionId, PersistableBundle metrics) {
         try {
             mService.reportBundleMetrics(sessionId, metrics, mUserId);
@@ -72,10 +72,11 @@ public final class MediaMetricsManager {
             throw e.rethrowFromSystemServer();
         }
     }
+
     /**
      * Reports network event.
-     * @hide
      */
+    @Hide
     public void reportNetworkEvent(@NonNull String sessionId, NetworkEvent event) {
         try {
             ReportedNetworkEvent reportable = new ReportedNetworkEvent();
@@ -90,8 +91,8 @@ public final class MediaMetricsManager {
 
     /**
      * Reports playback state event.
-     * @hide
      */
+    @Hide
     public void reportPlaybackStateEvent(@NonNull String sessionId, PlaybackStateEvent event) {
         try {
             ReportedPlaybackStateEvent reportable = new ReportedPlaybackStateEvent();
@@ -106,8 +107,8 @@ public final class MediaMetricsManager {
 
     /**
      * Reports track change event.
-     * @hide
      */
+    @Hide
     public void reportTrackChangeEvent(@NonNull String sessionId, TrackChangeEvent event) {
         try {
             ReportedTrackChangeEvent reportable = event.toReportable();
@@ -202,8 +203,8 @@ public final class MediaMetricsManager {
 
     /**
      * Reports error event.
-     * @hide
      */
+    @Hide
     public void reportPlaybackErrorEvent(@NonNull String sessionId, PlaybackErrorEvent event) {
         try {
             ReportedPlaybackErrorEvent reportable = new ReportedPlaybackErrorEvent();
@@ -221,9 +222,8 @@ public final class MediaMetricsManager {
 
     /**
      * Reports the event of an editing session ending.
-     *
-     * @hide
      */
+    @Hide
     public void reportEditingEndedEvent(
             @NonNull String sessionId, EditingEndedEvent event) {
         try {

@@ -15,6 +15,8 @@
  */
 
 package android.media;
+import android.annotation.Hide;
+
 
 /**
  * Base class for MediaDrm exceptions
@@ -24,9 +26,7 @@ public class MediaDrmException extends Exception implements MediaDrmThrowable {
         this(detailMessage, 0, 0, 0);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public MediaDrmException(String message, int vendorError, int oemError, int errorContext) {
         super(message);
         mVendorError = vendorError;

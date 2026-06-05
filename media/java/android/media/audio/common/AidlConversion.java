@@ -16,6 +16,7 @@
 
 package android.media.audio.common;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.media.AudioDescriptor;
 import android.media.AudioDeviceAttributes;
@@ -53,9 +54,8 @@ import java.util.stream.Collectors;
  * In general, there is a 1:1 mapping between AIDL and framework
  * types, and a failure to convert a value indicates a programming
  * error. Thus, the conversion functions may throw an IllegalArgumentException.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting
 public class AidlConversion {
     /** Convert from AIDL AudioChannelLayout to legacy audio_channel_mask_t. */

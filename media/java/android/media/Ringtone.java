@@ -19,6 +19,7 @@ package android.media;
 import static android.media.Utils.parseVibrationEffect;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -116,7 +117,7 @@ public class Ringtone {
     private VibrationEffect mVibrationEffect;
     private boolean mIsVibrating;
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public Ringtone(Context context, boolean allowRemote) {
         mContext = context;
@@ -170,8 +171,8 @@ public class Ringtone {
     /**
      * Same as {@link #setAudioAttributes(AudioAttributes)} except this one does not create
      * the media player.
-     * @hide
      */
+    @Hide
     public void setAudioAttributesField(@Nullable AudioAttributes attributes) {
         if (attributes == null) {
             throw new IllegalArgumentException("Invalid null AudioAttributes for Ringtone");
@@ -199,9 +200,8 @@ public class Ringtone {
 
     /**
      * Sets the preferred device of the ringtong playback to the built-in device.
-     *
-     * @hide
      */
+    @Hide
     public boolean preferBuiltinDevice(boolean enable) {
         mPreferBuiltinDevice = enable;
         if (mLocalPlayer == null) {
@@ -214,8 +214,8 @@ public class Ringtone {
      * Creates a local media player for the ringtone using currently set attributes.
      * @return true if media player creation succeeded or is deferred,
      * false if it did not succeed and can't be tried remotely.
-     * @hide
      */
+    @Hide
     public boolean createLocalMediaPlayer() {
         Trace.beginSection("createLocalMediaPlayer");
         if (mUri == null) {
@@ -282,8 +282,8 @@ public class Ringtone {
 
     /**
      * Returns whether a local player has been created for this ringtone.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public boolean hasLocalPlayer() {
         return mLocalPlayer != null;
@@ -408,9 +408,7 @@ public class Ringtone {
         return mTitle = getTitle(context, mUri, true /*followSettingsUri*/, mAllowRemote);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static String getTitle(
             Context context, Uri uri, boolean followSettingsUri, boolean allowRemote) {
         ContentResolver res = context.getContentResolver();
@@ -481,17 +479,14 @@ public class Ringtone {
     /**
      * Set {@link Uri} to be used for ringtone playback.
      * {@link IRingtonePlayer}.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void setUri(Uri uri) {
         setUri(uri, null);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setVolumeShaperConfig(@Nullable VolumeShaper.Configuration volumeShaperConfig) {
         mVolumeShaperConfig = volumeShaperConfig;
     }
@@ -500,9 +495,8 @@ public class Ringtone {
      * Set {@link Uri} to be used for ringtone playback. Attempts to open
      * locally, otherwise will delegate playback to remote
      * {@link IRingtonePlayer}. Add {@link VolumeShaper} if required.
-     *
-     * @hide
      */
+    @Hide
     public void setUri(Uri uri, @Nullable VolumeShaper.Configuration volumeShaperConfig) {
         mVolumeShaperConfig = volumeShaperConfig;
         mUri = uri;
@@ -521,14 +515,14 @@ public class Ringtone {
 
     /**
      * Returns the {@link VibrationEffect} has been created for this ringtone.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public VibrationEffect getVibrationEffect() {
         return mVibrationEffect;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public Uri getUri() {
         return mUri;
@@ -581,7 +575,7 @@ public class Ringtone {
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public VibrationStatsWriter getVibrationStatsWriter() {
         return VibrationStatsWriter.getInstance(mContext);

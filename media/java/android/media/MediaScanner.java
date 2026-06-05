@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ContentValues;
 import android.content.Context;
@@ -24,13 +25,13 @@ import android.os.Build;
 import android.os.RemoteException;
 
 /**
- * @hide
  * @deprecated this media scanner has served faithfully for many years, but it's
  *             become tedious to test and maintain, mainly due to the way it
  *             weaves obscurely between managed and native code. It's been
  *             replaced by {@code ModernMediaScanner} in the
  *             {@code MediaProvider} package.
  */
+@Hide
 @Deprecated
 public class MediaScanner implements AutoCloseable {
     @Deprecated

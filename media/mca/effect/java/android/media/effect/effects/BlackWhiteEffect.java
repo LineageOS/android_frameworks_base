@@ -17,13 +17,12 @@
 
 package android.media.effect.effects;
 
+import android.annotation.Hide;
 import android.media.effect.EffectContext;
 import android.media.effect.SingleFilterEffect;
 import android.filterpacks.imageproc.BlackWhiteFilter;
 
-/**
- * @hide
- */
+@Hide
 public class BlackWhiteEffect extends SingleFilterEffect {
     public BlackWhiteEffect(EffectContext context, String name) {
         super(context, name, BlackWhiteFilter.class, "image", "image");

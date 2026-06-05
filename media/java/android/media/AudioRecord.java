@@ -25,6 +25,7 @@ import static android.media.audio.Flags.FLAG_ROUTED_DEVICE_IDS;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -164,10 +165,10 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
 
     private final static String TAG = "android.media.AudioRecord";
 
-    /** @hide */
+    @Hide
     public final static String SUBMIX_FIXED_VOLUME = "fixedVolume";
 
-    /** @hide */
+    @Hide
     @IntDef({
         READ_BLOCKING,
         READ_NON_BLOCKING
@@ -364,7 +365,6 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
     }
 
     /**
-     * @hide
      * Class constructor with {@link AudioAttributes} and {@link AudioFormat}.
      * @param attributes a non-null {@link AudioAttributes} instance. Use
      *     {@link AudioAttributes.Builder#setCapturePreset(int)} for configuring the audio
@@ -386,6 +386,7 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
      * @param halInputFlags Bitfield indexed by {@link AudioInputFlags} which is passed to the HAL.
      * @throws IllegalArgumentException
      */
+    @Hide
     private AudioRecord(AudioAttributes attributes, AudioFormat format, int bufferSizeInBytes,
             int sessionId, @Nullable Context context,
             int maxSharedAudioHistoryMs, int halInputFlags) throws IllegalArgumentException {
@@ -518,9 +519,7 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
         mAudioCapturePolicy = audioPolicy;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     /* package */ void deferred_connect(long  nativeRecordInJavaObj) {
         if (mState != STATE_INITIALIZED) {
             int[] session = {0};
@@ -555,7 +554,7 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
         }
     }
 
-    /** @hide */
+    @Hide
     public AudioAttributes getAudioAttributes() {
         return mAudioAttributes;
     }
@@ -674,9 +673,9 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
         }
 
         /**
-         * @hide
          * Internal accessor function for getting the AudioAttributes from an AudioRecord.Builder.
          */
+        @Hide
         public @Nullable AudioAttributes getAudioAttributes() {
             return mAttributes;
         }
@@ -811,7 +810,6 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
         }
 
         /**
-         * @hide
          * Sets the {@link AudioRecord} call redirection mode.
          * Used when creating an AudioRecord to extract audio from call downlink path. The mode
          * indicates if the call is a PSTN call or a VoIP call in which case a dynamic audio
@@ -824,6 +822,7 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
          * @return the same Builder instance.
          * @throws IllegalArgumentException if {@code callRedirectionMode} is not valid.
          */
+        @Hide
         public @NonNull Builder setCallRedirectionMode(
                 @AudioManager.CallRedirectionMode int callRedirectionMode) {
             switch (callRedirectionMode) {
@@ -2297,9 +2296,8 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
     //---------------------------------------------------------
     // Implementation of AudioRecordingMonitorClient interface
     //--------------------
-    /**
-     * @hide
-     */
+
+    @Hide
     public int getPortId() {
         if (mNativeAudioRecordHandle == 0) {
             return 0;
@@ -2498,9 +2496,7 @@ public class AudioRecord implements AudioRouting, MicrophoneDirection,
     // TODO remove: implementation calls directly into implementation of native_release()
     private native void native_finalize();
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public native final void native_release();
 

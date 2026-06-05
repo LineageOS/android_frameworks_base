@@ -20,6 +20,7 @@ import static android.annotation.SystemApi.Client.MODULE_LIBRARIES;
 import static android.media.AudioManager.AudioMode;
 import static android.media.audio.Flags.FLAG_FUSED_TELECOM_ROUTE_API;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -75,7 +76,7 @@ public final class AudioModeSession implements AutoCloseable {
     public static final class AudioRoute {
         private final IAudioModeSession.Route mRoute;
 
-        /** @hide */
+        @Hide
         /* package */ AudioRoute(@NonNull IAudioModeSession.Route route) {
             mRoute = route;
         }
@@ -196,7 +197,7 @@ public final class AudioModeSession implements AutoCloseable {
      */
     public static final int ROUTING_RESULT_TIMED_OUT = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "ROUTING_RESULT_" }, value = {
             ROUTING_RESULT_SUCCESSFUL,
             ROUTING_RESULT_FAILED,
@@ -217,7 +218,7 @@ public final class AudioModeSession implements AutoCloseable {
             mParcelable = parcelable;
         }
 
-        /** @hide */
+        @Hide
         public AudioModeSessionRequest getParcelable() {
             return mParcelable;
         }
@@ -436,7 +437,7 @@ public final class AudioModeSession implements AutoCloseable {
         void onRoutingResult(int requestId, @Nullable AudioRoute route, @RoutingResult int status);
     }
 
-    /** @hide */
+    @Hide
     public AudioModeSession(@NonNull IAudioModeSession session) {
         mSession = session;
     }

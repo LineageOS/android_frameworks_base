@@ -22,6 +22,7 @@ import static android.media.audio.Flags.FLAG_MUTED_BY_PORT_VOLUME_API;
 import static android.media.audio.Flags.FLAG_ROUTED_DEVICE_IDS;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -54,13 +55,16 @@ public final class AudioPlaybackConfiguration implements Parcelable {
 
     private static final boolean DEBUG = false;
 
-    /** @hide */
+    @Hide
     public static final int PLAYER_PIID_INVALID = -1;
-    /** @hide */
+
+    @Hide
     public static final int PLAYER_UPID_INVALID = -1;
-    /** @hide */
+
+    @Hide
     public static final int PLAYER_DEVICEID_INVALID = 0;
-    /** @hide */
+
+    @Hide
     public static final int[] PLAYER_DEVICEIDS_INVALID = new int[0];
 
     // information about the implementation
@@ -108,23 +112,23 @@ public final class AudioPlaybackConfiguration implements Parcelable {
     public static final int PLAYER_TYPE_AAUDIO = 13;
 
     /**
-     * @hide
      * Player backed a hardware source, whose state is visible in the Android audio policy manager.
      * Note this type is not in System API so it will not be returned in public API calls
      */
+    @Hide
     // TODO unhide for SystemApi, update getPlayerType()
     public static final int PLAYER_TYPE_HW_SOURCE = 14;
 
     /**
-     * @hide
      * Player is a proxy for an audio player whose audio and state doesn't go through the Android
      * audio framework.
      * Note this type is not in System API so it will not be returned in public API calls
      */
+    @Hide
     // TODO unhide for SystemApi, update getPlayerType()
     public static final int PLAYER_TYPE_EXTERNAL_PROXY = 15;
 
-    /** @hide */
+    @Hide
     @IntDef({
         PLAYER_TYPE_UNKNOWN,
         PLAYER_TYPE_JAM_AUDIOTRACK,
@@ -171,28 +175,32 @@ public final class AudioPlaybackConfiguration implements Parcelable {
      */
     @SystemApi
     public static final int PLAYER_STATE_STOPPED = 4;
+
     /**
-     * @hide
      * The state used to update device id, does not actually change the state of the player
      */
+    @Hide
     public static final int PLAYER_UPDATE_DEVICE_ID = 5;
+
     /**
-     * @hide
      * The state used to update port id, does not actually change the state of the player
      */
+    @Hide
     public static final int PLAYER_UPDATE_PORT_ID = 6;
+
     /**
-     * @hide
      * Used to update the mute state of a player through its port id
      */
+    @Hide
     public static final int PLAYER_UPDATE_MUTED = 7;
+
     /**
-     * @hide
      * Used to update the spatialization status and format of a player through its port id
      */
+    @Hide
     public static final int PLAYER_UPDATE_FORMAT = 8;
 
-    /** @hide */
+    @Hide
     @IntDef({
         PLAYER_STATE_UNKNOWN,
         PLAYER_STATE_RELEASED,
@@ -208,7 +216,7 @@ public final class AudioPlaybackConfiguration implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface PlayerState {}
 
-    /** @hide */
+    @Hide
     public static String playerStateToString(@PlayerState int state) {
         switch (state) {
             case PLAYER_STATE_UNKNOWN: return "PLAYER_STATE_UNKNOWN";
@@ -227,31 +235,34 @@ public final class AudioPlaybackConfiguration implements Parcelable {
     }
 
     /**
-     * @hide
      * Used to update the spatialization status of a player through its port ID. Must be kept in
      * sync with frameworks/native/include/audiomanager/AudioManager.h
      */
+    @Hide
     public static final String EXTRA_PLAYER_EVENT_SPATIALIZED =
             "android.media.extra.PLAYER_EVENT_SPATIALIZED";
+
     /**
-     * @hide
      * Used to update the sample rate of a player through its port ID. Must be kept in sync with
      * frameworks/native/include/audiomanager/AudioManager.h
      */
+    @Hide
     public static final String EXTRA_PLAYER_EVENT_SAMPLE_RATE =
             "android.media.extra.PLAYER_EVENT_SAMPLE_RATE";
+
     /**
-     * @hide
      * Used to update the channel mask of a player through its port ID. Must be kept in sync with
      * frameworks/native/include/audiomanager/AudioManager.h
      */
+    @Hide
     public static final String EXTRA_PLAYER_EVENT_CHANNEL_MASK =
             "android.media.extra.PLAYER_EVENT_CHANNEL_MASK";
+
     /**
-     * @hide
      * Used to update the mute state of a player through its port ID. Must be kept in sync with
      * frameworks/native/include/audiomanager/AudioManager.h
      */
+    @Hide
     public static final String EXTRA_PLAYER_EVENT_MUTE =
             "android.media.extra.PLAYER_EVENT_MUTE";
 
@@ -327,7 +338,7 @@ public final class AudioPlaybackConfiguration implements Parcelable {
     @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_ROUTING)
     public static final int MUTED_BY_OP_CONTROL_AUDIO = (1 << 7);
 
-    /** @hide */
+    @Hide
     @IntDef(
             flag = true,
             value = {MUTED_BY_MASTER, MUTED_BY_STREAM_VOLUME, MUTED_BY_STREAM_MUTED,
@@ -370,9 +381,7 @@ public final class AudioPlaybackConfiguration implements Parcelable {
         mIPlayerShell = null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public AudioPlaybackConfiguration(PlayerBase.PlayerIdCard pic, int piid, int uid, int pid) {
         if (DEBUG) {
             Log.d(TAG, "new: piid=" + piid + " iplayer=" + pic.mIPlayer
@@ -395,9 +404,7 @@ public final class AudioPlaybackConfiguration implements Parcelable {
         mFormatInfo = FormatInfo.DEFAULT;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void init() {
         synchronized (this) {
             if (mIPlayerShell != null) {
@@ -419,12 +426,13 @@ public final class AudioPlaybackConfiguration implements Parcelable {
     }
     // Note that this method is called server side, so no "privileged" information is ever sent
     // to a client that is not supposed to have access to it.
+
     /**
-     * @hide
      * Creates a copy of the playback configuration that is stripped of any data enabling
      * identification of which application it is associated with ("anonymized").
      * @param in the instance to copy from
      */
+    @Hide
     public static AudioPlaybackConfiguration anonymizedCopy(AudioPlaybackConfiguration in) {
         final AudioPlaybackConfiguration anonymCopy = new AudioPlaybackConfiguration(in.mPlayerIId);
         anonymCopy.mPlayerState = in.mPlayerState;
@@ -654,9 +662,9 @@ public final class AudioPlaybackConfiguration implements Parcelable {
     }
 
     /**
-     * @hide
      * @return the IPlayer interface for the associated player
      */
+    @Hide
     IPlayer getIPlayer() {
         final IPlayerShell ips;
         synchronized (this) {
@@ -666,10 +674,10 @@ public final class AudioPlaybackConfiguration implements Parcelable {
     }
 
     /**
-     * @hide
      * Handle a change of audio attributes
      * @param attr
      */
+    @Hide
     public boolean handleAudioAttributesEvent(@NonNull AudioAttributes attr) {
         final boolean changed = !attr.equals(mPlayerAttr);
         mPlayerAttr = attr;
@@ -677,10 +685,10 @@ public final class AudioPlaybackConfiguration implements Parcelable {
     }
 
     /**
-     * @hide
      * Handle a change of audio session ID
      * @param sessionId the audio session ID
      */
+    @Hide
     public boolean handleSessionIdEvent(int sessionId) {
         synchronized (mUpdateablePropLock) {
             final boolean changed = sessionId != mSessionId;
@@ -690,11 +698,11 @@ public final class AudioPlaybackConfiguration implements Parcelable {
     }
 
     /**
-     * @hide
      * Handle a change of the muted state
      * @param mutedState the mute reason as a combination of {@link PlayerMuteEvent} flags
      * @return true if the state changed, false otherwise
      */
+    @Hide
     public boolean handleMutedEvent(@PlayerMuteEvent int mutedState) {
         synchronized (mUpdateablePropLock) {
             final boolean changed = mMutedState != mutedState;
@@ -704,11 +712,11 @@ public final class AudioPlaybackConfiguration implements Parcelable {
     }
 
     /**
-     * @hide
      * Handle a change of playback format
      * @param fi the latest format information
      * @return true if the format changed, false otherwise
      */
+    @Hide
     public boolean handleFormatEvent(@NonNull FormatInfo fi) {
         synchronized (mUpdateablePropLock) {
             final boolean changed = !mFormatInfo.equals(fi);
@@ -718,7 +726,6 @@ public final class AudioPlaybackConfiguration implements Parcelable {
     }
 
     /**
-     * @hide
      * Handle a player state change
      * @param event
      * @param deviceIds an array of device ids. This can be empty.
@@ -729,6 +736,7 @@ public final class AudioPlaybackConfiguration implements Parcelable {
      * <br>devices change in the middle of playback.
      * @return true if the state changed, false otherwise
      */
+    @Hide
     public boolean handleStateEvent(int event, int[] deviceIds) {
         boolean changed = false;
         synchronized (mUpdateablePropLock) {
@@ -753,11 +761,13 @@ public final class AudioPlaybackConfiguration implements Parcelable {
     }
 
     // To report IPlayer death from death recipient
-    /** @hide */
+
+    @Hide
     public interface PlayerDeathMonitor {
         public void playerDeath(int piid);
     }
-    /** @hide */
+
+    @Hide
     public static PlayerDeathMonitor sPlayerDeathMonitor;
 
     private void playerDied() {
@@ -797,10 +807,10 @@ public final class AudioPlaybackConfiguration implements Parcelable {
     }
 
     /**
-     * @hide
      * For AudioService dump
      * @param pw
      */
+    @Hide
     public void dump(PrintWriter pw) {
         pw.println("  " + this);
     }
@@ -984,9 +994,9 @@ public final class AudioPlaybackConfiguration implements Parcelable {
     //=====================================================================
 
     /**
-     * @hide
      * Class to store sample rate, channel mask, and spatialization status
      */
+    @Hide
     public static final class FormatInfo implements Parcelable {
         static final FormatInfo DEFAULT = new FormatInfo(
                 /*spatialized*/ false, /*channel mask*/ 0, /*sample rate*/ 0);
@@ -1057,7 +1067,7 @@ public final class AudioPlaybackConfiguration implements Parcelable {
     //=====================================================================
     // Utilities
 
-    /** @hide */
+    @Hide
     public static String toLogFriendlyPlayerType(int type) {
         switch (type) {
             case PLAYER_TYPE_UNKNOWN: return "unknown";
@@ -1076,7 +1086,7 @@ public final class AudioPlaybackConfiguration implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static String toLogFriendlyPlayerState(int state) {
         switch (state) {
             case PLAYER_STATE_UNKNOWN: return "unknown";

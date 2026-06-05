@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.Canvas;
 import android.media.MediaPlayer.TrackInfo;
@@ -33,9 +34,8 @@ import java.util.Vector;
 /**
  * A subtitle track abstract base class that is responsible for parsing and displaying
  * an instance of a particular type of subtitle.
- *
- * @hide
  */
+@Hide
 public abstract class SubtitleTrack implements MediaTimeProvider.OnMediaTimeListener {
     private static final String TAG = "SubtitleTrack";
     private long mLastUpdateTimeMs;
@@ -43,22 +43,37 @@ public abstract class SubtitleTrack implements MediaTimeProvider.OnMediaTimeList
 
     private Runnable mRunnable;
 
-    /** @hide TODO private */
+    /**
+     * TODO private
+     */
+    @Hide
     final protected LongSparseArray<Run> mRunsByEndTime = new LongSparseArray<Run>();
-    /** @hide TODO private */
+
+    /**
+     * TODO private
+     */
+    @Hide
     final protected LongSparseArray<Run> mRunsByID = new LongSparseArray<Run>();
 
-    /** @hide TODO private */
+    /**
+     * TODO private
+     */
+    @Hide
     protected CueList mCues;
-    /** @hide TODO private */
+
+    /**
+     * TODO private
+     */
+    @Hide
     final protected Vector<Cue> mActiveCues = new Vector<Cue>();
-    /** @hide */
+
+    @Hide
     protected boolean mVisible;
 
-    /** @hide */
+    @Hide
     public boolean DEBUG = false;
 
-    /** @hide */
+    @Hide
     protected Handler mHandler = new Handler();
 
     private MediaFormat mFormat;
@@ -70,7 +85,7 @@ public abstract class SubtitleTrack implements MediaTimeProvider.OnMediaTimeList
         mLastTimeMs = -1;
     }
 
-    /** @hide */
+    @Hide
     public final MediaFormat getFormat() {
         return mFormat;
     }
@@ -120,12 +135,11 @@ public abstract class SubtitleTrack implements MediaTimeProvider.OnMediaTimeList
     /**
      * Called when the active cues have changed, and the contents of the subtitle
      * view should be updated.
-     *
-     * @hide
      */
+    @Hide
     public abstract void updateView(Vector<Cue> activeCues);
 
-    /** @hide */
+    @Hide
     protected synchronized void updateActiveCues(boolean rebuild, long timeMs) {
         // out-of-order times mean seeking or new active cues being added
         // (during their own timespan)
@@ -201,14 +215,14 @@ public abstract class SubtitleTrack implements MediaTimeProvider.OnMediaTimeList
         mLastTimeMs = timeMs;
     }
 
-    /** @hide */
+    @Hide
     protected synchronized void clearActiveCues() {
         if (DEBUG) Log.v(TAG, "Clearing " + mActiveCues.size() + " active cues");
         mActiveCues.clear();
         mLastUpdateTimeMs = -1;
     }
 
-    /** @hide */
+    @Hide
     protected void scheduleTimedEvents() {
         /* get times for the next event */
         if (mTimeProvider != null) {
@@ -221,9 +235,7 @@ public abstract class SubtitleTrack implements MediaTimeProvider.OnMediaTimeList
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void onTimedEvent(long timeUs) {
         if (DEBUG) Log.d(TAG, "onTimedEvent " + timeUs);
@@ -236,9 +248,7 @@ public abstract class SubtitleTrack implements MediaTimeProvider.OnMediaTimeList
         scheduleTimedEvents();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void onSeek(long timeUs) {
         if (DEBUG) Log.d(TAG, "onSeek " + timeUs);
@@ -251,9 +261,7 @@ public abstract class SubtitleTrack implements MediaTimeProvider.OnMediaTimeList
         scheduleTimedEvents();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void onStop() {
         synchronized (this) {
@@ -268,10 +276,10 @@ public abstract class SubtitleTrack implements MediaTimeProvider.OnMediaTimeList
         }
     }
 
-    /** @hide */
+    @Hide
     protected MediaTimeProvider mTimeProvider;
 
-    /** @hide */
+    @Hide
     public void show() {
         if (mVisible) {
             return;
@@ -287,7 +295,7 @@ public abstract class SubtitleTrack implements MediaTimeProvider.OnMediaTimeList
         }
     }
 
-    /** @hide */
+    @Hide
     public void hide() {
         if (!mVisible) {
             return;
@@ -303,7 +311,7 @@ public abstract class SubtitleTrack implements MediaTimeProvider.OnMediaTimeList
         mVisible = false;
     }
 
-    /** @hide */
+    @Hide
     protected synchronized boolean addCue(Cue cue) {
         mCues.add(cue);
 
@@ -378,7 +386,7 @@ public abstract class SubtitleTrack implements MediaTimeProvider.OnMediaTimeList
         return false;
     }
 
-    /** @hide */
+    @Hide
     public synchronized void setTimeProvider(MediaTimeProvider timeProvider) {
         if (mTimeProvider == timeProvider) {
             return;
@@ -393,7 +401,7 @@ public abstract class SubtitleTrack implements MediaTimeProvider.OnMediaTimeList
     }
 
 
-    /** @hide */
+    @Hide
     static class CueList {
         private static final String TAG = "CueList";
         // simplistic, inefficient implementation
@@ -578,20 +586,23 @@ public abstract class SubtitleTrack implements MediaTimeProvider.OnMediaTimeList
         }
     }
 
-    /** @hide */
+    @Hide
     public static class Cue {
         public long mStartTimeMs;
         public long mEndTimeMs;
         public long[] mInnerTimesMs;
         public long mRunID;
 
-        /** @hide */
+        @Hide
         public Cue mNextInRun;
 
         public void onTime(long timeMs) { }
     }
 
-    /** @hide update mRunsByEndTime (with default end time) */
+    /**
+     * update mRunsByEndTime (with default end time)
+     */
+    @Hide
     protected void finishedRun(long runID) {
         if (runID != 0 && runID != ~0) {
             Run run = mRunsByID.get(runID);
@@ -601,7 +612,10 @@ public abstract class SubtitleTrack implements MediaTimeProvider.OnMediaTimeList
         }
     }
 
-    /** @hide update mRunsByEndTime with given end time */
+    /**
+     * update mRunsByEndTime with given end time
+     */
+    @Hide
     public void setRunDiscardTimeMs(long runID, long timeMs) {
         if (runID != 0 && runID != ~0) {
             Run run = mRunsByID.get(runID);
@@ -612,7 +626,10 @@ public abstract class SubtitleTrack implements MediaTimeProvider.OnMediaTimeList
         }
     }
 
-    /** @hide whether this is a text track who fires events instead getting rendered */
+    /**
+     * whether this is a text track who fires events instead getting rendered
+     */
+    @Hide
     public int getTrackType() {
         return getRenderingWidget() == null
                 ? TrackInfo.MEDIA_TRACK_TYPE_TIMEDTEXT
@@ -620,7 +637,7 @@ public abstract class SubtitleTrack implements MediaTimeProvider.OnMediaTimeList
     }
 
 
-    /** @hide */
+    @Hide
     private static class Run {
         public Cue mFirstCue;
         public Run mNextRunAtEndTimeMs;

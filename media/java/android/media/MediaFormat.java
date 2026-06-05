@@ -31,6 +31,7 @@ import static android.media.tv.flags.Flags.FLAG_APPLY_PICTURE_PROFILES;
 import static com.android.media.codec.flags.Flags.FLAG_CODEC_IMPORTANCE;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -568,8 +569,8 @@ public final class MediaFormat {
      * A key describing the max bitrate in bits/sec.
      * This is usually over a one-second sliding window (e.g. over any window of one second).
      * The associated value is an integer
-     * @hide
      */
+    @Hide
     public static final String KEY_MAX_BIT_RATE = "max-bitrate";
 
     /**
@@ -1465,7 +1466,7 @@ public final class MediaFormat {
      */
     public static final int VIDEO_ENCODING_STATISTICS_LEVEL_1 = 1;
 
-    /** @hide */
+    @Hide
     @IntDef({
         VIDEO_ENCODING_STATISTICS_LEVEL_NONE,
         VIDEO_ENCODING_STATISTICS_LEVEL_1,
@@ -1504,7 +1505,7 @@ public final class MediaFormat {
     /** Picture Type is B Frame. */
     public static final int PICTURE_TYPE_B = 3;
 
-    /** @hide */
+    @Hide
     @IntDef({
         PICTURE_TYPE_UNKNOWN,
         PICTURE_TYPE_I,
@@ -1527,11 +1528,10 @@ public final class MediaFormat {
      * A key describing the audio hardware sync ID of the AudioTrack associated
      * to a tunneled video codec. The associated value is an integer.
      *
-     * @hide
-     *
      * @see MediaCodecInfo.CodecCapabilities#FEATURE_TunneledPlayback
      * @see AudioManager#getAudioHwSyncForSession
      */
+    @Hide
     public static final String KEY_AUDIO_HW_SYNC = "audio-hw-sync";
 
     /**
@@ -1574,7 +1574,7 @@ public final class MediaFormat {
      */
     public static final String KEY_HAPTIC_CHANNEL_COUNT = "haptic-channel-count";
 
-    /** @hide */
+    @Hide
     public static final String KEY_IS_TIMED_TEXT = "is-timed-text";
 
     // The following color aspect values must be in sync with the ones in HardwareAPI.h.
@@ -1599,7 +1599,7 @@ public final class MediaFormat {
     /** BT.2020 color chromaticity coordinates with KR = 0.2627, KB = 0.0593. */
     public static final int COLOR_STANDARD_BT2020 = 6;
 
-    /** @hide */
+    @Hide
     @IntDef({
         COLOR_STANDARD_BT709,
         COLOR_STANDARD_BT601_PAL,
@@ -1631,7 +1631,7 @@ public final class MediaFormat {
     /** ARIB STD-B67 hybrid-log-gamma transfer function. This is used by some HDR video content. */
     public static final int COLOR_TRANSFER_HLG = 7;
 
-    /** @hide */
+    @Hide
     @IntDef({
         COLOR_TRANSFER_LINEAR,
         COLOR_TRANSFER_SDR_VIDEO,
@@ -1657,7 +1657,7 @@ public final class MediaFormat {
     /** Full range. Y, Cr and Cb component values range from 0 to 255 for 8-bit content. */
     public static final int COLOR_RANGE_FULL = 1;
 
-    /** @hide */
+    @Hide
     @IntDef({
         COLOR_RANGE_LIMITED,
         COLOR_RANGE_FULL,
@@ -1748,8 +1748,8 @@ public final class MediaFormat {
      * access system, regardless of the presence of a valid {@link MediaCas} object.
      * <p>
      * The associated value is an integer.
-     * @hide
      */
+    @Hide
     public static final String KEY_CA_SYSTEM_ID = "ca-system-id";
 
     /**
@@ -1759,8 +1759,8 @@ public final class MediaFormat {
      * access system, after it receives a valid {@link MediaCas} object.
      * <p>
      * The associated value is a ByteBuffer.
-     * @hide
      */
+    @Hide
     public static final String KEY_CA_SESSION_ID = "ca-session-id";
 
     /**
@@ -1770,8 +1770,8 @@ public final class MediaFormat {
      * access system, before it receives a valid {@link MediaCas} object.
      * <p>
      * The associated value is a ByteBuffer.
-     * @hide
      */
+    @Hide
     public static final String KEY_CA_PRIVATE_DATA = "ca-private-data";
 
     /**
@@ -1823,7 +1823,7 @@ public final class MediaFormat {
     @FlaggedApi(FLAG_CODEC_IMPORTANCE)
     public static final String KEY_IMPORTANCE = "importance";
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = {"FLAG_SECURITY_MODEL_"}, value = {
         FLAG_SECURITY_MODEL_SANDBOXED,
         FLAG_SECURITY_MODEL_MEMORY_SAFE,
@@ -1844,10 +1844,11 @@ public final class MediaFormat {
     @FlaggedApi(FLAG_IN_PROCESS_SW_AUDIO_CODEC)
     public static final int FLAG_SECURITY_MODEL_MEMORY_SAFE =
             (1 << MediaCodecInfo.SECURITY_MODEL_MEMORY_SAFE);
+
     /**
      * Flag for {@link MediaCodecInfo#SECURITY_MODEL_TRUSTED_CONTENT_ONLY}.
-     * @hide
      */
+    @Hide
     @FlaggedApi(FLAG_IN_PROCESS_SW_AUDIO_CODEC)
     public static final int FLAG_SECURITY_MODEL_TRUSTED_CONTENT_ONLY =
             (1 << MediaCodecInfo.SECURITY_MODEL_TRUSTED_CONTENT_ONLY);
@@ -2022,7 +2023,7 @@ public final class MediaFormat {
     public static final int TYPE_STRING = 4;
     public static final int TYPE_BYTE_BUFFER = 5;
 
-    /** @hide */
+    @Hide
     @IntDef({
         TYPE_NULL,
         TYPE_INTEGER,
@@ -2065,9 +2066,8 @@ public final class MediaFormat {
      * @see MediaCodecList#findDecoderForFormat
      * @see MediaCodecList#findEncoderForFormat
      * @see MediaCodecInfo.CodecCapabilities#isFormatSupported
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_FEATURE_ = "feature-";
 
     /**

@@ -17,6 +17,7 @@
 package android.media;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 
 /**
  * An immutable object that represents the linear correlation between the media time
@@ -80,11 +81,22 @@ public final class MediaTimestamp
         return clockRate;
     }
 
-    /** @hide - accessor shorthand */
+    /**
+     * - accessor shorthand
+     */
+    @Hide
     public final long mediaTimeUs;
-    /** @hide - accessor shorthand */
+
+    /**
+     * - accessor shorthand
+     */
+    @Hide
     public final long nanoTime;
-    /** @hide - accessor shorthand */
+
+    /**
+     * - accessor shorthand
+     */
+    @Hide
     public final float clockRate;
 
     /**
@@ -102,7 +114,7 @@ public final class MediaTimestamp
         this.clockRate = clockRate;
     }
 
-    /** @hide */
+    @Hide
     MediaTimestamp() {
         mediaTimeUs = 0;
         nanoTime = 0;

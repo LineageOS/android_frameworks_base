@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.IBinder;
@@ -29,7 +30,7 @@ import java.net.CookieStore;
 import java.net.HttpCookie;
 import java.util.List;
 
-/** @hide */
+@Hide
 public class MediaHTTPService extends IMediaHTTPService.Stub {
     private static final String TAG = "MediaHTTPService";
     @Nullable private List<HttpCookie> mCookies;

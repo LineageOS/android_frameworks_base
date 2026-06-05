@@ -15,12 +15,13 @@
  */
 
 package android.media.permission;
+import android.annotation.Hide;
+
 
 /**
  * An {@link AutoCloseable} that doesn't throw on {@link #close()}.
- *
- * @hide
  */
+@Hide
 public interface SafeCloseable extends AutoCloseable {
     @Override
     void close();
