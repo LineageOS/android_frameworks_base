@@ -370,8 +370,7 @@ constructor(
                                             lockAfterDelayInteractor.determineLockActionOnSleep(
                                                 wakefulnessModel.lastSleepReason,
                                                 wakefulnessModel.powerButtonLaunchGestureTriggered,
-                                                wakefulnessModel
-                                                    .asleepOrWakingFromPreviouslyEnteredDevice(),
+                                                wakefulnessModel.asleepFromPreviouslyEnteredDevice(),
                                             )
                                         if (lockAction.type == LockType.LOCK_IMMEDIATELY) {
                                             flowOf(LockImmediately(lockAction.reason))

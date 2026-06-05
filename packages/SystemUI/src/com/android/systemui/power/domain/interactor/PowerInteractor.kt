@@ -214,6 +214,8 @@ constructor(
             rawState = WakefulnessState.STARTING_TO_WAKE,
             lastWakeReason = WakeSleepReason.fromPowerManagerWakeReason(reason),
             powerButtonLaunchGestureTriggered = powerButtonLaunchGestureTriggered,
+            // We're no longer asleep, so this value is no longer valid. Clear it.
+            asleepFromPreviouslyEnteredDevice = false,
         )
     }
 
@@ -228,8 +230,9 @@ constructor(
     fun onFinishedWakingUp() {
         repository.updateWakefulness(
             rawState = WakefulnessState.AWAKE,
-            // No longer asleep or STARTING_TO_WAKE, clear this value.
-            asleepOrWakingFromPreviouslyEnteredDevice = false,
+            // No longer asleep, clear this value. This should have happened in onStartedWakingUp,
+            // but just to be safe, clear it anyway since it is a sensitive value.
+            asleepFromPreviouslyEnteredDevice = false,
         )
     }
 
@@ -246,7 +249,7 @@ constructor(
             rawState = WakefulnessState.STARTING_TO_SLEEP,
             lastSleepReason = WakeSleepReason.fromPowerManagerSleepReason(reason),
             powerButtonLaunchGestureTriggered = false,
-            asleepOrWakingFromPreviouslyEnteredDevice =
+            asleepFromPreviouslyEnteredDevice =
                 if (SceneContainerFlag.isEnabled) {
                     deviceEntryInteractor.get()?.isDeviceEntered?.value ?: false
                 } else {
@@ -283,42 +286,43 @@ constructor(
      *
      * If we're asleep, the sequence is as follows:
      * - First power button tap triggers onStartedWakingUp(gestureTriggered=false). The first tap of
-     *   a double-tap definitionally cannot trigger the double tap gesture because 1 < 2.
-     * - onFinishedWakingUp() is called. This method does not have a gestureTriggered param since
-     *   it's not possible to double tap the button fast enough to trigger the gesture between
-     *   onStarted/onFinishedWakingUp. asleepOrWakingFromPreviouslyEnteredDevice is cleared at this
-     *   point since we're fully awake, not 'asleep or waking'.
+     *   a double-tap definitionally cannot trigger the double tap gesture because 1 < 2. We clear
+     *   asleepFromPreviouslyEnteredDevice, since we are no longer asleep.
+     * - onFinishedWakingUp() is called. This method does not have a gestureTriggered param.
      * - The second tap triggers onCameraLaunchGestureDetected() and we emit a
      *   PowerButtonLaunchEvent.
      *
-     * Launches started while asleep will always be LAUNCH_FROM_NOT_ENTERED, and the value of
-     * asleepOrWakingFromPreviouslyEnteredDevice is not read in this sequence.
+     * Launches started while asleep will always be LAUNCH_FROM_NOT_ENTERED (since we're on the
+     * Lockscreen scene), and the value of asleepFromPreviouslyEnteredDevice is not read (only
+     * cleared) in this sequence. LAUNCH_FROM_NOT_ENTERED does not guarantee we will launch secure
+     * camera; if we can wakeDirectlyToGone, we'll end up launching insecure camera.
      *
      * If we're awake, the sequence is as follows:
      * - First power button tap triggers onStartedGoingToSleep().
-     * - Depending on the timing of the second tap, it triggers either:
+     * - onCameraLaunchGestureDetected() is immediately triggered upon the second tap. Here, we use
+     *   asleepFromPreviouslyEnteredDevice to determine whether the device was entered when the
+     *   gesture started, and emit the appropriate PowerButtonLaunchEvent.
+     * - Depending on the timing of the second tap, one of the following is called:
      *     - onFinishedGoingToSleep(gestureTriggered=true). This happens with a very fast tap.
-     *     - onStartedWakingUp(gestureTriggered=true). This happens with slower taps.
-     * - In either case, onCameraLaunchGestureDetected() is immediately triggered. Here, we use
-     *   asleepOrWakingFromPreviouslyEnteredDevice to determine whether the device was entered when
-     *   the gesture started, and emit the appropriate PowerButtonLaunchEvent.
-     * - onFinishedWakingUp() is called, which clears asleepOrWakingFromPreviouslyEnteredDevice.
+     *     - onStartedWakingUp(gestureTriggered=true). This happens with slower taps. Here, we clear
+     *       asleepFromPreviouslyEnteredDevice. Currently, the gestureTriggered params are not
+     *       actually used, since onCameraLaunchGestureDetected() arrives first.
      *
-     * For launches while awake, the second tap will always arrive prior to onFinishedWakingUp since
-     * the second tap is *why* we woke up in the first place. This is why it's safe to clear
-     * asleepOrWakingFromPreviouslyEnteredDevice in onFinishedWakingUp.
+     * For launches while awake, the second tap will always arrive prior to or alongside
+     * onStartedWakingUp since the second tap is *why* we woke up in the first place. This is why
+     * it's safe to clear asleepFromPreviouslyEnteredDevice in onStartedWakingUp.
      *
      * The tricky part here is that if we go to sleep from an entered device without triggering the
-     * power gesture, asleepOrWakingFromPreviouslyEnteredDevice will remain true the entire time we
-     * are asleep (until cleared in onFinishedWakingUp). This obviates the need to set a timeout for
-     * the double-tap duration and clear the value when that elapses (which would introduce all
-     * kinds of race conditions). It may seem like this would result in us going back to Gone if the
-     * power gesture is triggered we're asleep and this value remains true. However, a gesture
-     * started while asleep will always follow the "if we're asleep" path above, which does not use
-     * (and then clears) asleepOrWakingFromPreviouslyEnteredDevice.
+     * power gesture, asleepFromPreviouslyEnteredDevice will remain true the entire time we are
+     * asleep (until cleared in onStartedWakingUp). This obviates the need to set a timeout for the
+     * double-tap duration and clear the value when that elapses (which would introduce all kinds of
+     * race conditions). It may seem like this would result in us going back to Gone if the power
+     * gesture is triggered we're asleep and this value remains true. However, a gesture started
+     * while asleep will always follow the "if we're asleep" path above, which does not use (and
+     * then clears) asleepFromPreviouslyEnteredDevice.
      */
     private fun emitPowerButtonLaunchEvent() {
-        if (repository.wakefulness.value.asleepOrWakingFromPreviouslyEnteredDevice() == true) {
+        if (repository.wakefulness.value.asleepFromPreviouslyEnteredDevice()) {
             repository.onPowerButtonLaunchEvent(PowerButtonLaunchEvent.LAUNCH_FROM_ENTERED)
         } else {
             repository.onPowerButtonLaunchEvent(PowerButtonLaunchEvent.LAUNCH_FROM_NOT_ENTERED)

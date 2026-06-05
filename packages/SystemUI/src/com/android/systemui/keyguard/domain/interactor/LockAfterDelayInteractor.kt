@@ -126,7 +126,7 @@ constructor(
                             determineLockActionOnSleep(
                                 it.lastSleepReason,
                                 it.powerButtonLaunchGestureTriggered,
-                                it.asleepOrWakingFromPreviouslyEnteredDevice(),
+                                it.asleepFromPreviouslyEnteredDevice(),
                             )
                         if (lockAction.type == LockType.LOCK_AFTER_DELAY) {
                             ensureTimerRunning("falling asleep - ${lockAction.reason}")

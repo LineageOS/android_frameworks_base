@@ -26,6 +26,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.camera.cameraGestureHelper
 import com.android.systemui.classifier.FalsingCollector
 import com.android.systemui.coroutines.collectLastValue
+import com.android.systemui.coroutines.collectValues
 import com.android.systemui.deviceentry.data.repository.deviceEntryRepository
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.deviceentry.shared.model.DeviceUnlockStatus
@@ -34,6 +35,7 @@ import com.android.systemui.keyguard.data.repository.FakeKeyguardRepository
 import com.android.systemui.keyguard.domain.interactor.dozeInteractor
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.plugins.statusbar.StatusBarStateController
+import com.android.systemui.power.data.model.PowerButtonLaunchEvent
 import com.android.systemui.power.data.repository.FakePowerRepository
 import com.android.systemui.power.data.repository.fakePowerRepository
 import com.android.systemui.power.shared.model.DozeScreenStateModel
@@ -48,6 +50,7 @@ import com.android.systemui.util.mockito.whenever
 import com.google.common.truth.Truth.assertThat
 import junit.framework.Assert.assertFalse
 import junit.framework.Assert.assertTrue
+import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -289,26 +292,118 @@ class PowerInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableSceneContainer
-    fun deviceEnteredOnGoingToSleep_fromUnlockedShade_thenClearedOnNextFinishedWakingUp() {
-        // Unlocked and in Gone
+    fun deviceEnteredOnGoingToSleep_fromUnlockedShade_thenClearedOnNextStartedWakingUp() {
+        // Unlocked and in Shade
         whenever(deviceEntryInteractor.isDeviceEntered).thenReturn(MutableStateFlow(true))
         kosmos.sceneInteractor.setTransitionState(
             flowOf(ObservableTransitionState.Idle(Scenes.Shade))
         )
 
         underTest.onStartedGoingToSleep(PowerManager.WAKE_REASON_POWER_BUTTON)
-        assertTrue(repository.wakefulness.value.asleepOrWakingFromPreviouslyEnteredDevice() == true)
+        assertTrue(repository.wakefulness.value.asleepFromPreviouslyEnteredDevice() == true)
         underTest.onFinishedGoingToSleep(false)
 
         underTest.onStartedWakingUp(
             PowerManager.WAKE_REASON_POWER_BUTTON,
             /*powerButtonLaunchGestureTriggeredDuringSleep= */ false,
         )
+        assertTrue(repository.wakefulness.value.asleepFromPreviouslyEnteredDevice() == false)
+
+        // Should still be false.
         underTest.onFinishedWakingUp()
-        assertTrue(
-            repository.wakefulness.value.asleepOrWakingFromPreviouslyEnteredDevice() == false
-        )
+        assertTrue(repository.wakefulness.value.asleepFromPreviouslyEnteredDevice() == false)
     }
+
+    @Test
+    @EnableSceneContainer
+    fun deviceEnteredOnGoingToSleep_cameraLaunchBeforeStartedWaking_isLaunchFromEntered() =
+        testScope.runTest {
+            val powerLaunchEvents by collectValues(repository.powerButtonLaunchEvents)
+
+            // Unlocked and in Gone
+            whenever(deviceEntryInteractor.isDeviceEntered).thenReturn(MutableStateFlow(true))
+            kosmos.sceneInteractor.setTransitionState(
+                flowOf(ObservableTransitionState.Idle(Scenes.Gone))
+            )
+
+            underTest.onStartedGoingToSleep(PowerManager.WAKE_REASON_POWER_BUTTON)
+            underTest.onFinishedGoingToSleep(false)
+            whenever(deviceEntryInteractor.isDeviceEntered).thenReturn(MutableStateFlow(false))
+
+            assertEquals(0, powerLaunchEvents.size)
+            underTest.onCameraLaunchGestureDetected()
+            assertTrue(powerLaunchEvents.getOrNull(0) == PowerButtonLaunchEvent.LAUNCH_FROM_ENTERED)
+
+            underTest.onStartedWakingUp(
+                PowerManager.WAKE_REASON_POWER_BUTTON,
+                /*powerButtonLaunchGestureTriggeredDuringSleep= */ false,
+            )
+            underTest.onFinishedWakingUp()
+            assertEquals(1, powerLaunchEvents.size)
+        }
+
+    @Test
+    @EnableSceneContainer
+    fun deviceEnteredOnGoingToSleep_cameraLaunchBetweenStartedAndFinishedWaking_isLaunchFromNotEntered() =
+        testScope.runTest {
+            val powerLaunchEvents by collectValues(repository.powerButtonLaunchEvents)
+
+            // Unlocked and in Gone
+            whenever(deviceEntryInteractor.isDeviceEntered).thenReturn(MutableStateFlow(true))
+            kosmos.sceneInteractor.setTransitionState(
+                flowOf(ObservableTransitionState.Idle(Scenes.Gone))
+            )
+
+            underTest.onStartedGoingToSleep(PowerManager.WAKE_REASON_POWER_BUTTON)
+            underTest.onFinishedGoingToSleep(false)
+            whenever(deviceEntryInteractor.isDeviceEntered).thenReturn(MutableStateFlow(false))
+
+            underTest.onStartedWakingUp(
+                PowerManager.WAKE_REASON_POWER_BUTTON,
+                /*powerButtonLaunchGestureTriggeredDuringSleep= */ false,
+            )
+
+            assertEquals(0, powerLaunchEvents.size)
+            underTest.onCameraLaunchGestureDetected()
+
+            assertTrue(
+                powerLaunchEvents.getOrNull(0) == PowerButtonLaunchEvent.LAUNCH_FROM_NOT_ENTERED
+            )
+
+            underTest.onFinishedWakingUp()
+            assertEquals(1, powerLaunchEvents.size)
+        }
+
+    @Test
+    @EnableSceneContainer
+    fun deviceEnteredOnGoingToSleep_cameraLaunchAfterFinishedWaking_isLaunchFromNotEntered() =
+        testScope.runTest {
+            val powerLaunchEvents by collectValues(repository.powerButtonLaunchEvents)
+
+            // Unlocked and in Gone
+            whenever(deviceEntryInteractor.isDeviceEntered).thenReturn(MutableStateFlow(true))
+            kosmos.sceneInteractor.setTransitionState(
+                flowOf(ObservableTransitionState.Idle(Scenes.Gone))
+            )
+
+            underTest.onStartedGoingToSleep(PowerManager.WAKE_REASON_POWER_BUTTON)
+            underTest.onFinishedGoingToSleep(false)
+            whenever(deviceEntryInteractor.isDeviceEntered).thenReturn(MutableStateFlow(false))
+
+            underTest.onStartedWakingUp(
+                PowerManager.WAKE_REASON_POWER_BUTTON,
+                /*powerButtonLaunchGestureTriggeredDuringSleep= */ false,
+            )
+
+            assertEquals(0, powerLaunchEvents.size)
+
+            underTest.onFinishedWakingUp()
+            underTest.onCameraLaunchGestureDetected()
+            assertTrue(
+                powerLaunchEvents.getOrNull(0) == PowerButtonLaunchEvent.LAUNCH_FROM_NOT_ENTERED
+            )
+            assertEquals(1, powerLaunchEvents.size)
+        }
 
     @Test
     @EnableSceneContainer
@@ -320,7 +415,7 @@ class PowerInteractorTest : SysuiTestCase() {
         )
 
         underTest.onStartedGoingToSleep(PowerManager.WAKE_REASON_POWER_BUTTON)
-        assertTrue(repository.wakefulness.value.asleepOrWakingFromPreviouslyEnteredDevice() == true)
+        assertTrue(repository.wakefulness.value.asleepFromPreviouslyEnteredDevice() == true)
         underTest.onFinishedGoingToSleep(false)
 
         underTest.onStartedWakingUp(
@@ -328,9 +423,7 @@ class PowerInteractorTest : SysuiTestCase() {
             /*powerButtonLaunchGestureTriggeredDuringSleep= */ false,
         )
         underTest.onFinishedWakingUp()
-        assertTrue(
-            repository.wakefulness.value.asleepOrWakingFromPreviouslyEnteredDevice() == false
-        )
+        assertTrue(repository.wakefulness.value.asleepFromPreviouslyEnteredDevice() == false)
     }
 
     @Test
@@ -343,9 +436,7 @@ class PowerInteractorTest : SysuiTestCase() {
         )
 
         underTest.onStartedGoingToSleep(PowerManager.WAKE_REASON_POWER_BUTTON)
-        assertTrue(
-            repository.wakefulness.value.asleepOrWakingFromPreviouslyEnteredDevice() == false
-        )
+        assertTrue(repository.wakefulness.value.asleepFromPreviouslyEnteredDevice() == false)
         underTest.onFinishedGoingToSleep(false)
 
         underTest.onStartedWakingUp(
@@ -353,9 +444,7 @@ class PowerInteractorTest : SysuiTestCase() {
             /*powerButtonLaunchGestureTriggeredDuringSleep= */ false,
         )
         underTest.onFinishedWakingUp()
-        assertTrue(
-            repository.wakefulness.value.asleepOrWakingFromPreviouslyEnteredDevice() == false
-        )
+        assertTrue(repository.wakefulness.value.asleepFromPreviouslyEnteredDevice() == false)
 
         kosmos.deviceEntryRepository.deviceUnlockStatus.value = DeviceUnlockStatus(false, null)
         kosmos.sceneInteractor.setTransitionState(
@@ -364,9 +453,7 @@ class PowerInteractorTest : SysuiTestCase() {
 
         whenever(deviceEntryInteractor.isDeviceEntered).thenReturn(MutableStateFlow(false))
         underTest.onStartedGoingToSleep(PowerManager.WAKE_REASON_POWER_BUTTON)
-        assertTrue(
-            repository.wakefulness.value.asleepOrWakingFromPreviouslyEnteredDevice() == false
-        )
+        assertTrue(repository.wakefulness.value.asleepFromPreviouslyEnteredDevice() == false)
     }
 
     @Test
