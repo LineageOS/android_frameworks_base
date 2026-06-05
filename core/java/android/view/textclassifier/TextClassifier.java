@@ -17,6 +17,7 @@
 package android.view.textclassifier;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -64,26 +65,28 @@ import java.util.Set;
  */
 public interface TextClassifier {
 
-    /** @hide */
+    @Hide
     String LOG_TAG = "androidtc";
 
     /**
      * Specifies a TextClassifier that runs locally in the app's process.
-     * @hide
      */
+    @Hide
     int LOCAL = 0;
+
     /**
      * Specifies a TextClassifier that runs in the system process and serves all apps.
-     * @hide
      */
+    @Hide
     int SYSTEM = 1;
+
     /**
      * Specifies the default TextClassifier that runs in the system process.
-     * @hide
      */
+    @Hide
     int DEFAULT_SYSTEM = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(value = {CLASSIFIER_TYPE_SELF_PROVIDED, CLASSIFIER_TYPE_DEVICE_DEFAULT,
             CLASSIFIER_TYPE_ANDROID_DEFAULT})
@@ -112,7 +115,7 @@ public interface TextClassifier {
     @SystemApi
     int CLASSIFIER_TYPE_ANDROID_DEFAULT = DEFAULT_SYSTEM;
 
-    /** @hide */
+    @Hide
     @SuppressLint("SwitchIntDef")
     static String typeToString(@TextClassifierType int type) {
         int unflaggedType = type;
@@ -156,13 +159,14 @@ public interface TextClassifier {
     /** WebOTP SMS. */
     @FlaggedApi(android.view.flags.Flags.FLAG_REDACT_WEB_OTP_SMS_API)
     String TYPE_SMS_WEB_OTP = "sms_web_otp";
+
     /**
      * Word that users may be interested to look up for meaning.
-     * @hide
      */
+    @Hide
     String TYPE_DICTIONARY = "dictionary";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = { "TYPE_" }, value = {
             TYPE_UNKNOWN,
@@ -186,12 +190,12 @@ public interface TextClassifier {
     /** Designates that the text in question is not editable. **/
     String HINT_TEXT_IS_NOT_EDITABLE = "android.text_is_not_editable";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = { "HINT_" }, value = {HINT_TEXT_IS_EDITABLE, HINT_TEXT_IS_NOT_EDITABLE})
     @interface Hints {}
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef({WIDGET_TYPE_TEXTVIEW, WIDGET_TYPE_EDITTEXT, WIDGET_TYPE_UNSELECTABLE_TEXTVIEW,
             WIDGET_TYPE_WEBVIEW, WIDGET_TYPE_EDIT_WEBVIEW, WIDGET_TYPE_CUSTOM_TEXTVIEW,
@@ -263,9 +267,8 @@ public interface TextClassifier {
      *
      * This extra is included in the response when {@link #TYPE_SMS_RETRIEVER_OTP} is detected
      * in the request.
-     *
-     * @hide
      */
+    @Hide
     String EXTRA_SMS_RETRIEVER_HASH_MATCHED_PACKAGE = "sms-retriever-hash-matched-package";
 
     /**
@@ -503,7 +506,7 @@ public interface TextClassifier {
         return false;
     }
 
-    /** @hide **/
+    @Hide
     default void dump(@NonNull IndentingPrintWriter printWriter) {}
 
     /**
@@ -742,8 +745,8 @@ public interface TextClassifier {
      * </ul>
      *
      * Intended to be used only for TextClassifier purposes.
-     * @hide
      */
+    @Hide
     final class Utils {
 
         @GuardedBy("WORD_ITERATOR")

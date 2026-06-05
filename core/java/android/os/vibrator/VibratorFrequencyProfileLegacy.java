@@ -17,6 +17,7 @@
 package android.os.vibrator;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.annotation.TestApi;
@@ -48,7 +49,7 @@ public final class VibratorFrequencyProfileLegacy {
 
     private final VibratorInfo.FrequencyProfileLegacy mFrequencyProfile;
 
-    /** @hide */
+    @Hide
     public VibratorFrequencyProfileLegacy(
             @NonNull VibratorInfo.FrequencyProfileLegacy frequencyProfile) {
         Preconditions.checkArgument(!frequencyProfile.isEmpty(),

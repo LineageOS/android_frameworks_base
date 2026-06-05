@@ -15,6 +15,7 @@
  */
 package android.webkit;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -30,8 +31,8 @@ import java.util.List;
 
 /**
  * Utility class for storing a (user,PackageInfo) mapping.
- * @hide
  */
+@Hide
 public class UserPackage {
     private final UserHandle mUser;
     private final PackageInfo mPackageInfo;

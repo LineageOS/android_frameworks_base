@@ -16,6 +16,7 @@
 
 package android.privacy.internal.longitudinalreporting;
 
+import android.annotation.Hide;
 import android.privacy.DifferentialPrivacyEncoder;
 import android.privacy.internal.rappor.RapporConfig;
 import android.privacy.internal.rappor.RapporEncoder;
@@ -44,9 +45,8 @@ import com.android.internal.annotations.VisibleForTesting;
  *
  * Reference: go/bit-reporting-with-longitudinal-privacy
  * TODO: Add a public blog / site to explain how it works.
- *
- * @hide
  */
+@Hide
 public class LongitudinalReportingEncoder implements DifferentialPrivacyEncoder {
 
     private static final String TAG = "LongitudinalEncoder";

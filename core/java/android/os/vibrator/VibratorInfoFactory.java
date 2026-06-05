@@ -16,14 +16,14 @@
 
 package android.os.vibrator;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.VibratorInfo;
 
 /**
  * Factory for creating {@link VibratorInfo}s.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class VibratorInfoFactory {
     /**

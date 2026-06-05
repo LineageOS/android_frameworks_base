@@ -16,6 +16,7 @@
 
 package android.service.controls.actions;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Bundle;
@@ -56,8 +57,8 @@ public final class FloatAction extends ControlAction {
 
     /**
      * @param b
-     * @hide
      */
+    @Hide
     FloatAction(Bundle b) {
         super(b);
         mNewValue = b.getFloat(KEY_NEW_VALUE);
@@ -80,8 +81,8 @@ public final class FloatAction extends ControlAction {
 
     /**
      * @return
-     * @hide
      */
+    @Hide
     @Override
     @NonNull
     Bundle getDataBundle() {

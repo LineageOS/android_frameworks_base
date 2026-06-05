@@ -18,6 +18,7 @@ package android.webkit;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -397,18 +398,16 @@ public class WebView extends AbsoluteLayout
      *                             values
      * @param privateBrowsing whether this WebView will be initialized in
      *                        private mode
-     * @hide This is used internally by dumprendertree, as it requires the JavaScript interfaces to
      *       be added synchronously, before a subsequent loadUrl call takes effect.
      */
+    @Hide
     @UnsupportedAppUsage
     protected WebView(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr,
             @Nullable Map<String, Object> javaScriptInterfaces, boolean privateBrowsing) {
         this(context, attrs, defStyleAttr, 0, javaScriptInterfaces, privateBrowsing);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @SuppressWarnings("deprecation")  // for super() call into deprecated base class constructor.
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     protected WebView(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr,
@@ -487,8 +486,8 @@ public class WebView extends AbsoluteLayout
      * Gets the visible height (in pixels) of the embedded title bar (if any).
      *
      * @deprecated This method is now obsolete.
-     * @hide Since API level {@link android.os.Build.VERSION_CODES#JELLY_BEAN_MR1}
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public int getVisibleTitleHeight() {
@@ -592,8 +591,8 @@ public class WebView extends AbsoluteLayout
      * Notifications are enabled by default.
      *
      * @deprecated This method is now obsolete.
-     * @hide Since API level {@link android.os.Build.VERSION_CODES#JELLY_BEAN_MR1}
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public static void enablePlatformNotifications() {
@@ -605,8 +604,8 @@ public class WebView extends AbsoluteLayout
      * Notifications are enabled by default.
      *
      * @deprecated This method is now obsolete.
-     * @hide Since API level {@link android.os.Build.VERSION_CODES#JELLY_BEAN_MR1}
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public static void disablePlatformNotifications() {
@@ -615,9 +614,8 @@ public class WebView extends AbsoluteLayout
 
     /**
      * Used only by internal tests to free up memory.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static void freeMemoryForTests() {
         getFactory().getStatics().freeMemoryForTests();
@@ -660,8 +658,8 @@ public class WebView extends AbsoluteLayout
      *             overwritten with this WebView's picture data.
      * @return {@code true} if the picture was successfully saved
      * @deprecated This method is now obsolete.
-     * @hide Since API level {@link android.os.Build.VERSION_CODES#JELLY_BEAN_MR1}
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public boolean savePicture(Bundle b, final File dest) {
@@ -678,8 +676,8 @@ public class WebView extends AbsoluteLayout
      * @param src the file where the picture data was stored
      * @return {@code true} if the picture was successfully restored
      * @deprecated This method is now obsolete.
-     * @hide Since API level {@link android.os.Build.VERSION_CODES#JELLY_BEAN_MR1}
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public boolean restorePicture(Bundle b, File src) {
@@ -1314,9 +1312,8 @@ public class WebView extends AbsoluteLayout
      * Gets the touch icon URL for the apple-touch-icon <link> element, or
      * a URL on this site's server pointing to the standard location of a
      * touch icon.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public String getTouchIconUrl() {
         return mProvider.getTouchIconUrl();
@@ -1349,8 +1346,8 @@ public class WebView extends AbsoluteLayout
      * Gets the width of the HTML content.
      *
      * @return the width of the HTML content
-     * @hide
      */
+    @Hide
     @ViewDebug.ExportedProperty(category = "webview")
     @UnsupportedAppUsage
     public int getContentWidth() {
@@ -1400,9 +1397,8 @@ public class WebView extends AbsoluteLayout
     /**
      * Gets whether this WebView is paused, meaning onPause() was called.
      * Calling onResume() sets the paused state back to {@code false}.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean isPaused() {
         return mProvider.isPaused();
@@ -2025,8 +2021,8 @@ public class WebView extends AbsoluteLayout
      *
      * @return the list of currently loaded plugins
      * @deprecated This was used for Gears, which has been deprecated.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public static synchronized PluginList getPluginList() {
@@ -2093,8 +2089,8 @@ public class WebView extends AbsoluteLayout
 
     /**
      * @deprecated This was used for Gears, which has been deprecated.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public void refreshPlugins(boolean reloadOpenPages) {
@@ -2106,8 +2102,8 @@ public class WebView extends AbsoluteLayout
      * functionality; it will be deprecated in the future.
      *
      * @deprecated This method is now obsolete.
-     * @hide Since API level {@link android.os.Build.VERSION_CODES#JELLY_BEAN_MR1}
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public void emulateShiftHeld() {
@@ -2167,8 +2163,8 @@ public class WebView extends AbsoluteLayout
      * using {@link WebSettings#setBuiltInZoomControls}.
      *
      * @deprecated the built-in zoom mechanisms are preferred
-     * @hide Since API level {@link android.os.Build.VERSION_CODES#JELLY_BEAN}
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public View getZoomControls() {
@@ -2243,8 +2239,8 @@ public class WebView extends AbsoluteLayout
 
     /**
      * @deprecated This method is now obsolete.
-     * @hide Since API level {@link android.os.Build.VERSION_CODES#JELLY_BEAN_MR1}
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public void debugDump() {
@@ -2253,8 +2249,8 @@ public class WebView extends AbsoluteLayout
 
     /**
      * See {@link ViewDebug.HierarchyHandler#dumpViewHierarchyWithProperties(BufferedWriter, int)}
-     * @hide
      */
+    @Hide
     @Override
     public void dumpViewHierarchyWithProperties(BufferedWriter out, int level) {
         mProvider.dumpViewHierarchyWithProperties(out, level);
@@ -2262,14 +2258,14 @@ public class WebView extends AbsoluteLayout
 
     /**
      * See {@link ViewDebug.HierarchyHandler#findHierarchyView(String, int)}
-     * @hide
      */
+    @Hide
     @Override
     public View findHierarchyView(String className, int hashCode) {
         return mProvider.findHierarchyView(className, hashCode);
     }
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "RENDERER_PRIORITY_" }, value = {
             RENDERER_PRIORITY_WAIVED,
             RENDERER_PRIORITY_BOUND,
@@ -2666,14 +2662,14 @@ public class WebView extends AbsoluteLayout
         mProvider.getViewDelegate().onAttachedToWindow();
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void onDetachedFromWindowInternal() {
         mProvider.getViewDelegate().onDetachedFromWindow();
         super.onDetachedFromWindowInternal();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onMovedToDisplay(int displayId, Configuration config) {
         mProvider.getViewDelegate().onMovedToDisplay(displayId, config);
@@ -2922,27 +2918,27 @@ public class WebView extends AbsoluteLayout
         mProvider.getViewDelegate().onVirtualViewTranslationResponses(response);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInitializeAccessibilityNodeInfoInternal(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfoInternal(info);
         mProvider.getViewDelegate().onInitializeAccessibilityNodeInfo(info);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInitializeAccessibilityEventInternal(AccessibilityEvent event) {
         super.onInitializeAccessibilityEventInternal(event);
         mProvider.getViewDelegate().onInitializeAccessibilityEvent(event);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean performAccessibilityActionInternal(int action, Bundle arguments) {
         return mProvider.getViewDelegate().performAccessibilityAction(action, arguments);
     }
 
-    /** @hide */
+    @Hide
     @Override
     @UnsupportedAppUsage
     protected void onDrawVerticalScrollBar(Canvas canvas, Drawable scrollBar,
@@ -3014,7 +3010,7 @@ public class WebView extends AbsoluteLayout
         super.onFocusChanged(focused, direction, previouslyFocusedRect);
     }
 
-    /** @hide */
+    @Hide
     @Override
     @UnsupportedAppUsage
     protected boolean setFrame(int left, int top, int right, int bottom) {
@@ -3140,8 +3136,8 @@ public class WebView extends AbsoluteLayout
      *                   through its setResult().
      * @param data An Intent, which can return result data to the caller
      *               (various data can be attached to Intent "extras").
-     * @hide
      */
+    @Hide
     @Override
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
         mProvider.getViewDelegate().onActivityResult(requestCode, resultCode, data);
@@ -3152,7 +3148,7 @@ public class WebView extends AbsoluteLayout
         return mProvider.getViewDelegate().onCheckIsTextEditor();
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
         super.encodeProperties(encoder);

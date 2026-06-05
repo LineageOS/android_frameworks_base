@@ -17,6 +17,7 @@ package android.view.textclassifier;
 
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -285,7 +286,7 @@ public final class ConversationActions implements Parcelable {
      */
     public static final class Request implements Parcelable {
 
-        /** @hide */
+        @Hide
         @Retention(SOURCE)
         @StringDef(
                 value = {
@@ -416,18 +417,16 @@ public final class ConversationActions implements Parcelable {
 
         /**
          * Sets the information about the {@link SystemTextClassifier} that sent this request.
-         *
-         * @hide
          */
+        @Hide
         void setSystemTextClassifierMetadata(@Nullable SystemTextClassifierMetadata systemTcData) {
             mSystemTcMetadata = systemTcData;
         }
 
         /**
          * Returns the information about the {@link SystemTextClassifier} that sent this request.
-         *
-         * @hide
          */
+        @Hide
         @Nullable
         public SystemTextClassifierMetadata getSystemTextClassifierMetadata() {
             return mSystemTcMetadata;

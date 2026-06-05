@@ -19,6 +19,7 @@ package android.webkit;
 import static java.lang.annotation.ElementType.TYPE_USE;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.content.Context;
@@ -42,12 +43,12 @@ import java.util.List;
 @SystemApi
 @FlaggedApi(Flags.FLAG_SELECTION_ACTION_MENU_CLIENT)
 public class SelectionActionMenuClient {
+
     /**
      * IntDef representing whether the selection menu is shown as a floating action menu or as a
      * dropdown menu anchored at the selected text.
-     *
-     * @hide
      */
+    @Hide
     @IntDef({MENU_TYPE_FLOATING, MENU_TYPE_DROPDOWN})
     @Retention(RetentionPolicy.SOURCE)
     public @interface MenuType {}
@@ -66,9 +67,8 @@ public class SelectionActionMenuClient {
      * IntDef representing each of the default items that may appear in a selection menu. These
      * items may not necessarily appear in all selection menus but are added if they are applicable
      * to the selected text.
-     *
-     * @hide
      */
+    @Hide
     @IntDef({
         DEFAULT_ITEM_CUT,
         DEFAULT_ITEM_COPY,

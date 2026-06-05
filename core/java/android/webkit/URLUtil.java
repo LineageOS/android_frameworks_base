@@ -16,6 +16,7 @@
 
 package android.webkit;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.Compatibility;
@@ -41,9 +42,8 @@ public final class URLUtil {
      * This feature enables parsing of Content-Disposition headers that conform to RFC 6266. In
      * particular, this enables parsing of {@code filename*} values which can use a different
      * character encoding.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM)
     static final long PARSE_CONTENT_DISPOSITION_USING_RFC_6266 = 319400769L;
@@ -199,8 +199,8 @@ public final class URLUtil {
 
     /**
      * @return {@code true} if the url is a resource file.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static boolean isResourceUrl(String url) {
         return (null != url) && url.startsWith(RESOURCE_BASE);

@@ -16,6 +16,7 @@
 
 package android.app.usage;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -143,27 +144,27 @@ public final class BroadcastResponseStats implements Parcelable {
         return mNotificationsCancelledCount;
     }
 
-    /** @hide */
+    @Hide
     public void incrementBroadcastsDispatchedCount(@IntRange(from = 0) int count) {
         mBroadcastsDispatchedCount += count;
     }
 
-    /** @hide */
+    @Hide
     public void incrementNotificationsPostedCount(@IntRange(from = 0) int count) {
         mNotificationsPostedCount += count;
     }
 
-    /** @hide */
+    @Hide
     public void incrementNotificationsUpdatedCount(@IntRange(from = 0) int count) {
         mNotificationsUpdatedCount += count;
     }
 
-    /** @hide */
+    @Hide
     public void incrementNotificationsCancelledCount(@IntRange(from = 0) int count) {
         mNotificationsCancelledCount += count;
     }
 
-    /** @hide */
+    @Hide
     public void addCounts(@NonNull BroadcastResponseStats stats) {
         incrementBroadcastsDispatchedCount(stats.getBroadcastsDispatchedCount());
         incrementNotificationsPostedCount(stats.getNotificationsPostedCount());

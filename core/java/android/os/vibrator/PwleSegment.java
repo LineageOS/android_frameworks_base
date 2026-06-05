@@ -17,6 +17,7 @@
 package android.os.vibrator;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
 import android.os.Parcel;
@@ -52,7 +53,7 @@ public final class PwleSegment extends VibrationEffectSegment {
              in.readLong());
     }
 
-    /** @hide */
+    @Hide
     public PwleSegment(float startAmplitude, float endAmplitude, float startFrequencyHz,
             float endFrequencyHz, long duration) {
         this(startAmplitude, endAmplitude, startFrequencyHz, endFrequencyHz, duration, -1);
@@ -63,8 +64,8 @@ public final class PwleSegment extends VibrationEffectSegment {
      *                         the overall {@link VibrationEffect}. The default value is -1. When
      *                         the value is negative, it means the segment is not the first segment
      *                         of an atomic event, it is an intermediate segment.
-     * @hide
      */
+    @Hide
     public PwleSegment(float startAmplitude, float endAmplitude, float startFrequencyHz,
             float endFrequencyHz, long duration, long startTimeMillis) {
         super(startTimeMillis);
@@ -110,7 +111,7 @@ public final class PwleSegment extends VibrationEffectSegment {
                 && getStartTimeMillis() == other.getStartTimeMillis();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean areVibrationFeaturesSupported(@NonNull VibratorInfo vibratorInfo) {
         boolean areFeaturesSupported = vibratorInfo.areEnvelopeEffectsSupported();
@@ -126,13 +127,13 @@ public final class PwleSegment extends VibrationEffectSegment {
         return areFeaturesSupported;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean isHapticFeedbackCandidate() {
         return true;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void validate() {
         Preconditions.checkArgumentPositive(mStartFrequencyHz,
@@ -145,14 +146,14 @@ public final class PwleSegment extends VibrationEffectSegment {
         Preconditions.checkArgumentInRange(mEndAmplitude, 0f, 1f, "endAmplitude");
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public PwleSegment resolve(int defaultAmplitude) {
         return this;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public PwleSegment scale(float scaleFactor) {
@@ -168,7 +169,7 @@ public final class PwleSegment extends VibrationEffectSegment {
                 getStartTimeMillis());
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public PwleSegment applyAdaptiveScale(float scaleFactor) {
@@ -184,14 +185,14 @@ public final class PwleSegment extends VibrationEffectSegment {
                 getStartTimeMillis());
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public PwleSegment applyEffectStrength(int effectStrength) {
         return this;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public PwleSegment applyStartTime(long startTimeMillis) {
@@ -216,7 +217,7 @@ public final class PwleSegment extends VibrationEffectSegment {
                 + "}";
     }
 
-    /** @hide */
+    @Hide
     @Override
     public String toDebugString() {
         return String.format(Locale.US, "Pwle=%dms(amplitude=%.2f @ %.2fHz to %.2f @ %.2fHz%s)",

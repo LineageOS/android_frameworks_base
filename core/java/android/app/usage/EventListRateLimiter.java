@@ -16,6 +16,7 @@
 
 package android.app.usage;
 
+import android.annotation.Hide;
 import android.app.usage.UsageEvents.Event;
 import android.util.ArrayMap;
 import android.util.Slog;
@@ -31,9 +32,8 @@ import java.util.Set;
 
 /**
  * Helper class to handle rate-limiting for insertions into the {@link EventList} class.
- *
- * @hide
  */
+@Hide
 public final class EventListRateLimiter {
 
     private static final String TAG = "UsageEventListRateLimiter";

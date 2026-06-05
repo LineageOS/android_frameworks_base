@@ -18,6 +18,7 @@ package android.app.time;
 
 import android.annotation.CurrentTimeMillisLong;
 import android.annotation.ElapsedRealtimeLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.app.timedetector.TimeSuggestionHelper;
@@ -114,7 +115,7 @@ public final class ExternalTimeSuggestion implements Parcelable {
         mTimeSuggestionHelper.handleWriteToParcel(dest, flags);
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public UnixEpochTime getUnixEpochTime() {
         return mTimeSuggestionHelper.getUnixEpochTime();
@@ -159,14 +160,14 @@ public final class ExternalTimeSuggestion implements Parcelable {
         return mTimeSuggestionHelper.handleToString();
     }
 
-    /** @hide */
+    @Hide
     public static ExternalTimeSuggestion parseCommandLineArg(@NonNull ShellCommand cmd)
             throws IllegalArgumentException {
         return new ExternalTimeSuggestion(
                 TimeSuggestionHelper.handleParseCommandLineArg(ExternalTimeSuggestion.class, cmd));
     }
 
-    /** @hide */
+    @Hide
     public static void printCommandLineOpts(PrintWriter pw) {
         TimeSuggestionHelper.handlePrintCommandLineOpts(
                 pw, "External", ExternalTimeSuggestion.class);

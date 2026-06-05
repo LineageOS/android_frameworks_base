@@ -19,6 +19,7 @@ package android.location;
 import static java.util.concurrent.TimeUnit.NANOSECONDS;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -78,7 +79,7 @@ public class Location implements Parcelable {
      */
     public static final int FORMAT_SECONDS = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({FORMAT_DEGREES, FORMAT_MINUTES, FORMAT_SECONDS})
     public @interface Format {}

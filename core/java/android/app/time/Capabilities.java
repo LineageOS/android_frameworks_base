@@ -16,6 +16,7 @@
 
 package android.app.time;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 
@@ -38,7 +39,7 @@ import java.lang.annotation.RetentionPolicy;
 @SystemApi
 public final class Capabilities {
 
-    /** @hide */
+    @Hide
     @IntDef({
         CAPABILITY_NOT_SUPPORTED,
         CAPABILITY_NOT_ALLOWED,

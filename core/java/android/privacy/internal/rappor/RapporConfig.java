@@ -16,6 +16,7 @@
 
 package android.privacy.internal.rappor;
 
+import android.annotation.Hide;
 import android.privacy.DifferentialPrivacyConfig;
 import android.text.TextUtils;
 
@@ -23,9 +24,8 @@ import com.android.internal.util.Preconditions;
 
 /**
  * A class to store {@link RapporEncoder} config.
- *
- * @hide
  */
+@Hide
 public class RapporConfig implements DifferentialPrivacyConfig {
 
     private static final String ALGORITHM_NAME = "Rappor";

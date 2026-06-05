@@ -17,6 +17,7 @@
 package android.service.controls.templates;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -50,8 +51,8 @@ public abstract class ControlTemplate {
 
     /**
      * Singleton representing a {@link Control} with no input.
-     * @hide
      */
+    @Hide
     public static final @NonNull ControlTemplate NO_TEMPLATE = new ControlTemplate("") {
         @Override
         public int getTemplateType() {
@@ -61,8 +62,8 @@ public abstract class ControlTemplate {
 
     /**
      * Object returned when there is an unparcelling error.
-     * @hide
      */
+    @Hide
     private static final @NonNull ControlTemplate ERROR_TEMPLATE = new ControlTemplate("") {
         @Override
         public int getTemplateType() {
@@ -70,9 +71,7 @@ public abstract class ControlTemplate {
         }
     };
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
             TYPE_ERROR,
@@ -144,8 +143,8 @@ public abstract class ControlTemplate {
     /**
      * Obtain a {@link Bundle} describing this object populated with data.
      * @return a {@link Bundle} containing the data that represents this object.
-     * @hide
      */
+    @Hide
     @CallSuper
     @NonNull
     Bundle getDataBundle() {
@@ -161,15 +160,13 @@ public abstract class ControlTemplate {
 
     /**
      * @param b
-     * @hide
      */
+    @Hide
     ControlTemplate(@NonNull Bundle b) {
         mTemplateId = b.getString(KEY_TEMPLATE_ID);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     ControlTemplate(@NonNull String templateId) {
         Preconditions.checkNotNull(templateId);
         mTemplateId = templateId;
@@ -177,17 +174,16 @@ public abstract class ControlTemplate {
 
     /**
      * Call to prepare values for Binder transport.
-     *
-     * @hide
      */
+    @Hide
     public void prepareTemplateForBinder(@NonNull Context context) {}
 
     /**
      *
      * @param bundle
      * @return
-     * @hide
      */
+    @Hide
     @NonNull
     static ControlTemplate createTemplateFromBundle(@Nullable Bundle bundle) {
         if (bundle == null) {

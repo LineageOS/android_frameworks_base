@@ -16,6 +16,7 @@
 
 package android.location;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Parcel;
@@ -31,9 +32,8 @@ import java.util.Objects;
  * Represents a geographical boundary, also known as a geofence.
  *
  * <p>Currently only circular geofences are supported and they do not support altitude changes.
- *
- * @hide
  */
+@Hide
 public final class Geofence implements Parcelable {
 
     private final double mLatitude;

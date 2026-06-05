@@ -17,6 +17,7 @@
 package android.webkit;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresFeature;
@@ -34,7 +35,7 @@ import android.os.RemoteException;
 public final class WebViewUpdateManager {
     private final IWebViewUpdateService mService;
 
-    /** @hide */
+    @Hide
     public WebViewUpdateManager(@NonNull IWebViewUpdateService service) {
         mService = service;
     }
@@ -157,8 +158,8 @@ public final class WebViewUpdateManager {
 
     /**
      * Used by the relro file creator to notify the service that it's done.
-     * @hide
      */
+    @Hide
     void notifyRelroCreationCompleted() {
         try {
             mService.notifyRelroCreationCompleted();

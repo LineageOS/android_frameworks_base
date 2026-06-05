@@ -31,6 +31,7 @@
 
 package org.apache.http.conn.ssl;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 
@@ -238,9 +239,8 @@ public class SSLSocketFactory implements LayeredSocketFactory {
     /**
      * Constructs an HttpClient SSLSocketFactory backed by the given JSSE
      * SSLSocketFactory.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public SSLSocketFactory(javax.net.ssl.SSLSocketFactory socketfactory) {
         super();

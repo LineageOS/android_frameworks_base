@@ -24,6 +24,7 @@ import static android.app.time.DetectorStatusTypes.detectionAlgorithmStatusFromS
 import static android.app.time.DetectorStatusTypes.detectionAlgorithmStatusToString;
 import static android.app.time.DetectorStatusTypes.requireValidDetectionAlgorithmStatus;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -45,16 +46,14 @@ import java.util.regex.Pattern;
 
 /**
  * Information about the status of the location-based time zone detection algorithm.
- *
- * @hide
  */
+@Hide
 public final class LocationTimeZoneAlgorithmStatus implements Parcelable {
 
     /**
      * An enum that describes a location time zone provider's status.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(
             prefix = "PROVIDER_STATUS_",
             value = {
@@ -389,7 +388,7 @@ public final class LocationTimeZoneAlgorithmStatus implements Parcelable {
         return primarySuggestsFallback && secondarySuggestsFallback;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     @NonNull
     public static String providerStatusToString(@ProviderStatus int providerStatus) {
@@ -402,7 +401,7 @@ public final class LocationTimeZoneAlgorithmStatus implements Parcelable {
         };
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static @ProviderStatus int providerStatusFromString(
             @Nullable String providerStatusString) {
@@ -425,7 +424,7 @@ public final class LocationTimeZoneAlgorithmStatus implements Parcelable {
                 || providerStatus == PROVIDER_STATUS_IS_UNCERTAIN;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static @ProviderStatus int requireValidProviderStatus(
             @ProviderStatus int providerStatus) {

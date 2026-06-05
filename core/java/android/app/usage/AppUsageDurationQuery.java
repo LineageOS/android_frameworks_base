@@ -18,6 +18,7 @@ package android.app.usage;
 
 import android.annotation.CurrentTimeMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -34,7 +35,8 @@ import java.util.Objects;
  */
 @FlaggedApi(android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
 public final class AppUsageDurationQuery implements Parcelable {
-    /** @hide */
+
+    @Hide
     @IntDef(
             prefix = {"INTERVAL_"},
             value = {

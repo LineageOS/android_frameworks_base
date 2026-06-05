@@ -16,6 +16,7 @@
 
 package android.location;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -25,8 +26,8 @@ import java.time.Instant;
 
 /**
  * Data class for passing GNSS-derived time.
- * @hide
  */
+@Hide
 public final class LocationTime implements Parcelable {
 
     private final long mUnixEpochTimeMillis;

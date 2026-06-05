@@ -17,6 +17,7 @@
 package android.service.voice;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -84,9 +85,7 @@ public final class HotwordDetectionServiceFailure implements Parcelable {
     @FlaggedApi(Flags.FLAG_ALLOW_TRAINING_DATA_EGRESS_FROM_HDS)
     public static final int ERROR_CODE_SHUTDOWN_HDS_ON_VOICE_ACTIVATION_OP_DISABLED = 10;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = {"ERROR_CODE_"}, value = {
             ERROR_CODE_UNKNOWN,
             ERROR_CODE_BIND_FAILURE,

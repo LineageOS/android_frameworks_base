@@ -16,6 +16,7 @@
 
 package android.webkit;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.Context;
 
@@ -39,8 +40,9 @@ public abstract class WebViewDatabase {
     public WebViewDatabase() {}
 
     /**
-     * @hide Since API level {@link android.os.Build.VERSION_CODES#JELLY_BEAN_MR1}
+     * Since API level {@link android.os.Build.VERSION_CODES#JELLY_BEAN_MR1}
      */
+    @Hide
     protected static final String LOGTAG = "webviewdatabase";
 
     public static WebViewDatabase getInstance(Context context) {

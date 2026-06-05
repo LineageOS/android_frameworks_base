@@ -18,6 +18,7 @@ package android.service.voice;
 
 import android.Manifest;
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -125,9 +126,8 @@ public class VoiceInteractionService extends Service {
      *         until HotwordDetector#destroy() is called on the active instance.
      *     </li>
      * </ul>
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     static final long MULTIPLE_ACTIVE_HOTWORD_DETECTORS = 193232191L;
@@ -1011,8 +1011,8 @@ public class VoiceInteractionService extends Service {
 
     /**
      * @return Details of keyphrases available for enrollment.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     protected final KeyphraseEnrollmentInfo getKeyphraseEnrollmentInfo() {
         return mKeyphraseEnrollmentInfo;
@@ -1060,8 +1060,8 @@ public class VoiceInteractionService extends Service {
      * {@link AlwaysOnHotwordDetector}.
      *
      * @return true if the keyphrase and locale combination is supported, false otherwise.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public final boolean isKeyphraseAndLocaleSupportedForHotword(String keyphrase, Locale locale) {
         if (mKeyphraseEnrollmentInfo == null) {

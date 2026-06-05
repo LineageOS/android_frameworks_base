@@ -16,13 +16,14 @@
 
 package android.service.notification;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.NotificationManager.Policy;
 
 /**
  * Converters between different Zen representations.
- * @hide
  */
+@Hide
 public class ZenAdapters {
 
     /** Maps {@link Policy} to {@link ZenPolicy}. */

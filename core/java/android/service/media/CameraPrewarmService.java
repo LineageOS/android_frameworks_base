@@ -16,6 +16,7 @@
 
 package android.service.media;
 
+import android.annotation.Hide;
 import android.app.Service;
 import android.content.Intent;
 import android.os.Handler;
@@ -31,15 +32,15 @@ public abstract class CameraPrewarmService extends Service {
 
     /**
      * Intent action to bind the service as a prewarm service.
-     * @hide
      */
+    @Hide
     public static final String ACTION_PREWARM =
             "android.service.media.CameraPrewarmService.ACTION_PREWARM";
 
     /**
      * Message sent by the client indicating that the camera intent has been fired.
-     * @hide
      */
+    @Hide
     public static final int MSG_CAMERA_FIRED = 1;
 
     private final Handler mHandler = new Handler() {

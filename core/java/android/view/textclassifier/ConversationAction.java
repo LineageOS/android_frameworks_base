@@ -18,6 +18,7 @@ package android.view.textclassifier;
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StringDef;
@@ -32,7 +33,7 @@ import java.util.Objects;
 /** Represents the action suggested by a {@link TextClassifier} on a given conversation. */
 public final class ConversationAction implements Parcelable {
 
-    /** @hide */
+    @Hide
     @Retention(SOURCE)
     @StringDef(
             value = {
@@ -92,11 +93,13 @@ public final class ConversationAction implements Parcelable {
     public static final String TYPE_SHARE_LOCATION = "share_location";
 
     // TODO: Make this public API
-    /** @hide **/
+
+    @Hide
     public static final String TYPE_ADD_CONTACT = "add_contact";
 
     // TODO: Make this public API
-    /** @hide **/
+
+    @Hide
     public static final String TYPE_COPY = "copy";
 
     public static final @NonNull Creator<ConversationAction> CREATOR =
@@ -206,7 +209,7 @@ public final class ConversationAction implements Parcelable {
         return mExtras;
     }
 
-    /** @hide */
+    @Hide
     public Builder toBuilder() {
         return new Builder(mType)
             .setTextReply(mTextReply)

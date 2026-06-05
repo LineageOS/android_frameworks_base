@@ -16,6 +16,7 @@
 
 package android.privacy.internal.longitudinalreporting;
 
+import android.annotation.Hide;
 import android.privacy.DifferentialPrivacyConfig;
 import android.privacy.internal.rappor.RapporConfig;
 import android.text.TextUtils;
@@ -30,9 +31,8 @@ import com.android.internal.util.Preconditions;
  * <li> p is probability to override input value, used in PRR1.
  * <li> q is probability to set input value as 1 when result of PRR(p) is true, used in PRR2.
  * </ul>
- *
- * @hide
  */
+@Hide
 public class LongitudinalReportingConfig implements DifferentialPrivacyConfig {
 
     private static final String ALGORITHM_NAME = "LongitudinalReporting";

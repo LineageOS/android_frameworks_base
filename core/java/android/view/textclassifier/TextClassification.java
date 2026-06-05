@@ -17,6 +17,7 @@
 package android.view.textclassifier;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -105,9 +106,7 @@ import java.util.Objects;
  */
 public final class TextClassification implements Parcelable {
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final TextClassification EMPTY = new TextClassification.Builder().build();
 
     private static final String LOG_TAG = "TextClassification";
@@ -272,7 +271,7 @@ public final class TextClassification implements Parcelable {
         return mExtras;
     }
 
-    /** @hide */
+    @Hide
     public Builder toBuilder() {
         return new Builder()
                 .setId(mId)
@@ -295,9 +294,8 @@ public final class TextClassification implements Parcelable {
 
     /**
      * Creates an OnClickListener that triggers the specified PendingIntent.
-     *
-     * @hide
      */
+    @Hide
     public static OnClickListener createIntentOnClickListener(@NonNull final PendingIntent intent) {
         Objects.requireNonNull(intent);
         return v -> {
@@ -315,8 +313,8 @@ public final class TextClassification implements Parcelable {
      * Returns null if the intent is not supported for the specified context.
      *
      * @throws IllegalArgumentException if context or intent is null
-     * @hide
      */
+    @Hide
     public static PendingIntent createPendingIntent(
             @NonNull final Context context, @NonNull final Intent intent, int requestCode) {
         return PendingIntent.getActivity(
@@ -383,7 +381,7 @@ public final class TextClassification implements Parcelable {
             return this;
         }
 
-        /** @hide */
+        @Hide
         public Builder clearEntityTypes() {
             mTypeScoreMap.clear();
             return this;
@@ -401,14 +399,14 @@ public final class TextClassification implements Parcelable {
             return this;
         }
 
-        /** @hide */
+        @Hide
         public Builder addActions(Collection<RemoteAction> actions) {
             Objects.requireNonNull(actions);
             mActions.addAll(actions);
             return this;
         }
 
-        /** @hide */
+        @Hide
         public Builder clearActions() {
             mActions.clear();
             return this;
@@ -589,9 +587,8 @@ public final class TextClassification implements Parcelable {
 
         /**
          * Sets the information about the {@link SystemTextClassifier} that sent this request.
-         *
-         * @hide
          */
+        @Hide
         @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
         public void setSystemTextClassifierMetadata(
                 @Nullable SystemTextClassifierMetadata systemTcMetadata) {
@@ -600,9 +597,8 @@ public final class TextClassification implements Parcelable {
 
         /**
          * Returns the information about the {@link SystemTextClassifier} that sent this request.
-         *
-         * @hide
          */
+        @Hide
         @Nullable
         public SystemTextClassifierMetadata getSystemTextClassifierMetadata() {
             return mSystemTcMetadata;

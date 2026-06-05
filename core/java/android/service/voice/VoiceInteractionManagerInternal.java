@@ -16,6 +16,7 @@
 
 package android.service.voice;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -29,8 +30,9 @@ import android.os.PersistableBundle;
 import com.android.internal.annotations.Immutable;
 
 /**
- * @hide Private interface to the VoiceInteractionManagerService for use within system_server.
+ * Private interface to the VoiceInteractionManagerService for use within system_server.
  */
+@Hide
 public abstract class VoiceInteractionManagerInternal {
 
     /**
@@ -126,9 +128,8 @@ public abstract class VoiceInteractionManagerInternal {
 
     /**
      * Callback for returning the detected hotword result to the wearable.
-     *
-     * @hide
      */
+    @Hide
     public interface WearableHotwordDetectionCallback {
         /** Called when hotword is detected. */
         void onDetected();

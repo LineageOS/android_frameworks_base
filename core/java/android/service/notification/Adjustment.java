@@ -16,6 +16,7 @@
 package android.service.notification;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -56,7 +57,7 @@ public final class Adjustment implements Parcelable {
     private int mRuleId;
     private int mRuleOrder;
 
-    /** @hide */
+    @Hide
     @StringDef (prefix = { "KEY_" }, value = {
             KEY_PEOPLE,
             KEY_SNOOZE_CRITERIA,
@@ -102,8 +103,8 @@ public final class Adjustment implements Parcelable {
     /**
      * Data type: String. Used to change what {@link Notification#getGroup() group} a notification
      * belongs to.
-     * @hide
      */
+    @Hide
     public static final String KEY_GROUP_KEY = "key_group_key";
 
     /**
@@ -192,7 +193,7 @@ public final class Adjustment implements Parcelable {
      */
     public static final String KEY_TYPE = "key_type";
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "TYPE_" }, value = {
             TYPE_OTHER,
             TYPE_PROMOTION,
@@ -230,8 +231,8 @@ public final class Adjustment implements Parcelable {
     /**
      * Data type: NotificationChannel; the presence of this key indicates that the notification
      * classification should be removed and the channel reverted to its original channel (provided).
-     * @hide
      */
+    @Hide
     public static final String KEY_UNCLASSIFY = "key_unclassify";
 
     /**
@@ -290,9 +291,8 @@ public final class Adjustment implements Parcelable {
     /**
      * Data type: a {@link NotificationRule.DynamicBundle} that represents the configuration of
      * the dynamic bundle this notification should be added to.
-     *
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public static final String KEY_DYNAMIC_BUNDLE = "dynamic_bundle";
 
@@ -336,8 +336,8 @@ public final class Adjustment implements Parcelable {
 
     /**
      * Create a deep copy of a {@link Adjustment}
-     * @hide
      */
+    @Hide
     public Adjustment(Adjustment src) {
         this(src.mPackage, src.mKey, src.mSignals != null ? src.mSignals.deepCopy() : new Bundle(),
                 src.mExplanation, src.mUser);
@@ -448,12 +448,12 @@ public final class Adjustment implements Parcelable {
                 + '}';
     }
 
-    /** @hide */
+    @Hide
     public void setIssuer(@Nullable String issuer) {
         mIssuer = issuer;
     }
 
-    /** @hide */
+    @Hide
     public @Nullable String getIssuer() {
         return mIssuer;
     }

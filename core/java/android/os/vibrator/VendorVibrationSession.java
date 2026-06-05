@@ -16,6 +16,7 @@
 
 package android.os.vibrator;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -96,7 +97,7 @@ public final class VendorVibrationSession implements AutoCloseable {
      */
     public static final int STATUS_UNKNOWN_ERROR = IVibrationSession.STATUS_UNKNOWN_ERROR;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "STATUS_" }, value = {
             STATUS_SUCCESS,
             STATUS_IGNORED,
@@ -110,7 +111,7 @@ public final class VendorVibrationSession implements AutoCloseable {
 
     private final IVibrationSession mSession;
 
-    /** @hide */
+    @Hide
     public VendorVibrationSession(@NonNull IVibrationSession session) {
         Objects.requireNonNull(session);
         mSession = session;
@@ -184,7 +185,7 @@ public final class VendorVibrationSession implements AutoCloseable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static String sessionStatusToString(@Status int status) {
         return switch (status) {
             case STATUS_SUCCESS -> "SUCCESS";

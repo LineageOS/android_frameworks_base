@@ -48,6 +48,7 @@ import static android.service.notification.ZenPolicy.VISUAL_EFFECT_FULL_SCREEN_I
 import static android.service.notification.ZenPolicy.VISUAL_EFFECT_LIGHTS;
 import static android.service.notification.ZenPolicy.VISUAL_EFFECT_PEEK;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -106,9 +107,8 @@ import java.util.regex.Pattern;
 
 /**
  * Persisted configuration for zen mode.
- *
- * @hide
  */
+@Hide
 public class ZenModeConfig implements Parcelable {
     private static final String TAG = "ZenModeConfig";
 
@@ -2564,7 +2564,7 @@ public class ZenModeConfig implements Parcelable {
             };
         }
 
-        /** @hide */
+        @Hide
         // TODO: add configuration activity
         public void dumpDebug(ProtoOutputStream proto, long fieldId) {
             final long token = proto.start(fieldId);

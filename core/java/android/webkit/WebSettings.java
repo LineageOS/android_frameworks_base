@@ -17,6 +17,7 @@
 package android.webkit;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -118,8 +119,9 @@ public abstract class WebSettings {
         }
 
         /**
-         * @hide Only for use by WebViewProvider implementations
+         * Only for use by WebViewProvider implementations
          */
+        @Hide
         public int getValue() {
             return value;
         }
@@ -127,7 +129,7 @@ public abstract class WebSettings {
         int value;
     }
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "LOAD_" }, value = {
             LOAD_DEFAULT,
             LOAD_NORMAL,
@@ -256,7 +258,7 @@ public abstract class WebSettings {
      */
     public static final int MIXED_CONTENT_COMPATIBILITY_MODE = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "FORCE_DARK_" }, value = {
             FORCE_DARK_OFF,
             FORCE_DARK_AUTO,
@@ -676,8 +678,8 @@ public abstract class WebSettings {
      * it now has no effect.
      *
      * @deprecated This setting now has no effect.
-     * @hide Since API level {@link android.os.Build.VERSION_CODES#JELLY_BEAN_MR1}
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public void setUseDoubleTree(boolean use) {
@@ -689,8 +691,8 @@ public abstract class WebSettings {
      * it now has no effect.
      *
      * @deprecated This setting now has no effect.
-     * @hide Since API level {@link android.os.Build.VERSION_CODES#JELLY_BEAN_MR1}
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public boolean getUseDoubleTree() {
@@ -1126,8 +1128,8 @@ public abstract class WebSettings {
      * @param pluginsPath a String path to the directory containing plugins
      * @deprecated This method is no longer used as plugins are loaded from
      *             their own APK via the system's package manager.
-     * @hide Since API level {@link android.os.Build.VERSION_CODES#JELLY_BEAN_MR2}
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public void setPluginsPath(String pluginsPath) {
@@ -1349,8 +1351,8 @@ public abstract class WebSettings {
      * @return an empty string
      * @deprecated This method is no longer used as plugins are loaded from
      * their own APK via the system's package manager.
-     * @hide Since API level {@link android.os.Build.VERSION_CODES#JELLY_BEAN_MR2}
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public String getPluginsPath() {
@@ -1715,9 +1717,7 @@ public abstract class WebSettings {
         return false;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(flag = true, prefix = { "MENU_ITEM_" }, value = {
             MENU_ITEM_NONE,
             MENU_ITEM_SHARE,

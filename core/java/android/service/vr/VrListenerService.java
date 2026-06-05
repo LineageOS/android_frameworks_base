@@ -16,6 +16,7 @@
 
 package android.service.vr;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SdkConstant;
 import android.app.ActivityManager;
@@ -139,8 +140,8 @@ public abstract class VrListenerService extends Service {
      *
      * @see android.app.Activity#setVrModeEnabled
      * @see android.R.attr#enableVrMode
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void onCurrentVrActivityChanged(
             ComponentName component, boolean running2dInVr, int pid) {

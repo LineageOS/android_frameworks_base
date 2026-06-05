@@ -16,6 +16,7 @@
 
 package android.webkit;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
@@ -26,10 +27,10 @@ import java.util.LinkedList;
 import java.util.Map;
 
 /**
- * @hide
  * @deprecated This class was intended to be used by Gears. Since Gears was
  * deprecated, so is this class.
  */
+@Hide
 @Deprecated
 public final class UrlInterceptRegistry {
 
@@ -49,11 +50,10 @@ public final class UrlInterceptRegistry {
      * set the flag to control whether url intercept is enabled or disabled
      * 
      * @param disabled {@code true} to disable the cache
-     *
-     * @hide
      * @deprecated This class was intended to be used by Gears. Since Gears was
      * deprecated, so is this class.
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public static synchronized void setUrlInterceptDisabled(boolean disabled) {
@@ -64,11 +64,10 @@ public final class UrlInterceptRegistry {
      * get the state of the url intercept, enabled or disabled
      * 
      * @return return if it is disabled
-     *
-     * @hide
      * @deprecated This class was intended to be used by Gears. Since Gears was
      * deprecated, so is this class.
      */
+    @Hide
     @Deprecated
     public static synchronized boolean urlInterceptDisabled() {
         return mDisabled;
@@ -80,11 +79,10 @@ public final class UrlInterceptRegistry {
      *
      * @param handler The new UrlInterceptHandler object
      * @return {@code true} if the handler was not previously registered.
-     *
-     * @hide
      * @deprecated This class was intended to be used by Gears. Since Gears was
      * deprecated, so is this class.
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public static synchronized boolean registerHandler(
@@ -102,11 +100,10 @@ public final class UrlInterceptRegistry {
      *
      * @param handler A previously registered UrlInterceptHandler.
      * @return {@code true} if the handler was found and removed from the list.
-     *
-     * @hide
      * @deprecated This class was intended to be used by Gears. Since Gears was
      * deprecated, so is this class.
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public static synchronized boolean unregisterHandler(
@@ -119,11 +116,10 @@ public final class UrlInterceptRegistry {
      * UrlInterceptHandler interested, or {@code null} if none are.
      *
      * @return A CacheResult containing surrogate content.
-     *
-     * @hide
      * @deprecated This class was intended to be used by Gears. Since Gears was
      * deprecated, so is this class.
      */
+    @Hide
     @Deprecated
     @Nullable
     public static synchronized CacheResult getSurrogate(
@@ -148,11 +144,10 @@ public final class UrlInterceptRegistry {
      * intercepts are disabled.
      *
      * @return A PluginData instance containing surrogate content.
-     *
-     * @hide
      * @deprecated This class was intended to be used by Gears. Since Gears was
      * deprecated, so is this class.
      */
+    @Hide
     @Deprecated
     @Nullable
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)

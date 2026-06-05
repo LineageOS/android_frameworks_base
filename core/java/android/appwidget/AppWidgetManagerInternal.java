@@ -16,6 +16,7 @@
 
 package android.appwidget;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.util.ArraySet;
 
@@ -23,9 +24,8 @@ import java.util.Set;
 
 /**
  * App widget manager local system service interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class AppWidgetManagerInternal {
 
     /**

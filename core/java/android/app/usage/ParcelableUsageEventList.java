@@ -15,6 +15,7 @@
  */
 package android.app.usage;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.usage.UsageEvents.Event;
 import android.content.res.Configuration;
@@ -36,9 +37,8 @@ import java.util.List;
  * into multiple transactions if needed.
  *
  * @see BasedParceledListSlice
- *
- * @hide
  */
+@Hide
 public final class ParcelableUsageEventList implements Parcelable {
     private static final String TAG = "ParcelableUsageEventList";
     private static final boolean DEBUG = false;

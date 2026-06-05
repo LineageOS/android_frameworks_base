@@ -16,6 +16,7 @@
 
 package android.service.controls.actions;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -24,8 +25,8 @@ import com.android.internal.util.Preconditions;
 
 /**
  * Wrapper for parceling/unparceling {@link ControlAction}.
- * @hide
  */
+@Hide
 public final class ControlActionWrapper implements Parcelable {
 
     private final @NonNull ControlAction mControlAction;

@@ -16,6 +16,7 @@
 
 package android.webkit;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.annotation.UptimeMillisLong;
@@ -51,7 +52,8 @@ import java.lang.reflect.Method;
 public final class WebViewFactory {
 
     // visible for WebViewZygoteInit to look up the class by reflection and call preloadInZygote.
-    /** @hide */
+
+    @Hide
     private static final String CHROMIUM_WEBVIEW_FACTORY =
             "com.android.webview.chromium.WebViewChromiumFactoryProviderForT";
 
@@ -214,9 +216,7 @@ public final class WebViewFactory {
         return sWebViewSupported;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     static void disableWebView() {
         synchronized (sProviderLock) {
             if (sProviderInstance != null) {
@@ -227,9 +227,7 @@ public final class WebViewFactory {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     static void setDataDirectorySuffix(String suffix) {
         synchronized (sProviderLock) {
             if (sProviderInstance != null) {
@@ -244,18 +242,14 @@ public final class WebViewFactory {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     static String getDataDirectorySuffix() {
         synchronized (sProviderLock) {
             return sDataDirectorySuffix;
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static String getWebViewLibrary(ApplicationInfo ai) {
         if (ai.metaData != null)
             return ai.metaData.getString("com.android.webview.WebViewLibrary");
@@ -268,9 +262,7 @@ public final class WebViewFactory {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static Class<WebViewFactoryProvider> getWebViewProviderClass(ClassLoader clazzLoader)
             throws ClassNotFoundException {
         return (Class<WebViewFactoryProvider>) Class.forName(CHROMIUM_WEBVIEW_FACTORY,
@@ -590,9 +582,7 @@ public final class WebViewFactory {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static int onWebViewProviderChanged(PackageInfo packageInfo) {
         int startedRelroProcesses = 0;
         try {
@@ -609,7 +599,7 @@ public final class WebViewFactory {
 
     private static String WEBVIEW_UPDATE_SERVICE_NAME = "webviewupdate";
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public static IWebViewUpdateService getUpdateService() {
         if (isWebViewSupported()) {
@@ -619,7 +609,7 @@ public final class WebViewFactory {
         }
     }
 
-    /** @hide */
+    @Hide
     static IWebViewUpdateService getUpdateServiceUnchecked() {
         return IWebViewUpdateService.Stub.asInterface(
                 ServiceManager.getService(WEBVIEW_UPDATE_SERVICE_NAME));

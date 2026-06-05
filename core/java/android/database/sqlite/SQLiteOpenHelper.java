@@ -16,6 +16,7 @@
 
 package android.database.sqlite;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -155,8 +156,8 @@ public abstract class SQLiteOpenHelper implements AutoCloseable {
      * @see #onBeforeDelete(SQLiteDatabase)
      * @see #SQLiteOpenHelper(Context, String, CursorFactory, int, DatabaseErrorHandler)
      * @see #onUpgrade(SQLiteDatabase, int, int)
-     * @hide
      */
+    @Hide
     public SQLiteOpenHelper(@Nullable Context context, @Nullable String name,
             @Nullable CursorFactory factory, int version,
             int minimumSupportedVersion, @Nullable DatabaseErrorHandler errorHandler) {
@@ -499,8 +500,8 @@ public abstract class SQLiteOpenHelper implements AutoCloseable {
      *
      * @param db the database opened with this helper
      * @see #SQLiteOpenHelper(Context, String, CursorFactory, int, int, DatabaseErrorHandler)
-     * @hide
      */
+    @Hide
     public void onBeforeDelete(SQLiteDatabase db) {
     }
 

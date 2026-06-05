@@ -15,14 +15,15 @@
  */
 
 package android.privacy;
+import android.annotation.Hide;
+
 
 /**
  * An interface for differential privacy configuration.
  * {@link DifferentialPrivacyEncoder} will apply this configuration to do differential privacy
  * encoding.
- *
- * @hide
  */
+@Hide
 public interface DifferentialPrivacyConfig {
 
     /**

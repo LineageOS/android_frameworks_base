@@ -16,6 +16,7 @@
 
 package android.os.vibrator;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.vibrator.IVibrator;
@@ -37,9 +38,8 @@ import java.util.function.Function;
  *
  * <p>This uses an intersection of all vibrators to decide the capabilities and effect/primitive
  * support.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class MultiVibratorInfo extends VibratorInfo {
     private static final String TAG = "MultiVibratorInfo";

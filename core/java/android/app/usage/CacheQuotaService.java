@@ -16,6 +16,7 @@
 
 package android.app.usage;
 
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.app.Service;
 import android.app.usage.ICacheQuotaService;
@@ -45,7 +46,7 @@ public abstract class CacheQuotaService extends Service {
      */
     public static final String SERVICE_INTERFACE = "android.app.usage.CacheQuotaService";
 
-    /** @hide **/
+    @Hide
     public static final String REQUEST_LIST_KEY = "requests";
 
     private CacheQuotaServiceWrapper mWrapper;

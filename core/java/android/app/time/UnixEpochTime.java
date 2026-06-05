@@ -18,6 +18,7 @@ package android.app.time;
 
 import android.annotation.CurrentTimeMillisLong;
 import android.annotation.ElapsedRealtimeLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -49,7 +50,7 @@ public final class UnixEpochTime implements Parcelable {
         mUnixEpochTimeMillis = unixEpochTimeMillis;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public static UnixEpochTime parseCommandLineArgs(ShellCommand cmd) {
         Long elapsedRealtimeMillis = null;
@@ -74,7 +75,7 @@ public final class UnixEpochTime implements Parcelable {
         return new UnixEpochTime(elapsedRealtimeMillis, unixEpochTimeMillis);
     }
 
-    /** @hide */
+    @Hide
     public static void printCommandLineOpts(PrintWriter pw) {
         pw.println("UnixEpochTime options:\n");
         pw.println("  --elapsed_realtime <elapsed realtime millis>");
@@ -163,9 +164,8 @@ public final class UnixEpochTime implements Parcelable {
 
     /**
      * Returns the difference in milliseconds between two instance's elapsed realtimes.
-     *
-     * @hide
      */
+    @Hide
     public static long elapsedRealtimeDifference(
             @NonNull UnixEpochTime one, @NonNull UnixEpochTime two) {
         return one.mElapsedRealtimeMillis - two.mElapsedRealtimeMillis;

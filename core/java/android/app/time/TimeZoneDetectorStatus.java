@@ -19,6 +19,7 @@ package android.app.time;
 import static android.app.time.DetectorStatusTypes.DetectorStatus;
 import static android.app.time.DetectorStatusTypes.requireValidDetectorStatus;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -28,9 +29,8 @@ import java.util.Objects;
 /**
  * Information about the status of the automatic time zone detector. Used by SettingsUI to display
  * status information to the user.
- *
- * @hide
  */
+@Hide
 public final class TimeZoneDetectorStatus implements Parcelable {
 
     private final @DetectorStatus int mDetectorStatus;

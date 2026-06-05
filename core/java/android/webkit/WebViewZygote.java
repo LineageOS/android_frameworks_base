@@ -16,6 +16,7 @@
 
 package android.webkit;
 
+import android.annotation.Hide;
 import android.content.pm.PackageInfo;
 import android.os.Build;
 import android.os.ChildZygoteProcess;
@@ -29,7 +30,7 @@ import android.util.Log;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.os.Zygote;
 
-/** @hide */
+@Hide
 public class WebViewZygote {
     private static final String LOGTAG = "WebViewZygote";
 
@@ -76,8 +77,8 @@ public class WebViewZygote {
     /**
      * Returns whether the Native WebView Zygote is enabled for the currently loaded WebView
      * package.
-     * @hide
      */
+    @Hide
     public static boolean isNativeWebViewZygoteEnabled() {
         synchronized (sLock) {
             return isNativeWebViewZygoteEnabledForPackage(sPackage);
@@ -86,8 +87,8 @@ public class WebViewZygote {
 
     /**
      * Returns whether the Native WebView Zygote is enabled for the given package.
-     * @hide
      */
+    @Hide
     public static boolean isNativeWebViewZygoteEnabledForPackage(PackageInfo pkg) {
         if (!Flags.nativeWebviewZygote() || pkg == null) {
             return false;

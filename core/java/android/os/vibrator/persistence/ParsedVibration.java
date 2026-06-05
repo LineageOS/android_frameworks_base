@@ -16,6 +16,7 @@
 
 package android.os.vibrator.persistence;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -43,7 +44,7 @@ public final class ParsedVibration {
         mEffects = new ArrayList<>(effects);
     }
 
-    /** @hide */
+    @Hide
     public ParsedVibration(@NonNull VibrationEffect effect) {
         mEffects = new ArrayList<>(1);
         mEffects.add(effect);
@@ -61,9 +62,8 @@ public final class ParsedVibration {
 
     /**
      * Same as {@link #resolve(Vibrator)}, but uses {@link VibratorInfo} instead for resolving.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public VibrationEffect resolve(@NonNull VibratorInfo info) {
         for (int i = 0; i < mEffects.size(); i++) {

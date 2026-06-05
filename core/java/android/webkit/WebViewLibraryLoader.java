@@ -16,6 +16,7 @@
 
 package android.webkit;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.ActivityManagerInternal;
 import android.app.ActivityThread;
@@ -34,9 +35,7 @@ import dalvik.system.VMRuntime;
 
 import java.util.Arrays;
 
-/**
- * @hide
- */
+@Hide
 @VisibleForTesting
 public class WebViewLibraryLoader {
     private static final String LOGTAG = WebViewLibraryLoader.class.getSimpleName();

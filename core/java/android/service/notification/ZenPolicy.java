@@ -17,6 +17,7 @@
 package android.service.notification;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -50,8 +51,8 @@ public final class ZenPolicy implements Parcelable {
 
     /**
      * Enum for the user-modifiable fields in this object.
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = { "FIELD_" }, value = {
             FIELD_MESSAGES,
             FIELD_CALLS,
@@ -78,80 +79,67 @@ public final class ZenPolicy implements Parcelable {
     /**
      * Covers modifications to MESSAGE_SENDERS and PRIORITY_CATEGORY_MESSAGES, which are set at
      * the same time.
-     * @hide
      */
+    @Hide
     public static final int FIELD_MESSAGES = 1 << 0;
+
     /**
      * Covers modifications to CALL_SENDERS and PRIORITY_CATEGORY_CALLS, which are set at
      * the same time.
-     * @hide
      */
+    @Hide
     public static final int FIELD_CALLS = 1 << 1;
+
     /**
      * Covers modifications to CONVERSATION_SENDERS and PRIORITY_CATEGORY_CONVERSATIONS, which are
      * set at the same time.
-     * @hide
      */
+    @Hide
     public static final int FIELD_CONVERSATIONS = 1 << 2;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_ALLOW_CHANNELS = 1 << 3;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_PRIORITY_CATEGORY_REMINDERS = 1 << 4;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_PRIORITY_CATEGORY_EVENTS = 1 << 5;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_PRIORITY_CATEGORY_REPEAT_CALLERS = 1 << 6;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_PRIORITY_CATEGORY_ALARMS = 1 << 7;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_PRIORITY_CATEGORY_MEDIA = 1 << 8;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_PRIORITY_CATEGORY_SYSTEM = 1 << 9;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_VISUAL_EFFECT_FULL_SCREEN_INTENT = 1 << 10;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_VISUAL_EFFECT_LIGHTS = 1 << 11;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_VISUAL_EFFECT_PEEK = 1 << 12;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_VISUAL_EFFECT_STATUS_BAR = 1 << 13;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_VISUAL_EFFECT_BADGE = 1 << 14;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_VISUAL_EFFECT_AMBIENT = 1 << 15;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_VISUAL_EFFECT_NOTIFICATION_LIST = 1 << 16;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_INTERRUPTION_TYPE_ALARMS = 1 << 17;
 
     private List<Integer> mPriorityCategories;
@@ -162,7 +150,7 @@ public final class ZenPolicy implements Parcelable {
     private @ConversationSenders int mConversationSenders = CONVERSATION_SENDERS_UNSET;
     private @ChannelType int mAllowChannels = CHANNEL_POLICY_UNSET;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "PRIORITY_CATEGORY_" }, value = {
             PRIORITY_CATEGORY_REMINDERS,
             PRIORITY_CATEGORY_EVENTS,
@@ -177,34 +165,42 @@ public final class ZenPolicy implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface PriorityCategory {}
 
-    /** @hide */
+    @Hide
     public static final int PRIORITY_CATEGORY_REMINDERS = 0;
-    /** @hide */
+
+    @Hide
     public static final int PRIORITY_CATEGORY_EVENTS = 1;
-    /** @hide */
+
+    @Hide
     public static final int PRIORITY_CATEGORY_MESSAGES = 2;
-    /** @hide */
+
+    @Hide
     public static final int PRIORITY_CATEGORY_CALLS = 3;
-    /** @hide */
+
+    @Hide
     public static final int PRIORITY_CATEGORY_REPEAT_CALLERS = 4;
-    /** @hide */
+
+    @Hide
     public static final int PRIORITY_CATEGORY_ALARMS = 5;
-    /** @hide */
+
+    @Hide
     public static final int PRIORITY_CATEGORY_MEDIA = 6;
-    /** @hide */
+
+    @Hide
     public static final int PRIORITY_CATEGORY_SYSTEM = 7;
-    /** @hide */
+
+    @Hide
     public static final int PRIORITY_CATEGORY_CONVERSATIONS = 8;
 
     /**
      * Total number of priority categories. Keep updated with any updates to PriorityCategory enum.
      * If this changes, you must update {@link ZenModeDiff.PolicyDiff} to include new categories.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static final int NUM_PRIORITY_CATEGORIES = 9;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "VISUAL_EFFECT_" }, value = {
             VISUAL_EFFECT_FULL_SCREEN_INTENT,
             VISUAL_EFFECT_LIGHTS,
@@ -217,30 +213,36 @@ public final class ZenPolicy implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface VisualEffect {}
 
-    /** @hide */
+    @Hide
     public static final int VISUAL_EFFECT_FULL_SCREEN_INTENT = 0;
-    /** @hide */
+
+    @Hide
     public static final int VISUAL_EFFECT_LIGHTS = 1;
-    /** @hide */
+
+    @Hide
     public static final int VISUAL_EFFECT_PEEK = 2;
-    /** @hide */
+
+    @Hide
     public static final int VISUAL_EFFECT_STATUS_BAR = 3;
-    /** @hide */
+
+    @Hide
     public static final int VISUAL_EFFECT_BADGE = 4;
-    /** @hide */
+
+    @Hide
     public static final int VISUAL_EFFECT_AMBIENT = 5;
-    /** @hide */
+
+    @Hide
     public static final int VISUAL_EFFECT_NOTIFICATION_LIST = 6;
 
     /**
      * Total number of visual effects. Keep updated with any updates to VisualEffect enum.
      * If this changes, you must update {@link ZenModeDiff.PolicyDiff} to include new categories.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static final int NUM_VISUAL_EFFECTS = 7;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "PEOPLE_TYPE_" }, value = {
             PEOPLE_TYPE_UNSET,
             PEOPLE_TYPE_ANYONE,
@@ -278,7 +280,7 @@ public final class ZenPolicy implements Parcelable {
     public static final int PEOPLE_TYPE_NONE = 4;
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "CONVERSATION_SENDERS_" }, value = {
             CONVERSATION_SENDERS_UNSET,
             CONVERSATION_SENDERS_ANYONE,
@@ -308,7 +310,7 @@ public final class ZenPolicy implements Parcelable {
      */
     public static final int CONVERSATION_SENDERS_NONE = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "STATE_" }, value = {
             STATE_UNSET,
             STATE_ALLOW,
@@ -344,28 +346,25 @@ public final class ZenPolicy implements Parcelable {
     /**
      * Indicates no explicit setting for which channels may bypass DND when this policy is active.
      * Defaults to {@link #CHANNEL_POLICY_PRIORITY}.
-     *
-     * @hide
      */
+    @Hide
     public static final int CHANNEL_POLICY_UNSET = 0;
 
     /**
      * Indicates that channels marked as {@link NotificationChannel#canBypassDnd()} can bypass DND
      * when this policy is active.
-     *
-     * @hide
      */
+    @Hide
     public static final int CHANNEL_POLICY_PRIORITY = 1;
 
     /**
      * Indicates that no channels can bypass DND when this policy is active, even those marked as
      * {@link NotificationChannel#canBypassDnd()}.
-     *
-     * @hide
      */
+    @Hide
     public static final int CHANNEL_POLICY_NONE = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"INTERRUPTION_TYPE_"},
             value = {
@@ -385,9 +384,8 @@ public final class ZenPolicy implements Parcelable {
      * <p>This is also used for when a priority category is marked as {@link #STATE_DISALLOW} or
      * {@link #STATE_UNSET}. When used with {@link #STATE_ALLOW}, the priority category attempts to
      * breakthrough with both sound and vibration.
-     *
-     * @hide
      */
+    @Hide
     public static final int ALLOWED_INTERRUPTION_TYPE_UNSET = -1;
 
     /**
@@ -395,9 +393,8 @@ public final class ZenPolicy implements Parcelable {
      * explicitly set to allow breakthrough for both sound and vibration.
      *
      * <p>This should only be used when a priority category is marked as {@link #STATE_ALLOW}.
-     *
-     * @hide
      */
+    @Hide
     public static final int ALLOWED_INTERRUPTION_TYPE_ALL = 0;
 
     /**
@@ -406,9 +403,8 @@ public final class ZenPolicy implements Parcelable {
      *
      * <p>This requires the corresponding priority category (e.g., {@link
      * #PRIORITY_CATEGORY_ALARMS}) to be set to {@link #STATE_ALLOW}.
-     *
-     * @hide
      */
+    @Hide
     public static final int ALLOWED_INTERRUPTION_TYPE_SOUND_ONLY = 1;
 
     /**
@@ -417,12 +413,11 @@ public final class ZenPolicy implements Parcelable {
      *
      * <p>This requires the corresponding priority category (e.g., {@link
      * #PRIORITY_CATEGORY_ALARMS}) to be set to {@link #STATE_ALLOW}.
-     *
-     * @hide
      */
+    @Hide
     public static final int ALLOWED_INTERRUPTION_TYPE_VIBRATION_ONLY = 2;
 
-    /** @hide */
+    @Hide
     public ZenPolicy() {
         mPriorityCategories =
                 new ArrayList<>(Collections.nCopies(NUM_PRIORITY_CATEGORIES, STATE_UNSET));
@@ -436,7 +431,7 @@ public final class ZenPolicy implements Parcelable {
         validate();
     }
 
-    /** @hide */
+    @Hide
     public ZenPolicy(
             List<Integer> priorityCategories,
             List<Integer> interruptionTypes,
@@ -491,9 +486,8 @@ public final class ZenPolicy implements Parcelable {
      * <p>Note that <em>visual effects</em> for filtered notifications are unset in this base
      * policy, so should be merged on top of the default policy's visual effects (see
      * {@link #overwrittenWith(ZenPolicy)}).
-     *
-     * @hide
      */
+    @Hide
     public static ZenPolicy getBasePolicyInterruptionFilterAlarms() {
         return new ZenPolicy.Builder()
                 .disallowAllSounds()
@@ -511,9 +505,8 @@ public final class ZenPolicy implements Parcelable {
      * <p>Note that <em>visual effects</em> for filtered notifications are unset in this base
      * policy, so it should be merged on top of the device default policy's visual effects (see
      * {@link #overwrittenWith(ZenPolicy)}).
-     *
-     * @hide
      */
+    @Hide
     public static ZenPolicy getBasePolicyInterruptionFilterNone() {
         return new ZenPolicy.Builder()
                 .disallowAllSounds()
@@ -631,9 +624,8 @@ public final class ZenPolicy implements Parcelable {
      *
      * <p>A value of {@link #ALLOWED_INTERRUPTION_TYPE_UNSET} denotes that the default behavior must
      * be used to decide the manner of interruption.
-     *
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_SPLIT_SOUND_VIBRATION_FOR_NOTIFICATION_BREAKTHROUGH)
     public @InterruptionType int getInterruptionTypeAlarms() {
         if (getPriorityCategoryAlarms() != STATE_ALLOW) {
@@ -719,9 +711,7 @@ public final class ZenPolicy implements Parcelable {
         return mVisualEffects.get(VISUAL_EFFECT_NOTIFICATION_LIST);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public @ChannelType int getAllowedChannels() {
         return mAllowChannels;
     }
@@ -745,8 +735,8 @@ public final class ZenPolicy implements Parcelable {
 
     /**
      * Whether this policy hides all visual effects
-     * @hide
      */
+    @Hide
     public boolean shouldHideAllVisualEffects() {
         for (int i = 0; i < mVisualEffects.size(); i++) {
             if (mVisualEffects.get(i) != STATE_DISALLOW) {
@@ -758,8 +748,8 @@ public final class ZenPolicy implements Parcelable {
 
     /**
      * Whether this policy shows all visual effects
-     * @hide
      */
+    @Hide
     public boolean shouldShowAllVisualEffects() {
         for (int i = 0; i < mVisualEffects.size(); i++) {
             if (mVisualEffects.get(i) != STATE_ALLOW) {
@@ -877,8 +867,8 @@ public final class ZenPolicy implements Parcelable {
         /**
          * Unsets a priority category, neither allowing or disallowing. When applying this policy,
          * unset categories will default to the current applied policy.
-         * @hide
          */
+        @Hide
         public @NonNull Builder unsetPriorityCategory(@PriorityCategory int category) {
             mZenPolicy.mPriorityCategories.set(category, STATE_UNSET);
             unsetInterruptionType(category);
@@ -897,9 +887,8 @@ public final class ZenPolicy implements Parcelable {
         /**
          * Unsets the interruption type for a priority category, allowing the notification's manner
          * of interruption to resort to the default behavior.
-         *
-         * @hide
          */
+        @Hide
         private @NonNull Builder unsetInterruptionType(@PriorityCategory int category) {
             mZenPolicy.mInterruptionTypes.set(category, ALLOWED_INTERRUPTION_TYPE_UNSET);
             return this;
@@ -908,9 +897,8 @@ public final class ZenPolicy implements Parcelable {
         /**
          * Same as {@link #unsetInterruptionType(int)} but unsets the interruption type for all
          * priority categories.
-         *
-         * @hide
          */
+        @Hide
         public @NonNull Builder unsetAllInterruptionTypes() {
             for (int i = 0; i < NUM_PRIORITY_CATEGORIES; i++) {
                 unsetInterruptionType(i);
@@ -921,8 +909,8 @@ public final class ZenPolicy implements Parcelable {
         /**
          * Unsets a visual effect, neither allowing or disallowing. When applying this policy,
          * unset effects will default to the current applied policy.
-         * @hide
          */
+        @Hide
         public @NonNull Builder unsetVisualEffect(@VisualEffect int effect) {
             mZenPolicy.mVisualEffects.set(effect, STATE_UNSET);
             return this;
@@ -1057,8 +1045,8 @@ public final class ZenPolicy implements Parcelable {
          *
          * @param allowSound whether to allow alarms to breakthrough with sound
          * @param allowVibration whether to allow alarms to breakthrough with vibration
-         * @hide
          */
+        @Hide
         @FlaggedApi(Flags.FLAG_SPLIT_SOUND_VIBRATION_FOR_NOTIFICATION_BREAKTHROUGH)
         public @NonNull Builder allowAlarms(boolean allowSound, boolean allowVibration) {
             if (Flags.splitSoundVibrationForNotificationBreakthrough()) {
@@ -1096,8 +1084,8 @@ public final class ZenPolicy implements Parcelable {
 
         /**
          * Whether to allow {@link PriorityCategory} sounds to play when DND is active.
-         * @hide
          */
+        @Hide
         public @NonNull Builder allowCategory(@PriorityCategory int category, boolean allow) {
             switch (category) {
                 case PRIORITY_CATEGORY_ALARMS:
@@ -1195,8 +1183,8 @@ public final class ZenPolicy implements Parcelable {
         /**
          * Whether notifications intercepted by DND are prevented from appearing for
          * {@link VisualEffect}
-         * @hide
          */
+        @Hide
         public @NonNull Builder showVisualEffect(@VisualEffect int effect, boolean show) {
             switch (effect) {
                 case VISUAL_EFFECT_FULL_SCREEN_INTENT:
@@ -1233,7 +1221,7 @@ public final class ZenPolicy implements Parcelable {
             return this;
         }
 
-        /** @hide */
+        @Hide
         public @NonNull Builder allowChannels(@ChannelType int channelType) {
             mZenPolicy.mAllowChannels = channelType;
             return this;
@@ -1311,7 +1299,7 @@ public final class ZenPolicy implements Parcelable {
                 .toString();
     }
 
-    /** @hide */
+    @Hide
     public static String fieldsToString(@ModifiableField int bitmask) {
         ArrayList<String> modified = new ArrayList<>();
         if ((bitmask & FIELD_MESSAGES) != 0) {
@@ -1480,7 +1468,7 @@ public final class ZenPolicy implements Parcelable {
         return "invalidState{" + state + "}";
     }
 
-    /** @hide */
+    @Hide
     public static String interruptionTypeToString(@InterruptionType int interruptionType) {
         return switch (interruptionType) {
             case ALLOWED_INTERRUPTION_TYPE_UNSET -> "unset";
@@ -1491,9 +1479,7 @@ public final class ZenPolicy implements Parcelable {
         };
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static String peopleTypeToString(@PeopleType int peopleType) {
         switch (peopleType) {
             case PEOPLE_TYPE_ANYONE:
@@ -1510,9 +1496,7 @@ public final class ZenPolicy implements Parcelable {
         return "invalidPeopleType{" + peopleType + "}";
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static String conversationTypeToString(@ConversationSenders int conversationType) {
         switch (conversationType) {
             case CONVERSATION_SENDERS_ANYONE:
@@ -1527,9 +1511,7 @@ public final class ZenPolicy implements Parcelable {
         return "invalidConversationType{" + conversationType + "}";
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static String channelTypeToString(@ChannelType int channelType) {
         switch (channelType) {
             case CHANNEL_POLICY_UNSET:
@@ -1614,7 +1596,7 @@ public final class ZenPolicy implements Parcelable {
         return -1;
     }
 
-    /** @hide */
+    @Hide
     public static boolean stateToBoolean(@State int state, boolean defaultVal) {
         switch (state) {
             case STATE_ALLOW:
@@ -1626,7 +1608,7 @@ public final class ZenPolicy implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public boolean isCategoryAllowed(@PriorityCategory int category, boolean defaultVal) {
         return stateToBoolean(getZenPolicyPriorityCategoryState(category), defaultVal);
     }
@@ -1636,8 +1618,8 @@ public final class ZenPolicy implements Parcelable {
      * @param category the priority category to check for sound breakthrough.
      * @param defaultVal the default value returned when the current state of the given priority
      *                   category is {@link #STATE_UNSET}.
-     * @hide
      */
+    @Hide
     public boolean isSoundAllowed(@PriorityCategory int category,
             boolean defaultVal) {
         int categoryState = getZenPolicyPriorityCategoryState(category);
@@ -1663,8 +1645,8 @@ public final class ZenPolicy implements Parcelable {
      * @param category the priority category to check for vibration breakthrough.
      * @param defaultVal the default value returned when the current state of the given priority
      *                   category is {@link #STATE_UNSET}.
-     * @hide
      */
+    @Hide
     public boolean isVibrationAllowed(@PriorityCategory int category,
             boolean defaultVal) {
         int categoryState = getZenPolicyPriorityCategoryState(category);
@@ -1685,7 +1667,7 @@ public final class ZenPolicy implements Parcelable {
         return interruptionType != ALLOWED_INTERRUPTION_TYPE_SOUND_ONLY;
     }
 
-    /** @hide */
+    @Hide
     public @InterruptionType int getInterruptionTypeForPriorityCategory(
             @PriorityCategory int category) {
         // For now, we can only get interruption type for alarms.
@@ -1695,7 +1677,7 @@ public final class ZenPolicy implements Parcelable {
         return ALLOWED_INTERRUPTION_TYPE_UNSET;
     }
 
-    /** @hide */
+    @Hide
     public boolean isVisualEffectAllowed(@VisualEffect int effect, boolean defaultVal) {
         return stateToBoolean(getZenPolicyVisualEffectState(effect), defaultVal);
     }
@@ -1704,9 +1686,8 @@ public final class ZenPolicy implements Parcelable {
      * Applies another policy on top of this policy. For each field, the resulting policy will have
      * most restrictive setting that is set of the two policies (if only one has a field set, the
      * result will inherit that policy's setting).
-     *
-     * @hide
      */
+    @Hide
     public void apply(ZenPolicy policyToApply) {
         if (policyToApply == null) {
             return;
@@ -1853,9 +1834,7 @@ public final class ZenPolicy implements Parcelable {
         return result;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto, long fieldId) {
         final long token = proto.start(fieldId);
 
@@ -1883,8 +1862,8 @@ public final class ZenPolicy implements Parcelable {
 
     /**
      * Converts a policy to a statsd proto.
-     * @hide
      */
+    @Hide
     public byte[] toProto() {
         // TODO: b/308672510 - log user-customized ZenPolicy fields to DNDPolicyProto.
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -1919,8 +1898,8 @@ public final class ZenPolicy implements Parcelable {
 
     /**
      * Makes deep copy of this ZenPolicy.
-     * @hide
      */
+    @Hide
     public @NonNull ZenPolicy copy() {
         final Parcel parcel = Parcel.obtain();
         try {

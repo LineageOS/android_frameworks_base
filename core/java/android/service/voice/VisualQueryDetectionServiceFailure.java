@@ -16,6 +16,7 @@
 
 package android.service.voice;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -64,9 +65,7 @@ public final class VisualQueryDetectionServiceFailure implements Parcelable {
      */
     public static final int ERROR_CODE_REMOTE_EXCEPTION = 5;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = {"ERROR_CODE_"}, value = {
             ERROR_CODE_UNKNOWN,
             ERROR_CODE_BIND_FAILURE,

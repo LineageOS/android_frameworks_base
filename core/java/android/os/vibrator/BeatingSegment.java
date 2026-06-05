@@ -17,6 +17,7 @@
 package android.os.vibrator;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
 import android.os.Parcel;
@@ -56,7 +57,7 @@ public final class BeatingSegment extends VibrationEffectSegment {
                 in.readLong());
     }
 
-    /** @hide */
+    @Hide
     public BeatingSegment(float startIntensity, float endIntensity, long duration,
             float beatsPerSecond, float sharpness) {
         this(startIntensity, endIntensity, duration, beatsPerSecond, sharpness, -1);
@@ -74,8 +75,8 @@ public final class BeatingSegment extends VibrationEffectSegment {
      *                        the overall {@link VibrationEffect}. The default value is -1. When
      *                        the value is negative, it means the segment is not the first segment
      *                        of an atomic event, it is an intermediate segment.
-     * @hide
      */
+    @Hide
     public BeatingSegment(float startIntensity, float endIntensity, long duration,
             float beatsPerSecond, float sharpness, long startTimeMillis) {
         super(startTimeMillis);
@@ -107,20 +108,20 @@ public final class BeatingSegment extends VibrationEffectSegment {
         return mSharpness;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean areVibrationFeaturesSupported(@NonNull VibratorInfo vibratorInfo) {
         // Same as BasicPwleSegment.
         return vibratorInfo.areEnvelopeEffectsSupported();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean isHapticFeedbackCandidate() {
         return true;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void validate() {
         Preconditions.checkArgumentPositive((float)mDuration,
@@ -132,14 +133,14 @@ public final class BeatingSegment extends VibrationEffectSegment {
                 "Beats per second must be greater than zero.");
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public BeatingSegment resolve(int defaultAmplitude) {
         return this;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public BeatingSegment scale(float scaleFactor) {
@@ -153,7 +154,7 @@ public final class BeatingSegment extends VibrationEffectSegment {
                 mSharpness, getStartTimeMillis());
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public BeatingSegment applyAdaptiveScale(float scaleFactor) {
@@ -167,14 +168,14 @@ public final class BeatingSegment extends VibrationEffectSegment {
                 mSharpness, getStartTimeMillis());
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public BeatingSegment applyEffectStrength(int effectStrength) {
         return this;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public BeatingSegment applyStartTime(long startTimeMillis) {
@@ -213,7 +214,7 @@ public final class BeatingSegment extends VibrationEffectSegment {
                 + '}';
     }
 
-    /** @hide */
+    @Hide
     @Override
     public String toDebugString() {
         return String.format(Locale.US,

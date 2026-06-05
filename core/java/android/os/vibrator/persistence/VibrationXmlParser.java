@@ -16,6 +16,7 @@
 
 package android.os.vibrator.persistence;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -124,9 +125,8 @@ public final class VibrationXmlParser {
      * The MIME type for a xml holding a vibration.
      *
      * <p>This should match the type registered at android.mime.types.
-     *
-     * @hide
      */
+    @Hide
     public static final String APPLICATION_VIBRATION_XML_MIME_TYPE =
             "application/vnd.android.haptics.vibration+xml";
 
@@ -136,12 +136,11 @@ public final class VibrationXmlParser {
      * <p>Note that the XML schema for non-public APIs is not backwards compatible. This is intended
      * for loading custom {@link VibrationEffect} configured per device and platform version, not
      * to be restored from old platform versions.
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_ALLOW_HIDDEN_APIS = 1 << 0; // Same as VibrationXmlSerializer
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "FLAG_" }, flag = true, value = {
             FLAG_ALLOW_HIDDEN_APIS
     })
@@ -157,9 +156,8 @@ public final class VibrationXmlParser {
      * RFC definitions. As a result, you should always write these elements with lower case letters,
      * or use {@link android.content.Intent#normalizeMimeType} to ensure that they are converted to
      * lower case.</em>
-     *
-     * @hide
      */
+    @Hide
     public static boolean isSupportedMimeType(@Nullable String mimeType) {
         // NOTE: prefer using MimeTypeFilter.matches() if MIME_TYPE_VIBRATION_XML becomes a filter
         // or if more than one MIME type is supported by this parser.
@@ -216,9 +214,8 @@ public final class VibrationXmlParser {
      * Parses XML content from given {@link Reader} into a {@link VibrationEffect}.
      *
      * <p>Same as {@link #parseVibrationEffect(InputStream)}, but with a {@link Reader}.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static VibrationEffect parseVibrationEffect(@NonNull Reader reader) throws IOException {
         return parseVibrationEffect(reader, /* flags= */ 0);
@@ -229,9 +226,8 @@ public final class VibrationXmlParser {
      *
      * <p>Same as {@link #parseVibrationEffect(Reader)}, with extra flags to control the parsing
      * behavior.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static VibrationEffect parseVibrationEffect(@NonNull Reader reader, @Flags int flags)
             throws IOException {
@@ -243,9 +239,8 @@ public final class VibrationXmlParser {
      * Parses XML content from given {@link Reader} into a {@link ParsedVibration}.
      *
      * <p>Same as {@link #parse(InputStream)}, but with a {@link Reader}.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static ParsedVibration parseDocument(@NonNull Reader reader) throws IOException {
         return parseDocument(reader, /* flags= */ 0);
@@ -255,9 +250,8 @@ public final class VibrationXmlParser {
      * Parses XML content from given {@link Reader} into a {@link ParsedVibration}.
      *
      * <p>Same as {@link #parseDocument(Reader)}, with extra flags to control the parsing behavior.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static ParsedVibration parseDocument(@NonNull Reader reader, @Flags int flags)
             throws IOException {
@@ -279,9 +273,8 @@ public final class VibrationXmlParser {
      * @throws IOException error parsing from given {@link TypedXmlPullParser}.
      *         The given {@code parser} might be pointing to a child XML tag that caused the parser
      *         failure.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static ParsedVibration parseElement(@NonNull TypedXmlPullParser parser, @Flags int flags)
             throws IOException {

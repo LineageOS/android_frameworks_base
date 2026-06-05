@@ -20,6 +20,7 @@ import static android.service.notification.NotificationListenerService.FLAG_FILT
 import static android.service.notification.NotificationListenerService.FLAG_FILTER_TYPE_ONGOING;
 import static android.service.notification.NotificationListenerService.FLAG_FILTER_TYPE_SILENT;
 
+import android.annotation.Hide;
 import android.content.pm.VersionedPackage;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -28,8 +29,8 @@ import android.util.ArraySet;
 /**
  * Specifies a filter for what types of notifications should be bridged to notification listeners.
  * Each requested listener will have their own filter instance.
- * @hide
  */
+@Hide
 public class NotificationListenerFilter implements Parcelable {
 
     private static final int DEFAULT_TYPES = FLAG_FILTER_TYPE_CONVERSATIONS
@@ -50,9 +51,7 @@ public class NotificationListenerFilter implements Parcelable {
         mDisallowedPackages = pkgs;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected NotificationListenerFilter(Parcel in) {
         mAllowedNotificationTypes = in.readInt();
         mDisallowedPackages = (ArraySet<VersionedPackage>) in.readArraySet(

@@ -16,15 +16,15 @@
 
 package android.view.textclassifier;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 
 import com.android.internal.annotations.VisibleForTesting;
 
 /**
  * A helper for logging selection session events.
- *
- * @hide
  */
+@Hide
 public final class SelectionSessionLogger {
     // Keep this in sync with the ResultIdUtils in libtextclassifier.
     private static final String CLASSIFIER_ID = "androidtc";

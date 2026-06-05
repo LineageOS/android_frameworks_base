@@ -16,6 +16,7 @@
 
 package android.database.sqlite;
 
+import android.annotation.Hide;
 import android.database.sqlite.SQLiteDebug.DbStats;
 import android.os.CancellationSignal;
 import android.os.Handler;
@@ -78,9 +79,8 @@ import java.util.concurrent.locks.LockSupport;
  * handling out of memory because it is hard to do anything at all sensible then
  * and most likely the VM is about to crash.
  * </p>
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class SQLiteConnectionPool implements Closeable {
     private static final String TAG = "SQLiteConnectionPool";
@@ -1246,7 +1246,7 @@ public final class SQLiteConnectionPool implements Closeable {
         }
     }
 
-    /** @hide */
+    @Hide
     @NeverCompile
     public double getStatementCacheMissRate() {
         int cacheHits = 0;

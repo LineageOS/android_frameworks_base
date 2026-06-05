@@ -16,6 +16,7 @@
 
 package android.service.controls.templates;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Bundle;
 import android.service.controls.Control;
@@ -38,8 +39,8 @@ public final class StatelessTemplate extends ControlTemplate {
 
     /**
      * Construct a new {@link StatelessTemplate} from a {@link Bundle}
-     * @hide
      */
+    @Hide
     StatelessTemplate(@NonNull Bundle b) {
         super(b);
     }

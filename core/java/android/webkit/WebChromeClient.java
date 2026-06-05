@@ -17,6 +17,7 @@
 package android.webkit;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -584,7 +585,7 @@ public class WebChromeClient {
         @SystemApi
         public static final long ENABLE_FILE_SYSTEM_ACCESS = 364980165L;
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = { "MODE_" }, value = {
             MODE_OPEN,
             MODE_OPEN_MULTIPLE,
@@ -604,7 +605,7 @@ public class WebChromeClient {
         /**  Allows picking a nonexistent file and saving it. */
         public static final int MODE_SAVE = 3;
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = { "PERMISSION_MODE_" }, value = {
             PERMISSION_MODE_READ,
             PERMISSION_MODE_READ_WRITE,

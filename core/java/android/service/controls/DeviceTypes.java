@@ -16,6 +16,7 @@
 
 package android.service.controls;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -118,9 +119,7 @@ public class DeviceTypes {
         return deviceType >= -NUM_GENERIC_TYPES && deviceType <= NUM_CONCRETE_TYPES;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
             TYPE_GENERIC_ON_OFF,

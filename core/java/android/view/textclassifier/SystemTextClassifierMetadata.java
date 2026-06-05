@@ -16,6 +16,7 @@
 
 package android.view.textclassifier;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.UserIdInt;
 import android.os.Parcel;
@@ -33,8 +34,8 @@ import java.util.Objects;
  * This contains information requires for the TextClassificationManagerService to process the
  * requests from the application, e.g. user id, calling package name and etc. Centrialize the data
  * into this class helps to extend the scalability if we want to add new fields.
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = Visibility.PACKAGE)
 public final class SystemTextClassifierMetadata implements Parcelable {
 

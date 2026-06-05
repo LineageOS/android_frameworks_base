@@ -16,6 +16,7 @@
 
 package android.service.controls.templates;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Bundle;
 import android.service.controls.Control;
@@ -49,8 +50,8 @@ public final class ToggleTemplate extends ControlTemplate {
 
     /**
      * @param b
-     * @hide
      */
+    @Hide
     ToggleTemplate(Bundle b) {
         super(b);
         mButton = b.getParcelable(KEY_BUTTON, android.service.controls.templates.ControlButton.class);
@@ -75,8 +76,8 @@ public final class ToggleTemplate extends ControlTemplate {
 
     /**
      * @return
-     * @hide
      */
+    @Hide
     @Override
     @NonNull
     Bundle getDataBundle() {

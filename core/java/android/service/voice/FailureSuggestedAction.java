@@ -16,6 +16,7 @@
 
 package android.service.voice;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 
@@ -60,9 +61,7 @@ public final class FailureSuggestedAction {
      */
     public static final int RESTART_RECOGNITION = 4;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({UNKNOWN, NONE, DISABLE_DETECTION, RECREATE_DETECTOR, RESTART_RECOGNITION})
     @Retention(RetentionPolicy.SOURCE)
     public @interface FailureSuggestedActionDef {}
