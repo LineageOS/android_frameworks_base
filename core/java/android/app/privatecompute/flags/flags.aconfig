@@ -36,3 +36,10 @@ flag {
     description: "Enable framework support for private compute core features in 26 Q4"
     bug: "507736524"
 }
+
+flag {
+    name: "enable_pcc_audit_log_binder_sending_side"
+    namespace: "private_compute"
+    description: "Enable PCC Audit Log in Binder sending side"
+    bug: "520392957"
+}
