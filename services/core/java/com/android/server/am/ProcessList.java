@@ -25,6 +25,7 @@ import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_PROCESS_END;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_RESTRICTION_CHANGE;
 import static android.app.ActivityThread.PROC_START_SEQ_IDENT;
 import static android.app.ApplicationExitInfo.subreasonToString;
+import static android.app.privatecompute.flags.Flags.enablePccAuditLogPccToPcsLogging;
 import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.content.pm.Flags.appCompatOption16kb;
 import static android.content.pm.PackageManager.MATCH_DIRECT_BOOT_AUTO;
@@ -2069,7 +2070,7 @@ public final class ProcessList extends ProcessListInternal
      * Returns true if the process should have its binder transactions auditable, false otherwise.
      */
     boolean isOutgoingTransactionsAuditable(int processUid) {
-        if (!enablePccFrameworkSupport()) {
+        if (!enablePccFrameworkSupport() || !enablePccAuditLogPccToPcsLogging()) {
             return false;
         }
         if (Process.isPrivateComputeCoreUid(processUid)) {

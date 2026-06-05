@@ -3019,13 +3019,19 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    @RequiresFlagsEnabled({
+            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_AUDIT_LOG_PCC_TO_PCS_LOGGING,
+            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT
+    })
     public void testisOutgoingTransactionsAuditable_flagEnabled_pccUid() {
         assertTrue(mAms.mProcessList.isOutgoingTransactionsAuditable(PCC_UID_1));
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    @RequiresFlagsEnabled({
+            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_AUDIT_LOG_PCC_TO_PCS_LOGGING,
+            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT
+    })
     public void testisOutgoingTransactionsAuditable_flagEnabled_pcsUid() {
         when(mMockPccSandboxManagerInternal.isPrivateComputeServicesUid(REGULAR_UID))
                 .thenReturn(true);
@@ -3033,7 +3039,10 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    @RequiresFlagsEnabled({
+            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_AUDIT_LOG_PCC_TO_PCS_LOGGING,
+            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT
+    })
     public void testisOutgoingTransactionsAuditable_flagEnabled_regularUid() {
         when(mMockPccSandboxManagerInternal.isPrivateComputeServicesUid(REGULAR_UID))
                 .thenReturn(false);
@@ -3041,10 +3050,22 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    @RequiresFlagsEnabled({
+            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_AUDIT_LOG_PCC_TO_PCS_LOGGING,
+            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT
+    })
     public void testisOutgoingTransactionsAuditable_flagEnabled_noManager() {
         LocalServices.removeServiceForTest(PccSandboxManagerInternal.class);
         assertFalse(mAms.mProcessList.isOutgoingTransactionsAuditable(REGULAR_UID));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    @RequiresFlagsDisabled(
+            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_AUDIT_LOG_PCC_TO_PCS_LOGGING)
+    public void testisOutgoingTransactionsAuditable_onlyFrameworkSupportEnabled() {
+        assertFalse(mAms.mProcessList.isOutgoingTransactionsAuditable(PCC_UID_1));
     }
 
     @Test
