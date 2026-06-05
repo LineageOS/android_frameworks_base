@@ -16,6 +16,7 @@
 
 package com.android.server.people.prediction.fetch;
 
+import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -172,7 +173,7 @@ public class ShortcutFetcherTest {
 
         Feature rankFeature = entity.getFeature(Constants.SHORTCUT_RANK);
         assertNotNull(rankFeature);
-        assertEquals(Long.valueOf(5L), rankFeature.getLongValues().get(0));
+        assertThat(rankFeature.getDoubleValues()).containsExactly(5.0);
 
         // isPinned should be missing because it is false and we don't add false anymore
         Feature isPinnedFeature = entity.getFeature(Constants.SHORTCUT_IS_PINNED);
@@ -243,7 +244,7 @@ public class ShortcutFetcherTest {
 
         Feature rankFeature = entity.getFeature(Constants.SHORTCUT_RANK);
         assertNotNull(rankFeature);
-        assertEquals(Long.valueOf(5L), rankFeature.getLongValues().get(0));
+        assertThat(rankFeature.getDoubleValues()).containsExactly(5.0);
     }
 
     @Test
@@ -445,5 +446,4 @@ public class ShortcutFetcherTest {
         // Expect 1 because cross-user support is disabled.
         assertEquals(1, entities.size());
     }
-
 }
