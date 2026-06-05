@@ -1222,18 +1222,26 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
 
         @Override
         public boolean isDeviceIdAssociationValid(int uid, int deviceId) {
-            if (getDeviceIdsForUid(uid).contains(deviceId)) {
-                return true;
+            // deviceId associations are applicable only for virtual devices.
+            if (deviceId == Context.DEVICE_ID_DEFAULT || deviceId == Context.DEVICE_ID_INVALID) {
+                return false;
             }
-            VirtualDeviceImpl virtualDevice = getVirtualDeviceForId(deviceId);
+            final VirtualDeviceImpl virtualDevice = getVirtualDeviceForId(deviceId);
             if (virtualDevice == null) {
                 return false;
             }
+
+            // Return true if the uid has a foreground non-toast window on the virtual device.
+            if (mActivityTaskManagerInternal.isUidForegroundForDevice(uid, deviceId)) {
+                return true;
+            }
+
             // Allow the device owners to be associated with their devices without having to run
             // activities there.
             if (uid == virtualDevice.getOwnerUid()) {
                 return true;
             }
+
             return Flags.computerControlFromServiceBindings()
                     && mActivityManagerInternal.hasServiceBindingOrProviderUse(
                             uid, virtualDevice.getOwnerUid());
