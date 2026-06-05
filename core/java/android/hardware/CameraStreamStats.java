@@ -15,6 +15,7 @@
  */
 package android.hardware;
 
+import android.annotation.Hide;
 import android.hardware.camera2.CameraMetadata;
 import android.hardware.camera2.params.ColorSpaceProfiles;
 import android.hardware.camera2.params.DynamicRangeProfiles;
@@ -29,9 +30,8 @@ import android.util.Log;
  *
  * Include camera stream configuration, request/error counts, startup latency,
  * and latency/jitter histograms.
- *
- * @hide
  */
+@Hide
 public class CameraStreamStats implements Parcelable {
     public static final int HISTOGRAM_TYPE_UNKNOWN = 0;
     public static final int HISTOGRAM_TYPE_CAPTURE_LATENCY = 1;

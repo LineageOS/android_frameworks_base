@@ -16,6 +16,7 @@
 
 package android.hardware.biometrics;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.app.KeyguardManager;
 import android.hardware.biometrics.BiometricManager.Authenticators;
@@ -31,9 +32,8 @@ import java.lang.annotation.RetentionPolicy;
  *
  * NOTE: The error messages must be consistent between BiometricConstants, Biometric*Constants,
  *       and the frameworks/support/biometric/.../BiometricConstants files.
- *
- * @hide
  */
+@Hide
 public class BiometricFaceConstants {
     //
     // Accessibility constants
@@ -188,8 +188,8 @@ public class BiometricFaceConstants {
 
     /**
      * A power press stopped this biometric operation.
-     * @hide
      */
+    @Hide
     public static final int BIOMETRIC_ERROR_POWER_PRESSED = 19;
 
     /**

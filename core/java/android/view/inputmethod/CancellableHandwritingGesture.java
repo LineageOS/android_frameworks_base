@@ -16,6 +16,7 @@
 
 package android.view.inputmethod;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -50,8 +51,8 @@ public abstract class CancellableHandwritingGesture extends HandwritingGesture {
 
     /**
      * Unbeam cancellation token.
-     * @hide
      */
+    @Hide
     public void unbeamCancellationSignal(@NonNull CancellationSignalBeamer.Receiver receiver) {
         if (mCancellationSignalToken != null) {
             mCancellationSignal = receiver.unbeam(mCancellationSignalToken);

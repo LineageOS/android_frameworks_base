@@ -16,6 +16,7 @@
 
 package android.hardware;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.ParcelFileDescriptor;
@@ -24,9 +25,7 @@ import java.io.FileDescriptor;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 
-/**
- * @hide
- */
+@Hide
 public class SerialPort {
 
     private static final String TAG = "SerialPort";
@@ -39,8 +38,8 @@ public class SerialPort {
 
     /**
      * SerialPort should only be instantiated by SerialManager
-     * @hide
      */
+    @Hide
     public SerialPort(String name) {
         mName = name;
     }
@@ -50,9 +49,8 @@ public class SerialPort {
      * Speed must be one of 50, 75, 110, 134, 150, 200, 300, 600, 1200, 1800, 2400, 4800, 9600,
      * 19200, 38400, 57600, 115200, 230400, 460800, 500000, 576000, 921600, 1000000, 1152000,
      * 1500000, 2000000, 2500000, 3000000, 3500000, 4000000
-     *
-     * @hide
      */
+    @Hide
     public void open(ParcelFileDescriptor pfd, int speed) throws IOException {
         native_open(pfd.getFileDescriptor(), speed);
         mFileDescriptor = pfd;

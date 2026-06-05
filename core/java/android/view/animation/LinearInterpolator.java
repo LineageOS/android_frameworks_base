@@ -16,6 +16,7 @@
 
 package android.view.animation;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.graphics.animation.HasNativeInterpolator;
 import android.graphics.animation.NativeInterpolator;
@@ -38,7 +39,7 @@ public class LinearInterpolator extends BaseInterpolator implements NativeInterp
         return input;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public long createNativeInterpolator() {
         return NativeInterpolatorFactory.createLinearInterpolator();

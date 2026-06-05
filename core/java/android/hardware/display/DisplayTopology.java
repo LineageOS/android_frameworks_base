@@ -16,6 +16,7 @@
 
 package android.hardware.display;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -72,7 +73,7 @@ public final class DisplayTopology implements Parcelable {
     @TestApi
     public static final int POSITION_BOTTOM = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "POSITION_" }, value = {
             POSITION_LEFT, POSITION_TOP, POSITION_RIGHT, POSITION_BOTTOM
     })
@@ -97,8 +98,8 @@ public final class DisplayTopology implements Parcelable {
      * @param px The value in logical pixels
      * @param dpi The logical density of the display
      * @return The value in density-independent pixels
-     * @hide
      */
+    @Hide
     public static float pxToDp(float px, int dpi) {
         return px * DisplayMetrics.DENSITY_DEFAULT / dpi;
     }
@@ -107,8 +108,8 @@ public final class DisplayTopology implements Parcelable {
      * @param dp The value in density-independent pixels
      * @param dpi The logical density of the display
      * @return The value in logical pixels
-     * @hide
      */
+    @Hide
     public static float dpToPx(float dp, int dpi) {
         return dp * dpi / DisplayMetrics.DENSITY_DEFAULT;
     }
@@ -127,22 +128,18 @@ public final class DisplayTopology implements Parcelable {
 
     private @Position int mDefaultPositionOfSecondDisplay = POSITION_TOP;
 
-    /**
-     * @hide
-     */
+    @Hide
     public DisplayTopology() {}
 
     /**
      * Set the default position of the external display.
-     * @hide
      */
+    @Hide
     public void setDefaultPosition(@Position int defaultPosition) {
         mDefaultPositionOfSecondDisplay = defaultPosition;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public DisplayTopology(@Nullable TreeNode root, int primaryDisplayId) {
         mRoot = root;
         if (mRoot != null) {
@@ -163,38 +160,28 @@ public final class DisplayTopology implements Parcelable {
         mDefaultPositionOfSecondDisplay = defaultPosition;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public DisplayTopology(Parcel source) {
         this(source.readTypedObject(TreeNode.CREATOR), source.readInt(), source.readInt());
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Nullable
     public TreeNode getRoot() {
         return mRoot;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int getPrimaryDisplayId() {
         return mPrimaryDisplayId;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean isEmpty() {
         return mRoot == null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean hasMultipleDisplays() {
         return mRoot != null && mRoot.mChildren != null && !mRoot.mChildren.isEmpty();
     }
@@ -207,8 +194,8 @@ public final class DisplayTopology implements Parcelable {
      * @param logicalWidth The new width
      * @param logicalHeight The new height
      * @param logicalDensity The new density in dpi
-     * @hide
      */
+    @Hide
     public void addDisplay(
             int displayId, int logicalWidth, int logicalHeight, int logicalDensity) {
         if (findDisplay(displayId, mRoot) != null) {
@@ -251,8 +238,8 @@ public final class DisplayTopology implements Parcelable {
      * @param logicalHeight The new height
      * @param logicalDensity The new density in dpi
      * @return True if the topology has changed.
-     * @hide
      */
+    @Hide
     public boolean updateDisplay(int displayId, int logicalWidth, int logicalHeight,
             int logicalDensity) {
         TreeNode display = findDisplay(displayId, mRoot);
@@ -278,8 +265,8 @@ public final class DisplayTopology implements Parcelable {
      * one by one.
      * @param displayId The logical display ID
      * @return True if the display was present in the topology and removed.
-     * @hide
      */
+    @Hide
     public boolean removeDisplay(int displayId) {
         if (findDisplay(displayId, mRoot) == null) {
             return false;
@@ -319,8 +306,8 @@ public final class DisplayTopology implements Parcelable {
      *               are the display IDs.
      * @throws IllegalArgumentException if the keys in {@code positions} are not the exact display
      *                                  IDs in this topology, no more, no less
-     * @hide
      */
+    @Hide
     public void rearrange(Map<Integer, PointF> newPos) {
         if (mRoot == null) {
             return;
@@ -444,8 +431,8 @@ public final class DisplayTopology implements Parcelable {
 
     /**
      * Clamp offsets and remove any overlaps between displays.
-     * @hide
      */
+    @Hide
     public void normalize() {
         if (mRoot == null) {
             return;
@@ -588,8 +575,8 @@ public final class DisplayTopology implements Parcelable {
 
     /**
      * @return A deep copy of the topology that will not be modified by the system.
-     * @hide
      */
+    @Hide
     public DisplayTopology copy() {
         TreeNode rootCopy = mRoot == null ? null : mRoot.copy();
         return new DisplayTopology(
@@ -625,9 +612,9 @@ public final class DisplayTopology implements Parcelable {
 
     /**
      * Print the object's state and debug information into the given stream.
-     * @hide
      * @param pw The stream to dump information to.
      */
+    @Hide
     public void dump(IndentingPrintWriter pw) {
         pw.println("DisplayTopology:");
         pw.println("--------------------");
@@ -692,9 +679,7 @@ public final class DisplayTopology implements Parcelable {
         return result;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Nullable
     public static TreeNode findDisplay(int displayId, @Nullable TreeNode startingNode) {
         if (startingNode == null) {
@@ -863,9 +848,8 @@ public final class DisplayTopology implements Parcelable {
      *   @return A {@link PointF} vector in DP. Returns a zero vector if one of the displays does
      *   not exist.
      *   @throws IllegalArgumentException if one of the displays is not in the topology
-     *
-     * @hide
      */
+    @Hide
     public @NonNull PointF calculateRelativeDirection(int fromDisplayId, int toDisplayId,
             @Nullable Rect fromWindowBoundsPx, @Nullable Rect toWindowBoundsPx) {
         SparseArray<RectF> absoluteDisplayBoundsDp = getAbsoluteBounds();
@@ -918,9 +902,8 @@ public final class DisplayTopology implements Parcelable {
 
     /**
      * Returns a map of all TreeNodes indexed by the display ID.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public Map<Integer, TreeNode> allNodesIdMap() {
         var found = new HashMap<Integer, TreeNode>();
@@ -970,9 +953,7 @@ public final class DisplayTopology implements Parcelable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final class TreeNode implements Parcelable {
 
         @android.annotation.NonNull

@@ -26,6 +26,7 @@ import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
@@ -83,9 +84,8 @@ import java.util.function.Consumer;
 /**
  * Manager communication with the display manager service on behalf of
  * an application process.  You're probably looking for {@link DisplayManager}.
- *
- * @hide
  */
+@Hide
 public final class DisplayManagerGlobal {
     private static final String TAG = "DisplayManager";
 
@@ -749,8 +749,8 @@ public final class DisplayManagerGlobal {
 
     /**
      * Enable a connected display that is currently disabled.
-     * @hide
      */
+    @Hide
     @RequiresPermission("android.permission.MANAGE_DISPLAYS")
     public void enableConnectedDisplay(int displayId) {
         try {
@@ -762,8 +762,8 @@ public final class DisplayManagerGlobal {
 
     /**
      * Disable a connected display that is currently enabled.
-     * @hide
      */
+    @Hide
     @RequiresPermission("android.permission.MANAGE_DISPLAYS")
     public void disableConnectedDisplay(int displayId) {
         try {
@@ -776,8 +776,8 @@ public final class DisplayManagerGlobal {
     /**
      * Sets the app requested resolution switch to enabled or default for testing purposes.
      * @param enabled true means always enabled, and false is default
-     * @hide
      */
+    @Hide
     public void setAppRequestEnabledForTesting(boolean enabled) {
         try {
             mDm.setAppRequestEnabledForTesting(enabled);
@@ -792,8 +792,8 @@ public final class DisplayManagerGlobal {
      * @param state one of {@link android.view.Display#STATE_UNKNOWN} (to reset the state to
      *  the one the display should have had now), {@link android.view.Display#STATE_OFF}.
      * @return true if successful, false otherwise
-     * @hide
      */
+    @Hide
     @RequiresPermission("android.permission.MANAGE_DISPLAYS")
     public boolean requestDisplayPower(int displayId, int state) {
         try {
@@ -1126,27 +1126,24 @@ public final class DisplayManagerGlobal {
      * Gets the preferred wide gamut color space for all displays.
      * The wide gamut color space is returned from composition pipeline
      * based on hardware capability.
-     *
-     * @hide
      */
+    @Hide
     public ColorSpace getPreferredWideGamutColorSpace() {
         return mWideColorSpace;
     }
 
     /**
      * Gets the overlay properties for all displays.
-     *
-     * @hide
      */
+    @Hide
     public OverlayProperties getOverlaySupport() {
         return mOverlayProperties;
     }
 
     /**
      * Sets the global brightness configuration for a given user.
-     *
-     * @hide
      */
+    @Hide
     public void setBrightnessConfigurationForUser(@Nullable BrightnessConfiguration c, int userId,
             String packageName) {
         try {
@@ -1158,9 +1155,8 @@ public final class DisplayManagerGlobal {
 
     /**
      * Sets the brightness configuration for a given display.
-     *
-     * @hide
      */
+    @Hide
     public void setBrightnessConfigurationForDisplay(BrightnessConfiguration c,
             String uniqueDisplayId, int userId, String packageName) {
         try {
@@ -1172,9 +1168,8 @@ public final class DisplayManagerGlobal {
 
     /**
      * Gets the brightness configuration for a given display or null if one hasn't been set.
-     *
-     * @hide
      */
+    @Hide
     public BrightnessConfiguration getBrightnessConfigurationForDisplay(String uniqueDisplayId,
             int userId) {
         try {
@@ -1186,9 +1181,8 @@ public final class DisplayManagerGlobal {
 
     /**
      * Gets the global brightness configuration for a given user or null if one hasn't been set.
-     *
-     * @hide
      */
+    @Hide
     public BrightnessConfiguration getBrightnessConfigurationForUser(int userId) {
         try {
             return mDm.getBrightnessConfigurationForUser(userId);
@@ -1199,9 +1193,8 @@ public final class DisplayManagerGlobal {
 
     /**
      * Gets the default brightness configuration or null if one hasn't been configured.
-     *
-     * @hide
      */
+    @Hide
     public BrightnessConfiguration getDefaultBrightnessConfiguration() {
         try {
             return mDm.getDefaultBrightnessConfiguration();
@@ -1212,9 +1205,8 @@ public final class DisplayManagerGlobal {
 
     /**
      * Gets the last requested minimal post processing setting for the display with displayId.
-     *
-     * @hide
      */
+    @Hide
     public boolean isMinimalPostProcessingRequested(int displayId) {
         try {
             return mDm.isMinimalPostProcessingRequested(displayId);
@@ -1227,9 +1219,8 @@ public final class DisplayManagerGlobal {
      * Temporarily sets the brightness of the display.
      *
      * @param brightness The brightness value from 0.0f to 1.0f.
-     *
-     * @hide Requires signature permission.
      */
+    @Hide
     @RequiresPermission(Manifest.permission.CONTROL_DISPLAY_BRIGHTNESS)
     public void setTemporaryBrightness(int displayId, float brightness) {
         try {
@@ -1247,8 +1238,8 @@ public final class DisplayManagerGlobal {
      *          - {@link android.provider.Settings.System#SCREEN_BRIGHTNESS_MODE_AUTOMATIC}
      *          - {@link android.provider.Settings.System#SCREEN_BRIGHTNESS_MODE_MANUAL}
      * @return whether the mode successfully changed.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.CONFIGURE_DISPLAY_BRIGHTNESS)
     public boolean setTemporaryBrightnessMode(int displayId, int brightnessMode) {
         try {
@@ -1262,9 +1253,8 @@ public final class DisplayManagerGlobal {
      * Sets the brightness of the display.
      *
      * @param brightness The brightness value from 0.0f to 1.0f.
-     *
-     * @hide
      */
+    @Hide
     public void setBrightness(int displayId, float brightness) {
         try {
             mDm.setBrightness(displayId, brightness);
@@ -1290,9 +1280,8 @@ public final class DisplayManagerGlobal {
      * Report whether/how the display supports DISPLAY_DECORATION.
      *
      * @param displayId The display whose support is being queried.
-     *
-     * @hide
      */
+    @Hide
     public DisplayDecorationSupport getDisplayDecorationSupport(int displayId) {
         try {
             return mDm.getDisplayDecorationSupport(displayId);
@@ -1305,9 +1294,8 @@ public final class DisplayManagerGlobal {
      * Gets the brightness of the display.
      *
      * @param displayId The display from which to get the brightness
-     *
-     * @hide
      */
+    @Hide
     public float getBrightness(int displayId) {
         try {
             return mDm.getBrightness(displayId);
@@ -1334,9 +1322,8 @@ public final class DisplayManagerGlobal {
      * </p>
      *
      * @param adjustment The adjustment factor from -1.0 to 1.0.
-     *
-     * @hide Requires signature permission.
      */
+    @Hide
     public void setTemporaryAutoBrightnessAdjustment(float adjustment) {
         try {
             mDm.setTemporaryAutoBrightnessAdjustment(adjustment);
@@ -1381,8 +1368,8 @@ public final class DisplayManagerGlobal {
     /**
      * Sets the default display mode, according to the refresh rate and the resolution chosen by the
      * user. Persists selected mode.
-     * @hide
      */
+    @Hide
     @RequiresPermission("android.permission.MODIFY_USER_PREFERRED_DISPLAY_MODE")
     public void setUserPreferredDisplayMode(int displayId, Display.Mode mode) {
         setUserPreferredDisplayMode(displayId, mode, true);
@@ -1391,8 +1378,8 @@ public final class DisplayManagerGlobal {
     /**
      * Sets the default display mode, according to the refresh rate and the resolution chosen by the
      * user. Allows to set display mode without persisting.
-     * @hide
      */
+    @Hide
     @RequiresPermission("android.permission.MODIFY_USER_PREFERRED_DISPLAY_MODE")
     public void setUserPreferredDisplayMode(int displayId, Display.Mode mode, boolean storeMode) {
         try {
@@ -1404,8 +1391,8 @@ public final class DisplayManagerGlobal {
 
     /**
      * Resets the default display mode from persistence
-     * @hide
      */
+    @Hide
     @RequiresPermission("android.permission.MODIFY_USER_PREFERRED_DISPLAY_MODE")
     public void resetUserPreferredDisplayMode(int displayId) {
         try {
@@ -1511,9 +1498,8 @@ public final class DisplayManagerGlobal {
 
     /**
      * Sets the refresh rate switching type.
-     *
-     * @hide
      */
+    @Hide
     public void setRefreshRateSwitchingType(@DisplayManager.SwitchingType int newValue) {
         try {
             mDm.setRefreshRateSwitchingType(newValue);
@@ -1524,9 +1510,8 @@ public final class DisplayManagerGlobal {
 
     /**
      * Returns the refresh rate switching type.
-     *
-     * @hide
      */
+    @Hide
     @DisplayManager.SwitchingType
     public int getRefreshRateSwitchingType() {
         try {
@@ -1538,9 +1523,8 @@ public final class DisplayManagerGlobal {
 
     /**
      * Sets allowed display mode ids
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission("android.permission.RESTRICT_DISPLAY_MODES")
     public void requestDisplayModes(int displayId, @Nullable int[] modeIds) {
         try {
@@ -2182,9 +2166,8 @@ public final class DisplayManagerGlobal {
      * The cache must be first initialized with {@link #updateCacheLocked}.
      * The cache is possible to init only if it is enabled with
      * {@link #setConnectedCachingEnabledLocked} or {@link #setAddedCachingEnabledLocked}.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static class DisplayIdsCache {
         // Mark a display id as controlled by the current process, but not yet received via

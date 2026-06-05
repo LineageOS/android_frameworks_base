@@ -21,6 +21,7 @@ import static android.app.appfunctions.AppFunctionStaticMetadataHelper.getDocume
 import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -192,9 +193,8 @@ public final class AppFunctionSearchSpec implements Parcelable {
     /**
      * Returns a query expression to use when searching for app functions based on this {@link
      * AppFunctionSearchSpec}.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public String getStaticMetadataAppSearchQuery() {
         ArrayList<String> query = new ArrayList<>();
@@ -226,9 +226,8 @@ public final class AppFunctionSearchSpec implements Parcelable {
 
     /**
      * Returns a query expression to search AppFunction by package name.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public String getPackageAppSearchQuery() {
         String query = "";
@@ -242,9 +241,8 @@ public final class AppFunctionSearchSpec implements Parcelable {
     /**
      * Returns the list of qualified app function ids to filter for based on this {@link
      * AppFunctionSearchSpec}. Returns an empty list if the AppFunctionNames filter was not set.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public List<String> getQualifiedIdsFilter() {
         List<String> qualifiedIds = new ArrayList<>();
@@ -265,9 +263,8 @@ public final class AppFunctionSearchSpec implements Parcelable {
     /**
      * Returns the set of package names to observe based on both {@link #mPackageNames} and {@link
      * #mFunctionNames} filters. Returns null if both filters are unset.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public Set<String> getObservedPackageNames() {
         Set<AppFunctionName> observedAppFunctions = getObservedAppFunctions();
@@ -291,9 +288,8 @@ public final class AppFunctionSearchSpec implements Parcelable {
      * Returns the set of {@link AppFunctionName} to observe based on both {@link #mPackageNames}
      * and {@link #mFunctionNames} filters. Returns null if the {@link #mFunctionNames} filter is
      * unset.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public Set<AppFunctionName> getObservedAppFunctions() {
         if (mFunctionNames == null) {
@@ -338,9 +334,8 @@ public final class AppFunctionSearchSpec implements Parcelable {
         /**
          * Creates a new instance of {@link AppFunctionSearchSpec.Builder} based on {@code
          * searchSpec}.
-         *
-         * @hide
          */
+        @Hide
         public Builder(@NonNull AppFunctionSearchSpec searchSpec) {
             this.mPackageNames = searchSpec.mPackageNames;
             this.mFunctionNames = searchSpec.mFunctionNames;

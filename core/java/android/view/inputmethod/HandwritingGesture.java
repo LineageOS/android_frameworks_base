@@ -16,6 +16,7 @@
 
 package android.view.inputmethod;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -165,8 +166,8 @@ public abstract class HandwritingGesture {
      * {@link #GESTURE_TYPE_INSERT}, or {@link #GESTURE_TYPE_DELETE}.
      * {@link GestureTypeFlags} can be used by editors to declare what gestures are supported
      *  and report them in {@link EditorInfo#setSupportedHandwritingGestures(List)}.
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = {"GESTURE_TYPE_"}, value = {
             GESTURE_TYPE_SELECT,
             GESTURE_TYPE_SELECT_RANGE,

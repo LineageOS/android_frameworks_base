@@ -18,6 +18,7 @@ package android.view.inputmethod;
 
 import android.annotation.AnyThread;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StringRes;
@@ -83,7 +84,8 @@ public final class InputMethodSubtype implements Parcelable {
     // TODO: remove this
     private static final String EXTRA_KEY_UNTRANSLATABLE_STRING_IN_SUBTYPE_NAME =
             "UntranslatableReplacementStringInSubtypeName";
-    /** @hide */
+
+    @Hide
     public static final int SUBTYPE_ID_NONE = 0;
 
     private static final String SUBTYPE_MODE_KEYBOARD = "keyboard";
@@ -587,8 +589,8 @@ public final class InputMethodSubtype implements Parcelable {
      * specified, then try to construct from {@link #getLocale()}
      *
      * <p>TODO: Consider to make this a public API, or move this to support lib.</p>
-     * @hide
      */
+    @Hide
     @Nullable
     public Locale getLocaleObject() {
         if (mCachedLocaleObj != null) {
@@ -615,8 +617,8 @@ public final class InputMethodSubtype implements Parcelable {
      * @return a canonicalized BCP 47 Language Tag initialized with {@link #getLocaleObject()}. An
      *         empty string if {@link #getLocaleObject()} returns {@code null} or an empty
      *         {@link Locale} object.
-     * @hide
      */
+    @Hide
     @AnyThread
     @NonNull
     public String getCanonicalizedLanguageTag() {
@@ -647,8 +649,8 @@ public final class InputMethodSubtype implements Parcelable {
      *
      * @return {@code true} if this {@link InputMethodSubtype} can be used as the key of mapping
      *         rules between {@link InputMethodSubtype} and hardware keyboard layout.
-     * @hide
      */
+    @Hide
     public boolean isSuitableForPhysicalKeyboardLayoutMapping() {
         if (hashCode() == SUBTYPE_ID_NONE) {
             return false;
@@ -887,17 +889,17 @@ public final class InputMethodSubtype implements Parcelable {
     }
 
     /**
-     * @hide
      * @return {@code true} if a valid subtype ID exists.
      */
+    @Hide
     public final boolean hasSubtypeId() {
         return mSubtypeId != SUBTYPE_ID_NONE;
     }
 
     /**
-     * @hide
      * @return subtype ID. {@code 0} means that not subtype ID is specified.
      */
+    @Hide
     public final int getSubtypeId() {
         return mSubtypeId;
     }
@@ -996,8 +998,8 @@ public final class InputMethodSubtype implements Parcelable {
      * @param imi InputMethodInfo of which subtypes are subject to be sorted
      * @param subtypeList List of InputMethodSubtype which will be sorted
      * @return Sorted list of subtypes
-     * @hide
      */
+    @Hide
     public static List<InputMethodSubtype> sort(InputMethodInfo imi,
             List<InputMethodSubtype> subtypeList) {
         if (imi == null) return subtypeList;

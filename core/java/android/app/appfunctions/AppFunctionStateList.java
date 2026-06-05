@@ -16,6 +16,7 @@
 
 package android.app.appfunctions;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.pm.ParceledListSlice;
 import android.os.Parcel;
@@ -29,9 +30,8 @@ import java.util.List;
  *
  * <p>This class is used to parcel a list of {@link AppFunctionState}s efficiently, deduping {@link
  * AppFunctionActivityId}s that are reused across functions and paginating a list that is too large.
- *
- * @hide
  */
+@Hide
 public final class AppFunctionStateList extends ParceledListSlice<AppFunctionState> {
     public AppFunctionStateList(List<AppFunctionState> list) {
         super(list);

@@ -17,6 +17,7 @@
 package android.hardware;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.hardware.flags.Flags;
@@ -42,7 +43,7 @@ public final class LutProperties {
     private final int mSize;
     private final @SamplingKey int[] mSamplingKeys;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"SAMPLING_KEY_"}, value = {
         SAMPLING_KEY_RGB,
@@ -64,7 +65,7 @@ public final class LutProperties {
     @FlaggedApi(Flags.FLAG_LUTS_API)
     public static final int SAMPLING_KEY_CIE_Y = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(value = {
         ONE_DIMENSION,

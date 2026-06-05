@@ -16,6 +16,7 @@
 
 package android.view.animation;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.res.Resources;
 import android.content.res.Resources.Theme;
@@ -52,7 +53,7 @@ public class DecelerateInterpolator extends BaseInterpolator implements NativeIn
         this(context.getResources(), context.getTheme(), attrs);
     }
 
-    /** @hide */
+    @Hide
     public DecelerateInterpolator(Resources res, Theme theme, AttributeSet attrs) {
         TypedArray a;
         if (theme != null) {
@@ -78,7 +79,7 @@ public class DecelerateInterpolator extends BaseInterpolator implements NativeIn
 
     private float mFactor = 1.0f;
 
-    /** @hide */
+    @Hide
     @Override
     public long createNativeInterpolator() {
         return NativeInterpolatorFactory.createDecelerateInterpolator(mFactor);

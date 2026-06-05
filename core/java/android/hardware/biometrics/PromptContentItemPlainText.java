@@ -16,6 +16,7 @@
 
 package android.hardware.biometrics;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -35,9 +36,7 @@ public final class PromptContentItemPlainText implements PromptContentItemParcel
         mText = text;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @NonNull
     public String getText() {
         return mText;

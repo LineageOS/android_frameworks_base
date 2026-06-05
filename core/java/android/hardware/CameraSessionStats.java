@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 package android.hardware;
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.util.Range;
@@ -27,9 +28,8 @@ import java.util.List;
  *
  * Include camera id, facing, state, client apk name, apiLevel, isNdk,
  * and session/stream statistics.
- *
- * @hide
  */
+@Hide
 public class CameraSessionStats implements Parcelable {
     public static final int CAMERA_STATE_OPEN = 0;
     public static final int CAMERA_STATE_ACTIVE = 1;

@@ -20,6 +20,7 @@ import static com.android.internal.R.styleable.AnticipateOvershootInterpolator;
 import static com.android.internal.R.styleable.AnticipateOvershootInterpolator_extraTension;
 import static com.android.internal.R.styleable.AnticipateOvershootInterpolator_tension;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.res.Resources;
 import android.content.res.Resources.Theme;
@@ -68,7 +69,7 @@ public class AnticipateOvershootInterpolator extends BaseInterpolator
         this(context.getResources(), context.getTheme(), attrs);
     }
 
-    /** @hide */
+    @Hide
     public AnticipateOvershootInterpolator(Resources res, Theme theme, AttributeSet attrs) {
         TypedArray a;
         if (theme != null) {
@@ -100,7 +101,7 @@ public class AnticipateOvershootInterpolator extends BaseInterpolator
         else return 0.5f * (o(t * 2.0f - 2.0f, mTension) + 2.0f);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public long createNativeInterpolator() {
         return NativeInterpolatorFactory.createAnticipateOvershootInterpolator(mTension);

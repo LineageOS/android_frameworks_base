@@ -22,6 +22,7 @@ import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -195,8 +196,8 @@ public final class VirtualDisplayConfig implements Parcelable {
 
     /**
      * Returns the listener to get notified about changes in the display brightness.
-     * @hide
      */
+    @Hide
     @Nullable
     public IBrightnessListener getBrightnessListener() {
         return mBrightnessListener;
@@ -216,8 +217,8 @@ public final class VirtualDisplayConfig implements Parcelable {
     /**
      * Returns the id of the display that the virtual display should mirror, or
      * {@link android.view.Display#DEFAULT_DISPLAY} if there is none.
-     * @hide
      */
+    @Hide
     public int getDisplayIdToMirror() {
         return mDisplayIdToMirror;
     }
@@ -225,8 +226,8 @@ public final class VirtualDisplayConfig implements Parcelable {
     /**
      * Whether if WindowManager is responsible for mirroring content to this VirtualDisplay, or
      * if DisplayManager should record contents instead.
-     * @hide
      */
+    @Hide
     public boolean isWindowManagerMirroringEnabled() {
         return mWindowManagerMirroringEnabled;
     }
@@ -524,8 +525,8 @@ public final class VirtualDisplayConfig implements Parcelable {
 
         /**
          * Sets the id of the display that the virtual display should mirror.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setDisplayIdToMirror(int displayIdToMirror) {
             mDisplayIdToMirror = displayIdToMirror;
@@ -535,8 +536,8 @@ public final class VirtualDisplayConfig implements Parcelable {
         /**
          * Sets whether WindowManager is responsible for mirroring content to this VirtualDisplay.
          * If unset or false, DisplayManager should record contents instead.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setWindowManagerMirroringEnabled(boolean windowManagerMirroringEnabled) {
             mWindowManagerMirroringEnabled = windowManagerMirroringEnabled;

@@ -16,6 +16,7 @@
 
 package android.app.backup;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.ParcelFileDescriptor;
 import android.util.ArrayMap;
@@ -37,9 +38,8 @@ import java.util.zip.InflaterInputStream;
  * Utility class for writing BackupHelpers whose underlying data is a
  * fixed set of byte-array blobs.  The helper manages diff detection
  * and compression on the wire.
- *
- * @hide
  */
+@Hide
 public abstract class BlobBackupHelper extends BackupHelperInternal {
     private static final String TAG = "BlobBackupHelper";
     private static final boolean DEBUG = false;

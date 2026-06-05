@@ -15,6 +15,7 @@
  */
 package android.hardware;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.os.MemoryFile;
 
@@ -38,7 +39,7 @@ public final class SensorDirectChannel implements Channel {
 
     // shared memory types
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "TYPE_" }, value = {
             TYPE_MEMORY_FILE,
@@ -62,7 +63,7 @@ public final class SensorDirectChannel implements Channel {
 
     // sensor rate levels
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "RATE_" }, value = {
             RATE_STOP,
@@ -189,7 +190,7 @@ public final class SensorDirectChannel implements Channel {
         return mManager.configureDirectChannelImpl(this, sensor, rateLevel);
     }
 
-    /** @hide */
+    @Hide
     SensorDirectChannel(SensorManager manager, int id, int type, long size) {
         mManager = manager;
         mNativeHandle = id;
@@ -198,7 +199,7 @@ public final class SensorDirectChannel implements Channel {
         mCloseGuard.open("SensorDirectChannel");
     }
 
-    /** @hide */
+    @Hide
     int getNativeHandle() {
         return mNativeHandle;
     }
@@ -206,8 +207,8 @@ public final class SensorDirectChannel implements Channel {
     /**
      * This function encode handle information in {@link android.os.MemoryFile} into a long array to
      * be passed down to native methods.
-     *
-     * @hide */
+     */
+    @Hide
     static long[] encodeData(MemoryFile ashmem) {
         int fd;
         try {

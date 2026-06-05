@@ -18,6 +18,7 @@ package android.app.appfunctions;
 import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -27,9 +28,8 @@ import java.util.Objects;
 
 /**
  * An internal request to execute an app function.
- *
- * @hide
  */
+@Hide
 @FlaggedApi(FLAG_ENABLE_APP_FUNCTION_MANAGER)
 public final class ExecuteAppFunctionAidlRequest implements Parcelable {
 

@@ -22,6 +22,7 @@ import static android.media.AudioManager.AUDIO_SESSION_ID_GENERATE;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -158,10 +159,10 @@ public final class VirtualDeviceManager {
 
     private static final String TAG = "VirtualDeviceManager";
 
-    /** @hide */
+    @Hide
     public static final int COMPUTER_CONTROL_VERSION = Flags.computerControlSupportV5() ? 5 : 4;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = "LAUNCH_",
@@ -172,7 +173,7 @@ public final class VirtualDeviceManager {
     @Target({ElementType.TYPE_PARAMETER, ElementType.TYPE_USE})
     public @interface PendingIntentLaunchStatus {}
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = "UI_MODE_", value = {
             Configuration.UI_MODE_TYPE_NORMAL,
@@ -228,7 +229,7 @@ public final class VirtualDeviceManager {
     private final List<AutomatedPackageListenerDelegate> mAutomatedPackageListeners =
             new ArrayList<>();
 
-    /** @hide */
+    @Hide
     public VirtualDeviceManager(
             @Nullable IVirtualDeviceManager service, @NonNull Context context) {
         mService = service;
@@ -271,9 +272,8 @@ public final class VirtualDeviceManager {
      * @param callback A callback to get notified about the result of this operation.
      *
      * @throws IllegalArgumentException when the given params contain invalid information.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(allOf = {Manifest.permission.ACCESS_COMPUTER_CONTROL,
             Manifest.permission.POST_NOTIFICATIONS}, conditional = true)
     public void requestComputerControlSession(
@@ -303,9 +303,8 @@ public final class VirtualDeviceManager {
      *
      * @return consent manager for managing per-app consent.
      * @see android.Manifest.permission#MANAGE_COMPUTER_CONTROL_CONSENT
-     *
-     * @hide
      */
+    @Hide
     public ComputerControlConsentManager getComputerControlConsentManager() {
         if (mService == null) {
             Log.w(TAG,
@@ -437,8 +436,8 @@ public final class VirtualDeviceManager {
      * @param listener The listener to add.
      * @throws SecurityException if the caller does not hold the {@link RoleManager#ROLE_HOME} role.
      * @see #unregisterAutomatedPackageListener
-     * @hide
      */
+    @Hide
     public void registerAutomatedPackageListener(
             @NonNull @CallbackExecutor Executor executor,
             @NonNull AutomatedPackageListener listener) {
@@ -465,8 +464,8 @@ public final class VirtualDeviceManager {
      * @param listener The listener to unregister.
      * @throws SecurityException if the caller does not hold the {@link RoleManager#ROLE_HOME} role.
      * @see #registerAutomatedPackageListener
-     * @hide
      */
+    @Hide
     public void unregisterAutomatedPackageListener(@NonNull AutomatedPackageListener listener) {
         if (mService == null) {
             Log.w(TAG, "Failed to unregister listener; no virtual device manager service.");
@@ -492,9 +491,8 @@ public final class VirtualDeviceManager {
 
     /**
      * Returns whether the computer control functionality is available for the caller.
-     *
-     * @hide
      */
+    @Hide
     public boolean isComputerControlAvailable() {
         if (mService == null) {
             return false;
@@ -541,9 +539,8 @@ public final class VirtualDeviceManager {
      *
      * <p>In case the display does not exist or is not owned by a virtual device,
      * {@link VirtualDeviceParams#DEVICE_POLICY_DEFAULT} is returned.
-     *
-     * @hide
      */
+    @Hide
     public @VirtualDeviceParams.DevicePolicy int getDevicePolicyForDisplayId(
             int displayId, @VirtualDeviceParams.PolicyType int policyType) {
         if (displayId == Context.DEVICE_ID_DEFAULT) {
@@ -633,9 +630,8 @@ public final class VirtualDeviceManager {
      * {@link Context#DEVICE_ID_DEFAULT} is not valid as it is the ID of the default
      * device which is not a virtual device. {@code deviceId} must correspond to a virtual device
      * created by {@link VirtualDeviceManager#createVirtualDevice(int, VirtualDeviceParams)}.
-     *
-     * @hide
      */
+    @Hide
     public boolean isValidVirtualDeviceId(int deviceId) {
         if (mService == null) {
             Log.w(TAG, "Failed to retrieve virtual devices; no virtual device manager service.");
@@ -731,9 +727,8 @@ public final class VirtualDeviceManager {
      * no separate audio focus environment for the device.
      *
      * @param deviceId - id of the virtual audio device
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public IBinder getAudioFocusEnvironment(int deviceId) {
         if (mService == null) {
@@ -764,9 +759,8 @@ public final class VirtualDeviceManager {
 
     /**
      * Returns whether the given package is allowed to be a computer control agent.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
     public boolean isPackageApprovedToRunComputerControlAutomation(@NonNull String packageName,
             int userId) {
@@ -782,9 +776,8 @@ public final class VirtualDeviceManager {
 
     /**
      * Returns whether the given package is allowed to be automated by a computer control agent.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT,
             android.Manifest.permission.ACCESS_COMPUTER_CONTROL
@@ -831,7 +824,7 @@ public final class VirtualDeviceManager {
                     new VirtualDeviceInternal(service, context, associationId, params);
         }
 
-        /** @hide */
+        @Hide
         public VirtualDevice(Context context, IVirtualDevice virtualDevice) {
             mVirtualDeviceInternal = new VirtualDeviceInternal(context, virtualDevice);
         }
@@ -1637,8 +1630,8 @@ public final class VirtualDeviceManager {
          *
          * @param displayId The display ID on which biometric authentication is requested.
          * @param packageName Package name of the calling application.
-         * @hide
          */
+        @Hide
         default void onAuthenticationPrompt(int displayId, String packageName) {}
     }
 

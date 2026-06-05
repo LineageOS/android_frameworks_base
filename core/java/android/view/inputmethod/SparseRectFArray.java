@@ -16,6 +16,7 @@
 
 package android.view.inputmethod;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.graphics.RectF;
 import android.os.Parcel;
@@ -31,8 +32,8 @@ import java.util.Arrays;
  * belong to android.view.inputmethod because this class is hidden and used only in input method
  * framework.
  * </p>
- * @hide
  */
+@Hide
 public final class SparseRectFArray implements Parcelable {
     /**
      * The keys, in ascending order, of those {@link RectF} that are not null. For example,
@@ -139,8 +140,8 @@ public final class SparseRectFArray implements Parcelable {
 
     /**
      * Builder for {@link SparseRectFArray}. This class is not designed to be thread-safe.
-     * @hide
      */
+    @Hide
     public static final class SparseRectFArrayBuilder {
         /**
          * Throws {@link IllegalArgumentException} to make sure that this class is correctly used.

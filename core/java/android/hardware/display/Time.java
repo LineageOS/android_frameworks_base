@@ -16,14 +16,13 @@
 
 package android.hardware.display;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 import java.time.LocalTime;
 
-/**
- * @hide
- */
+@Hide
 public final class Time implements Parcelable {
 
     private final int mHour;

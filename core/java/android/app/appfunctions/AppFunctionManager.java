@@ -30,6 +30,7 @@ import static android.permission.flags.Flags.FLAG_APP_FUNCTION_ACCESS_UI_ENABLED
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -182,7 +183,7 @@ public final class AppFunctionManager {
     @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
     public static final int ACCESS_REQUEST_STATE_UNREQUESTABLE = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"ACCESS_REQUEST_STATE_"},
             value = {
@@ -257,7 +258,7 @@ public final class AppFunctionManager {
                     | ACCESS_FLAG_USER_GRANTED
                     | ACCESS_FLAG_USER_DENIED;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"ACCESS_FLAG_"},
             flag = true,
@@ -281,9 +282,8 @@ public final class AppFunctionManager {
 
     /**
      * The enabled state of the app function.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(
             prefix = {"APP_FUNCTION_STATE_"},
             value = {
@@ -305,8 +305,8 @@ public final class AppFunctionManager {
      *
      * @param service An interface to the backing service.
      * @param context A {@link Context}.
-     * @hide
      */
+    @Hide
     public AppFunctionManager(IAppFunctionManager service, Context context) {
         mService = service;
         mContext = context;
@@ -1265,8 +1265,8 @@ public final class AppFunctionManager {
      * Context} is destroyed.
      *
      * @param callerDescription A description of the caller, used for logging.
-     * @hide
      */
+    @Hide
     @FlaggedApi(FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
     public void unregisterAllAppFunctions(@NonNull String callerDescription) {
         Objects.requireNonNull(callerDescription);

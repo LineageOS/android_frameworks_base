@@ -17,6 +17,7 @@
 package android.hardware;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.media.Image;
 import android.media.ImageWriter;
@@ -113,8 +114,8 @@ public final class SyncFence implements AutoCloseable, Parcelable {
      * Creates a SyncFence from a libui Fence*
      * DOES NOT TAKE AN ADDITIONAL REFERENCE, the caller must incref if it intends to retain
      * ownership (eg, when using sp<Fence>)
-     * @hide
      */
+    @Hide
     public SyncFence(long nativeFencePtr) {
         mNativePtr = nativeFencePtr;
         if (nativeFencePtr != 0) {
@@ -141,12 +142,13 @@ public final class SyncFence implements AutoCloseable, Parcelable {
         mCloser = () -> {};
     }
 
-    /***
+    /**
+     **
      * Create an empty SyncFence
      *
      * @return a SyncFence with invalid fence
-     * @hide
      */
+    @Hide
     public static @NonNull SyncFence createEmpty() {
         return new SyncFence();
     }
@@ -157,8 +159,8 @@ public final class SyncFence implements AutoCloseable, Parcelable {
      * {@link ParcelFileDescriptor}.
      *
      * @param wrapped The descriptor to be wrapped.
-     * @hide
      */
+    @Hide
     public static @NonNull SyncFence create(@NonNull ParcelFileDescriptor wrapped) {
         return new SyncFence(wrapped.detachFd());
     }
@@ -168,16 +170,16 @@ public final class SyncFence implements AutoCloseable, Parcelable {
      * instance takes ownership of the file descriptor.
      *
      * @param fileDescriptor The descriptor to be wrapped.
-     * @hide
      */
+    @Hide
     public static @NonNull SyncFence adopt(int fileDescriptor) {
         return new SyncFence(fileDescriptor);
     }
 
     /**
      * Return a dup'd ParcelFileDescriptor from the SyncFence ParcelFileDescriptor.
-     * @hide
      */
+    @Hide
     public @NonNull ParcelFileDescriptor getFdDup() throws IOException {
         synchronized (mCloser) {
             final int fd = mNativePtr != 0 ? nGetFd(mNativePtr) : -1;
@@ -277,12 +279,12 @@ public final class SyncFence implements AutoCloseable, Parcelable {
         return CONTENTS_FILE_DESCRIPTOR;
     }
 
-    /** @hide */
+    @Hide
     public Object getLock() {
         return mCloser;
     }
 
-    /** @hide */
+    @Hide
     public long getNativeFence() {
         return mNativePtr;
     }

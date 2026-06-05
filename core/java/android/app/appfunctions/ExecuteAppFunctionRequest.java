@@ -19,6 +19,7 @@ package android.app.appfunctions;
 import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.AppInteractionAttribution;
@@ -167,9 +168,8 @@ public final class ExecuteAppFunctionRequest implements Parcelable {
     /**
      * Returns a copy of this {@link ExecuteAppFunctionRequest} without the {@link
      * AppInteractionAttribution}.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public ExecuteAppFunctionRequest copyWithoutAttribution() {
         return new ExecuteAppFunctionRequest(
@@ -199,9 +199,8 @@ public final class ExecuteAppFunctionRequest implements Parcelable {
 
     /**
      * Returns the size of the request in bytes.
-     *
-     * @hide
      */
+    @Hide
     public int getRequestDataSize() {
         return mTargetPackageName.getBytes().length
                 + mFunctionIdentifier.getBytes().length

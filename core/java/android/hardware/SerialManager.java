@@ -16,6 +16,7 @@
 
 package android.hardware;
 
+import android.annotation.Hide;
 import android.annotation.SystemService;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
@@ -25,9 +26,7 @@ import android.os.RemoteException;
 
 import java.io.IOException;
 
-/**
- * @hide
- */
+@Hide
 @SystemService(Context.SERIAL_SERVICE)
 public class SerialManager {
     private static final String TAG = "SerialManager";
@@ -35,9 +34,7 @@ public class SerialManager {
     private final Context mContext;
     private final ISerialManager mService;
 
-    /**
-     * @hide
-     */
+    @Hide
     public SerialManager(Context context, ISerialManager service) {
         mContext = context;
         mService = service;

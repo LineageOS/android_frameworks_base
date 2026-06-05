@@ -16,6 +16,7 @@
 
 package android.view.animation;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.Matrix;
 
@@ -24,8 +25,8 @@ import android.graphics.Matrix;
  * horizontal values from whatever is set on the Transformation already. When used in
  * conjunction with a TranslateXAnimation, allows independent animation of x and y
  * position.
- * @hide
  */
+@Hide
 public class TranslateYAnimation extends TranslateAnimation {
     float[] mTmpValues = new float[9];
 

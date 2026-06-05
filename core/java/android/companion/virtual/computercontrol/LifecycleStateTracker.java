@@ -19,6 +19,7 @@ package android.companion.virtual.computercontrol;
 import static android.companion.virtual.computercontrol.LifecycleState.ACTIVE;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.companion.virtual.computercontrol.LifecycleState.Active;
@@ -41,9 +42,8 @@ import java.util.function.Predicate;
  * thread.
  *
  * NOTE: This class is NOT thread safe.
- *
- * @hide
  */
+@Hide
 public final class LifecycleStateTracker implements ComputerControlSession.LifecycleCallback {
 
     // This is the initial state that callbacks are expected to be in before they are added.

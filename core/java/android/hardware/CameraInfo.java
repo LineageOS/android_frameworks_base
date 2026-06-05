@@ -16,14 +16,14 @@
 
 package android.hardware;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 /**
  * Information about a camera
- *
- * @hide
  */
+@Hide
 public class CameraInfo implements Parcelable {
     // Can't parcel nested classes, so make this a top level class that composes
     // CameraInfo.

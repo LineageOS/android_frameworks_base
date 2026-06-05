@@ -22,6 +22,7 @@ import static android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION;
 import static android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.app.appfunctions.flags.Flags;
@@ -85,7 +86,7 @@ public final class AppFunctionUriGrant implements Parcelable {
     /** The access mode flags. */
     @GrantUriMode private final int mModeFlags;
 
-    /** @hide */
+    @Hide
     @IntDef(
             flag = true,
             prefix = {"FLAG_GRANT_"},

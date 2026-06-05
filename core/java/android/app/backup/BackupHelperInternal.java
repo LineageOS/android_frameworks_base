@@ -16,13 +16,13 @@
 
 package android.app.backup;
 
+import android.annotation.Hide;
 import android.os.ParcelFileDescriptor;
 
 /**
  * Utility class for writing BackupHelpers for shared backup agents.
- *
- * @hide
  */
+@Hide
 public abstract class BackupHelperInternal implements BackupHelper {
     private BackupRestoreEventLogger mLogger;
     private boolean mIsLoggerSet = false;

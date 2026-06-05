@@ -23,6 +23,7 @@ import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_MANA
 import static android.content.pm.PackageManager.PERMISSION_DENIED;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -100,9 +101,8 @@ public abstract class AppFunctionService extends Service {
 
     /**
      * Functional interface to represent the execution logic of an app function.
-     *
-     * @hide
      */
+    @Hide
     @FunctionalInterface
     public interface OnExecuteFunction {
         /**
@@ -118,7 +118,7 @@ public abstract class AppFunctionService extends Service {
                         OutcomeReceiver<ExecuteAppFunctionResponse, AppFunctionException> callback);
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public static Binder createBinder(
             @NonNull Context context, @NonNull OnExecuteFunction onExecuteFunction) {

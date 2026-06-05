@@ -17,6 +17,7 @@
 package android.hardware.biometrics;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -32,9 +33,8 @@ import java.util.Objects;
  *
  * <p>This is intended for internal use in {@link com.android.server.biometrics.AuthService}, so
  * it has to be parcelable.
- *
- * @hide
  */
+@Hide
 @FlaggedApi(Flags.FLAG_GET_BIOMETRIC_SENSOR_STRENGTHS)
 public final class StrongSensorStrengthInternal implements Parcelable {
     @BiometricManager.BiometricModality

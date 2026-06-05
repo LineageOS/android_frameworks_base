@@ -16,6 +16,7 @@
 
 package android.app.backup;
 
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
@@ -86,7 +87,7 @@ public class BackupDataOutput {
         this(fd, quota, /*transportFlags=*/ 0);
     }
 
-    /** @hide */
+    @Hide
     public BackupDataOutput(FileDescriptor fd, long quota, int transportFlags) {
         if (fd == null) throw new NullPointerException();
         mQuota = quota;
@@ -152,12 +153,12 @@ public class BackupDataOutput {
         }
     }
 
-    /** @hide */
+    @Hide
     public void setKeyPrefix(String keyPrefix) {
         setKeyPrefix_native(mBackupWriter, keyPrefix);
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void finalize() throws Throwable {
         try {

@@ -30,6 +30,7 @@ import static com.android.internal.util.FrameworkStatsLog.AUTH_DEPRECATED_APIUSE
 
 import android.annotation.ElapsedRealtimeLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -95,8 +96,8 @@ public class BiometricManager {
 
     /**
      * Lockout error.
-     * @hide
      */
+    @Hide
     public static final int BIOMETRIC_ERROR_LOCKOUT =
             BiometricConstants.BIOMETRIC_ERROR_LOCKOUT;
 
@@ -139,13 +140,11 @@ public class BiometricManager {
     /**
      * Enroll reason extra that can be used by settings to understand where this request came
      * from.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_ENROLL_REASON = "enroll_reason";
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({BIOMETRIC_SUCCESS,
             BIOMETRIC_ERROR_HW_UNAVAILABLE,
             BIOMETRIC_ERROR_NONE_ENROLLED,
@@ -172,8 +171,8 @@ public class BiometricManager {
 
     /**
      * An {@link IntDef} representing the biometric modalities.
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, value = {
             TYPE_FINGERPRINT,
             TYPE_FACE
@@ -186,8 +185,8 @@ public class BiometricManager {
     /**
      * An {@link IntDef} representing the different icon types that can be used in the biometric
      * prompt fallback options
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"ICON_TYPE_"}, value = {
             ICON_TYPE_PASSWORD,
             ICON_TYPE_QR_CODE,
@@ -263,9 +262,8 @@ public class BiometricManager {
          * An {@link IntDef} representing sensor strength types of {@link #BIOMETRIC_STRONG} or
          * greater that can be queried by select apps through methods like
          * {@link BiometricManager#getBiometricSensorStrengths}.
-         *
-         * @hide
          */
+        @Hide
         @FlaggedApi(Flags.FLAG_GET_BIOMETRIC_SENSOR_STRENGTHS)
         @IntDef(value = {
                 BIOMETRIC_STRONG,
@@ -277,8 +275,8 @@ public class BiometricManager {
 
         /**
          * An {@link IntDef} representing valid combinations of authenticator types.
-         * @hide
          */
+        @Hide
         @IntDef(flag = true, value = {
                 BIOMETRIC_STRONG,
                 BIOMETRIC_WEAK,
@@ -303,8 +301,8 @@ public class BiometricManager {
 
         /**
          * Placeholder for the theoretical strongest biometric security tier.
-         * @hide
          */
+        @Hide
         int BIOMETRIC_MAX_STRENGTH = 0x0001;
 
         /**
@@ -357,8 +355,8 @@ public class BiometricManager {
 
         /**
          * Placeholder for the theoretical weakest biometric security tier.
-         * @hide
          */
+        @Hide
         int BIOMETRIC_MIN_STRENGTH = 0x7FFF;
 
         /**
@@ -402,8 +400,8 @@ public class BiometricManager {
          * biometric. This bit should not be combined with any other authenticator.
          *
          * @see Authenticators#IDENTITY_CHECK
-         * @hide
          */
+        @Hide
         @FlaggedApi(Flags.FLAG_DOUBLE_AUTH)
         int DEVICE_CREDENTIAL_AND_IDENTITY_CHECK = 1 << 17;
     }
@@ -414,9 +412,8 @@ public class BiometricManager {
 
     /**
      * Returns a string representation of an authenticator type.
-     *
-     * @hide
      */
+    @Hide
     @NonNull public static String authenticatorToStr(@Authenticators.Types int authenticatorType) {
         switch (authenticatorType) {
             case Authenticators.BIOMETRIC_STRONG:
@@ -558,9 +555,7 @@ public class BiometricManager {
     @NonNull private final Context mContext;
     @NonNull private final IAuthService mService;
 
-    /**
-     * @hide
-     */
+    @Hide
     public BiometricManager(@NonNull Context context, @NonNull IAuthService service) {
         mContext = context;
         mService = service;
@@ -699,9 +694,7 @@ public class BiometricManager {
         return result;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     @BiometricError
     public int canAuthenticate(int userId, @Authenticators.Types int authenticators) {
@@ -791,10 +784,10 @@ public class BiometricManager {
     }
 
     /**
-     * @hide
      * @param userId
      * @return
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public boolean hasEnrolledBiometrics(int userId) {
         if (mService != null) {
@@ -812,8 +805,8 @@ public class BiometricManager {
     /**
      * Listens for changes to biometric eligibility on keyguard from user settings.
      * @param callback
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void registerEnabledOnKeyguardCallback(IBiometricEnabledOnKeyguardCallback callback) {
         if (mService != null) {
@@ -831,8 +824,8 @@ public class BiometricManager {
      * Registers listener for changes to biometric authentication state.
      * Only sends callbacks for events that occur after the callback has been registered.
      * @param listener Listener for changes to biometric authentication state
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void registerAuthenticationStateListener(AuthenticationStateListener listener) {
         if (mService != null) {
@@ -849,8 +842,8 @@ public class BiometricManager {
     /**
      * Unregisters listener for changes to biometric authentication state.
      * @param listener Listener for changes to biometric authentication state
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void unregisterAuthenticationStateListener(AuthenticationStateListener listener) {
         if (mService != null) {
@@ -867,8 +860,8 @@ public class BiometricManager {
     /**
      * Registers listener for changes to Identity Check state.
      * @param listener Listener for changes to Identity Check state
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void registerIdentityCheckStateListener(IIdentityCheckStateListener listener) {
         if (mService != null) {
@@ -885,8 +878,8 @@ public class BiometricManager {
     /**
      * Unregisters listener for changes to Identity Check state.
      * @param listener Listener for changes to Identity Check state
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void unregisterIdentityCheckStateListener(IIdentityCheckStateListener listener) {
         if (mService != null) {
@@ -908,8 +901,8 @@ public class BiometricManager {
      *
      * @param userId userId that the authenticatorId should be invalidated for
      * @param fromSensorId sensor that triggered the invalidation request
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void invalidateAuthenticatorIds(int userId, int fromSensorId,
             @NonNull IInvalidationCallback callback) {
@@ -926,8 +919,8 @@ public class BiometricManager {
      * Get a list of AuthenticatorIDs for biometric authenticators which have 1) enrolled templates,
      * and 2) meet the requirements for integrating with Keystore. The AuthenticatorIDs are known
      * in Keystore land as SIDs, and are used during key generation.
-     * @hide
      */
+    @Hide
     public long[] getAuthenticatorIds() {
         return getAuthenticatorIds(UserHandle.myUserId());
     }
@@ -938,9 +931,8 @@ public class BiometricManager {
      * in Keystore land as SIDs, and are used during key generation.
      *
      * @param userId Android user ID for user to look up.
-     *
-     * @hide
      */
+    @Hide
     public long[] getAuthenticatorIds(int userId) {
         if (mService != null) {
             try {
@@ -969,8 +961,8 @@ public class BiometricManager {
      *               should be applied to.
      * @param hardwareAuthToken A valid HAT generated upon successful biometric authentication. Note
      *                          that it is not necessary for the HAT to contain a challenge.
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void resetLockoutTimeBound(IBinder token, String opPackageName, int fromSensorId,
             int userId, byte[] hardwareAuthToken) {
@@ -989,8 +981,8 @@ public class BiometricManager {
      *
      * @param userId
      * @param hardwareAuthToken
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void resetLockout(int userId, byte[] hardwareAuthToken) {
         if (mService != null) {
@@ -1044,9 +1036,8 @@ public class BiometricManager {
     /**
      * Per-user variant of {@link BiometricManager#getLastAuthenticationTime(int)} for
      * internal system use.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     @ElapsedRealtimeLong
     public long getLastAuthenticationTime(@UserIdInt int userId,

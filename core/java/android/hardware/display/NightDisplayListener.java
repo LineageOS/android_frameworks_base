@@ -16,6 +16,7 @@
 
 package android.hardware.display;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
@@ -29,9 +30,7 @@ import android.provider.Settings.Secure;
 
 import java.time.LocalTime;
 
-/**
- * @hide
- */
+@Hide
 public class NightDisplayListener {
 
     private final Context mContext;

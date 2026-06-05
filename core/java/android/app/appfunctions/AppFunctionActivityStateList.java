@@ -16,6 +16,7 @@
 
 package android.app.appfunctions;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.pm.ParceledListSlice;
 import android.os.ParcelDedupHelper;
@@ -29,9 +30,8 @@ import java.util.List;
  *
  * <p>This class is used to parcel an unbounded list of {@link AppFunctionActivityState}s. which can
  * be technically over the IPC size limit.
- *
- * @hide
  */
+@Hide
 public final class AppFunctionActivityStateList
         extends ParceledListSlice<AppFunctionActivityState> {
     public AppFunctionActivityStateList(List<AppFunctionActivityState> list) {

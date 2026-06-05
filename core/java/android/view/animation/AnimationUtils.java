@@ -19,6 +19,7 @@ package android.view.animation;
 import static android.view.flags.Flags.noMoreResync;
 
 import android.annotation.AnimRes;
+import android.annotation.Hide;
 import android.annotation.InterpolatorRes;
 import android.annotation.TestApi;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -134,9 +135,8 @@ public class AnimationUtils {
      * Gives direct access to the UI thread's animation time thread local. If using this API, be
      * sure to follow the threading contract as highlighted in {@link AnimationTime AnimationTime's}
      * methods.
-     *
-     * @hide
      */
+    @Hide
     @RavenwoodReplace
     public static AnimationTime getAnimationTime() {
         return sAnimationTime.get();
@@ -396,8 +396,8 @@ public class AnimationUtils {
      * @param id The resource id of the animation to load
      * @return The interpolator object referenced by the specified id
      * @throws NotFoundException
-     * @hide
      */
+    @Hide
     public static Interpolator loadInterpolator(Resources res, Theme theme, int id)
             throws NotFoundException {
         XmlResourceParser parser = null;
@@ -463,9 +463,7 @@ public class AnimationUtils {
         return interpolator;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static class AnimationTime {
         // Resync triggering threshold for a single frame, as a multiplier of the frame interval.
         private static final int EXTRA_SEVERE_JANK_FRAMES = 6;
@@ -659,9 +657,7 @@ public class AnimationUtils {
             return mAnimationTime;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public static class JankHistory {
             private static final int SIZE = 16;
 

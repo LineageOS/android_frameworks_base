@@ -17,6 +17,7 @@
 package android.view.inputmethod;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.view.View;
@@ -37,7 +38,7 @@ import java.util.concurrent.Executor;
 @FlaggedApi(Flags.FLAG_CONNECTIONLESS_HANDWRITING)
 public interface ConnectionlessHandwritingCallback {
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"CONNECTIONLESS_HANDWRITING_ERROR_"}, value = {
             CONNECTIONLESS_HANDWRITING_ERROR_NO_TEXT_RECOGNIZED,
             CONNECTIONLESS_HANDWRITING_ERROR_UNSUPPORTED,

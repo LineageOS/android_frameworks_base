@@ -27,6 +27,7 @@ import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.LongDef;
@@ -114,16 +115,16 @@ public final class DisplayManager {
      * </p><p>
      * This broadcast is only sent to registered receivers and can only be sent by the system.
      * </p>
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final String ACTION_WIFI_DISPLAY_STATUS_CHANGED =
             "android.hardware.display.action.WIFI_DISPLAY_STATUS_CHANGED";
 
     /**
      * Contains a {@link WifiDisplayStatus} object.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final String EXTRA_WIFI_DISPLAY_STATUS =
             "android.hardware.display.extra.WIFI_DISPLAY_STATUS";
@@ -203,7 +204,7 @@ public final class DisplayManager {
     public static final String DISPLAY_CATEGORY_ALL_INCLUDING_DISABLED =
             "android.hardware.display.category.ALL_INCLUDING_DISABLED";
 
-    /** @hide **/
+    @Hide
     @IntDef(prefix = "VIRTUAL_DISPLAY_FLAG_", flag = true, value = {
             VIRTUAL_DISPLAY_FLAG_PUBLIC,
             VIRTUAL_DISPLAY_FLAG_PRESENTATION,
@@ -396,8 +397,8 @@ public final class DisplayManager {
      * @see #createVirtualDisplay
      * @see KeyguardManager#isDeviceSecure()
      * @see KeyguardManager#isDeviceLocked()
-     * @hide
      */
+    @Hide
     // TODO (b/114338689): Remove the flag and use IWindowManager#shouldShowWithInsecureKeyguard
     // TODO: Update name and documentation and un-hide the flag. Don't change the value before that.
     public static final int VIRTUAL_DISPLAY_FLAG_CAN_SHOW_WITH_INSECURE_KEYGUARD = 1 << 5;
@@ -437,8 +438,8 @@ public final class DisplayManager {
      * content on removal even without this flag.
      *
      * @see #createVirtualDisplay
-     * @hide
      */
+    @Hide
     // TODO (b/114338689): Remove the flag and use WindowManager#REMOVE_CONTENT_MODE_DESTROY
     public static final int VIRTUAL_DISPLAY_FLAG_DESTROY_CONTENT_ON_REMOVAL = 1 << 8;
 
@@ -469,8 +470,8 @@ public final class DisplayManager {
      * DisplayGroup and instead be part of a new DisplayGroup.
      *
      * @see #createVirtualDisplay
-     * @hide
      */
+    @Hide
     public static final int VIRTUAL_DISPLAY_FLAG_OWN_DISPLAY_GROUP = 1 << 11;
 
     /**
@@ -480,8 +481,8 @@ public final class DisplayManager {
      *
      * @see #createVirtualDisplay
      * @see #VIRTUAL_DISPLAY_FLAG_OWN_DISPLAY_GROUP
-     * @hide
      */
+    @Hide
     public static final int VIRTUAL_DISPLAY_FLAG_ALWAYS_UNLOCKED = 1 << 12;
 
     /**
@@ -489,8 +490,8 @@ public final class DisplayManager {
      * haptic feedback when the user touches the screen.
      *
      * @see #createVirtualDisplay
-     * @hide
      */
+    @Hide
     public static final int VIRTUAL_DISPLAY_FLAG_TOUCH_FEEDBACK_DISABLED = 1 << 13;
 
     /**
@@ -512,8 +513,8 @@ public final class DisplayManager {
      * DisplayGroup and instead be part of a DisplayGroup associated with its virtual device.
      *
      * @see #createVirtualDisplay
-     * @hide
      */
+    @Hide
     public static final int VIRTUAL_DISPLAY_FLAG_DEVICE_DISPLAY_GROUP = 1 << 15;
 
 
@@ -546,7 +547,7 @@ public final class DisplayManager {
     @SystemApi
     public static final int VIRTUAL_DISPLAY_FLAG_ALLOWS_CONTENT_MODE_SWITCH = 1 << 17;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"MATCH_CONTENT_FRAMERATE_"}, value = {
             MATCH_CONTENT_FRAMERATE_UNKNOWN,
             MATCH_CONTENT_FRAMERATE_NEVER,
@@ -577,7 +578,7 @@ public final class DisplayManager {
      */
     public static final int MATCH_CONTENT_FRAMERATE_ALWAYS = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"SWITCHING_TYPE_"}, value = {
             SWITCHING_TYPE_NONE,
             SWITCHING_TYPE_WITHIN_GROUPS,
@@ -617,27 +618,25 @@ public final class DisplayManager {
      * Default value for {@link ExternalDisplayConnection}.
      * No saved connection preference, so always show a dialog to ask the user when connecting this
      * external display.
-     * @hide
      */
+    @Hide
     public static final int EXTERNAL_DISPLAY_CONNECTION_PREFERENCE_ASK = 0;
 
     /**
      * Value for {@link ExternalDisplayConnection}.
      * Automatically enable desktop mode when connecting this external display.
-     * @hide
      */
+    @Hide
     public static final int EXTERNAL_DISPLAY_CONNECTION_PREFERENCE_DESKTOP = 1;
 
     /**
      * Value for {@link ExternalDisplayConnection}.
      * Automatically enable mirroring when connecting this external display.
-     * @hide
      */
+    @Hide
     public static final int EXTERNAL_DISPLAY_CONNECTION_PREFERENCE_MIRROR = 2;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int EXTERNAL_DISPLAY_CONNECTION_PREFERENCE_DEFAULT =
             EXTERNAL_DISPLAY_CONNECTION_PREFERENCE_ASK;
 
@@ -647,9 +646,8 @@ public final class DisplayManager {
      * unique id is the key, with one of the values below as the value. Default value is
      * {@link #EXTERNAL_DISPLAY_CONNECTION_PREFERENCE_ASK}, which shows a dialog, allowing users
      * to then select a preference between desktop, mirroring or continually showing the dialog.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "EXTERNAL_DISPLAY_CONNECTION_PREFERENCE_" }, value = {
             EXTERNAL_DISPLAY_CONNECTION_PREFERENCE_ASK,
@@ -662,31 +660,29 @@ public final class DisplayManager {
     /**
      * Value for {@link HdrPreference}.
      * Limits Display mode to SDR only.
-     * @hide
      */
+    @Hide
     public static final int HDR_PREFERENCE_SDR_ONLY = 0;
 
     /**
      * Value for {@link HdrPreference}.
      * Prefer HDR mode, fallback to SDR in case HDR is not supported.
-     * @hide
      */
+    @Hide
     public static final int HDR_PREFERENCE_HDR_ALLOWED = 1;
 
     /**
      * Default value for {@link HdrPreference}
-     *
-     * @hide
      */
+    @Hide
     public static final int DEFAULT_HDR_PREFERENCE = HDR_PREFERENCE_HDR_ALLOWED;
 
     /**
      * Constant representing user preference for HDR mode. Each display can have its own
      * configuration, so this setting is persisted per-display using uniqueId as the key. Use {@link
      * #DEFAULT_HDR_PREFERENCE} to determine default value
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"HDR_PREFERENCE_"},
@@ -696,9 +692,7 @@ public final class DisplayManager {
             })
     public @interface HdrPreference {}
 
-    /**
-     * @hide
-     */
+    @Hide
     @LongDef(flag = true, prefix = {"EVENT_TYPE_"}, value = {
             EVENT_TYPE_DISPLAY_ADDED,
             EVENT_TYPE_DISPLAY_CHANGED,
@@ -710,9 +704,7 @@ public final class DisplayManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface EventType {}
 
-    /**
-     * @hide
-     */
+    @Hide
     @LongDef(flag = true, prefix = {"PRIVATE_EVENT_TYPE_"}, value = {
             PRIVATE_EVENT_TYPE_HDR_SDR_RATIO_CHANGED,
             PRIVATE_EVENT_TYPE_DISPLAY_CONNECTION_CHANGED,
@@ -789,9 +781,8 @@ public final class DisplayManager {
      * Requires that {@link Display#isHdrSdrRatioAvailable()} is true.
      *
      * @see #registerDisplayListener(DisplayListener, Handler, long, long)
-     *
-     * @hide
      */
+    @Hide
     public static final long PRIVATE_EVENT_TYPE_HDR_SDR_RATIO_CHANGED = 1L << 0;
 
     /**
@@ -807,8 +798,8 @@ public final class DisplayManager {
      * Event type to register for a display's committed state changes.
      *
      * @see #registerDisplayListener(DisplayListener, Handler, long, long)
-     * @hide
      */
+    @Hide
     public static final long PRIVATE_EVENT_TYPE_DISPLAY_COMMITTED_STATE_CHANGED = 1L << 2;
 
     /**
@@ -825,8 +816,8 @@ public final class DisplayManager {
      * Brightness value type where the value is in nits. The nits range is defined by
      * screenBrightnessMap in DisplayDeviceConfig. Adjustments such as Reduce Bright Colors might be
      * applied to the nits value.
-     * @hide
      */
+    @Hide
     public static final int BRIGHTNESS_UNIT_NITS = 2;
 
     /**
@@ -837,9 +828,7 @@ public final class DisplayManager {
     @FlaggedApi(FLAG_LAYOUT_PARAMS_BRIGHTNESS_UNIT)
     public static final int BRIGHTNESS_UNIT_RAW = 3;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = { "BRIGHTNESS_UNIT_" }, value = {
             BRIGHTNESS_UNIT_PERCENTAGE,
             BRIGHTNESS_UNIT_NITS,
@@ -848,9 +837,7 @@ public final class DisplayManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface BrightnessUnit {}
 
-    /**
-     * @hide
-     */
+    @Hide
     public static String brightnessUnitToString(@BrightnessUnit int unit) {
         return switch (unit) {
             case BRIGHTNESS_UNIT_PERCENTAGE -> "percentage";
@@ -860,7 +847,7 @@ public final class DisplayManager {
         };
     }
 
-    /** @hide */
+    @Hide
     public DisplayManager(Context context) {
         mContext = context;
         mGlobal = DisplayManagerGlobal.getInstance();
@@ -1029,9 +1016,8 @@ public final class DisplayManager {
      *
      * @see #registerDisplayListener(DisplayListener, Handler)
      * @see #unregisterDisplayListener
-     *
-     * @hide
      */
+    @Hide
     public void registerDisplayListener(@NonNull DisplayListener listener,
             @Nullable Handler handler, @EventType long eventFilter) {
         registerDisplayListener(listener, handler, eventFilter, 0,
@@ -1128,9 +1114,8 @@ public final class DisplayManager {
      * </p><p>
      * Requires {@link android.Manifest.permission#CONFIGURE_WIFI_DISPLAY}.
      * </p>
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void startWifiDisplayScan() {
         mGlobal.startWifiDisplayScan();
@@ -1141,9 +1126,8 @@ public final class DisplayManager {
      * <p>
      * Requires {@link android.Manifest.permission#CONFIGURE_WIFI_DISPLAY}.
      * </p>
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void stopWifiDisplayScan() {
         mGlobal.stopWifiDisplayScan();
@@ -1160,20 +1144,20 @@ public final class DisplayManager {
      * </p>
      *
      * @param deviceAddress The MAC address of the device to which we should connect.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void connectWifiDisplay(String deviceAddress) {
         mGlobal.connectWifiDisplay(deviceAddress);
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public void pauseWifiDisplay() {
         mGlobal.pauseWifiDisplay();
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public void resumeWifiDisplay() {
         mGlobal.resumeWifiDisplay();
@@ -1182,8 +1166,8 @@ public final class DisplayManager {
     /**
      * Disconnects from the current Wifi display.
      * The results are sent as a {@link #ACTION_WIFI_DISPLAY_STATUS_CHANGED} broadcast.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void disconnectWifiDisplay() {
         mGlobal.disconnectWifiDisplay();
@@ -1202,8 +1186,8 @@ public final class DisplayManager {
      * @param deviceAddress The MAC address of the device to rename.
      * @param alias The alias name by which to remember the device, or null
      * or empty if no alias should be used.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void renameWifiDisplay(String deviceAddress, String alias) {
         mGlobal.renameWifiDisplay(deviceAddress, alias);
@@ -1218,8 +1202,8 @@ public final class DisplayManager {
      * </p>
      *
      * @param deviceAddress The MAC address of the device to forget.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void forgetWifiDisplay(String deviceAddress) {
         mGlobal.forgetWifiDisplay(deviceAddress);
@@ -1231,8 +1215,8 @@ public final class DisplayManager {
      * {@link #ACTION_WIFI_DISPLAY_STATUS_CHANGED}.
      *
      * @return The current Wifi display status.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public WifiDisplayStatus getWifiDisplayStatus() {
         return mGlobal.getWifiDisplayStatus();
@@ -1486,7 +1470,8 @@ public final class DisplayManager {
     }
 
     // TODO : Remove this hidden API after remove all callers. (Refer to MultiDisplayService)
-    /** @hide */
+
+    @Hide
     public VirtualDisplay createVirtualDisplay(
             @Nullable MediaProjection projection,
             @NonNull String name,
@@ -1511,7 +1496,7 @@ public final class DisplayManager {
         return createVirtualDisplay(projection, builder.build(), callback, handler);
     }
 
-    /** @hide */
+    @Hide
     public VirtualDisplay createVirtualDisplay(@Nullable MediaProjection projection,
             @NonNull VirtualDisplayConfig virtualDisplayConfig,
             @Nullable VirtualDisplay.Callback callback, @Nullable Handler handler) {
@@ -1595,9 +1580,8 @@ public final class DisplayManager {
      *
      * Note this requires the INTERACT_ACROSS_USERS permission if setting the configuration for a
      * user other than the one you're currently running as.
-     *
-     * @hide
      */
+    @Hide
     public void setBrightnessConfigurationForUser(@Nullable BrightnessConfiguration c, int userId,
             String packageName) {
         mGlobal.setBrightnessConfigurationForUser(c, userId, packageName);
@@ -1618,9 +1602,8 @@ public final class DisplayManager {
      *
      * Note this requires the INTERACT_ACROSS_USERS permission if getting the configuration for a
      * user other than the one you're currently running as.
-     *
-     * @hide
      */
+    @Hide
     public BrightnessConfiguration getBrightnessConfigurationForUser(int userId) {
         return mGlobal.getBrightnessConfigurationForUser(userId);
     }
@@ -1652,9 +1635,8 @@ public final class DisplayManager {
      * </p>
      *
      * @param brightness The brightness value from 0.0f to 1.0f.
-     *
-     * @hide Requires signature permission.
      */
+    @Hide
     public void setTemporaryBrightness(int displayId, float brightness) {
         mGlobal.setTemporaryBrightness(displayId, brightness);
     }
@@ -1685,9 +1667,8 @@ public final class DisplayManager {
      *
      * @param displayId the logical display id
      * @param brightness The brightness value from 0.0f to 1.0f.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.CONTROL_DISPLAY_BRIGHTNESS)
     public void setBrightness(int displayId, @FloatRange(from = 0f, to = 1f) float brightness) {
         mGlobal.setBrightness(displayId, brightness);
@@ -1718,9 +1699,8 @@ public final class DisplayManager {
      * </p>
      *
      * @param displayId The display of which brightness value to get from.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.CONTROL_DISPLAY_BRIGHTNESS)
     @FloatRange(from = 0f, to = 1f)
     public float getBrightness(int displayId) {
@@ -1744,9 +1724,8 @@ public final class DisplayManager {
      * </p>
      *
      * @param adjustment The adjustment factor from -1.0 to 1.0.
-     *
-     * @hide Requires signature permission.
      */
+    @Hide
     public void setTemporaryAutoBrightnessAdjustment(float adjustment) {
         mGlobal.setTemporaryAutoBrightnessAdjustment(adjustment);
     }
@@ -1770,9 +1749,8 @@ public final class DisplayManager {
      *
      * @param uniqueId The unique ID of the display.
      * @param connectionPreference The integer preference value to save.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(MANAGE_DISPLAYS)
     public void setExternalDisplayConnectionPreference(String uniqueId, int connectionPreference) {
         mGlobal.setExternalDisplayConnectionPreference(uniqueId, connectionPreference);
@@ -1783,9 +1761,8 @@ public final class DisplayManager {
      *
      * @param uniqueId The unique ID of the display.
      * @return The saved integer preference value.
-     *
-     * @hide
      */
+    @Hide
     public int getExternalDisplayConnectionPreference(String uniqueId) {
         return mGlobal.getExternalDisplayConnectionPreference(uniqueId);
     }
@@ -1795,8 +1772,8 @@ public final class DisplayManager {
      *
      * @param displayId The id of the display
      * @param hdrPreference The integer HDR preferred mode value to save.
-     * @hide
      */
+    @Hide
     @RequiresPermission(MANAGE_DISPLAYS)
     public void setUserPreferredHdrMode(int displayId, @HdrPreference int hdrPreference) {
         mGlobal.setUserPreferredHdrMode(displayId, hdrPreference);
@@ -1807,8 +1784,8 @@ public final class DisplayManager {
      *
      * @param displayId The id of the display
      * @return The saved integer HDR preferred mode value.
-     * @hide
      */
+    @Hide
     @RequiresPermission(MANAGE_DISPLAYS)
     @HdrPreference
     public int getUserPreferredHdrMode(int displayId) {
@@ -1984,8 +1961,8 @@ public final class DisplayManager {
      *
      * @see DisplayManager#setRefreshRateSwitchingType
      * @see DisplayManager#getMatchContentFrameRateUserPreference
-     * @hide
      */
+    @Hide
     public boolean supportsSeamlessRefreshRateSwitching() {
         return mContext.getResources().getBoolean(
                 R.bool.config_supportsSeamlessRefreshRateSwitching);
@@ -2102,9 +2079,8 @@ public final class DisplayManager {
      *
      * @param displayId display that restrictions will be applied to
      * @param modeIds allowed mode ids
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission("android.permission.RESTRICT_DISPLAY_MODES")
     public void requestDisplayModes(int displayId, @Nullable int[] modeIds) {
         if (modeIds != null && modeIds.length == 0) {
@@ -2125,9 +2101,8 @@ public final class DisplayManager {
      * </p>
      *
      * @param displayId The ID of the display
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.CONTROL_DISPLAY_BRIGHTNESS)
     @Nullable
     public float[] getDozeBrightnessSensorValueToBrightness(int displayId) {
@@ -2144,9 +2119,8 @@ public final class DisplayManager {
      * </p>
      *
      * @param displayId The ID of the display
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.CONTROL_DISPLAY_BRIGHTNESS)
     @FloatRange(from = 0f, to = 1f)
     public float getDefaultDozeBrightness(int displayId) {
@@ -2175,9 +2149,8 @@ public final class DisplayManager {
     /**
      * Set the relative positions between extended displays (display topology).
      * @param topology The display topology to be set
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(MANAGE_DISPLAYS)
     public void setDisplayTopology(DisplayTopology topology) {
         mGlobal.setDisplayTopology(topology);
@@ -2253,8 +2226,8 @@ public final class DisplayManager {
     /**
      * Interface for accessing keys belonging to {@link
      * android.provider.DeviceConfig#NAMESPACE_DISPLAY_MANAGER}.
-     * @hide
      */
+    @Hide
     public interface DeviceConfig {
 
         /**
@@ -2278,8 +2251,8 @@ public final class DisplayManager {
          *
          * @see android.provider.DeviceConfig#NAMESPACE_DISPLAY_MANAGER
          * @see android.R.array#config_brightnessThresholdsOfPeakRefreshRate
-         * @hide
          */
+        @Hide
         String KEY_FIXED_REFRESH_RATE_LOW_DISPLAY_BRIGHTNESS_THRESHOLDS =
                 "peak_refresh_rate_brightness_thresholds";
 
@@ -2293,8 +2266,8 @@ public final class DisplayManager {
          *
          * @see android.provider.DeviceConfig#NAMESPACE_DISPLAY_MANAGER
          * @see android.R.array#config_ambientThresholdsOfPeakRefreshRate
-         * @hide
          */
+        @Hide
         String KEY_FIXED_REFRESH_RATE_LOW_AMBIENT_BRIGHTNESS_THRESHOLDS =
                 "peak_refresh_rate_ambient_thresholds";
         /**
@@ -2312,8 +2285,8 @@ public final class DisplayManager {
          *
          * @see android.provider.DeviceConfig#NAMESPACE_DISPLAY_MANAGER
          * @see android.R.array#config_brightnessHighThresholdsOfFixedRefreshRate
-         * @hide
          */
+        @Hide
         String KEY_FIXED_REFRESH_RATE_HIGH_DISPLAY_BRIGHTNESS_THRESHOLDS =
                 "fixed_refresh_rate_high_display_brightness_thresholds";
 
@@ -2324,8 +2297,8 @@ public final class DisplayManager {
          *
          * @see android.provider.DeviceConfig#NAMESPACE_DISPLAY_MANAGER
          * @see android.R.array#config_ambientHighThresholdsOfFixedRefreshRate
-         * @hide
          */
+        @Hide
         String KEY_FIXED_REFRESH_RATE_HIGH_AMBIENT_BRIGHTNESS_THRESHOLDS =
                 "fixed_refresh_rate_high_ambient_brightness_thresholds";
 
@@ -2350,11 +2323,12 @@ public final class DisplayManager {
          *
          * @see android.provider.DeviceConfig#NAMESPACE_DISPLAY_MANAGER
          * @see android.R.integer#config_defaultPeakRefreshRate
-         * @hide
          */
+        @Hide
         String KEY_PEAK_REFRESH_RATE_DEFAULT = "peak_refresh_rate_default";
 
         // TODO(b/162536543): rename it once it is proved not harmful for users.
+
         /**
          * Key for controlling which packages are explicitly blocked from running at refresh rates
          * higher than 60hz. An app may be added to this list if they exhibit performance issues at
@@ -2362,8 +2336,8 @@ public final class DisplayManager {
          *
          * @see android.provider.DeviceConfig#NAMESPACE_DISPLAY_MANAGER
          * @see android.R.array#config_highRefreshRateBlacklist
-         * @hide
          */
+        @Hide
         String KEY_HIGH_REFRESH_RATE_BLACKLIST = "high_refresh_rate_blacklist";
 
         /**
@@ -2388,8 +2362,8 @@ public final class DisplayManager {
          * Key for disabling screen wake locks while apps are in cached state.
          * Read value via {@link android.provider.DeviceConfig#getBoolean(String, String, boolean)}
          * with {@link android.provider.DeviceConfig#NAMESPACE_DISPLAY_MANAGER} as the namespace.
-         * @hide
          */
+        @Hide
         String KEY_DISABLE_SCREEN_WAKE_LOCKS_WHILE_CACHED =
                 "disable_screen_wake_locks_while_cached";
     }

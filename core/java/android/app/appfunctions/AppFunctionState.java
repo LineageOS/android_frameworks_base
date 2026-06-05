@@ -17,6 +17,7 @@
 package android.app.appfunctions;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -66,8 +67,8 @@ public final class AppFunctionState implements Parcelable {
      * @param functionName The identifier for the app function.
      * @param isEnabled Whether this app function can be executed.
      * @param activityIds The {@link AppFunctionActivityId}s this app function is associated with.
-     * @hide
      */
+    @Hide
     public AppFunctionState(
             @NonNull AppFunctionName functionName,
             boolean isEnabled,

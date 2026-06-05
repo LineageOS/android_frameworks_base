@@ -16,6 +16,7 @@
 
 package android.hardware.biometrics;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Rect;
@@ -31,8 +32,8 @@ import android.os.Parcelable;
  *
  * Note that the location may change depending on other attributes of the device, such as
  * fold status, which are not yet included in this class.
- * @hide
  */
+@Hide
 public class SensorLocationInternal implements Parcelable {
 
     /** Default value to use when the sensor's location is unknown or undefined. */

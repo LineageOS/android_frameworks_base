@@ -17,6 +17,7 @@
 package android.companion.virtual.computercontrol;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -76,9 +77,8 @@ import java.util.function.Consumer;
  *
  * <p>A session is associated with a single trusted virtual display, capable of hosting activities,
  * along with the input devices that allow input injection.</p>
- *
- * @hide
  */
+@Hide
 public final class ComputerControlSession implements AutoCloseable {
 
     private static final String TAG = ComputerControlSession.class.getSimpleName();
@@ -87,23 +87,23 @@ public final class ComputerControlSession implements AutoCloseable {
     /** Overall timeout for a screenshot request to complete. */
     private static final int SCREENSHOT_TIMEOUT_MS = 5000;
 
-    /** @hide */
+    @Hide
     public static final String ACTION_REQUEST_ACCESS =
             "android.companion.virtual.computercontrol.action.REQUEST_ACCESS";
 
-    /** @hide */
+    @Hide
     public static final String EXTRA_AUTOMATING_PACKAGE_NAME =
             "android.companion.virtual.computercontrol.extra.AUTOMATING_PACKAGE_NAME";
 
-    /** @hide */
+    @Hide
     public static final String EXTRA_IS_BLOCKED =
             "android.companion.virtual.computercontrol.extra.IS_BLOCKED";
 
-    /** @hide */
+    @Hide
     public static final String EXTRA_PREVIEW_INTENT =
             "android.companion.virtual.computercontrol.extra.PREVIEW_INTENT";
 
-    /** @hide */
+    @Hide
     public static final int RESULT_STOP_AUTOMATION = Activity.RESULT_FIRST_USER;
 
     /**
@@ -139,7 +139,7 @@ public final class ComputerControlSession implements AutoCloseable {
      */
     public static final int ERROR_PERMISSION_DENIED = 3;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "ERROR_", value = {
             // Keep in sync with computercontrol_extension_atoms.proto
@@ -179,7 +179,7 @@ public final class ComputerControlSession implements AutoCloseable {
      */
     public static final int CLOSE_REASON_SESSION_EMPTY = 4;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "CLOSE_REASON_", value = {
             // Keep in sync with computercontrol_extension_atoms.proto
@@ -235,7 +235,7 @@ public final class ComputerControlSession implements AutoCloseable {
      */
     public static final int BLOCK_REASON_SUSPENDED = 5;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "BLOCK_REASON_", value = {
             // Keep in sync with computercontrol_extension_atoms.proto
@@ -255,7 +255,7 @@ public final class ComputerControlSession implements AutoCloseable {
      */
     public static final int ACTION_GO_BACK = 1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "ACTION_", value = {
             // Keep in sync with computercontrol_extension_atoms.proto
@@ -289,7 +289,7 @@ public final class ComputerControlSession implements AutoCloseable {
      */
     public static final int UNSTABLE_REASON_INSETS_CHANGE = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "UNSTABLE_REASON_", value = {
             UNSTABLE_REASON_UNKNOWN,
@@ -364,7 +364,7 @@ public final class ComputerControlSession implements AutoCloseable {
                 }
             };
 
-    /** @hide */
+    @Hide
     public ComputerControlSession(int displayId,
             @NonNull IComputerControlSession session,
             @NonNull InjectedA11yManager a11yManager,
@@ -372,7 +372,7 @@ public final class ComputerControlSession implements AutoCloseable {
         this(displayId, session, a11yManager, onClosedRunnable, DisplayManagerGlobal.getInstance());
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public ComputerControlSession(int displayId,
             @NonNull IComputerControlSession session,
@@ -517,13 +517,13 @@ public final class ComputerControlSession implements AutoCloseable {
             return mErrorCode;
         }
 
-        /** @hide */
+        @Hide
         @IntDef({ERROR_UNKNOWN, ERROR_CANCELED, ERROR_FAILED, ERROR_NOT_PERMITTED})
         @Retention(RetentionPolicy.SOURCE)
         public @interface ErrorCode {
         }
 
-        /** @hide */
+        @Hide
         public InteractionException(@ErrorCode int errorCode) {
             super("errorCode=" + errorCode);
             mErrorCode = errorCode;
@@ -570,7 +570,7 @@ public final class ComputerControlSession implements AutoCloseable {
             return mErrorCode;
         }
 
-        /** @hide */
+        @Hide
         @IntDef(value = {
                 ERROR_UNKNOWN,
                 ERROR_TIMEOUT,
@@ -584,7 +584,7 @@ public final class ComputerControlSession implements AutoCloseable {
         public @interface ErrorCode {
         }
 
-        /** @hide */
+        @Hide
         public ScreenshotException(@ErrorCode int errorCode) {
             super("errorCode=" + errorCode);
             mErrorCode = errorCode;
@@ -1137,8 +1137,8 @@ public final class ComputerControlSession implements AutoCloseable {
      * @param callback callback to be notified about the result of the operation.
      * @throws Exception if any of the provided package names are invalid or if adding them would
      *         exceed the maximum number of target packages.
-     * @hide
      */
+    @Hide
     public void addPackagesForAutomation(@NonNull List<String> packageNames,
             @NonNull @CallbackExecutor Executor executor,
             @NonNull TargetPackagesAdditionCallback callback) {
@@ -1205,7 +1205,7 @@ public final class ComputerControlSession implements AutoCloseable {
         }
     }
 
-    /** @hide */
+    @Hide
     public void onMirrorInsetsChanged() {
         mAccessibilityProxy.resetStabilityState(UNSTABLE_REASON_INSETS_CHANGE);
     }
@@ -1487,7 +1487,7 @@ public final class ComputerControlSession implements AutoCloseable {
      */
     public interface TargetPackagesAdditionCallback {
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(prefix = "ERROR_", value = {
                 ERROR_UNKNOWN,
@@ -1528,7 +1528,7 @@ public final class ComputerControlSession implements AutoCloseable {
         void onTargetPackagesAdditionFailure(@TargetPackagesAdditionError int errorCode);
     }
 
-    /** @hide */
+    @Hide
     public static class CallbackProxy extends IComputerControlSessionCallback.Stub {
 
         private final Context mContext;
@@ -1582,7 +1582,7 @@ public final class ComputerControlSession implements AutoCloseable {
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public interface InjectedA11yManager {
         /** Register a proxy with the accessibility manager. */

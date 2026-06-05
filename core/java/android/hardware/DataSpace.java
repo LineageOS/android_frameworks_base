@@ -16,6 +16,7 @@
 package android.hardware;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.view.SurfaceControl;
 
@@ -64,7 +65,8 @@ import java.lang.annotation.RetentionPolicy;
  */
 
 public final class DataSpace {
-    /** @hide */
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, value = {
         STANDARD_UNSPECIFIED,
@@ -223,7 +225,7 @@ public final class DataSpace {
      */
     public static final int STANDARD_ADOBE_RGB = 11 << 16;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, value = {
         TRANSFER_UNSPECIFIED,
@@ -344,7 +346,7 @@ public final class DataSpace {
      */
     public static final int TRANSFER_HLG = 8 << 22;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, value = {
         RANGE_UNSPECIFIED,
@@ -452,7 +454,7 @@ public final class DataSpace {
     @FlaggedApi(com.android.internal.camera.flags.Flags.FLAG_CAMERA_HEIF_GAINMAP)
     public static final int DATASPACE_HEIF_ULTRAHDR = 4102;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, value = {
         DATASPACE_UNKNOWN,
@@ -674,7 +676,7 @@ public final class DataSpace {
     @FlaggedApi(Flags.FLAG_DISPLAY_BT2020_COLORSPACE)
     public static final int DATASPACE_DISPLAY_BT2020 = 142999552;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, value = {
         DATASPACE_DEPTH,

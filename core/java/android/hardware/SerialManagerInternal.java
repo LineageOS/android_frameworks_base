@@ -16,6 +16,7 @@
 
 package android.hardware;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.ParcelFileDescriptor;
 
@@ -23,9 +24,8 @@ import java.util.function.Supplier;
 
 /**
  * Internal interactions with {@link SerialManager}.
- *
- * @hide
  */
+@Hide
 public abstract class SerialManagerInternal {
     public abstract void addVirtualSerialPortForTest(@NonNull String name,
             @NonNull Supplier<ParcelFileDescriptor> supplier);

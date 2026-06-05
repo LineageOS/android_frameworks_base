@@ -15,6 +15,7 @@
  */
 package android.view.animation;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -95,7 +96,7 @@ public class PathInterpolator extends BaseInterpolator implements NativeInterpol
         this(context.getResources(), context.getTheme(), attrs);
     }
 
-    /** @hide */
+    @Hide
     public PathInterpolator(Resources res, @Nullable Theme theme, @NonNull AttributeSet attrs) {
         TypedArray a;
         if (theme != null) {
@@ -236,7 +237,7 @@ public class PathInterpolator extends BaseInterpolator implements NativeInterpol
         return startY + (fraction * (endY - startY));
     }
 
-    /** @hide **/
+    @Hide
     @Override
     public long createNativeInterpolator() {
         return NativeInterpolatorFactory.createPathInterpolator(mX, mY);

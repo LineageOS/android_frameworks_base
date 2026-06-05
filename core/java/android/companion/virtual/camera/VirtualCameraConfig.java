@@ -22,6 +22,7 @@ import static android.hardware.camera2.CameraMetadata.LENS_FACING_FRONT;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -89,7 +90,7 @@ public final class VirtualCameraConfig implements Parcelable {
      */
     public static final int SENSOR_ORIENTATION_270 = 270;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"SENSOR_ORIENTATION_"}, value = {
             SENSOR_ORIENTATION_0,
             SENSOR_ORIENTATION_90,
@@ -237,9 +238,8 @@ public final class VirtualCameraConfig implements Parcelable {
 
     /**
      * Returns the callback used to communicate from the server to the client.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public IVirtualCameraCallback getCallback() {
         return mCallback;

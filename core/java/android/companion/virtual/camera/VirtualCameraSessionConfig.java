@@ -17,6 +17,7 @@
 package android.companion.virtual.camera;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -49,9 +50,9 @@ public final class VirtualCameraSessionConfig implements Parcelable {
      * session parameters as a {@link CaptureRequest}.
      *
      * @param sessionParams The initial {@link CaptureRequest}
-     * @hide
      * @see CameraDevice#createCaptureSession(SessionConfiguration)
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public VirtualCameraSessionConfig(@Nullable CaptureRequest sessionParams) {
         this.mSessionParams = sessionParams;

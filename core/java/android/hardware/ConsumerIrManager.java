@@ -16,6 +16,7 @@
 
 package android.hardware;
 
+import android.annotation.Hide;
 import android.annotation.RequiresFeature;
 import android.annotation.SystemService;
 import android.content.Context;
@@ -37,8 +38,9 @@ public final class ConsumerIrManager {
     private final IConsumerIrService mService;
 
     /**
-     * @hide to prevent subclassing from outside of the framework
+     * to prevent subclassing from outside of the framework
      */
+    @Hide
     public ConsumerIrManager(Context context) throws ServiceNotFoundException {
         mPackageName = context.getPackageName();
         mService = IConsumerIrService.Stub.asInterface(

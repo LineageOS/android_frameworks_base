@@ -20,6 +20,7 @@ import static android.view.inputmethod.TextBoundsInfoResult.CODE_UNSUPPORTED;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -140,7 +141,8 @@ import java.util.function.IntConsumer;
  * of each other, and the IME may use them however they see fit.</p>
  */
 public interface InputConnection {
-    /** @hide */
+
+    @Hide
     @IntDef(flag = true, prefix = { "GET_TEXT_" }, value = {
             GET_TEXT_WITH_STYLES,
     })
@@ -204,7 +206,7 @@ public interface InputConnection {
      */
     int HANDWRITING_GESTURE_RESULT_FALLBACK = 5;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "HANDWRITING_GESTURE_RESULT_" }, value = {
             HANDWRITING_GESTURE_RESULT_UNKNOWN,
             HANDWRITING_GESTURE_RESULT_SUCCESS,
@@ -1197,17 +1199,13 @@ public interface InputConnection {
      */
     int CURSOR_UPDATE_FILTER_TEXT_APPEARANCE = 1 << 6;
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(value = {CURSOR_UPDATE_IMMEDIATE, CURSOR_UPDATE_MONITOR}, flag = true,
             prefix = { "CURSOR_UPDATE_" })
     @interface CursorUpdateMode{}
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(value = {CURSOR_UPDATE_FILTER_EDITOR_BOUNDS, CURSOR_UPDATE_FILTER_CHARACTER_BOUNDS,
             CURSOR_UPDATE_FILTER_INSERTION_MARKER, CURSOR_UPDATE_FILTER_VISIBLE_LINE_BOUNDS,

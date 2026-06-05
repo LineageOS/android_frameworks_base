@@ -21,6 +21,7 @@ import static android.hardware.display.DisplayManager.BRIGHTNESS_UNIT_PERCENTAGE
 import static android.hardware.display.DisplayManager.BRIGHTNESS_UNIT_RAW;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -49,9 +50,8 @@ import java.util.Set;
 
 /**
  * Display manager local system service interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class DisplayManagerInternal {
 
     @IntDef(prefix = {"REFRESH_RATE_LIMIT_"}, value = {
@@ -434,8 +434,8 @@ public abstract class DisplayManagerInternal {
      *
      * @param uniqueId The unique ID of the display.
      * @param preference The integer constant for the new preference to save.
-     * @hide
      */
+    @Hide
     public abstract void setConnectionPreference(String uniqueId, int preference);
 
     /**
@@ -443,8 +443,8 @@ public abstract class DisplayManagerInternal {
      *
      * @param uniqueId The unique ID of the display.
      * @return The integer constant for the saved preference.
-     * @hide
      */
+    @Hide
     public abstract int getConnectionPreference(String uniqueId);
 
     /**

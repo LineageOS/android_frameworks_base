@@ -16,6 +16,7 @@
 
 package android.hardware;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -93,7 +94,8 @@ import java.util.List;
  */
 @SystemService(Context.SENSOR_SERVICE)
 public abstract class SensorManager {
-    /** @hide */
+
+    @Hide
     protected static final String TAG = "SensorManager";
 
     private static final float[] sTempMatrix = new float[16];
@@ -378,23 +380,21 @@ public abstract class SensorManager {
     public static final int AXIS_MINUS_Z = AXIS_Z | 0x80;
 
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public SensorManager() {
     }
 
     /**
      * Gets the full list of sensors that are available.
-     * @hide
      */
+    @Hide
     protected abstract List<Sensor> getFullSensorList();
 
     /**
      * Gets the full list of dynamic sensors that are available.
-     * @hide
      */
+    @Hide
     protected abstract List<Sensor> getFullDynamicSensorList();
 
     /**
@@ -462,9 +462,8 @@ public abstract class SensorManager {
      * @param sensorHandle The integer handle uniquely identifying the sensor.
      * @return A Sensor object identified by the given {@code sensorHandle}, if such a sensor
      * exists, {@code null} otherwise.
-     *
-     * @hide
      */
+    @Hide
     public @Nullable Sensor getSensorByHandle(int sensorHandle) {
         for (final Sensor sensor : getFullSensorList()) {
             if (sensor.getHandle() == sensorHandle) {
@@ -706,7 +705,7 @@ public abstract class SensorManager {
         unregisterListenerImpl(listener, null);
     }
 
-    /** @hide */
+    @Hide
     protected abstract void unregisterListenerImpl(SensorEventListener listener, Sensor sensor);
 
     /**
@@ -890,7 +889,7 @@ public abstract class SensorManager {
         return registerListenerImpl(listener, sensor, delayUs, handler, maxReportLatencyUs, 0);
     }
 
-    /** @hide */
+    @Hide
     protected abstract boolean registerListenerImpl(SensorEventListener listener, Sensor sensor,
             int delayUs, Handler handler, int maxReportLatencyUs, int reservedFlags);
 
@@ -919,7 +918,7 @@ public abstract class SensorManager {
         return flushImpl(listener);
     }
 
-    /** @hide */
+    @Hide
     protected abstract boolean flushImpl(SensorEventListener listener);
 
 
@@ -967,19 +966,19 @@ public abstract class SensorManager {
         return createDirectChannelImpl(null, mem);
     }
 
-    /** @hide */
+    @Hide
     protected abstract SensorDirectChannel createDirectChannelImpl(
             MemoryFile memoryFile, HardwareBuffer hardwareBuffer);
 
-    /** @hide */
+    @Hide
     void destroyDirectChannel(SensorDirectChannel channel) {
         destroyDirectChannelImpl(channel);
     }
 
-    /** @hide */
+    @Hide
     protected abstract void destroyDirectChannelImpl(SensorDirectChannel channel);
 
-    /** @hide */
+    @Hide
     protected abstract int configureDirectChannelImpl(
             SensorDirectChannel channel, Sensor s, int rate);
 
@@ -1065,11 +1064,11 @@ public abstract class SensorManager {
         return sensors.size() > 0;
     }
 
-    /** @hide */
+    @Hide
     protected abstract void registerDynamicSensorCallbackImpl(
             DynamicSensorCallback callback, Handler handler);
 
-    /** @hide */
+    @Hide
     protected abstract void unregisterDynamicSensorCallbackImpl(
             DynamicSensorCallback callback);
 
@@ -1775,9 +1774,7 @@ public abstract class SensorManager {
         return requestTriggerSensorImpl(listener, sensor);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected abstract boolean requestTriggerSensorImpl(TriggerEventListener listener,
             Sensor sensor);
 
@@ -1807,18 +1804,15 @@ public abstract class SensorManager {
         return cancelTriggerSensorImpl(listener, sensor, true);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected abstract boolean cancelTriggerSensorImpl(TriggerEventListener listener,
             Sensor sensor, boolean disable);
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({DATA_INJECTION, REPLAY_DATA_INJECTION, HAL_BYPASS_REPLAY_DATA_INJECTION})
     public @interface DataInjectionMode {}
+
     /**
      * This mode is only used for testing purposes. Not all HALs support this mode. In this mode,
      * the HAL ignores the sensor data provided by physical sensors and accepts the data that is
@@ -1829,23 +1823,25 @@ public abstract class SensorManager {
      * that supports injection. Registering to sensors that do not support injection will
      * give an error.
      * This is the default data injection mode.
-     * @hide
      */
+    @Hide
     public static final int DATA_INJECTION = 1;
+
     /**
      * Mostly equivalent to DATA_INJECTION with the difference being that the injected data is
      * delivered to all requesting apps rather than just the package allowed to inject data.
      * This mode is only allowed to be used on development builds.
-     * @hide
      */
+    @Hide
     public static final int REPLAY_DATA_INJECTION = 3;
+
     /**
      * Like REPLAY_DATA_INJECTION but injected data is not sent into the HAL. It is stored in a
      * buffer in the platform and played back to all requesting apps.
      * This is useful for playing back sensor data to test platform components without
      * relying on the HAL to support data injection.
-     * @hide
      */
+    @Hide
     public static final int HAL_BYPASS_REPLAY_DATA_INJECTION = 4;
 
 
@@ -1902,15 +1898,13 @@ public abstract class SensorManager {
      *
      * @return true if the HAL supports data injection and false
      *         otherwise.
-     * @hide
      */
+    @Hide
     public boolean initDataInjection(boolean enable, @DataInjectionMode int mode) {
         return initDataInjectionImpl(enable, mode);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected abstract boolean initDataInjectionImpl(boolean enable, @DataInjectionMode int mode);
 
     /**
@@ -1960,9 +1954,7 @@ public abstract class SensorManager {
         return injectSensorDataImpl(sensor, values, accuracy, timestamp);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected abstract boolean injectSensorDataImpl(Sensor sensor, float[] values, int accuracy,
                 long timestamp);
 
@@ -1999,11 +1991,11 @@ public abstract class SensorManager {
         return delay;
     }
 
-    /** @hide */
+    @Hide
     public boolean setOperationParameter(SensorAdditionalInfo parameter) {
         return setOperationParameterImpl(parameter);
     }
 
-    /** @hide */
+    @Hide
     protected abstract boolean setOperationParameterImpl(SensorAdditionalInfo parameter);
 }

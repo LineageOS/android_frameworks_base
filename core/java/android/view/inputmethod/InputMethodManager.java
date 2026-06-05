@@ -44,6 +44,7 @@ import android.annotation.DisplayContext;
 import android.annotation.DrawableRes;
 import android.annotation.DurationMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -375,8 +376,8 @@ public final class InputMethodManager {
      * {@link android.view.WindowManagerGlobal#getWindowSession()} and {@link #getInstance()}.</p>
      *
      * <p>TODO(Bug 116157766): Remove this method once we clean up {@link UnsupportedAppUsage}.</p>
-     * @hide
      */
+    @Hide
     public static void ensureDefaultInstanceForDefaultDisplayIfNecessary() {
         // Skip this call if we are in system_server, as the system code should not use this
         // deprecated instance.
@@ -412,26 +413,28 @@ public final class InputMethodManager {
      */
     private static final long INPUT_METHOD_NOT_RESPONDING_TIMEOUT = 2500;
 
-    /** @hide */
+    @Hide
     public static final int DISPATCH_IN_PROGRESS = -1;
 
-    /** @hide */
+    @Hide
     public static final int DISPATCH_NOT_HANDLED = 0;
 
-    /** @hide */
+    @Hide
     public static final int DISPATCH_HANDLED = 1;
 
-    /** @hide */
+    @Hide
     public static final int SHOW_IM_PICKER_MODE_AUTO = 0;
-    /** @hide */
+
+    @Hide
     public static final int SHOW_IM_PICKER_MODE_INCLUDE_AUXILIARY_SUBTYPES = 1;
-    /** @hide */
+
+    @Hide
     public static final int SHOW_IM_PICKER_MODE_EXCLUDE_AUXILIARY_SUBTYPES = 2;
 
     /**
      * The entry point where the IME Switcher Menu was requested from.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
         IM_PICKER_ENTRY_POINT_DEFAULT,
@@ -443,22 +446,22 @@ public final class InputMethodManager {
     /**
      * The default entry point value, currently used to group most entry points for the IME
      * Switcher Menu (e.g. IME navigation bar, taskbar, public API).
-     * @hide
      */
+    @Hide
     public static final int IM_PICKER_ENTRY_POINT_DEFAULT = 0;
 
     /**
      * The entry point where the IME Switcher Menu was requested from the IME chip on the desktop
      * status bar.
-     * @hide
      */
+    @Hide
     public static final int IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP = 1;
 
     /**
      * The entry point value used when the user opens the IME Switcher Menu by tapping the
      * Keyboard tile in Quick Settings.
-     * @hide
      */
+    @Hide
     public static final int IM_PICKER_ENTRY_POINT_QUICK_SETTINGS = 2;
 
     /**
@@ -493,7 +496,7 @@ public final class InputMethodManager {
     private static final boolean OPTIMIZE_NONEDITABLE_VIEWS =
             SystemProperties.getBoolean("debug.imm.optimize_noneditable_views", true);
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "HANDWRITING_DELEGATE_FLAG_" }, value = {
             HANDWRITING_DELEGATE_FLAG_HOME_DELEGATOR_ALLOWED,
     })
@@ -766,8 +769,8 @@ public final class InputMethodManager {
     /**
      * Calling this will invalidate Local stylus handwriting availability Cache which
      * forces the next query in any process to recompute the cache.
-     * @hide
      */
+    @Hide
     public static void invalidateLocalStylusHandwritingAvailabilityCaches() {
         PropertyInvalidatedCache.invalidateCache(CACHE_KEY_STYLUS_HANDWRITING_PROPERTY);
     }
@@ -775,9 +778,8 @@ public final class InputMethodManager {
     /**
      * Calling this will invalidate the local connectionless stylus handwriting availability cache,
      * which forces the next query in any process to recompute the cache.
-     *
-     * @hide
      */
+    @Hide
     public static void invalidateLocalConnectionlessStylusHandwritingAvailabilityCaches() {
         PropertyInvalidatedCache.invalidateCache(
                 CACHE_KEY_CONNECTIONLESS_STYLUS_HANDWRITING_PROPERTY);
@@ -854,8 +856,8 @@ public final class InputMethodManager {
     /**
      * An internal API that returns the {@link Context} of the current served view connected to
      * an input method.
-     * @hide
      */
+    @Hide
     Context getFallbackContextFromServedView() {
         synchronized (mH) {
             if (mCurRootView == null) {
@@ -878,8 +880,8 @@ public final class InputMethodManager {
      * @param perceptible whether the source is perceptible or not.
      *
      * @see InsetsAnimationControlCallbacks#reportPerceptible
-     * @hide
      */
+    @Hide
     public void reportPerceptible(@NonNull IBinder windowToken, boolean perceptible) {
         IInputMethodManagerGlobalInvoker.reportPerceptible(windowToken, perceptible);
     }
@@ -1083,7 +1085,7 @@ public final class InputMethodManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public DelegateImpl getDelegate() {
         return mDelegate;
     }
@@ -1721,8 +1723,8 @@ public final class InputMethodManager {
      *
      * @param context {@link Context} for which IME APIs need to work
      * @return {@link InputMethodManager} instance
-     * @hide
      */
+    @Hide
     @NonNull
     public static InputMethodManager forContext(@DisplayContext Context context) {
         final int displayId = context.getDisplayId();
@@ -1761,8 +1763,8 @@ public final class InputMethodManager {
      * @return global {@link InputMethodManager} instance
      * @deprecated Use {@link Context#getSystemService(Class)} instead. This method cannot fully
      *             support multi-display scenario.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public static InputMethodManager getInstance() {
@@ -1780,8 +1782,8 @@ public final class InputMethodManager {
      * @return {@link #sInstance}
      * @deprecated Use {@link Context#getSystemService(Class)} instead. This method cannot fully
      *             support multi-display scenario.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public static InputMethodManager peekInstance() {
@@ -1911,8 +1913,8 @@ public final class InputMethodManager {
      * @param directBootAwareness {@code true} if caller want to query installed input methods list
      * on user locked state.
      * @return {@link List} of {@link InputMethodInfo}.
-     * @hide
      */
+    @Hide
     @NonNull
     @RequiresPermission(value = Manifest.permission.INTERACT_ACROSS_USERS_FULL, conditional = true)
     public List<InputMethodInfo> getInputMethodListAsUser(@UserIdInt int userId,
@@ -2133,8 +2135,8 @@ public final class InputMethodManager {
      * @param spans will be ignored.
      *
      * @deprecated Do not use.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public void registerSuggestionSpansForNotification(SuggestionSpan[] spans) {
@@ -2145,8 +2147,8 @@ public final class InputMethodManager {
      * This hidden API is deprecated in {@link android.os.Build.VERSION_CODES#Q}. Does nothing.
      *
      * @deprecated Do not use.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public void notifySuggestionPicked(SuggestionSpan span, String originalString, int index) {
@@ -2401,7 +2403,7 @@ public final class InputMethodManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "SHOW_" }, value = {
             SHOW_IMPLICIT,
             SHOW_FORCED,
@@ -2608,8 +2610,8 @@ public final class InputMethodManager {
      * via reflection.
      *
      * @deprecated This is a hidden API. You should never use this.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 123768499)
     public void showSoftInputUnchecked(@ShowFlags int flags, ResultReceiver resultReceiver) {
@@ -2638,7 +2640,7 @@ public final class InputMethodManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "HIDE_" }, value = {
             HIDE_IMPLICIT_ONLY,
             HIDE_NOT_ALWAYS,
@@ -2808,8 +2810,8 @@ public final class InputMethodManager {
      *
      * @param view {@link View} to be used to conditionally issue hide request when and only when
      *             this {@link View} is serving as an IME target.
-     * @hide
      */
+    @Hide
     public boolean hideSoftInputFromView(@NonNull View view, @HideFlags int flags) {
         checkFocus();
         final boolean isFocusedAndWindowFocused = view.hasWindowFocus() && view.isFocused();
@@ -3468,8 +3470,8 @@ public final class InputMethodManager {
      * @param sessionId the session ID to be sent.
      * @return {@code true} if the operation is done. {@code false} if the caller needs to fall back
      *         to {@link InputMethodManager#restartInput(View)}.
-     * @hide
      */
+    @Hide
     public boolean doInvalidateInput(@NonNull RemoteInputConnectionImpl inputConnection,
             @NonNull TextSnapshot textSnapshot, int sessionId) {
         synchronized (mH) {
@@ -3879,8 +3881,8 @@ public final class InputMethodManager {
      * handle {@link NoSuchMethodException} in a graceful manner.
      *
      * @deprecated This is an empty method.  No framework method must call this method.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(trackingBug = 37122102, maxTargetSdk = Build.VERSION_CODES.Q,
             publicAlternatives = "{@code androidx.activity.ComponentActivity}")
@@ -3917,8 +3919,8 @@ public final class InputMethodManager {
     /**
      * Note that this method should *NOT* be called inside of {@code mH} lock to prevent start input
      * background thread may blocked by other methods which already inside {@code mH} lock.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void checkFocus() {
         synchronized (mH) {
@@ -3936,8 +3938,8 @@ public final class InputMethodManager {
 
     /**
      * Returns the {@link ImeBackCallbackProxy}.
-     * @hide
      */
+    @Hide
     public ImeBackCallbackProxy getImeBackCallbackProxy() {
         return mImeBackCallbackProxy;
     }
@@ -4046,9 +4048,7 @@ public final class InputMethodManager {
     }
 
 
-    /**
-     * @hide
-     */
+    @Hide
     public void requestFocusAfterSessionReset() {
         synchronized (mH) {
             if (!mFocusRequestedAfterImeSessionReset && !isImeSessionAvailableLocked()) {
@@ -4079,8 +4079,8 @@ public final class InputMethodManager {
      * Remove the IME surface if the given window is the currently focused IME Client window.
      *
      * @param windowToken the IME client window.
-     * @hide
      */
+    @Hide
     public void removeImeSurfaceFromWindow(@NonNull IBinder windowToken) {
         synchronized (mH) {
             IInputMethodManagerGlobalInvoker.removeImeSurfaceFromWindow(windowToken);
@@ -4199,8 +4199,8 @@ public final class InputMethodManager {
      * is changed.
      *
      * @deprecated This method is kept for {@link UnsupportedAppUsage}.  Must not be used.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public boolean isCursorAnchorInfoEnabled() {
@@ -4217,8 +4217,8 @@ public final class InputMethodManager {
      * Set the requested mode for {@link #updateCursorAnchorInfo(View, CursorAnchorInfo)}.
      *
      * @deprecated This method is kept for {@link UnsupportedAppUsage}.  Must not be used.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setUpdateCursorAnchorInfoMode(int flags) {
@@ -4499,9 +4499,8 @@ public final class InputMethodManager {
      * Returns {@link #DISPATCH_NOT_HANDLED} if the event was not handled.
      * Returns {@link #DISPATCH_IN_PROGRESS} if the event is in progress and the
      * callback will be invoked later.
-     *
-     * @hide
      */
+    @Hide
     public int dispatchInputEvent(InputEvent event, Object token,
             FinishedInputEventCallback callback, Handler handler) {
         synchronized (mH) {
@@ -4727,8 +4726,8 @@ public final class InputMethodManager {
      * @param showAuxiliarySubtypes Set true to show auxiliary input methods.
      * @param entryPoint The entry point where the chooser dialog was requested from.
      * @param displayId The ID of the display where the chooser dialog should be shown.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
     public void showInputMethodPickerFromSystem(boolean showAuxiliarySubtypes,
             @IMPickerEntryPoint int entryPoint, int displayId) {
@@ -4749,8 +4748,8 @@ public final class InputMethodManager {
      * @param entryPoint The entry point where the chooser dialog was requested from.
      * @param displayId The ID of the display where the chooser dialog should be shown if it is
      * currently hidden. The param is unused if it is currently shown and should now be hidden.
-     * @hide
      */
+    @Hide
     // This non-public API was added to support the workaround for visibility control of
     // InputMethodPicker when opened via "IME" StatusBar QuickActions LaunchChip in SystemUI.
     // TODO: b/518638459 - Migrate "IME" to PopupChip embedding InputMethodPicker (once the latter
@@ -4769,8 +4768,8 @@ public final class InputMethodManager {
      * Hides the input method chooser dialog from system.
      *
      * @param displayId (legacy unused param)
-     * @hide
      */
+    @Hide
     // This non-public API was added to support the workaround for visibility control of
     // InputMethodPicker when opened via "IME" StatusBar QuickActions LaunchChip in SystemUI.
     // TODO: b/518638459 - Migrate "IME" to PopupChip embedding InputMethodPicker (once the latter
@@ -4810,9 +4809,8 @@ public final class InputMethodManager {
      * method picker dialog.
      *
      * @param displayId The ID of the display where the input method picker dialog should be shown.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
     public void onImeSwitchButtonClickFromSystem(int displayId) {
         IInputMethodManagerGlobalInvoker.onImeSwitchButtonClickFromSystem(displayId);
@@ -4834,9 +4832,8 @@ public final class InputMethodManager {
      * after the IME Switcher Menu is fully initialized.
      *
      * @param imeSwitcherMenu the interface to send calls to the IME Switcher Menu controller.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(allOf = {
             Manifest.permission.WRITE_SECURE_SETTINGS,
             Manifest.permission.INTERACT_ACROSS_USERS_FULL,
@@ -4971,8 +4968,8 @@ public final class InputMethodManager {
      * Notify that a user took some action with this input method.
      *
      * @deprecated Just kept to avoid possible app compat issue.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(trackingBug = 114740982, maxTargetSdk = Build.VERSION_CODES.P)
     public void notifyUserAction() {
@@ -5014,8 +5011,8 @@ public final class InputMethodManager {
      * started relying on it.</p>
      *
      * @return Something that is not well-defined.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(trackingBug = 204906124, maxTargetSdk = Build.VERSION_CODES.TIRAMISU,
             publicAlternatives = "Use {@link android.view.WindowInsets} instead")
     public int getInputMethodWindowVisibleHeight() {
@@ -5234,8 +5231,8 @@ public final class InputMethodManager {
     /**
      * Callback that is invoked when an input event that was dispatched to
      * the IME has been finished.
-     * @hide
      */
+    @Hide
     public interface FinishedInputEventCallback {
         public void onFinishedInputEvent(Object token, boolean handled);
     }
@@ -5430,8 +5427,8 @@ public final class InputMethodManager {
      *
      * @param proto The proto stream to which the dumps are written.
      * @param icProto {@link InputConnection} call data in proto format.
-     * @hide
      */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto, @Nullable byte[] icProto) {
         synchronized (mH) {
             if (!isImeSessionAvailableLocked()) {

@@ -16,6 +16,7 @@
 
 package android.hardware.display;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Parcel;
@@ -28,9 +29,8 @@ import java.util.Objects;
  * <p>
  * This object is immutable.
  * </p>
- *
- * @hide
  */
+@Hide
 public final class WifiDisplay implements Parcelable {
     private static final String UNKNOWN_MAC_ADDRESS = "00:00:00:00:00:00";
     private final String mDeviceAddress;

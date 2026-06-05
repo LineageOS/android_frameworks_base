@@ -21,6 +21,7 @@ import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_CAMERA;
 import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_SENSORS;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -45,7 +46,7 @@ import java.lang.annotation.Target;
  */
 public final class VirtualDevice implements Parcelable {
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "DEVICE_PROFILE_", value = {
             DEVICE_PROFILE_UNKNOWN,
@@ -108,9 +109,8 @@ public final class VirtualDevice implements Parcelable {
     /**
      * Creates a new instance of {@link VirtualDevice}. Only to be used by the
      * VirtualDeviceManagerService.
-     *
-     * @hide
      */
+    @Hide
     public VirtualDevice(@NonNull IVirtualDevice virtualDevice, int id, @DeviceProfile int profile,
             @Nullable String persistentId, @Nullable String name,
             @Nullable CharSequence displayName) {

@@ -16,6 +16,7 @@
 
 package android.hardware.biometrics;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -24,8 +25,8 @@ import androidx.annotation.NonNull;
 
 /**
  * Contains information related to Identity Check.
- * @hide
  */
+@Hide
 public class IdentityCheckInfo implements Parcelable {
     //Values must match SysUiStatsLog#BIOMETRIC_PROMPT_STARTED__IdentityCheckDisableReason
     public static final int IDENTITY_CHECK_AUTHENTICATORS_INVALID = 1;

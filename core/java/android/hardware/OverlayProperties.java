@@ -17,6 +17,7 @@
 package android.hardware;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -64,8 +65,8 @@ public final class OverlayProperties implements Parcelable {
     /**
      * For virtual displays, we provide an overlay properties object
      * with RGBA 8888 only, sRGB only, true for mixed color spaces.
-     * @hide
      */
+    @Hide
     public static OverlayProperties getDefault() {
         if (sDefaultOverlayProperties == null) {
             sDefaultOverlayProperties = new OverlayProperties(nCreateDefault());
