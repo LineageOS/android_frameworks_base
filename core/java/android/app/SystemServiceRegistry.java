@@ -23,6 +23,7 @@ import static android.app.lskfreset.flags.Flags.enableLskfResetManager;
 import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.content.pm.PackageManager.FEATURE_AISEAL;
 import static android.hardware.serial.flags.Flags.enableWiredSerialApi;
+import static android.permission.flags.Flags.appInteractionAccessControlEnabled;
 import static android.permission.flags.Flags.assistSettingsPrivacyImprovementsEnabled;
 import static android.provider.flags.Flags.newStoragePublicApi;
 import static android.service.chooser.Flags.interactiveChooser;
@@ -1144,6 +1145,21 @@ public final class SystemServiceRegistry {
                             service = IAppFunctionManager.Stub.asInterface(
                                     ServiceManager.getServiceOrThrow(Context.APP_FUNCTION_SERVICE));
                             return new AppFunctionManager(service, ctx.getOuterContext());
+                        }
+                    });
+        }
+
+        if (appInteractionAccessControlEnabled()) {
+            registerService(Context.APP_INTERACTION_SERVICE, AppInteractionManager.class,
+                    new CachedServiceFetcher<>() {
+                        @Override
+                        public AppInteractionManager createService(ContextImpl ctx)
+                                throws ServiceNotFoundException {
+                            IBinder b = ServiceManager.getServiceOrThrow(
+                                    Context.APP_INTERACTION_SERVICE);
+                            IAppInteractionManager service =
+                                    IAppInteractionManager.Stub.asInterface(b);
+                            return new AppInteractionManager(service);
                         }
                     });
         }

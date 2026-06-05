@@ -21,6 +21,7 @@ import static android.app.lskfreset.flags.Flags.FLAG_ENABLE_LSKF_RESET_MANAGER;
 import static android.app.ondeviceintelligence.flags.Flags.FLAG_ENABLE_ON_DEVICE_INTELLIGENCE_MODULE;
 import static android.content.flags.Flags.FLAG_ENABLE_BIND_PACKAGE_ISOLATED_PROCESS;
 import static android.content.flags.Flags.FLAG_ENABLE_UPDATE_SERVICE_BINDINGS;
+import static android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED;
 import static android.security.Flags.FLAG_SECURE_LOCKDOWN;
 
 import android.annotation.AttrRes;
@@ -6784,6 +6785,16 @@ public abstract class Context {
      */
     @FlaggedApi(FLAG_ENABLE_APP_FUNCTION_MANAGER)
     public static final String APP_FUNCTION_SERVICE = "app_function";
+
+    /**
+     * Use with {@link #getSystemService(String)} to retrieve an
+     * {@link android.app.AppInteractionManager} for managing app interactions.
+     *
+     * @see #getSystemService(String)
+     */
+    @FlaggedApi(FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED)
+    @SuppressLint("IntentName")
+    public static final String APP_INTERACTION_SERVICE = "app_interaction";
 
     /**
      * Use with {@link #getSystemService(String)} to retrieve an

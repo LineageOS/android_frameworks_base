@@ -459,6 +459,14 @@ flag {
 }
 
 flag {
+    name: "app_interaction_access_control_enabled"
+    is_exported: true
+    namespace: "permissions"
+    description: "This flag gates the the App Interaction Access Control APIs and UI"
+    bug: "517258502"
+}
+
+flag {
     name: "enable_system_supervision_role_behavior"
     is_fixed_read_only: true
     is_exported: true
