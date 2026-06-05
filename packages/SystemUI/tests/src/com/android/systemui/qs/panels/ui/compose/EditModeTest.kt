@@ -56,6 +56,7 @@ import com.android.systemui.qs.panels.ui.compose.infinitegrid.editModeLayoutTab
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.editModeTabs
 import com.android.systemui.qs.panels.ui.viewmodel.AvailableEditActions
 import com.android.systemui.qs.panels.ui.viewmodel.EditTileViewModel
+import com.android.systemui.qs.panels.ui.viewmodel.editModeHapticsViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.editModeLayoutTabViewModelFactory
 import com.android.systemui.qs.panels.ui.viewmodel.infiniteGridSnapshotViewModelFactory
 import com.android.systemui.qs.pipeline.shared.TileSpec
@@ -89,7 +90,13 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
         val largeTiles = remember { TestLargeTilesSpecs.toMutableStateList() }
         val currentTiles = allTiles.filter { it.isCurrent }
         val listState = remember {
-            EditTileListState(currentTiles, TestLargeTilesSpecs, columns = 4, largeTilesSpan = 2)
+            EditTileListState(
+                currentTiles,
+                TestLargeTilesSpecs,
+                columns = 4,
+                largeTilesSpan = 2,
+                kosmos.editModeHapticsViewModel,
+            )
         }
         LaunchedEffect(currentTiles, largeTiles) {
             listState.updateTiles(currentTiles, largeTiles.toSet())

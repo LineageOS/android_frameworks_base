@@ -72,6 +72,7 @@ android_library {
         "com.android.systemui.qs.panels.shared_api",
         "com.android.systemui.qs.panels.ui_api",
         "kotlinx_coroutines",
+        "msdl",
         // go/keep-sorted end
     ],
 }

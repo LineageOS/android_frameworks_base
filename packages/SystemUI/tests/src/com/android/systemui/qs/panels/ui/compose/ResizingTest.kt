@@ -42,6 +42,7 @@ import com.android.compose.theme.PlatformTheme
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.haptics.msdl.fakeMSDLPlayer
 import com.android.systemui.qs.panels.shared.flags.QsLayoutMode
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.DefaultEditTileGrid
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditAction
@@ -50,12 +51,14 @@ import com.android.systemui.qs.panels.ui.compose.infinitegrid.editModeTabs
 import com.android.systemui.qs.panels.ui.model.GridCell
 import com.android.systemui.qs.panels.ui.model.TileGridCell
 import com.android.systemui.qs.panels.ui.viewmodel.EditTileViewModel
+import com.android.systemui.qs.panels.ui.viewmodel.editModeHapticsViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.editModeLayoutTabViewModelFactory
 import com.android.systemui.qs.panels.ui.viewmodel.infiniteGridSnapshotViewModelFactory
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.shared.model.TileCategory
 import com.android.systemui.res.R
 import com.android.systemui.testKosmos
+import com.google.android.msdl.data.model.MSDLToken
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -76,6 +79,7 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     private val kosmos = testKosmos()
     private val snapshotViewModelFactory = kosmos.infiniteGridSnapshotViewModelFactory
+    private val hapticsViewModel = kosmos.editModeHapticsViewModel
 
     @Composable
     private fun EditTileGridUnderTest(
@@ -129,7 +133,13 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
     @Test
     fun toggleIconTileWithKeyboard_shouldBeLarge() {
         val listState =
-            EditTileListState(TestEditTiles, TestLargeTilesSpecs, columns = 4, largeTilesSpan = 2)
+            EditTileListState(
+                TestEditTiles,
+                TestLargeTilesSpecs,
+                columns = 4,
+                largeTilesSpan = 2,
+                hapticsViewModel,
+            )
         var resizedAction: EditAction.ResizeTile? = null
         composeRule.setEditContent(listState) { resizedAction = it }
 
@@ -141,12 +151,19 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         assertTileHasWidth(listState.tiles, "tileA", 2)
         assertThat(resizedAction!!.tileSpec).isEqualTo(TestEditTiles[0].tileSpec)
         assertThat(resizedAction!!.toIcon).isFalse()
+        assertThat(kosmos.fakeMSDLPlayer.tokensPlayed).isEmpty()
     }
 
     @Test
     fun toggleLargeTileWithKeyboard_shouldBeIcon() {
         val listState =
-            EditTileListState(TestEditTiles, TestLargeTilesSpecs, columns = 4, largeTilesSpan = 2)
+            EditTileListState(
+                TestEditTiles,
+                TestLargeTilesSpecs,
+                columns = 4,
+                largeTilesSpan = 2,
+                hapticsViewModel,
+            )
         var resizedAction: EditAction.ResizeTile? = null
         composeRule.setEditContent(listState) { resizedAction = it }
 
@@ -163,12 +180,19 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         assertTileHasWidth(listState.tiles, "tileD_large", 1)
         assertThat(resizedAction!!.tileSpec).isEqualTo(TestEditTiles[3].tileSpec)
         assertThat(resizedAction!!.toIcon).isTrue()
+        assertThat(kosmos.fakeMSDLPlayer.tokensPlayed).isEmpty()
     }
 
     @Test
     fun toggleIconTileWithA11yAction_shouldBeLarge() {
         val listState =
-            EditTileListState(TestEditTiles, TestLargeTilesSpecs, columns = 4, largeTilesSpan = 2)
+            EditTileListState(
+                TestEditTiles,
+                TestLargeTilesSpecs,
+                columns = 4,
+                largeTilesSpan = 2,
+                hapticsViewModel,
+            )
         var resizedAction: EditAction.ResizeTile? = null
         composeRule.setEditContent(listState) { resizedAction = it }
 
@@ -181,12 +205,19 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         assertTileHasWidth(listState.tiles, "tileA", 2)
         assertThat(resizedAction!!.tileSpec).isEqualTo(TestEditTiles[0].tileSpec)
         assertThat(resizedAction!!.toIcon).isFalse()
+        assertThat(kosmos.fakeMSDLPlayer.tokensPlayed).isEmpty()
     }
 
     @Test
     fun toggleLargeTileWithA11yAction_shouldBeIcon() {
         val listState =
-            EditTileListState(TestEditTiles, TestLargeTilesSpecs, columns = 4, largeTilesSpan = 2)
+            EditTileListState(
+                TestEditTiles,
+                TestLargeTilesSpecs,
+                columns = 4,
+                largeTilesSpan = 2,
+                hapticsViewModel,
+            )
         var resizedAction: EditAction.ResizeTile? = null
         composeRule.setEditContent(listState) { resizedAction = it }
 
@@ -199,12 +230,19 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         assertTileHasWidth(listState.tiles, "tileD_large", 1)
         assertThat(resizedAction!!.tileSpec).isEqualTo(TestEditTiles[3].tileSpec)
         assertThat(resizedAction!!.toIcon).isTrue()
+        assertThat(kosmos.fakeMSDLPlayer.tokensPlayed).isEmpty()
     }
 
     @Test
     fun tapOnIconResizingHandle_shouldBeLarge() {
         val listState =
-            EditTileListState(TestEditTiles, TestLargeTilesSpecs, columns = 4, largeTilesSpan = 2)
+            EditTileListState(
+                TestEditTiles,
+                TestLargeTilesSpecs,
+                columns = 4,
+                largeTilesSpan = 2,
+                hapticsViewModel,
+            )
         var resizedAction: EditAction.ResizeTile? = null
         composeRule.setEditContent(listState) { resizedAction = it }
 
@@ -219,12 +257,21 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         assertTileHasWidth(listState.tiles, "tileA", 2)
         assertThat(resizedAction!!.tileSpec).isEqualTo(TestEditTiles[0].tileSpec)
         assertThat(resizedAction!!.toIcon).isFalse()
+        assertThat(kosmos.fakeMSDLPlayer.tokensPlayed.size).isEqualTo(1)
+        assertThat(kosmos.fakeMSDLPlayer.latestTokenPlayed)
+            .isEqualTo(MSDLToken.SWIPE_THRESHOLD_INDICATOR)
     }
 
     @Test
     fun tapOnLargeResizingHandle_shouldBeIcon() {
         val listState =
-            EditTileListState(TestEditTiles, TestLargeTilesSpecs, columns = 4, largeTilesSpan = 2)
+            EditTileListState(
+                TestEditTiles,
+                TestLargeTilesSpecs,
+                columns = 4,
+                largeTilesSpan = 2,
+                hapticsViewModel,
+            )
         var resizedAction: EditAction.ResizeTile? = null
         composeRule.setEditContent(listState) { resizedAction = it }
 
@@ -239,12 +286,21 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         assertTileHasWidth(listState.tiles, "tileD_large", 1)
         assertThat(resizedAction!!.tileSpec).isEqualTo(TestEditTiles[3].tileSpec)
         assertThat(resizedAction!!.toIcon).isTrue()
+        assertThat(kosmos.fakeMSDLPlayer.tokensPlayed.size).isEqualTo(1)
+        assertThat(kosmos.fakeMSDLPlayer.latestTokenPlayed)
+            .isEqualTo(MSDLToken.SWIPE_THRESHOLD_INDICATOR)
     }
 
     @Test
     fun resizedIcon_shouldBeLarge() {
         val listState =
-            EditTileListState(TestEditTiles, TestLargeTilesSpecs, columns = 4, largeTilesSpan = 2)
+            EditTileListState(
+                TestEditTiles,
+                TestLargeTilesSpecs,
+                columns = 4,
+                largeTilesSpan = 2,
+                hapticsViewModel,
+            )
         var resizedAction: EditAction.ResizeTile? = null
         composeRule.setEditContent(listState) { resizedAction = it }
 
@@ -259,12 +315,21 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         assertTileHasWidth(listState.tiles, "tileA", 2)
         assertThat(resizedAction!!.tileSpec).isEqualTo(TestEditTiles[0].tileSpec)
         assertThat(resizedAction!!.toIcon).isFalse()
+        assertThat(kosmos.fakeMSDLPlayer.tokensPlayed.size).isEqualTo(1)
+        assertThat(kosmos.fakeMSDLPlayer.latestTokenPlayed)
+            .isEqualTo(MSDLToken.SWIPE_THRESHOLD_INDICATOR)
     }
 
     @Test
     fun resizedLarge_shouldBeIcon() {
         val listState =
-            EditTileListState(TestEditTiles, TestLargeTilesSpecs, columns = 4, largeTilesSpan = 2)
+            EditTileListState(
+                TestEditTiles,
+                TestLargeTilesSpecs,
+                columns = 4,
+                largeTilesSpan = 2,
+                hapticsViewModel,
+            )
         var resizedAction: EditAction.ResizeTile? = null
         composeRule.setEditContent(listState) { resizedAction = it }
 
@@ -279,6 +344,9 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         assertTileHasWidth(listState.tiles, "tileD_large", 1)
         assertThat(resizedAction!!.tileSpec).isEqualTo(TestEditTiles[3].tileSpec)
         assertThat(resizedAction!!.toIcon).isTrue()
+        assertThat(kosmos.fakeMSDLPlayer.tokensPlayed.size).isEqualTo(1)
+        assertThat(kosmos.fakeMSDLPlayer.latestTokenPlayed)
+            .isEqualTo(MSDLToken.SWIPE_THRESHOLD_INDICATOR)
     }
 
     @Test
@@ -290,7 +358,14 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
                 createEditTile("tileC"),
                 createEditTile("tileD"),
             )
-        val listState = EditTileListState(testTiles, emptySet(), columns = 4, largeTilesSpan = 2)
+        val listState =
+            EditTileListState(
+                testTiles,
+                emptySet(),
+                columns = 4,
+                largeTilesSpan = 2,
+                hapticsViewModel,
+            )
         var resizedAction: EditAction.ResizeTile? = null
 
         composeRule.setEditContent(listState, testTiles) { resizedAction = it }
@@ -307,6 +382,9 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         assertTileHasWidth(listState.tiles, "tileD", 2)
         assertThat(resizedAction!!.tileSpec).isEqualTo(testTiles[3].tileSpec)
         assertThat(resizedAction!!.toIcon).isFalse()
+        assertThat(kosmos.fakeMSDLPlayer.tokensPlayed.size).isEqualTo(1)
+        assertThat(kosmos.fakeMSDLPlayer.latestTokenPlayed)
+            .isEqualTo(MSDLToken.SWIPE_THRESHOLD_INDICATOR)
     }
 
     private fun assertTileHasWidth(tiles: List<GridCell>, spec: String, expectedWidth: Int) {

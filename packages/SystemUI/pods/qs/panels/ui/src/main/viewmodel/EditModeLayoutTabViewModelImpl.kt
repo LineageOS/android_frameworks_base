@@ -34,6 +34,7 @@ class EditModeLayoutTabViewModelImpl
 constructor(
     shadeComponentsViewModelFactory: QsShadeComponentsViewModel.Factory,
     private val uiEventLogger: UiEventLogger,
+    private val hapticsViewModel: EditModeHapticsViewModel,
     @Assisted private val isDualShade: Boolean,
 ) : HydratedActivatable(), EditModeLayoutTabViewModel {
     private val shadeComponentsViewModel: QsShadeComponentsViewModel =
@@ -80,9 +81,11 @@ constructor(
         )
 
         shadeComponentsViewModel.setQsShadeComponents(QsShadeComponentOrdering(newOrdering))
+        hapticsViewModel.onReorder()
     }
 
     override fun onDragStart(component: QsShadeComponent, offset: Int) {
+        hapticsViewModel.onLongPress()
         selectedComponentForMove = null
         dragState = DragState(component, offset)
     }

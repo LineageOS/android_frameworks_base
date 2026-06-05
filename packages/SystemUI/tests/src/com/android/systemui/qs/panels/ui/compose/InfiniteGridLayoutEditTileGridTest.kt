@@ -57,6 +57,7 @@ import com.android.systemui.qs.panels.shared.flags.QsLayoutMode
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.InfiniteGridLayout
 import com.android.systemui.qs.panels.ui.viewmodel.InfiniteGridViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.detailsViewModel
+import com.android.systemui.qs.panels.ui.viewmodel.editModeHapticsViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.editModeViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.iconTilesViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.infiniteGridViewModelFactory
@@ -108,6 +109,7 @@ class InfiniteGridLayoutEditTileGridTest(
                 textFeedbackContentViewModelFactory,
                 tileHapticsViewModelFactory,
                 fakeShadeModeInteractor,
+                editModeHapticsViewModel,
             )
         }
 

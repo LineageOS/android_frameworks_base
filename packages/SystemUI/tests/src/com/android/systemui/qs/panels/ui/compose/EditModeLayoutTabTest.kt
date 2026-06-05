@@ -41,6 +41,7 @@ import com.android.compose.theme.PlatformTheme
 import com.android.internal.logging.uiEventLoggerFake
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
+import com.android.systemui.haptics.msdl.fakeMSDLPlayer
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
@@ -63,6 +64,7 @@ import com.android.systemui.res.R
 import com.android.systemui.shade.domain.interactor.fakeShadeModeInteractor
 import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.testKosmos
+import com.google.android.msdl.data.model.MSDLToken
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
 import org.junit.Before
@@ -266,6 +268,12 @@ class EditModeLayoutTabTest : SysuiTestCase() {
         // Assert event was logged
         val targetPosition = if (isDualShade) 2 else 1
         assertUiEventsLogs(BRIGHTNESS, targetPosition)
+
+        // Assert haptics ran
+        assertThat(fakeMSDLPlayer.tokensPlayed.size).isEqualTo(2)
+        assertThat(fakeMSDLPlayer.tokensPlayed)
+            .containsExactly(MSDLToken.LONG_PRESS, MSDLToken.DRAG_INDICATOR_DISCRETE)
+            .inOrder()
     }
 
     private fun Kosmos.assertShadeComponents(
