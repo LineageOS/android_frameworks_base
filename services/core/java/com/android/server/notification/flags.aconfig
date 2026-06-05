@@ -84,13 +84,6 @@ flag {
   bug: "351975435"
 }
 
-flag {
-  name: "channel_vibration_ignore_invalid_pattern"
-  namespace: "notifications"
-  description: "Ignore invalid patterns (e.g. empty array) and fall back to default vibration instead of none"
-  bug: "447121175"
-}
-
 
 flag {
   name: "strict_zen_rule_component_validation"
