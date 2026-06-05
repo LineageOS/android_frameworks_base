@@ -110,7 +110,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
     private val displayLayout: DisplayLayout = mock()
 
     private val resources: Resources = mock()
-    private val surfaceControlMock: SurfaceControl = mock()
+    private val taskSurface: SurfaceControl = mock()
     private val transaction: SurfaceControl.Transaction = mock()
     private val tiledTaskHelper: DesktopTilingWindowDecoration.AppResizingHelper = mock()
     private val transition: IBinder = mock()
@@ -251,7 +251,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         whenever(resources.getDimensionPixelSize(any())).thenReturn(split_divider_width)
         whenever(userRepositories.current.isVisibleTask(eq(task1.taskId))).thenReturn(true)
         whenever(userRepositories.current.isVisibleTask(eq(task2.taskId))).thenReturn(true)
-        whenever(windowDecoration.taskSurface).thenReturn(mock())
+        whenever(windowDecoration.taskSurface).thenReturn(taskSurface)
         whenever(focusTransitionObserver.isFocusedOnDisplay(task1)).thenReturn(true)
         task1.isFocused = true
 
@@ -319,7 +319,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         }
         whenever(context.resources).thenReturn(resources)
         whenever(resources.getDimensionPixelSize(any())).thenReturn(split_divider_width)
-        whenever(windowDecoration.taskSurface).thenReturn(surfaceControlMock)
+        whenever(windowDecoration.taskSurface).thenReturn(taskSurface)
 
         tilingDecoration.onAppTiled(
             task1,
@@ -418,7 +418,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         whenever(resources.getDimensionPixelSize(any())).thenReturn(split_divider_width)
         whenever(userRepositories.current.isVisibleTask(eq(task1.taskId))).thenReturn(true)
         whenever(userRepositories.current.isVisibleTask(eq(task2.taskId))).thenReturn(true)
-        whenever(windowDecoration.taskSurface).thenReturn(mock())
+        whenever(windowDecoration.taskSurface).thenReturn(taskSurface)
 
         tilingDecoration.onAppTiled(
             task1,
@@ -471,7 +471,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         whenever(resources.getDimensionPixelSize(any())).thenReturn(split_divider_width)
         whenever(userRepositories.current.isVisibleTask(eq(task1.taskId))).thenReturn(true)
         whenever(userRepositories.current.isVisibleTask(eq(task2.taskId))).thenReturn(true)
-        whenever(windowDecoration.taskSurface).thenReturn(mock())
+        whenever(windowDecoration.taskSurface).thenReturn(taskSurface)
         whenever(focusTransitionObserver.isFocusedOnDisplay(task1)).thenReturn(true)
         whenever(focusTransitionObserver.isFocusedOnDisplay(task2)).thenReturn(true)
         task1.isFocused = true
@@ -516,7 +516,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         }
         whenever(context.resources).thenReturn(resources)
         whenever(resources.getDimensionPixelSize(any())).thenReturn(split_divider_width)
-        whenever(windowDecoration.taskSurface).thenReturn(surfaceControlMock)
+        whenever(windowDecoration.taskSurface).thenReturn(taskSurface)
         whenever(userRepositories.current.isVisibleTask(any())).thenReturn(true)
         whenever(displayController.getDisplayContext(any())).thenReturn(mContext)
         whenever(displayController.getDisplayLayout(any())).thenReturn(displayLayout)
@@ -565,7 +565,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         }
         whenever(context.resources).thenReturn(resources)
         whenever(resources.getDimensionPixelSize(any())).thenReturn(split_divider_width)
-        whenever(windowDecoration.taskSurface).thenReturn(surfaceControlMock)
+        whenever(windowDecoration.taskSurface).thenReturn(taskSurface)
         whenever(userRepositories.current.isVisibleTask(any())).thenReturn(true)
         whenever(displayController.getDisplayContext(any())).thenReturn(mContext)
         whenever(displayController.getDisplayLayout(any())).thenReturn(displayLayout)
@@ -616,6 +616,8 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         whenever(context.resources).thenReturn(resources)
         whenever(resources.getDimensionPixelSize(any())).thenReturn(split_divider_width)
         whenever(windowDecoration.taskInfo).thenReturn(task1)
+        whenever(windowDecoration.taskSurface).thenReturn(taskSurface)
+        whenever(taskSurface.isValid).thenReturn(true)
         task1.minWidth = 0
         task1.minHeight = 0
         task1.defaultMinSize = 0
@@ -778,6 +780,8 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         whenever(context.resources).thenReturn(resources)
         whenever(resources.getDimensionPixelSize(any())).thenReturn(split_divider_width)
         whenever(windowDecoration.taskInfo).thenReturn(task1)
+        whenever(windowDecoration.taskSurface).thenReturn(taskSurface)
+        whenever(taskSurface.isValid).thenReturn(true)
         task1.minWidth = 0
         task1.minHeight = 0
         task1.defaultMinSize = 0
@@ -935,7 +939,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         whenever(resources.getDimensionPixelSize(any())).thenReturn(split_divider_width)
         whenever(userRepositories.current.isVisibleTask(eq(task1.taskId))).thenReturn(true)
         whenever(userRepositories.current.isVisibleTask(eq(task2.taskId))).thenReturn(true)
-        whenever(windowDecoration.taskSurface).thenReturn(mock())
+        whenever(windowDecoration.taskSurface).thenReturn(taskSurface)
 
         tilingDecoration.onAppTiled(
             task1,
@@ -1231,6 +1235,43 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         assertThat(tilingDecoration.isLaunchInProgress).isFalse()
     }
 
+    @Test
+    fun onDividerHandleMoved_invalidSurface_returnsFalse() {
+        val task1 = createVisibleTask()
+        setupTiledSession(task1)
+
+        whenever(taskSurface.isValid).thenReturn(false)
+        val result = tilingDecoration.onDividerHandleMoved(BOUNDS, transaction)
+
+        assertThat(result).isFalse()
+        verify(transaction, never()).apply()
+    }
+
+    @Test
+    fun removeTaskIfTiled_taskVanished_startsTransition() {
+        val task1 = createVisibleTask()
+        val task2 = createVisibleTask()
+
+        // Setup tiling with two tasks
+        whenever(tiledTaskHelper.taskInfo).thenReturn(task1)
+        whenever(tiledTaskHelper.windowDecoration).thenReturn(windowDecoration)
+        tilingDecoration.leftTaskResizingHelper = tiledTaskHelper
+
+        val rightTaskHelper: DesktopTilingWindowDecoration.AppResizingHelper = mock()
+        whenever(rightTaskHelper.taskInfo).thenReturn(task2)
+        whenever(rightTaskHelper.windowDecoration).thenReturn(windowDecoration)
+        tilingDecoration.rightTaskResizingHelper = rightTaskHelper
+
+        val newBounds = Rect(0, 0, 50, 100)
+        whenever(tiledTaskHelper.bounds).thenReturn(Rect(0, 0, 100, 100))
+        whenever(tiledTaskHelper.newBounds).thenReturn(newBounds)
+        whenever(desktopRepository.isVisibleTask(task1.taskId)).thenReturn(true)
+
+        tilingDecoration.removeTaskIfTiled(task2.taskId, taskVanished = true)
+        assertThat(tilingDecoration.rightTaskResizingHelper).isNull()
+        verify(transitions).startTransition(eq(TRANSIT_CHANGE), any(), eq(tilingDecoration))
+    }
+
     private fun initTiledTaskHelperMock(taskInfo: RunningTaskInfo) {
         whenever(tiledTaskHelper.bounds).thenReturn(BOUNDS)
         whenever(tiledTaskHelper.taskInfo).thenReturn(taskInfo)
@@ -1312,7 +1353,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         whenever(resources.getDimensionPixelSize(any())).thenReturn(split_divider_width)
         whenever(userRepositories.current.isVisibleTask(eq(task1.taskId))).thenReturn(true)
         whenever(userRepositories.current.isVisibleTask(eq(task2.taskId))).thenReturn(true)
-        whenever(windowDecoration.taskSurface).thenReturn(mock())
+        whenever(windowDecoration.taskSurface).thenReturn(taskSurface)
 
         // Initial setup
         tilingDecoration.onAppTiled(
@@ -1425,7 +1466,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
     @EnableFlags(com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_USE_DIVIDER_BAR_SIGNAL)
     fun onAppTiled_dualTiling_notifiesScrimController() {
         whenever(displayController.getDisplayContext(any())).thenReturn(mContext)
-        whenever(windowDecoration.taskSurface).thenReturn(mock())
+        whenever(windowDecoration.taskSurface).thenReturn(taskSurface)
         val task1 = createVisibleTask()
         val task2 = createVisibleTask()
         val stableBounds = STABLE_BOUNDS_MOCK
@@ -1465,7 +1506,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
     private fun setupTiledSession(task: RunningTaskInfo) {
         whenever(tiledTaskHelper.taskInfo).thenReturn(task)
         whenever(tiledTaskHelper.windowDecoration).thenReturn(windowDecoration)
-        whenever(windowDecoration.taskSurface).thenReturn(mock())
+        whenever(windowDecoration.taskSurface).thenReturn(taskSurface)
 
         tilingDecoration.leftTaskResizingHelper = tiledTaskHelper
         tilingDecoration.rightTaskResizingHelper = tiledTaskHelper

@@ -410,6 +410,22 @@ class DesktopTilingWindowDecoration(
     fun onDividerHandleMoved(dividerBounds: Rect, t: SurfaceControl.Transaction): Boolean {
         val leftTiledTask = leftTaskResizingHelper ?: return false
         val rightTiledTask = rightTaskResizingHelper ?: return false
+        if (
+            !leftTiledTask.windowDecoration.taskSurface.isValid ||
+                !rightTiledTask.windowDecoration.taskSurface.isValid
+        ) {
+            // The task surfaces can become invalid during a resize if, for example, one of the
+            // tasks  vanishes. We need to check for validity to avoid crashes when applying
+            // transactions.
+            // TODO(b/518944878): Remove this check once we migrate to using window decor's resize
+            // veil.
+            logW(
+                "onDividerHandleMoved: Task surface is invalid. Left valid: %b, Right valid: %b",
+                leftTiledTask.windowDecoration.taskSurface.isValid,
+                rightTiledTask.windowDecoration.taskSurface.isValid,
+            )
+            return false
+        }
         val stableBounds = Rect()
         val displayLayout = displayController.getDisplayLayout(displayId)
         displayLayout?.getStableBounds(stableBounds)
@@ -773,13 +789,11 @@ class DesktopTilingWindowDecoration(
             removeTask(leftTaskResizingHelper, taskVanished, shouldDelayUpdate)
             leftTaskResizingHelper = null
             val taskId = rightTaskResizingHelper?.taskInfo?.taskId
-            val callback: (() -> Unit)? = {
-                rightTaskResizingHelper
-                    ?.windowDecoration
-                    ?.updateDisabledResizingEdge(NONE, shouldDelayUpdate)
+            val callback = {
+                onTiledTaskVisibilityChanged(rightTaskResizingHelper, shouldDelayUpdate)
             }
             if (taskId != null && taskRepository.isVisibleTask(taskId)) {
-                callback?.invoke()
+                callback.invoke()
             } else if (rightTaskResizingHelper != null) {
                 rightTaskResizingHelper?.visibilityCallback = callback
             }
@@ -793,18 +807,39 @@ class DesktopTilingWindowDecoration(
             removeTask(rightTaskResizingHelper, taskVanished, shouldDelayUpdate)
             rightTaskResizingHelper = null
             val taskId = leftTaskResizingHelper?.taskInfo?.taskId
-            val callback: (() -> Unit)? = {
-                leftTaskResizingHelper
-                    ?.windowDecoration
-                    ?.updateDisabledResizingEdge(NONE, shouldDelayUpdate)
+            val callback = {
+                onTiledTaskVisibilityChanged(leftTaskResizingHelper, shouldDelayUpdate)
             }
             if (taskId != null && taskRepository.isVisibleTask(taskId)) {
-                callback?.invoke()
+                callback.invoke()
             } else if (leftTaskResizingHelper != null) {
                 leftTaskResizingHelper?.visibilityCallback = callback
             }
 
             tearDownTiling()
+        }
+    }
+
+    /**
+     * Callback to when Tile task's visibility changes.
+     *
+     * @param appResizingHelper The [AppResizingHelper] for the app whose visibility changed.
+     * @param shouldDelayUpdate Whether the update to the resizing edge should be delayed.
+     */
+    private fun onTiledTaskVisibilityChanged(
+        appResizingHelper: AppResizingHelper?,
+        shouldDelayUpdate: Boolean,
+    ) {
+        if (appResizingHelper == null) {
+            return
+        }
+
+        appResizingHelper.windowDecoration.updateDisabledResizingEdge(NONE, shouldDelayUpdate)
+        appResizingHelper.hideVeil()
+        if (appResizingHelper.newBounds != appResizingHelper.bounds) {
+            val wct = WindowContainerTransaction()
+            wct.setBounds(appResizingHelper.taskInfo.token, appResizingHelper.newBounds)
+            transitions.startTransition(TRANSIT_CHANGE, wct, this)
         }
     }
 
@@ -859,6 +894,7 @@ class DesktopTilingWindowDecoration(
 
     override fun onTaskVanished(taskInfo: RunningTaskInfo?) {
         val taskId = taskInfo?.taskId ?: return
+        isResizing = false
         removeTaskIfTiled(taskId, taskVanished = true, shouldDelayUpdate = true)
     }
 
