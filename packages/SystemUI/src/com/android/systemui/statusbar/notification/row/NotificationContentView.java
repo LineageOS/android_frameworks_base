@@ -1238,7 +1238,7 @@ public class NotificationContentView extends FrameLayout implements Notification
      * @param visibleType one of the static enum types in this view
      * @return the corresponding view according to the given visible type
      */
-    private View getViewForVisibleType(int visibleType) {
+    public View getViewForVisibleType(int visibleType) {
         switch (visibleType) {
             case VISIBLE_TYPE_EXPANDED:
                 return mExpandedChild;
