@@ -82,6 +82,16 @@ class BannerMessagePreferenceGroup @JvmOverloads constructor(
             updateCollapsedItemCount()
         }
 
+    /** Gets or sets the expansion state of the active section. */
+    var isActiveSectionExpanded: Boolean
+        get() = activeSection.isExpanded
+        set(value) {
+            if (activeSection.isExpanded != value) {
+                // It's safe to pass null, it's either not needed, or already cached.
+                toggleExpansion(/* anchorView= */ null)
+            }
+        }
+
     private val collapsiblePreferenceCount
         get() = max(activeSection.list.size - visiblePreferencesWhenCollapsedCount, 0)
 
