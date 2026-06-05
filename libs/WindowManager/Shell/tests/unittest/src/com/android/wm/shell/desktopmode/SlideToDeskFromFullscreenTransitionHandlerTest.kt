@@ -81,6 +81,7 @@ class SlideToDeskFromFullscreenTransitionHandlerTest : ShellTestCase() {
                 transactionProvider = transactionProvider,
                 animExecutor = testExecutor,
                 mainExecutor = testExecutor,
+                context = mContext,
             )
         whenever(transactionProvider.get()).thenReturn(mockTransaction)
         mockToken = MockToken.token()

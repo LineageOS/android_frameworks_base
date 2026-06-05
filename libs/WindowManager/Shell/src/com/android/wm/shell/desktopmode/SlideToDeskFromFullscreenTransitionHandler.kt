@@ -16,6 +16,7 @@
 package com.android.wm.shell.desktopmode
 
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
+import android.content.Context
 import android.graphics.Rect
 import android.os.IBinder
 import android.view.Choreographer
@@ -30,6 +31,7 @@ import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.common.suppliers.TransactionSupplier
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
+import com.android.wm.shell.shared.R as SharedR
 import com.android.wm.shell.shared.TransitionUtil
 import com.android.wm.shell.shared.animation.DeskSwitchAnimationConfig
 import com.android.wm.shell.shared.animation.DeskSwitchAnimationConfig.FADE_OUT_START_FRACTION
@@ -47,7 +49,13 @@ class SlideToDeskFromFullscreenTransitionHandler(
     private val transactionProvider: TransactionSupplier,
     @param:ShellAnimationThread private val animExecutor: ShellExecutor,
     @param:ShellMainThread private val mainExecutor: ShellExecutor,
+    context: Context,
 ) : Transitions.TransitionHandler {
+
+    val cornerRadius: Float =
+        context.resources
+            .getDimensionPixelSize(SharedR.dimen.desktop_windowing_freeform_rounded_corner_radius)
+            .toFloat()
 
     override fun startAnimation(
         transition: IBinder,
@@ -169,7 +177,11 @@ class SlideToDeskFromFullscreenTransitionHandler(
             change.deskChange?.let {
                 setPosition(it.leash, deskStartBounds.left.toFloat(), deskStartBounds.top.toFloat())
             }
-            change.deskTasks.forEach { c -> setAlpha(c.leash, 0f) }
+            change.deskTasks.forEach { c ->
+                setPosition(c.leash, c.endRelOffset.x.toFloat(), c.endRelOffset.y.toFloat())
+                setCornerRadius(c.leash, cornerRadius)
+                setAlpha(c.leash, 0f)
+            }
 
             if (Flags.enableSlideToDeskWallpaperFix()) {
                 change.wallpaperChange?.let {
