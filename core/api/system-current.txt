@@ -13092,6 +13092,14 @@ package android.os {
     field @Deprecated public static final int TEMPORARY_ALLOWLIST_TYPE_FOREGROUND_SERVICE_NOT_ALLOWED = 1; // 0x1
   }
 
+  public class Process {
+    method @FlaggedApi("android.os.expose_set_process_thread_group") public static void setProcessThreadGroup(int, int);
+    field @FlaggedApi("android.os.expose_set_process_thread_group") public static final int THREAD_GROUP_BACKGROUND = 0; // 0x0
+    field @FlaggedApi("android.os.expose_set_process_thread_group") public static final int THREAD_GROUP_DEFAULT = -1; // 0xffffffff
+    field @FlaggedApi("android.os.expose_set_process_thread_group") public static final int THREAD_GROUP_FOREGROUND = 1; // 0x1
+    field @FlaggedApi("android.os.expose_set_process_thread_group") public static final int THREAD_GROUP_SYSTEM = 2; // 0x2
+  }
+
   public class RecoverySystem {
     method @RequiresPermission(android.Manifest.permission.RECOVERY) public static void cancelScheduledUpdate(android.content.Context) throws java.io.IOException;
     method @RequiresPermission(anyOf={android.Manifest.permission.RECOVERY, android.Manifest.permission.REBOOT}) public static void clearPrepareForUnattendedUpdate(@NonNull android.content.Context) throws java.io.IOException;
