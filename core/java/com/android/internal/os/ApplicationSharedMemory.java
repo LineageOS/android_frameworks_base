@@ -78,6 +78,7 @@ public class ApplicationSharedMemory implements AutoCloseable {
 
     // Configuration flags indices in configFlagsBank1
     public static final int FLAG_PM_IS_DEVICE_IDLE_MODE = 0;
+    public static final int FLAG_PM_IS_LIGHT_DEVICE_IDLE_MODE = 1;
 
     private static final boolean DEBUG = false;
     private static final String LOG_TAG = "ApplicationSharedMemory";

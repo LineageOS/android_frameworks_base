@@ -135,3 +135,10 @@ flag {
     description: "Use ASM for PowerManager.isDeviceIdleMode()"
     bug: "459374889"
 }
+
+flag {
+    name: "pm_asm_is_light_device_idle_mode"
+    namespace: "watch_software_performance"
+    description: "Use ASM for PowerManager.isDeviceLightIdleMode()"
+    bug: "459374889"
+}

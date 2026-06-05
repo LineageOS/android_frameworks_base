@@ -19,6 +19,7 @@ package android.os;
 import static android.app.PropertyInvalidatedCache.MODULE_SYSTEM;
 
 import static com.android.server.power.feature.flags.Flags.pmAsmIsDeviceIdleMode;
+import static com.android.server.power.feature.flags.Flags.pmAsmIsLightDeviceIdleMode;
 
 import android.Manifest.permission;
 import android.annotation.CallbackExecutor;
@@ -2587,8 +2588,9 @@ public final class PowerManager {
      * restrictions have been lifted.
      */
     @RequiresNoPermission
+    @SuppressLint("RequiresSystemPermission") // Existing API, do not enforce permission
     public boolean isDeviceIdleMode() {
-        if (pmAsmIsDeviceIdleMode()) {
+        if (pmAsmIsDeviceIdleMode() && ApplicationSharedMemory.sInstance != null) {
             return ApplicationSharedMemory.getInstance().getBitFlag(
                     ApplicationSharedMemory.FLAG_PM_IS_DEVICE_IDLE_MODE);
         }
@@ -2610,7 +2612,13 @@ public final class PowerManager {
      * device is in a long-term idle mode but currently running a maintenance window where
      * restrictions have been lifted.
      */
+    @RequiresNoPermission
+    @SuppressLint("RequiresSystemPermission") // Existing API, do not enforce permission
     public boolean isDeviceLightIdleMode() {
+        if (pmAsmIsLightDeviceIdleMode() && ApplicationSharedMemory.sInstance != null) {
+            return ApplicationSharedMemory.getInstance().getBitFlag(
+                    ApplicationSharedMemory.FLAG_PM_IS_LIGHT_DEVICE_IDLE_MODE);
+        }
         try {
             return mService.isLightDeviceIdleMode();
         } catch (RemoteException e) {
@@ -2624,6 +2632,7 @@ public final class PowerManager {
      */
     @Hide
     @Deprecated
+    @SuppressLint("RequiresSystemPermission") // Existing API, do not enforce permission
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.S,
             publicAlternatives = "Use {@link #isDeviceLightIdleMode()} instead.")
     public boolean isLightDeviceIdleMode() {
