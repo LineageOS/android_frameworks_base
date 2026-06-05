@@ -21,8 +21,6 @@ import android.platform.test.flag.junit.SetFlagsRule
 import android.util.Log
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.foundation.LocalOverscrollFactory
-import androidx.compose.foundation.OverscrollEffect
-import androidx.compose.foundation.OverscrollFactory
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
@@ -88,6 +86,9 @@ import com.android.compose.animation.scene.TestScenes.SceneD
 import com.android.compose.animation.scene.content.state.TransitionState.Transition.ChangeScene
 import com.android.compose.animation.scene.inContent as inSemanticContent
 import com.android.compose.animation.scene.subjects.assertThat
+import com.android.compose.gesture.effect.ContentOverscrollEffect
+import com.android.compose.gesture.effect.ContentOverscrollEffectOptions
+import com.android.compose.gesture.effect.ContentOverscrollFactory
 import com.android.compose.gesture.effect.OffsetOverscrollEffect
 import com.android.compose.modifiers.thenIf
 import com.android.systemui.Flags.FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT
@@ -1692,13 +1693,18 @@ private fun SemanticsNodeInteractionsProvider.recordingOverscrollEffectOfContent
 private data class RecordingOverscrollFactory(
     val animationScope: CoroutineScope,
     val animationSpec: AnimationSpec<Float>,
-) : OverscrollFactory {
-    override fun createOverscrollEffect(): OverscrollEffect {
-        return RecordingOverscrollEffect(OffsetOverscrollEffect(animationScope, animationSpec))
+) : ContentOverscrollFactory {
+    override fun createContentOverscrollEffect(
+        options: ContentOverscrollEffectOptions
+    ): ContentOverscrollEffect {
+        return RecordingOverscrollEffect(
+            OffsetOverscrollEffect(animationScope, animationSpec, options)
+        )
     }
 }
 
-private class RecordingOverscrollEffect(val delegate: OffsetOverscrollEffect) : OverscrollEffect {
+private class RecordingOverscrollEffect(val delegate: OffsetOverscrollEffect) :
+    ContentOverscrollEffect by delegate {
     val scrollInvocations = mutableListOf<Offset>()
     val applyToFlingInvocations = mutableListOf<Velocity>()
     val performFlingInvocations = mutableListOf<PerformFlingInvocation>()
@@ -1731,12 +1737,6 @@ private class RecordingOverscrollEffect(val delegate: OffsetOverscrollEffect) : 
             }
         }
     }
-
-    val rawDistance
-        get() = delegate.rawDistance
-
-    override val isInProgress: Boolean
-        get() = delegate.isInProgress
 
     override val node: DelegatableNode =
         object : DelegatingNode(), SemanticsModifierNode {
