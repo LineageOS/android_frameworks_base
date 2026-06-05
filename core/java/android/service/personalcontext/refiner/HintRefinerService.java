@@ -22,17 +22,21 @@ import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.app.Service;
 import android.content.Intent;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerExecutor;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.ParcelUuid;
+import android.os.RemoteException;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.PersonalContextManager;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.HintFilter;
+import android.service.personalcontext.insight.PublishedContextInsightWrapper;
+import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.util.BinderRequestProcessor;
 
 import androidx.annotation.NonNull;
@@ -107,7 +111,11 @@ public abstract class HintRefinerService extends Service {
         final Executor executor = mBinderExecutor != null
                 ? mBinderExecutor
                 : new HandlerExecutor(new Handler(Looper.getMainLooper()));
-        return new Binder(this, executor);
+        if (Flags.surfaceBasedWorkflows()) {
+            return new Binder(this, executor);
+        } else {
+            return new BinderLegacy(this, executor);
+        }
     }
 
     private void configure(UUID componentId) {
@@ -202,6 +210,69 @@ public abstract class HintRefinerService extends Service {
                                     serviceInstance.onInitializeFilter())
                     ).setComponentId(componentId)
                             .build());
+        }
+    }
+
+    private static final class BinderLegacy extends IRefinerLegacy.Stub {
+        private final BinderRequestProcessor<HintRefinerService> mRequestProcessor;
+
+        private BinderLegacy(HintRefinerService service, Executor executor) {
+            mRequestProcessor = new BinderRequestProcessor.Builder<>(service, executor)
+                    .setInitializer(HintRefinerService::configure)
+                    .build();
+        }
+
+        @Override
+        public void refine(
+                ParcelUuid componentId,
+                List<ContextHintWrapper> inputHints,
+                IRefineCallback callback,
+                IOpCallback opCallback) {
+            mRequestProcessor.execute(
+                    new BinderRequestProcessor.ExecutionParams.Builder<HintRefinerService>(
+                            opCallback, serviceInstance -> {
+                        try {
+                            callback.onHintsRefined(ContextHintWrapper.wrapList(
+                                    serviceInstance.onRefine(
+                                            ContextHintWrapper.unwrapList(inputHints))));
+                        } catch (RemoteException e) {
+                            android.util.Log.e(TAG, "Failed to call onHintsRefined", e);
+                        }
+                    }).setComponentId(componentId).build());
+        }
+
+        @Override
+        public void getFilter(
+                ParcelUuid componentId, IGetFilterCallback callback, IOpCallback opCallback) {
+            mRequestProcessor.execute(
+                    new BinderRequestProcessor.ExecutionParams.Builder<HintRefinerService>(
+                            opCallback, serviceInstance -> {
+                        try {
+                            callback.updateFilter(serviceInstance.onInitializeFilter());
+                        } catch (RemoteException e) {
+                            android.util.Log.e(TAG, "Failed to call updateFilter", e);
+                        }
+                    }).setComponentId(componentId).build());
+        }
+
+        @Override
+        public void handleEvent(ParcelUuid componentId, String packageName, InsightEvent event,
+                IOpCallback opCallback) {
+            mRequestProcessor.execute(
+                    new BinderRequestProcessor.ExecutionParams.Builder<HintRefinerService>(
+                            opCallback, serviceInstance -> {
+                        // Refiners don't handle events. Do nothing.
+                    }).setComponentId(componentId).build());
+        }
+
+        @Override
+        public void handleFeedback(ParcelUuid componentId, PublishedContextInsightWrapper insight,
+                Bundle feedback, IOpCallback opCallback) {
+            mRequestProcessor.execute(
+                    new BinderRequestProcessor.ExecutionParams.Builder<HintRefinerService>(
+                            opCallback, serviceInstance -> {
+                        // Refiners don't handle feedback. Do nothing.
+                    }).setComponentId(componentId).build());
         }
     }
 }

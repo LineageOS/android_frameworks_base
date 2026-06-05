@@ -17,7 +17,9 @@
 package com.android.server.personalcontext.component.builtin;
 
 import android.annotation.Hide;
+import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.insight.ContextInsight;
+import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.destination.CatchAllDestinationSpec;
 import android.service.personalcontext.insight.destination.LegacyCatchAllDestinationSpec;
 import android.util.Log;
@@ -79,5 +81,13 @@ public class CatchAllRenderer implements Renderer {
 
         // TODO(b/517960687): Move handling from RendererWorkflow to here.
         RendererWorkflow.start(mComponentManager, insight, null, mLogger, mExecutor);
+    }
+
+    @Override
+    public void render(
+            @NonNull PublishedContextInsight insight,
+            @NonNull RenderToken renderToken) {
+        throw new UnsupportedOperationException(
+                "Legacy render is not supported by CatchAllRenderer");
     }
 }

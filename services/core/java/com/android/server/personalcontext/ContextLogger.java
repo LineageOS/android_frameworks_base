@@ -18,6 +18,7 @@ package com.android.server.personalcontext;
 
 import android.annotation.Hide;
 import android.os.UserHandle;
+import android.service.personalcontext.Flags;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.PublishedContextHint;
@@ -44,7 +45,9 @@ import java.util.concurrent.Executor;
 public class ContextLogger implements
         HintProcessingWorkflow.EventListener,
         RendererWorkflow.EventListener,
-        AccessController.EventListener {
+        AccessController.EventListener,
+        LegacyRefinerWorkflow.EventListener,
+        LegacyRendererWorkflow.EventListener {
     private static final int MAX_RECENT_TIMELINES_TO_KEEP = 3;
     private static final int MAX_RECENT_ACCESSES_TO_KEEP = 25;
 
@@ -272,11 +275,15 @@ public class ContextLogger implements
 
         private void addRenderTokenListDetailFromPublishedHints(
                 Collection<PublishedContextHint> hints) {
-            Set<ContextHint> unwrappedHints = new HashSet<>();
-            for (PublishedContextHint hint : hints) {
-                unwrappedHints.add(hint.getContextHint());
+            if (Flags.surfaceBasedWorkflows()) {
+                Set<ContextHint> unwrappedHints = new HashSet<>();
+                for (PublishedContextHint hint : hints) {
+                    unwrappedHints.add(hint.getContextHint());
+                }
+                addRenderTokenListDetail(unwrappedHints);
+            } else {
+                addRenderTokenListDetail(PublishedContextHint.unwrapList(hints));
             }
-            addRenderTokenListDetail(unwrappedHints);
         }
 
         public void addRenderTokenListDetail(Collection<ContextHint> hints) {

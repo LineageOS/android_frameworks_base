@@ -21,10 +21,14 @@ import static android.service.personalcontext.ParcelUtils.roundTripThroughParcel
 import static com.google.common.truth.Truth.assertThat;
 
 import android.os.Parcel;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
+import android.service.personalcontext.Flags;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -32,7 +36,9 @@ import java.util.Set;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
+@EnableFlags(Flags.FLAG_SURFACE_BASED_WORKFLOWS)
 public class HintFilterTest {
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
     private static final String HINT_CLASS_A =
             "android.service.personalcontext.hint.HintFilterTest.A";
     private static final String HINT_CLASS_B =

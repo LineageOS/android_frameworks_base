@@ -20,12 +20,14 @@ import static java.util.Objects.requireNonNull;
 
 import android.annotation.Nullable;
 import android.app.RemoteAction;
+import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.hint.TextClassificationHint;
 import android.service.personalcontext.insight.ActionableInsight;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.InsightTraverser;
 import android.service.personalcontext.insight.InsightVisitor;
+import android.service.personalcontext.insight.PublishedContextInsight;
 import android.util.Log;
 import android.util.Slog;
 import android.view.textclassifier.TextClassification;
@@ -73,6 +75,26 @@ public class TextClassificationActionRenderer implements Renderer {
                 new LinkedHashMap<>();
         InsightTraverser.traverse(
                 insight,
+                new InsightCollector(textClassificationSessionToBuilders));
+
+        if (DEBUG) {
+            Slog.w(TAG, textClassificationSessionToBuilders.size() + " valid insights received");
+        }
+
+        for (final Entry<TextClassificationKey, TextClassification.Builder> entry :
+                textClassificationSessionToBuilders.entrySet()) {
+            mTcPersonalContextBridge.merge(entry.getKey(), entry.getValue().build());
+        }
+    }
+
+    @Override
+    public void render(
+            @NonNull PublishedContextInsight publishedContextInsight,
+            @NonNull RenderToken renderToken) {
+        Map<TextClassificationKey, TextClassification.Builder> textClassificationSessionToBuilders =
+                new LinkedHashMap<>();
+        InsightTraverser.traverse(
+                publishedContextInsight.getInsight(),
                 new InsightCollector(textClassificationSessionToBuilders));
 
         if (DEBUG) {
