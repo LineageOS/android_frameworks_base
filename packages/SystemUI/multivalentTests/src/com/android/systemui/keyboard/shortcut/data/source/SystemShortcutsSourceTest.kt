@@ -74,7 +74,7 @@ class SystemShortcutsSourceTest : SysuiTestCase() {
         testScope.runTest {
             val groups = source.shortcutGroups(TEST_DEVICE_ID)
 
-            val keyCodes = groups[0].items.map { it.keycode }
+            val keyCodes = groups[0].items.filter { it.modifiers == 0 }.map { it.keycode }
             assertThat(keyCodes).containsNoneIn(functionRowKeyCodes)
         }
 
@@ -87,7 +87,7 @@ class SystemShortcutsSourceTest : SysuiTestCase() {
 
             val groups = source.shortcutGroups(TEST_DEVICE_ID)
 
-            val keyCodes = groups[0].items.map { it.keycode }
+            val keyCodes = groups[0].items.filter { it.modifiers == 0 }.map { it.keycode }
             assertThat(keyCodes).containsAtLeastElementsIn(functionRowKeyCodes)
         }
 
@@ -97,7 +97,7 @@ class SystemShortcutsSourceTest : SysuiTestCase() {
         testScope.runTest {
             val groups = source.shortcutGroups(TEST_DEVICE_ID)
 
-            val keyCodes = groups[0].items.map { it.keycode }
+            val keyCodes = groups[0].items.filter { it.modifiers == 0 }.map { it.keycode }
             assertThat(keyCodes).containsAtLeastElementsIn(functionRowKeyCodes)
         }
 
