@@ -222,7 +222,10 @@ class AppIdAppInteractionAccessPolicy : SchemePolicy() {
     }
 
     fun isAllowlistedAgent(allowedAgent: SignedPackage, possibleAgent: PackageState): Boolean {
-        if (allowedAgent.packageName != possibleAgent.packageName) {
+        if (
+            !(allowedAgent.isWildcardPackageName ||
+                allowedAgent.packageName == possibleAgent.packageName)
+        ) {
             return false
         }
 
@@ -256,6 +259,10 @@ class AppIdAppInteractionAccessPolicy : SchemePolicy() {
     override fun MutateStateScope.onAgentAllowlistChanged(agentAllowlist: Set<SignedPackage>?) {
         if (agentAllowlist == null) {
             // if the allowlist is null, then it isn't enforced, don't clean up state
+            return
+        }
+
+        if (agentAllowlist.any { it.isWildcardPackageName }) {
             return
         }
 

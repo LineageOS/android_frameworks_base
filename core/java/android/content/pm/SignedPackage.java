@@ -35,38 +35,52 @@ import java.util.Objects;
 @FlaggedApi(Flags.FLAG_ENABLE_APP_FUNCTION_PERMISSION_V2)
 public final class SignedPackage implements Parcelable {
 
-    @NonNull
+    private static final String WILDCARD_PACKAGE_NAME = "*";
+
+    private final boolean mWildcardPackageName;
+
+    @Nullable
     private final String mPackageName;
     @Nullable
     private final byte[] mCertificateDigest;
 
     /**
-     * Create a new instance of SignedPackage
-     * @param packageName The name of the package
+     * Create a new instance of SignedPackage.
+     *
+     * @param packageName The name of the package. Starting in {@link
+     *                    android.os.Build.VERSION_CODES_FULL#CINNAMON_BUN}, this constructor
+     *                    can take a {@code *} value which indicates this instance represents any
+     *                    package. This will mainly be used with filtering logic and represents that
+     *                    all packages will match a certain filter criteria.
      * @param certificateDigest The sha-256 hash of the package's signing certificate, or null if
      *                          none
      */
     public SignedPackage(@NonNull String packageName, @Nullable byte[] certificateDigest) {
-        mPackageName = packageName;
+        mWildcardPackageName = WILDCARD_PACKAGE_NAME.equals(packageName);
+        // TODO(b/516888899): validate package name
+        mPackageName = mWildcardPackageName ? null : packageName;
         mCertificateDigest = certificateDigest;
     }
 
     /** @hide */
     public SignedPackage(@NonNull Parcel data) {
-        mPackageName = Objects.requireNonNull(data.readString8());
+        String packageName = Objects.requireNonNull(data.readString8());
+        mWildcardPackageName = WILDCARD_PACKAGE_NAME.equals(packageName);
+        mPackageName = mWildcardPackageName ? null : packageName;
         mCertificateDigest = data.createByteArray();
     }
 
     /** @hide */
     public SignedPackage(@NonNull SignedPackageParcel data) {
-        mPackageName = data.packageName;
+        mWildcardPackageName = WILDCARD_PACKAGE_NAME.equals(data.packageName);
+        mPackageName = mWildcardPackageName ? null : data.packageName;
         mCertificateDigest = data.certificateDigest;
     }
 
     /** @hide */
     public SignedPackageParcel toSignedPackageParcel() {
         SignedPackageParcel parcel = new SignedPackageParcel();
-        parcel.packageName = mPackageName;
+        parcel.packageName = mWildcardPackageName ? WILDCARD_PACKAGE_NAME : mPackageName;
         parcel.certificateDigest = mCertificateDigest;
         return parcel;
     }
@@ -84,7 +98,15 @@ public final class SignedPackage implements Parcelable {
         }
     };
 
+    /**
+     * Get the package name. If this instance was constructed with a wildcard package name {@code
+     * *}, the method will throw an {@link IllegalStateException}.
+     */
     public @NonNull String getPackageName() {
+        if (isWildcardPackageName()) {
+            throw new IllegalStateException(
+                    "Cannot get package name from a SignedPackage with wildcard package name");
+        }
         return mPackageName;
     }
 
@@ -98,11 +120,17 @@ public final class SignedPackage implements Parcelable {
         return mCertificateDigest != null;
     }
 
+    // TODO(b/519283854): Make System API in 26Q4.
+    /** @hide */
+    public boolean isWildcardPackageName() {
+        return mWildcardPackageName;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (!(o instanceof SignedPackage that)) return false;
-        return mPackageName.equals(that.mPackageName) && Arrays.equals(
+        return Objects.equals(mPackageName, that.mPackageName) && Arrays.equals(
                 mCertificateDigest, that.mCertificateDigest);
     }
 
@@ -126,7 +154,7 @@ public final class SignedPackage implements Parcelable {
 
     @Override
     public void writeToParcel(@androidx.annotation.NonNull Parcel dest, int flags) {
-        dest.writeString8(mPackageName);
+        dest.writeString8(mWildcardPackageName ? WILDCARD_PACKAGE_NAME : mPackageName);
         dest.writeByteArray(mCertificateDigest);
     }
 }

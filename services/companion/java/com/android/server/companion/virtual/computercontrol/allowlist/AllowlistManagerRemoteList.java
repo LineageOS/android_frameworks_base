@@ -182,7 +182,7 @@ final class AllowlistManagerRemoteList extends SignedPackageList {
     @NonNull
     private static SignedPackage toInternalSignedPackage(
             @NonNull android.content.pm.SignedPackage pkg, boolean skipCertificateCheck) {
-        return new SignedPackage(pkg.getPackageName(),
+        return new SignedPackage(pkg.isWildcardPackageName() ? "*" : pkg.getPackageName(),
                 skipCertificateCheck ? null
                         : HexFormat.of().withUpperCase().formatHex(pkg.getCertificateDigest()),
                 skipCertificateCheck);

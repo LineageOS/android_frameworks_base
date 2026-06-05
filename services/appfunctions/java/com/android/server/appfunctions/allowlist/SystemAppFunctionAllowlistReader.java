@@ -31,7 +31,6 @@ import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.content.pm.SignedPackage;
 import android.content.pm.SigningInfo;
-import android.os.Binder;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.allowlist.AllowlistManager;
@@ -39,7 +38,6 @@ import android.os.allowlist.AllowlistRequest;
 import android.os.allowlist.AllowlistResponse;
 import android.os.allowlist.AllowlistManager.ResponseStatus;
 import android.os.allowlist.SignedPackageMultiMap;
-import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.LruCache;
 import android.util.PackageUtils;
@@ -49,12 +47,10 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.infra.AndroidFuture;
 import com.android.internal.os.BackgroundThread;
-import com.android.server.LocalServices;
 import com.android.server.appfunctions.ServiceConfig;
 import com.android.server.appfunctions.ServiceConfigImpl;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -62,7 +58,6 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.io.PrintWriter;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 /** Implementation of {@link AppFunctionAllowlistReader} to read allowlist from system service. */
@@ -262,7 +257,7 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
             List<SignedPackage> allowlistSignedPackages =
                     allowlistMultiMap.getMap().getOrDefault(agentSignedPackage, List.of());
             for (SignedPackage allowlistSignedPackage : allowlistSignedPackages) {
-                allowlistTargets.add(allowlistSignedPackage.getPackageName());
+                allowlistTargets.add(getPackageNameOrWildcard(allowlistSignedPackage));
             }
         }
         return AndroidFuture.completedFuture(allowlistTargets);
@@ -357,7 +352,8 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
                                     for (SignedPackage allowlistTargetSignedPackage :
                                             allowlistTargetSignedPackages) {
                                         allowlistTargets.add(
-                                                allowlistTargetSignedPackage.getPackageName());
+                                                getPackageNameOrWildcard(
+                                                        allowlistTargetSignedPackage));
                                     }
                                     synchronized (mCacheLock) {
                                         mCache.put(signedPackage, allowlistTargets);
@@ -375,6 +371,11 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
                                 }
                             });
         }
+    }
+
+    private static String getPackageNameOrWildcard(@NonNull SignedPackage signedPackage) {
+        return signedPackage.isWildcardPackageName()
+                ? WILDCARD_PACKAGE_NAME : signedPackage.getPackageName();
     }
 
     @NonNull
