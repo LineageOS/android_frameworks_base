@@ -20,6 +20,7 @@ import android.graphics.RectF
 import android.view.ContextThemeWrapper
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +57,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -158,17 +160,11 @@ fun DesktopStatusBar(
         Spacer(
             modifier =
                 Modifier.weight(1f)
-                    // Spacer's clickability is a workaround for visibility control of
-                    // InputMethodPicker when opened via IME QuickActions LaunchChip. More details
-                    // at HomeStatusBarViewModel#onSpacerClicked().
-                    // TODO(b/518638459): Migrate ImeIndicator chip to become a PopupChip embedding
-                    // InputMethodPicker once the latter is embeddable, then remove this workaround.
-                    .clickable(
-                        indication = null,
-                        interactionSource = null,
-                        onClick = viewModel::onSpacerClicked,
-                    )
+                    .pointerInput(Unit) {
+                        detectTapGestures(onTap = { viewModel.onSpacerClicked() })
+                    }
                     .semantics { hideFromAccessibility() }
+                    .testTag("DesktopStatusBarSpacer")
                     .fillMaxHeight()
         )
 
@@ -342,8 +338,8 @@ private fun DateTime(
 
 /**
  * Represents the end-aligned section of the desktop status bar. Currently contains the sign-out
- * button, ongoing activity chips, quick action popup chips, notification chip, quick settings
- * chip (which includes system icons and battery), and date/time chip.
+ * button, ongoing activity chips, quick action popup chips, notification chip, quick settings chip
+ * (which includes system icons and battery), and date/time chip.
  */
 @Composable
 private fun EndSide(
