@@ -37,6 +37,7 @@ import com.android.systemui.screencapture.common.ui.viewmodel.DrawableLoaderView
 import com.android.systemui.screencapture.domain.interactor.ScreenCaptureUiInteractor
 import com.android.systemui.screencapture.record.camera.domain.interactor.ScreenCaptureCameraTransformationInteractor
 import com.android.systemui.screencapture.record.camera.domain.interactor.ScreenRecordCameraInteractor
+import com.android.systemui.screencapture.record.camera.domain.model.CameraBackground
 import com.android.systemui.screencapture.record.domain.interactor.ScreenCaptureRecordFeaturesInteractor
 import com.android.systemui.screencapture.record.shared.model.ScreenRecordEvent
 import com.android.systemui.screencapture.record.smallscreen.domain.interactor.RecordDetailsStateInteractor
@@ -47,7 +48,6 @@ import com.android.systemui.screencapture.record.smallscreen.shared.model.curren
 import com.android.systemui.screencapture.record.ui.viewmodel.ScreenCaptureRecordParametersViewModel
 import com.android.systemui.screenrecord.domain.interactor.ScreenRecordingServiceInteractor
 import com.android.systemui.screenrecord.shared.model.ScreenRecordingParameters
-import com.android.systemui.screenrecord.shared.model.ScreenRecordingStatus
 import com.android.systemui.shared.system.ActivityManagerWrapper
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -179,6 +179,22 @@ constructor(
 
     val shouldShowSettingsButton: Boolean by derivedStateOf { isRecording }
 
+    val shouldShowCameraBackgroundButton: Boolean by derivedStateOf {
+        if (!screenCaptureRecordFeaturesInteractor.isScreenReactionsEduEnabled) {
+            return@derivedStateOf false
+        }
+        val canSelectCameraBackgroundColor =
+            recordDetailsParametersViewModel.shouldShowFrontCamera &&
+                isCameraBackgroundColorSupported
+        val canSelectMarkupBackgroundColor = shouldShowMarkupButton && markupEnabled == true
+        canSelectCameraBackgroundColor || canSelectMarkupBackgroundColor
+    }
+
+    val cameraBackground: CameraBackground by
+        screenRecordCameraInteractor.cameraBackground.hydratedStateOf(
+            "ScreenCaptureRecordSmallScreenViewModel#isCameraBackgroundEnabled"
+        )
+
     val shouldShowDim: Boolean by derivedStateOf {
         !isRecording && !recordDetailsParametersViewModel.shouldShowFrontCamera
     }
@@ -218,6 +234,9 @@ constructor(
     fun showCameraColorSelector() {
         state =
             if (screenCaptureRecordFeaturesInteractor.isScreenReactionsEduEnabled) {
+                with(screenRecordCameraInteractor) {
+                    setBackground(cameraBackgrounds.first { it is CameraBackground.Enabled })
+                }
                 state.copy(palette = Palette.Selfie)
             } else {
                 state.copy(details = Details.ColorSelector)
@@ -226,6 +245,11 @@ constructor(
 
     fun hideDetails() {
         state = state.copy(details = if (isRecording) Details.Invisible else Details.Settings)
+    }
+
+    fun disableCameraBackground() {
+        screenRecordCameraInteractor.setBackground(CameraBackground.Disabled)
+        hidePalette()
     }
 
     fun hidePalette() {
@@ -320,6 +344,3 @@ constructor(
         fun create(): SmallScreenCaptureRecordViewModel
     }
 }
-
-private val ScreenRecordingStatus.isRecording
-    get() = this is ScreenRecordingStatus.Started

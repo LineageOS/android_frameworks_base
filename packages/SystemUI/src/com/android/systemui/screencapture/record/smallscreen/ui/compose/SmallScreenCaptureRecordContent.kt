@@ -39,7 +39,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -104,7 +103,11 @@ import com.android.systemui.screencapture.common.ui.compose.PrimaryButton
 import com.android.systemui.screencapture.common.ui.compose.ScreenCaptureContent
 import com.android.systemui.screencapture.common.ui.compose.loadIcon
 import com.android.systemui.screencapture.common.ui.viewmodel.DrawableLoaderViewModel
+import com.android.systemui.screencapture.record.camera.domain.model.CameraBackground
 import com.android.systemui.screencapture.record.smallscreen.shared.model.Details
+import com.android.systemui.screencapture.record.smallscreen.shared.model.Palette
+import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.CameraBackgroundPickerViewModel
+import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.MarkupColorPickerViewModel
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.SmallScreenCaptureRecordViewModel
 import com.android.systemui.util.view.listenToComputeInternalInsets
 import javax.inject.Inject
@@ -122,10 +125,17 @@ constructor(
     @param:ScreenCaptureUi private val window: Window?,
     @param:ScreenCaptureUi private val visibilityTransition: Transition<Boolean>,
     private val viewModelFactory: SmallScreenCaptureRecordViewModel.Factory,
+    private val cameraBackgroundPickerViewModelFactory: CameraBackgroundPickerViewModel.Factory,
+    private val markupColorPickerViewModelFactory: MarkupColorPickerViewModel.Factory,
 ) : ScreenCaptureContent {
 
     @Composable
     override fun Content() {
+        val motionScheme = MaterialTheme.motionScheme
+        val shouldUseWideLayout =
+            !LocalWindowSizeClass.current.isHeightAtLeastBreakpoint(
+                WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND
+            )
         val viewModel =
             rememberViewModel("SmallScreenCaptureRecordContent#viewModel") {
                 viewModelFactory.create()
@@ -134,6 +144,7 @@ constructor(
 
         val viewTreeObserver = window?.decorView?.viewTreeObserver
         val toolbarBounds = remember { Region.obtain() }
+        val paletteBounds = remember { Region.obtain() }
         val settingsBounds = remember { Region.obtain() }
         val dimBounds = remember { Region.obtain() }
         LaunchedEffect(viewTreeObserver) {
@@ -143,6 +154,7 @@ constructor(
                 } else {
                     setTouchableInsets(InternalInsetsInfo.TOUCHABLE_INSETS_REGION)
                     touchableRegion.op(toolbarBounds, Region.Op.UNION)
+                    touchableRegion.op(paletteBounds, Region.Op.UNION)
                     touchableRegion.op(settingsBounds, Region.Op.UNION)
                 }
             }
@@ -175,7 +187,6 @@ constructor(
                     ),
             ) {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier =
                         Modifier.fillMaxSize()
@@ -234,6 +245,33 @@ constructor(
                                                     contentDescription =
                                                         ContentDescription.Resource(
                                                             R.string.screen_record_settings
+                                                        ),
+                                                )
+                                                .value,
+                                        modifier = Modifier.size(24.dp),
+                                    )
+                                },
+                            )
+                            ToggleToolbarButton(
+                                visible = viewModel.shouldShowCameraBackgroundButton,
+                                checked = viewModel.cameraBackground is CameraBackground.Enabled,
+                                onCheckedChange = {
+                                    if (it) {
+                                        viewModel.showCameraColorSelector()
+                                    } else {
+                                        viewModel.disableCameraBackground()
+                                    }
+                                },
+                                icon = {
+                                    LoadingIcon(
+                                        icon =
+                                            loadIcon(
+                                                    viewModel = viewModel,
+                                                    resId = R.drawable.ic_camera_background,
+                                                    contentDescription =
+                                                        ContentDescription.Resource(
+                                                            R.string
+                                                                .screen_record_camera_background_color_enabled
                                                         ),
                                                 )
                                                 .value,
@@ -319,6 +357,48 @@ constructor(
                         }
                     }
 
+                    val palette = viewModel.state.palette
+                    val colorPickerViewModel =
+                        rememberViewModel(
+                            traceName = "SmallScreenCaptureRecordContent#colorPickerViewModel",
+                            key = palette,
+                        ) {
+                            when (palette) {
+                                Palette.Selfie -> cameraBackgroundPickerViewModelFactory.create()
+                                Palette.Markup -> markupColorPickerViewModelFactory.create()
+                                Palette.Invisible -> null
+                            }
+                        }
+                    AnimatedContent(
+                        targetState = colorPickerViewModel,
+                        contentAlignment = Alignment.Center,
+                        transitionSpec = {
+                            fadeIn(motionScheme.defaultEffectsSpec()) togetherWith
+                                fadeOut(motionScheme.defaultEffectsSpec()) using
+                                SizeTransform(
+                                    sizeAnimationSpec = { _, _ ->
+                                        motionScheme.defaultSpatialSpec()
+                                    }
+                                )
+                        },
+                        modifier =
+                            Modifier.widthIn(max = if (shouldUseWideLayout) 550.dp else 352.dp),
+                    ) { colorPickerViewModel ->
+                        if (colorPickerViewModel == null) return@AnimatedContent
+                        TransientSurface(
+                            transient = viewModel.isTransient,
+                            shape = FloatingToolbarDefaults.ContainerShape,
+                            modifier =
+                                Modifier.fillBoundsInWindowIf(
+                                        region = paletteBounds,
+                                        condition = viewTreeObserver != null,
+                                    )
+                                    .padding(top = 4.dp),
+                        ) {
+                            HorizontalPicker(viewModel = colorPickerViewModel)
+                        }
+                    }
+
                     val detailsSurfaceVisible =
                         visibilityTransition.targetState &&
                             viewModel.state.details != Details.Invisible
@@ -335,9 +415,9 @@ constructor(
                                     region = settingsBounds,
                                     condition = viewTreeObserver != null,
                                 )
-                                .graphicsLayer { alpha = detailsSurfaceAlpha },
+                                .graphicsLayer { alpha = detailsSurfaceAlpha }
+                                .padding(top = 4.dp),
                     ) {
-                        val motionScheme = MaterialTheme.motionScheme
                         val shouldUseWideLayout =
                             !LocalWindowSizeClass.current.isHeightAtLeastBreakpoint(
                                 WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND

@@ -17,7 +17,15 @@
 package com.android.systemui.screencapture.record.smallscreen.domain.interactor
 
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.backgroundScope
+import com.android.systemui.screencapture.record.camera.domain.interactor.screenRecordCameraInteractor
 import com.android.systemui.screencapture.record.smallscreen.data.repository.recordDetailsStateRepository
 
 val Kosmos.recordDetailsStateInteractor: RecordDetailsStateInteractor by
-    Kosmos.Fixture { RecordDetailsStateInteractor(recordDetailsStateRepository) }
+    Kosmos.Fixture {
+        RecordDetailsStateInteractor(
+            coroutineScope = backgroundScope,
+            cameraInteractor = screenRecordCameraInteractor,
+            repository = recordDetailsStateRepository,
+        )
+    }

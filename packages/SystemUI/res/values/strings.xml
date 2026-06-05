@@ -442,6 +442,8 @@
     <string name="screen_record_record_audio_during_recording_warning">Can\'t change audio settings while recording</string>
     <!-- Screen recording should show selfie camera [CHAR LIMIT=35] -->
     <string name="screen_record_should_show_camera_label">Show selfie camera</string>
+    <!-- Screen recording should show selfie camera background [CHAR LIMIT=NONE] -->
+    <string name="screen_record_camera_background_color_enabled">Show camera background</string>
     <!-- Screen recording should show touches setting [CHAR LIMIT=35] -->
     <string name="screen_record_should_show_touches_label">Show touches</string>
     <!-- Header for the carousel to choose an app for screen recording. [CHAR LIMIT=50] -->
