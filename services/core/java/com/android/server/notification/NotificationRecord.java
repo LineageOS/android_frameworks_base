@@ -472,17 +472,10 @@ public final class NotificationRecord {
             }
         }
 
-        if (com.android.server.notification.Flags.channelVibrationIgnoreInvalidPattern()) {
-            VibrationEffect vibrationFromPattern = VibratorHelper.createWaveformVibration(
-                    channel.getVibrationPattern(), insistent);
-            if (vibrationFromPattern != null) {
-                return vibrationFromPattern;
-            }
-        } else {
-            final long[] vibrationPattern = channel.getVibrationPattern();
-            if (vibrationPattern != null) {
-                return helper.createWaveformVibration(vibrationPattern, insistent);
-            }
+        VibrationEffect vibrationFromPattern = VibratorHelper.createWaveformVibration(
+                channel.getVibrationPattern(), insistent);
+        if (vibrationFromPattern != null) {
+            return vibrationFromPattern;
         }
 
         if (com.android.server.notification.Flags.notificationVibrationInSoundUriForChannel()) {

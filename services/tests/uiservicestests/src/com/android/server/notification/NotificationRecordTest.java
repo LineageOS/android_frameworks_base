@@ -552,7 +552,6 @@ public class NotificationRecordTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_CHANNEL_VIBRATION_IGNORE_INVALID_PATTERN)
     public void testVibration_invalidVibration_usesDefaultVibration() {
         channel.setVibrationPattern(new long[0]);
         channel.enableVibration(true);
