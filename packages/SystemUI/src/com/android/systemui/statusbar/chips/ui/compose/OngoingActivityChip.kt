@@ -87,11 +87,11 @@ fun OngoingActivityChip(
             is OngoingActivityChipModel.ClickBehavior.ExpandAction -> { expandable: Expandable ->
                     clickBehavior.onClick(expandable)
                 }
-            is OngoingActivityChipModel.ClickBehavior.ShowHeadsUpNotification -> { _ ->
-                    clickBehavior.onClick()
+            is OngoingActivityChipModel.ClickBehavior.ShowHeadsUpNotification -> { expandable ->
+                    clickBehavior.onClick(expandable)
                 }
-            is OngoingActivityChipModel.ClickBehavior.HideHeadsUpNotification -> { _ ->
-                    clickBehavior.onClick()
+            is OngoingActivityChipModel.ClickBehavior.HideHeadsUpNotification -> { expandable ->
+                    clickBehavior.onClick(expandable)
                 }
             is OngoingActivityChipModel.ClickBehavior.None -> null
         }
@@ -145,6 +145,7 @@ fun OngoingActivityChip(
                             1f
                         }
                 ),
+        expandable = model.expandable,
         borderStroke = borderStroke,
         onClick = onClick,
         onClickLabel = onClickLabel,

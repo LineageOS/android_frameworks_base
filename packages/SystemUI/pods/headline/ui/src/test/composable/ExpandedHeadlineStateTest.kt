@@ -20,6 +20,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.animation.Expandable
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey.HeadlineChipItemKey
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
 import com.android.systemui.headline.ui.viewmodel.MutableHeadlineViewModelImpl
@@ -165,12 +166,32 @@ class ExpandedHeadlineStateTest : SysuiTestCase() {
 
     private companion object {
         val CHIP_1 =
-            HeadlineChipItemViewModel(HeadlineChipItemKey("chip1"), emptyList(), emptyList())
+            HeadlineChipItemViewModel(
+                HeadlineChipItemKey("chip1"),
+                emptyList(),
+                emptyList(),
+                Expandable.empty(),
+            )
         val CHIP_2 =
-            HeadlineChipItemViewModel(HeadlineChipItemKey("chip2"), emptyList(), emptyList())
+            HeadlineChipItemViewModel(
+                HeadlineChipItemKey("chip2"),
+                emptyList(),
+                emptyList(),
+                Expandable.empty(),
+            )
         val CHIP_3 =
-            HeadlineChipItemViewModel(HeadlineChipItemKey("chip3"), emptyList(), emptyList())
+            HeadlineChipItemViewModel(
+                HeadlineChipItemKey("chip3"),
+                emptyList(),
+                emptyList(),
+                Expandable.empty(),
+            )
         val CHIP_4 =
-            HeadlineChipItemViewModel(HeadlineChipItemKey("chip4"), emptyList(), emptyList())
+            HeadlineChipItemViewModel(
+                HeadlineChipItemKey("chip4"),
+                emptyList(),
+                emptyList(),
+                Expandable.empty(),
+            )
     }
 }

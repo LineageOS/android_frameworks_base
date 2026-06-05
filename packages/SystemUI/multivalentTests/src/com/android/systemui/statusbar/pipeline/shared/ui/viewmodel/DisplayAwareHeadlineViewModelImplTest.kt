@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.animation.Expandable
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
 import com.android.systemui.kosmos.Kosmos
@@ -63,6 +64,7 @@ class DisplayAwareHeadlineViewModelImplTest : SysuiTestCase() {
                 key = HeadlineItemKey.HeadlineChipItemKey(key),
                 startContents = emptyList(),
                 endContents = emptyList(),
+                expandable = Expandable.empty(),
             )
         }
 

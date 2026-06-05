@@ -17,6 +17,8 @@
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
 import androidx.compose.runtime.snapshotFlow
+import com.android.internal.logging.InstanceId
+import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.Text
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
 import com.android.systemui.headline.shared.HeadlineUmo
@@ -51,6 +53,7 @@ constructor(
     private val mediaInteractor: MediaInteractor,
     private val mediaChipInteractor: MediaHeadlineChipInteractor,
 ) : HeadlineItemsAdapter {
+    private val mediaExpandables: MutableMap<InstanceId, Expandable> = mutableMapOf()
 
     private val mediaSessions: Flow<List<MediaSessionModel>> =
         if (HeadlineUmo.isEnabled) {
@@ -72,23 +75,39 @@ constructor(
                                 key = HeadlineItemKey.HeadlineChipItemKey(chip.key),
                                 startContents = chip.startContents(),
                                 endContents = chip.endContents(),
+                                expandable = chip.expandable ?: Expandable.empty(),
                                 clickBehavior = chip.clickBehavior,
                             )
                         )
                     }
+
+                    val mediaExpandablesToRemove = mediaExpandables.keys.toMutableSet()
                     // TODO(512827918): Define ordering of media within the carousel
                     for (session in mediaSessions) {
-                        add(mediaChip(session))
+                        mediaExpandablesToRemove.remove(session.key)
+                        val expandable =
+                            mediaExpandables[session.key]
+                                ?: run {
+                                    val newExpandable = Expandable.empty()
+                                    mediaExpandables[session.key] = newExpandable
+                                    newExpandable
+                                }
+                        add(mediaChip(session, expandable))
                     }
+                    mediaExpandablesToRemove.forEach { mediaExpandables.remove(it) }
                 }
             }
         }
 
-    private fun mediaChip(session: MediaSessionModel): HeadlineChipItemViewModel =
+    private fun mediaChip(
+        session: MediaSessionModel,
+        expandable: Expandable,
+    ): HeadlineChipItemViewModel =
         HeadlineChipItemViewModel(
             key = HeadlineItemKey.HeadlineChipItemKey(session.key),
             startContents = listOf(TextBasedContent.TextItem(Text.Loaded(session.appName))),
             endContents = listOf(TextBasedContent.TextItem(Text.Loaded(session.title))),
+            expandable = expandable,
             clickBehavior =
                 OngoingActivityChipModel.ClickBehavior.ExpandAction { expandable ->
                     if (UmoHeadsUp.isEnabled) {

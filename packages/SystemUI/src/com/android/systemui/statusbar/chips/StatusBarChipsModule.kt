@@ -20,8 +20,10 @@ import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.LogBufferFactory
+import com.android.systemui.statusbar.chips.notification.NotificationChipsStartable
 import com.android.systemui.statusbar.chips.notification.domain.interactor.StatusBarNotificationChipsInteractor
 import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsRefiner
+import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.multibindings.ClassKey
@@ -50,4 +52,12 @@ abstract class StatusBarChipsModule {
     /** Provides the base empty set for [OngoingActivityChipsRefiner]. */
     @Multibinds
     abstract fun provideOngoingActivityChipRefinerSet(): Set<OngoingActivityChipsRefiner>
+
+    /** Starts NotificationChipsStartable. */
+    @Binds
+    @IntoMap
+    @ClassKey(NotificationChipsStartable::class)
+    abstract fun bindNotificationChipsStartable(
+        startable: NotificationChipsStartable
+    ): CoreStartable
 }

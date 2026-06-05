@@ -25,6 +25,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.animation.Expandable
 import com.android.systemui.compose.modifiers.resIdToTestTag
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey.HeadlineChipItemKey
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
@@ -67,7 +68,13 @@ class HeadlineTest : SysuiTestCase() {
 
         // Add a chip
         val chipKey = "my_test_chip"
-        val chip = HeadlineChipItemViewModel(HeadlineChipItemKey(chipKey), emptyList(), emptyList())
+        val chip =
+            HeadlineChipItemViewModel(
+                HeadlineChipItemKey(chipKey),
+                emptyList(),
+                emptyList(),
+                Expandable.empty(),
+            )
         viewModel.updateChips(listOf(chip))
 
         composeTestRule.waitForIdle()
@@ -93,9 +100,19 @@ class HeadlineTest : SysuiTestCase() {
         val chipKey1 = "chip1"
         val chipKey2 = "chip2"
         val chip1 =
-            HeadlineChipItemViewModel(HeadlineChipItemKey(chipKey1), emptyList(), emptyList())
+            HeadlineChipItemViewModel(
+                HeadlineChipItemKey(chipKey1),
+                emptyList(),
+                emptyList(),
+                Expandable.empty(),
+            )
         val chip2 =
-            HeadlineChipItemViewModel(HeadlineChipItemKey(chipKey2), emptyList(), emptyList())
+            HeadlineChipItemViewModel(
+                HeadlineChipItemKey(chipKey2),
+                emptyList(),
+                emptyList(),
+                Expandable.empty(),
+            )
         viewModel.updateChips(listOf(chip1, chip2)) // chip1 is first, so it should be active
 
         composeTestRule.waitForIdle()
@@ -116,9 +133,19 @@ class HeadlineTest : SysuiTestCase() {
         val chipKey1 = "chip1"
         val chipKey2 = "chip2"
         val chip1 =
-            HeadlineChipItemViewModel(HeadlineChipItemKey(chipKey1), emptyList(), emptyList())
+            HeadlineChipItemViewModel(
+                HeadlineChipItemKey(chipKey1),
+                emptyList(),
+                emptyList(),
+                Expandable.empty(),
+            )
         val chip2 =
-            HeadlineChipItemViewModel(HeadlineChipItemKey(chipKey2), emptyList(), emptyList())
+            HeadlineChipItemViewModel(
+                HeadlineChipItemKey(chipKey2),
+                emptyList(),
+                emptyList(),
+                Expandable.empty(),
+            )
         viewModel.updateChips(listOf(chip1, chip2))
 
         composeTestRule.waitForIdle()

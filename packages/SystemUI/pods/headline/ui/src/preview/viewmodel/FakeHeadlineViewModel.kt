@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import com.android.compose.animation.scene.SceneKey
+import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.shared.model.Text
@@ -37,7 +38,7 @@ class FakeHeadlineViewModel(
     private val iconViewStore: (key: String) -> ImageView? = { null },
 ) : HeadlineViewModel {
 
-    override fun onItemClicked(item: HeadlineItemViewModel) {
+    override fun onItemClicked(item: HeadlineItemViewModel, expandable: Expandable) {
         onItemClicked.invoke(item)
     }
 
@@ -74,6 +75,7 @@ fun createHeadlineChipItem(
                 HeadlineItemContent.IconItem(Icon.Resource(icon, ContentDescription.Loaded(null)))
             ),
         endContents = listOf(HeadlineItemContent.TextBasedContent.TextItem(Text.Loaded(text))),
+        expandable = Expandable.empty(),
     )
 }
 
@@ -89,5 +91,6 @@ fun createHeadlineBriefItem(
                 HeadlineItemContent.IconItem(Icon.Resource(icon, ContentDescription.Loaded(null)))
             ),
         endContents = listOf(HeadlineItemContent.TextBasedContent.TextItem(Text.Loaded(text))),
+        expandable = Expandable.empty(),
     )
 }

@@ -20,6 +20,7 @@ import android.annotation.CurrentTimeMillisLong
 import android.widget.ImageView
 import androidx.compose.ui.geometry.Rect
 import com.android.compose.animation.scene.SceneKey
+import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.shared.model.Text
@@ -37,7 +38,7 @@ public interface HeadlineViewModel {
     public val briefs: List<HeadlineBriefItemViewModel>
 
     /** Called when an active item is clicked, i.e. it was shown as the current item/scene/pill. */
-    public fun onItemClicked(item: HeadlineItemViewModel)
+    public fun onItemClicked(item: HeadlineItemViewModel, expandable: Expandable)
 
     /**
      * Returns the [ImageView] associated with the [key] of a [HeadlineItemContent.ImageViewItem],

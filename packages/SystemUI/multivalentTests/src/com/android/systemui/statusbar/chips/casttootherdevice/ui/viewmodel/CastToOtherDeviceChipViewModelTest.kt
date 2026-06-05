@@ -33,6 +33,9 @@ import com.android.systemui.animation.mockDialogTransitionAnimator
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.coroutines.collectLastValue
+import com.android.systemui.headline.shared.StatusBarHeadline
+import com.android.systemui.kosmos.collectLastValue
+import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testCase
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.mediaprojection.data.model.MediaProjectionState
@@ -664,5 +667,81 @@ class CastToOtherDeviceChipViewModelTest : SysuiTestCase() {
 
             verify(kosmos.mockDialogTransitionAnimator)
                 .show(eq(mockGenericCastDialog), any(), anyBoolean())
+        }
+
+    @Test
+    @EnableFlags(StatusBarHeadline.FLAG_NAME)
+    fun chip_asTimer_hasExpandable() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.chip)
+
+            mediaRouterRepo.castDevices.value = emptyList()
+            mediaProjectionRepo.mediaProjectionState.value =
+                MediaProjectionState.Projecting.SingleTask(
+                    CAST_TO_OTHER_DEVICES_PACKAGE,
+                    hostDeviceName = null,
+                    createTask(taskId = 1),
+                )
+
+            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
+            val activeChip = latest as OngoingActivityChipModel.Active
+
+            assertThat(activeChip.expandable).isNotNull()
+        }
+
+    @Test
+    @DisableFlags(StatusBarHeadline.FLAG_NAME)
+    fun chip_asTimer_hasNoExpandable() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.chip)
+
+            mediaRouterRepo.castDevices.value = emptyList()
+            mediaProjectionRepo.mediaProjectionState.value =
+                MediaProjectionState.Projecting.SingleTask(
+                    CAST_TO_OTHER_DEVICES_PACKAGE,
+                    hostDeviceName = null,
+                    createTask(taskId = 1),
+                )
+
+            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
+            val activeChip = latest as OngoingActivityChipModel.Active
+
+            assertThat(activeChip.expandable).isNull()
+        }
+
+    @Test
+    @EnableFlags(StatusBarHeadline.FLAG_NAME)
+    fun chip_asIcon_hasExpandable() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.chip)
+
+            mediaRouterRepo.castDevices.value = emptyList()
+            mediaProjectionRepo.mediaProjectionState.value =
+                MediaProjectionState.Projecting.NoScreen(
+                    hostPackage = CAST_TO_OTHER_DEVICES_PACKAGE
+                )
+
+            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
+            val activeChip = latest as OngoingActivityChipModel.Active
+
+            assertThat(activeChip.expandable).isNotNull()
+        }
+
+    @Test
+    @DisableFlags(StatusBarHeadline.FLAG_NAME)
+    fun chip_asIcon_hasNoExpandable() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.chip)
+
+            mediaRouterRepo.castDevices.value = emptyList()
+            mediaProjectionRepo.mediaProjectionState.value =
+                MediaProjectionState.Projecting.NoScreen(
+                    hostPackage = CAST_TO_OTHER_DEVICES_PACKAGE
+                )
+
+            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
+            val activeChip = latest as OngoingActivityChipModel.Active
+
+            assertThat(activeChip.expandable).isNull()
         }
 }

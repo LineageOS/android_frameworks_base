@@ -81,6 +81,8 @@ sealed class OngoingActivityChipModel {
         val colors: ColorsModel,
         /** Data class that determines how clicks on the chip should be handled. */
         val clickBehavior: ClickBehavior,
+        /** The cross-container animation coordinator for this chip. */
+        val expandable: Expandable? = null,
         override val transitionManager: TransitionManager? = null,
         /**
          * Whether this chip should be hidden. This can be the case depending on system states (like
@@ -240,13 +242,13 @@ sealed class OngoingActivityChipModel {
         }
 
         /** Clicking the chip will show the heads up notification associated with the chip. */
-        data class ShowHeadsUpNotification(val onClick: () -> Unit) : ClickBehavior {
+        data class ShowHeadsUpNotification(val onClick: (Expandable) -> Unit) : ClickBehavior {
             override val customOnClickLabel =
                 R.string.status_bar_chip_custom_a11y_action_expand_notification
         }
 
         /** Clicking the chip will hide the heads up notification associated with the chip. */
-        data class HideHeadsUpNotification(val onClick: () -> Unit) : ClickBehavior {
+        data class HideHeadsUpNotification(val onClick: (Expandable) -> Unit) : ClickBehavior {
             override val customOnClickLabel =
                 R.string.status_bar_chip_custom_a11y_action_collapse_notification
         }

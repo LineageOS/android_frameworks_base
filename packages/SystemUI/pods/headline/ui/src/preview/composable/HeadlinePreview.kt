@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.shared.model.Text
@@ -133,7 +134,12 @@ fun HeadlineScreen(items: List<HeadlineItemViewModel> = remember { fakeHeadlineI
         // Empty item (has correct minimum size).
         val listWithEmptyItems =
             List(2) {
-                HeadlineChipItemViewModel(HeadlineChipItemKey("empty$it"), emptyList(), emptyList())
+                HeadlineChipItemViewModel(
+                    HeadlineChipItemKey("empty$it"),
+                    emptyList(),
+                    emptyList(),
+                    Expandable.empty(),
+                )
             }
         FakeStaticHeadline(rememberViewModel(list = remember { listWithEmptyItems }))
 
@@ -317,6 +323,7 @@ private fun rememberListWithIconAndTextItem(): List<HeadlineItemViewModel> {
                             )
                         ),
                     ),
+                    Expandable.empty(),
                 )
             )
         }
@@ -344,6 +351,7 @@ private fun rememberListWithIconOnlyItem(): List<HeadlineItemViewModel> {
                     HeadlineChipItemKey("icons"),
                     icons.take(2),
                     icons.takeLast(2),
+                    Expandable.empty(),
                 )
             )
         }
@@ -366,6 +374,7 @@ private fun rememberListWithImageViewOnlyItem(): List<HeadlineItemViewModel> {
                     HeadlineChipItemKey("icons"),
                     icons.take(2),
                     icons.takeLast(2),
+                    Expandable.empty(),
                 )
             )
         }
@@ -380,6 +389,7 @@ private fun rememberListWithTextOnlyItem(): List<HeadlineChipItemViewModel> {
                 HeadlineChipItemKey("texts"),
                 listOf("1", "2", "3").map { TextItem(Text.Loaded(it)) },
                 listOf("c", "b", "a").map { TextItem(Text.Loaded(it)) },
+                Expandable.empty(),
             )
         )
     }
@@ -409,6 +419,7 @@ private fun rememberListWithTimerOnlyItem(): List<HeadlineChipItemViewModel> {
                             )
                     )
                 ),
+                Expandable.empty(),
             )
         )
     }
@@ -424,10 +435,18 @@ private fun rememberListWithLongItem(): List<HeadlineItemViewModel> {
                     startContents =
                         listOf(TextItem(Text.Loaded("A very very very loooooong text"))),
                     endContents = listOf(TextItem(Text.Loaded("A very very very loooooong text"))),
+                    Expandable.empty(),
                 )
             )
 
-            add(HeadlineChipItemViewModel(HeadlineChipItemKey("empty"), emptyList(), emptyList()))
+            add(
+                HeadlineChipItemViewModel(
+                    HeadlineChipItemKey("empty"),
+                    emptyList(),
+                    emptyList(),
+                    Expandable.empty(),
+                )
+            )
         }
     }
 }
@@ -446,7 +465,14 @@ fun rememberListWithBriefItem(): List<HeadlineItemViewModel> {
                     text = "Ok",
                 )
             )
-            add(HeadlineChipItemViewModel(HeadlineChipItemKey("empty"), emptyList(), emptyList()))
+            add(
+                HeadlineChipItemViewModel(
+                    HeadlineChipItemKey("empty"),
+                    emptyList(),
+                    emptyList(),
+                    Expandable.empty(),
+                )
+            )
         }
     }
 }
