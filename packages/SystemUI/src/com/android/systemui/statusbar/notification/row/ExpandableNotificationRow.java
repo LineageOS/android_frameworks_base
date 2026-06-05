@@ -36,9 +36,11 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Matrix;
 import android.graphics.Path;
 import android.graphics.Point;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.drawable.AnimatedVectorDrawable;
 import android.graphics.drawable.AnimationDrawable;
 import android.graphics.drawable.Drawable;
@@ -90,7 +92,9 @@ import com.android.internal.widget.CallLayout;
 import com.android.internal.widget.ConversationLayout;
 import com.android.internal.widget.MessagingLayout;
 import com.android.systemui.Flags;
+import com.android.systemui.animation.TransitionAnimator;
 import com.android.systemui.dump.util.DumpUtilsKt;
+import com.android.systemui.headline.shared.HeadlineHunAnimation;
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus;
 import com.android.systemui.plugins.FalsingManager;
 import com.android.systemui.plugins.PluginListener;
@@ -304,6 +308,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     private PinnedStatus mPinnedStatus = PinnedStatus.NotPinned;
     private boolean mExpandAnimationRunning;
     private boolean mLaunchAnimationRunning;
+    private boolean mSharedContainerAnimationRunning;
     private AboveShelfChangedListener mAboveShelfChangedListener;
     private HeadsUpManager mHeadsUpManager;
     private Consumer<Boolean> mHeadsUpAnimatingAwayListener;
@@ -4738,7 +4743,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     @Override
     protected void dispatchDraw(Canvas canvas) {
         canvas.save();
-        if (mExpandingClipPath != null && (mExpandAnimationRunning || mChildIsExpanding)) {
+        if (mExpandingClipPath != null
+                && (mExpandAnimationRunning || mChildIsExpanding
+                        || mSharedContainerAnimationRunning)) {
             // If we're launching a notification, let's clip if a clip rounded to the clipPath
             canvas.clipPath(mExpandingClipPath);
         }
@@ -4803,7 +4810,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         @Override
         public void applyToView(View view) {
             if (view instanceof ExpandableNotificationRow row) {
-                if (row.isExpandAnimationRunning()) {
+                if (row.isExpandAnimationRunning() || row.isSharedContainerAnimationRunning()) {
                     return;
                 }
                 handleFixedTranslationZ(row);
@@ -4832,7 +4839,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         @Override
         public void animateTo(View child, AnimationProperties properties) {
             if (child instanceof ExpandableNotificationRow row) {
-                if (row.isExpandAnimationRunning()) {
+                if (row.isExpandAnimationRunning() || row.isSharedContainerAnimationRunning()) {
                     return;
                 }
                 handleFixedTranslationZ(row);
@@ -5162,6 +5169,66 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     /** Whether this notification is currently used to animate a launch. */
     public boolean isLaunchAnimationRunning() {
         return mLaunchAnimationRunning;
+    }
+
+    /** Set whether this notification is currently used to animate from/to another UI element. */
+    public void setSharedContainerAnimationRunning(boolean animationRunning) {
+        HeadlineHunAnimation.expectInNewMode();
+        mSharedContainerAnimationRunning = animationRunning;
+        if (!animationRunning) {
+            setAnimationMatrix(null);
+            setExpandingClipPath(null);
+        }
+    }
+
+    /** Whether this notification is currently used to animate from/to another UI element. */
+    public boolean isSharedContainerAnimationRunning() {
+        return HeadlineHunAnimation.isEnabled() && mSharedContainerAnimationRunning;
+    }
+
+    /**
+     * Applies scale, translate, and corner radius clipping to this view base on the given animation
+     * state.
+     */
+    public void applySharedAnimationState(TransitionAnimator.State state) {
+        HeadlineHunAnimation.expectInNewMode();
+
+        setAlpha(1f);
+        setVisibility(state.getVisible() ? VISIBLE : INVISIBLE);
+
+        Matrix matrix = new Matrix();
+        float scaleX = state.getWidth() / (float) getWidth();
+        float scaleY = state.getHeight() / (float) getHeight();
+        matrix.setScale(scaleX, scaleY);
+        float dx = state.getLeft() - getX();
+        float dy = state.getTop() - getY() * scaleY;
+        matrix.postTranslate(dx, dy);
+        setAnimationMatrix(matrix);
+
+        // Because the animation matrix is applied after the static view state, it would deform the
+        // corners if using the standard roundness. Instead, create a path with the correct bounds,
+        // give it the correct corners, and use it to clip the view.
+        float right = dx + (getWidth() * scaleX);
+        float bottom = dy + (getHeight() * scaleY);
+        Path targetPath = new Path();
+        RectF targetBounds = new RectF(dx, dy, right, bottom);
+        float[] radii = new float[] {
+                state.getTopCornerRadius(), state.getTopCornerRadius(),
+                state.getTopCornerRadius(), state.getTopCornerRadius(),
+                state.getBottomCornerRadius(), state.getBottomCornerRadius(),
+                state.getBottomCornerRadius(), state.getBottomCornerRadius()
+        };
+        targetPath.addRoundRect(targetBounds, radii, Path.Direction.CW);
+        // The applied clip path needs to be using local coordinates.
+        Matrix inverseMatrix = new Matrix();
+        if (matrix.invert(inverseMatrix)) {
+            Path localPath = new Path();
+            targetPath.transform(inverseMatrix, localPath);
+            setExpandingClipPath(localPath);
+        }
+
+        invalidateOutline();
+        invalidate();
     }
 
     @Override

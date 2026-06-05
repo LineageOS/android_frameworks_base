@@ -60,11 +60,13 @@ import com.android.internal.view.OneShotPreDrawListener;
 import com.android.systemui.Dumpable;
 import com.android.systemui.ExpandHelper;
 import com.android.systemui.Gefingerpoken;
+import com.android.systemui.animation.Expandable;
 import com.android.systemui.blur.RenderEffect;
 import com.android.systemui.classifier.Classifier;
 import com.android.systemui.classifier.FalsingCollector;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dump.DumpManager;
+import com.android.systemui.headline.shared.HeadlineHunAnimation;
 import com.android.systemui.media.controls.ui.controller.KeyguardMediaController;
 import com.android.systemui.plugins.ActivityStarter;
 import com.android.systemui.plugins.FalsingManager;
@@ -107,6 +109,7 @@ import com.android.systemui.statusbar.notification.collection.provider.Notificat
 import com.android.systemui.statusbar.notification.collection.provider.VisibilityLocationProviderDelegator;
 import com.android.systemui.statusbar.notification.collection.render.GroupExpansionManager;
 import com.android.systemui.statusbar.notification.collection.render.NotificationVisibilityProvider;
+import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor;
 import com.android.systemui.statusbar.notification.headsup.AlertModel;
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager;
 import com.android.systemui.statusbar.notification.headsup.HeadsUpNotificationViewControllerEmptyImpl;
@@ -191,6 +194,7 @@ public class NotificationStackScrollLayoutController implements Dumpable {
     private final NotificationStackScrollLogger mLogger;
     private final MagneticNotificationRowManager mMagneticNotificationRowManager;
     private final NotificationSectionsManager mSectionsManager;
+    private final HeadsUpNotificationInteractor mHeadsUpNotificationInteractor;
 
     private final GroupExpansionManager mGroupExpansionManager;
     private NotificationStackScrollLayout mView;
@@ -334,6 +338,8 @@ public class NotificationStackScrollLayoutController implements Dumpable {
      * for other types of chips like screen recording.
      */
     private Map<String, RectF> mVisibleStatusBarNotificationChips = new HashMap<>();
+
+    private final Map<String, Expandable> mHunExpandables = new HashMap<>();
 
     private final NotificationListViewBinder mViewBinder;
 
@@ -889,7 +895,8 @@ public class NotificationStackScrollLayoutController implements Dumpable {
             SplitShadeStateController splitShadeStateController,
             SensitiveNotificationProtectionController sensitiveNotificationProtectionController,
             MagneticNotificationRowManager magneticNotificationRowManager,
-            NotificationSectionsManager sectionsManager) {
+            NotificationSectionsManager sectionsManager,
+            HeadsUpNotificationInteractor headsUpNotificationInteractor) {
         mView = view;
         mViewBinder = viewBinder;
         mStackStateLogger = stackLogger;
@@ -943,6 +950,7 @@ public class NotificationStackScrollLayoutController implements Dumpable {
         }
         mMagneticNotificationRowManager = magneticNotificationRowManager;
         mSectionsManager = sectionsManager;
+        mHeadsUpNotificationInteractor = headsUpNotificationInteractor;
         if (SceneContainerFlag.isEnabled()) {
             mWakeUpCoordinator.setStackScroller(this);
         }
@@ -1045,6 +1053,26 @@ public class NotificationStackScrollLayoutController implements Dumpable {
                 (changedRow, expanded) -> mView.onGroupExpandChanged(changedRow, expanded));
 
         mViewBinder.bindWhileAttached(mView, this);
+    }
+
+    /**
+     * Adds the given notification row view's Expandable to the list of currently active HUNs. If
+     * the row's key is already in the list, this is a no-op.
+     */
+    public void addActiveHun(ExpandableNotificationRow row) {
+        HeadlineHunAnimation.expectInNewMode();
+        mHunExpandables.put(row.getKey(), row.getViewState().getExpandable());
+        mHeadsUpNotificationInteractor.setHunExpandables(mHunExpandables);
+    }
+
+    /**
+     * Removes the given notification row view's Expandable from the list of currently active HUNs.
+     * If the row's key is not currently in the list, this is a no-op.
+     */
+    public void removeActiveHun(ExpandableNotificationRow row) {
+        HeadlineHunAnimation.expectInNewMode();
+        mHunExpandables.remove(row.getKey());
+        mHeadsUpNotificationInteractor.setHunExpandables(mHunExpandables);
     }
 
     public void setApplyHunTranslation(boolean apply) {

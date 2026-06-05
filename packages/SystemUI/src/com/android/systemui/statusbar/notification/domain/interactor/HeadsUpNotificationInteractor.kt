@@ -17,7 +17,9 @@
 package com.android.systemui.statusbar.notification.domain.interactor
 
 import androidx.compose.ui.geometry.Rect
+import com.android.systemui.animation.Expandable
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryFaceAuthInteractor
+import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRepository
@@ -30,11 +32,14 @@ import com.android.systemui.statusbar.notification.domain.model.TopPinnedState
 import com.android.systemui.statusbar.notification.headsup.AlertingUmoEntryImpl
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 
 class HeadsUpNotificationInteractor
 @Inject
@@ -221,6 +226,26 @@ constructor(
     }
 
     val isTrackingHeadsUp: Flow<Boolean> = headsUpRepository.isTrackingHeadsUp
+
+    /** The expandables associated to currently pinned heads up notifications. */
+    val hunExpandables: StateFlow<Map<String, Expandable>> =
+        headsUpRepository.hunExpandables.asStateFlow()
+
+    /** Updates [hunExpandables] with the new pinned hun notification expandables. */
+    fun setHunExpandables(expandables: Map<String, Expandable>) {
+        HeadlineHunAnimation.expectInNewMode()
+        headsUpRepository.hunExpandables.update { current ->
+            if (expandables == current) {
+                current
+            } else {
+                // Making a copy is necessary to make sure that updates to the map originally passed
+                // to this method doesn't directly affect the contents of the map in the flow.
+                // Otherwise, the check above might not pass (because _hunExpandables.value has
+                // already updated) and the flow might not emit.
+                expandables.toMap()
+            }
+        }
+    }
 }
 
 class HeadsUpRowInteractor(repository: HeadsUpRowRepository)
@@ -241,7 +266,7 @@ class HeadsUpUmoInteractor(
         headsUpRepository.removeNotification(
             umoAlert.key,
             /* releaseImmediately = */ true,
-            "media hun swipe up"
+            "media hun swipe up",
         )
     }
 }

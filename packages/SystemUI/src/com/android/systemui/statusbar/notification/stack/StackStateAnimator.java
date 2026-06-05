@@ -22,6 +22,7 @@ import static com.android.systemui.statusbar.notification.stack.NotificationStac
 import static com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout.AnimationEvent.ANIMATION_TYPE_HEADS_UP_CYCLING_OUT;
 import static com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout.AnimationEvent.ANIMATION_TYPE_HEADS_UP_DISAPPEAR;
 import static com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout.AnimationEvent.ANIMATION_TYPE_HEADS_UP_DISAPPEAR_CLICK;
+import static com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout.AnimationEvent.ANIMATION_TYPE_HEADS_UP_ORIGIN_APPEAR;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -33,6 +34,7 @@ import android.view.View;
 import com.android.app.animation.Interpolators;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.dynamicanimation.animation.DynamicAnimation;
+import com.android.systemui.headline.shared.HeadlineHunAnimation;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.NotificationShelf;
 import com.android.systemui.statusbar.notification.PhysicsPropertyAnimator;
@@ -63,6 +65,7 @@ public class StackStateAnimator {
     public static final int ANIMATION_DURATION_HEADS_UP_APPEAR = 400;
     public static final int ANIMATION_DURATION_HEADS_UP_DISAPPEAR = 400;
     public static final int ANIMATION_DURATION_HEADS_UP_CYCLING = 400;
+    public static final int ANIMATION_DURATION_HEADS_UP_ORIGIN = 0;
     public static final int ANIMATION_DURATION_FOLD_TO_AOD = 600;
     public static final int ANIMATION_DURATION_PRIORITY_CHANGE = 500;
     public static final int ANIMATION_DELAY_PER_ELEMENT_INTERRUPTING = 80;
@@ -752,6 +755,25 @@ public class StackStateAnimator {
                     endRunnable.run();
                 }
                 needsCustomAnimation |= needsAnimation;
+            } else if (event.animationType == ANIMATION_TYPE_HEADS_UP_ORIGIN_APPEAR) {
+                HeadlineHunAnimation.expectInNewMode();
+
+                // Mark this row as appearing so its visibility is overridden at the beginning of
+                // the animation to avoid flickers.
+                if (changingView.getViewState().getExpandable() != null) {
+                    changingView.getViewState().getExpandable().markWaitingToAnimateIn();
+                }
+
+                mTmpState.copyFrom(changingView.getViewState());
+                if (mTmpState.gone) {
+                    // The position for this child was never generated, let's continue.
+                    continue;
+                }
+                if (loggable && isHeadsUp) {
+                    mLogger.logHUNViewAppearingWithAddEvent(key);
+                }
+                mTmpState.applyToView(changingView);
+                mHeadsUpAppearChildren.add(changingView);
             }
             mNewEvents.add(event);
         }

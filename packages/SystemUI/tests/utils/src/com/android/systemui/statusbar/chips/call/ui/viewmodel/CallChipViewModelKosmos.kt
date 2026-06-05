@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.chips.call.ui.viewmodel
 
 import android.content.applicationContext
+import com.android.systemui.animation.sharedContainerTransitionAnimator
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.plugins.activityStarter
@@ -35,6 +36,7 @@ val Kosmos.callChipViewModel: CallChipViewModel by
             interactor = callChipInteractor,
             notifChipsInteractor = statusBarNotificationChipsInteractor,
             headsUpNotificationInteractor = headsUpNotificationInteractor,
+            sharedContainerTransitionAnimator = sharedContainerTransitionAnimator,
             systemClock = fakeSystemClock,
             activityStarter = activityStarter,
             logBuffer = statusBarChipsLogger,

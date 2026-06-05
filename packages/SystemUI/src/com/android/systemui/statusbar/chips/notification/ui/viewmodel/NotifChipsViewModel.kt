@@ -26,6 +26,7 @@ import com.android.internal.logging.InstanceId
 import com.android.systemui.animation.ActivityTransitionAnimator
 import com.android.systemui.animation.ComposableControllerFactory
 import com.android.systemui.animation.Expandable
+import com.android.systemui.animation.SharedContainerTransitionAnimator
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
@@ -74,7 +75,8 @@ constructor(
     @Main private val context: Context,
     @Application private val applicationScope: CoroutineScope,
     private val notifChipsInteractor: StatusBarNotificationChipsInteractor,
-    headsUpNotificationInteractor: HeadsUpNotificationInteractor,
+    private val headsUpNotificationInteractor: HeadsUpNotificationInteractor,
+    private val sharedContainerTransitionAnimator: SharedContainerTransitionAnimator,
     private val systemClock: SystemClock,
     private val activityStarter: ActivityStarter,
     @StatusBarChipsLog private val logBuffer: LogBuffer,
@@ -408,6 +410,8 @@ constructor(
             createNotificationToggleClickBehavior(
                 applicationScope = applicationScope,
                 notifChipsInteractor = notifChipsInteractor,
+                headsUpNotificationInteractor = headsUpNotificationInteractor,
+                sharedContainerTransitionAnimator = sharedContainerTransitionAnimator,
                 logger = logger,
                 notificationKey = this.key,
                 isShowingHeadsUpFromChipTap = isShowingHeadsUpFromChipTap,

@@ -33,13 +33,19 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
 import com.android.internal.logging.MetricsLogger;
 import com.android.internal.logging.UiEventLogger;
 import com.android.internal.statusbar.IStatusBarService;
 import com.android.systemui.Flags;
+import com.android.systemui.animation.Expandable;
+import com.android.systemui.animation.SharedContainerTransitionAnimator;
+import com.android.systemui.animation.TransitionAnimator;
+import com.android.systemui.animation.TransitionSource;
 import com.android.systemui.flags.FeatureFlagsClassic;
+import com.android.systemui.headline.shared.HeadlineHunAnimation;
 import com.android.systemui.plugins.FalsingManager;
 import com.android.systemui.plugins.PluginManager;
 import com.android.systemui.plugins.statusbar.NotificationMenuRowPlugin;
@@ -49,6 +55,7 @@ import com.android.systemui.statusbar.SmartReplyController;
 import com.android.systemui.statusbar.notification.BundleInteractionLogger;
 import com.android.systemui.statusbar.notification.ColorUpdateLogger;
 import com.android.systemui.statusbar.notification.NotificationActivityStarter;
+import com.android.systemui.statusbar.notification.NotificationSharedTransitionController;
 import com.android.systemui.statusbar.notification.collection.EntryAdapterFactory;
 import com.android.systemui.statusbar.notification.collection.NotificationEntry;
 import com.android.systemui.statusbar.notification.collection.PipelineEntry;
@@ -58,15 +65,16 @@ import com.android.systemui.statusbar.notification.collection.render.GroupMember
 import com.android.systemui.statusbar.notification.collection.render.NodeController;
 import com.android.systemui.statusbar.notification.collection.render.NotifViewController;
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager;
-import com.android.systemui.util.animation.data.repository.AnimationStatusRepository;
 import com.android.systemui.statusbar.notification.people.PeopleNotificationIdentifier;
 import com.android.systemui.statusbar.notification.row.dagger.NotificationRowScope;
 import com.android.systemui.statusbar.notification.stack.NotificationChildrenContainerLogger;
 import com.android.systemui.statusbar.notification.stack.NotificationListContainer;
+import com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayoutController;
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationRowStatsLogger;
 import com.android.systemui.statusbar.phone.KeyguardBypassController;
 import com.android.systemui.statusbar.policy.SmartReplyConstants;
 import com.android.systemui.statusbar.policy.dagger.RemoteInputViewSubcomponent;
+import com.android.systemui.util.animation.data.repository.AnimationStatusRepository;
 import com.android.systemui.util.time.SystemClock;
 import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor;
 
@@ -130,6 +138,9 @@ public class ExpandableNotificationRowController implements NotifViewController 
             mAnimatedNotificationBackgroundProvider;
     private final AnimationStatusRepository mAnimationStatusRepository;
     private final Context mContext;
+    private final NotificationStackScrollLayoutController mNotificationStackScrollController;
+    @Nullable
+    private final TransitionSource mTransitionSource;
 
     @VisibleForTesting
     final NotificationSettingsController.Listener mSettingsListener =
@@ -296,7 +307,8 @@ public class ExpandableNotificationRowController implements NotifViewController 
             BundleInteractionLogger bundleInteractionLogger,
             NotificationActivityStarter notificationActivityStarter,
             Optional<AnimatedNotificationBackgroundProvider> animatedNotificationBackgroundProvider,
-            AnimationStatusRepository animationStatusRepository) {
+            AnimationStatusRepository animationStatusRepository,
+            NotificationStackScrollLayoutController notificationStackScrollController) {
         mView = view;
         mContext = context;
         mListContainer = listContainer;
@@ -337,6 +349,8 @@ public class ExpandableNotificationRowController implements NotifViewController 
         mNotificationActivityStarter = notificationActivityStarter;
         mAnimatedNotificationBackgroundProvider = animatedNotificationBackgroundProvider;
         mAnimationStatusRepository = animationStatusRepository;
+        mNotificationStackScrollController = notificationStackScrollController;
+        mTransitionSource = createTransitionSource();
     }
 
     String loadsGutsAppName(Context context, PipelineEntry pipelineEntry) {
@@ -536,6 +550,14 @@ public class ExpandableNotificationRowController implements NotifViewController 
 
     @Override
     public void onViewAdded() {
+        if (!HeadlineHunAnimation.isEnabled()) {
+            return;
+        }
+
+        Expandable expandable = mView.getViewState().getExpandable();
+        if (expandable != null && mTransitionSource != null) {
+            mView.getViewState().getExpandable().addSource(mTransitionSource);
+        }
     }
 
     @Override
@@ -544,6 +566,14 @@ public class ExpandableNotificationRowController implements NotifViewController 
 
     @Override
     public void onViewRemoved() {
+        if (!HeadlineHunAnimation.isEnabled()) {
+            return;
+        }
+
+        Expandable expandable = mView.getViewState().getExpandable();
+        if (expandable != null && mTransitionSource != null) {
+            mView.getViewState().getExpandable().removeSource(mTransitionSource);
+        }
     }
 
     @Override
@@ -607,5 +637,53 @@ public class ExpandableNotificationRowController implements NotifViewController 
     @Override
     public void resetKeepInParentForAnimation() {
         mView.setKeepInParentForDismissAnimation(false);
+    }
+
+    @Nullable
+    private TransitionSource createTransitionSource() {
+        if (!HeadlineHunAnimation.isEnabled()) {
+            return null;
+        }
+
+        TransitionAnimator.Controller controller =
+                new NotificationSharedTransitionController(
+                        mNotificationStackScrollController.getNotificationListContainer(),
+                        mView,
+                        true /* isLaunching */);
+        SharedContainerTransitionAnimator.Controller sharedContainerController =
+                new SharedContainerTransitionAnimator.Controller() {
+                    @Nullable
+                    private ViewGroup mOverlayContainer;
+
+                    @NonNull
+                    @Override
+                    public ViewGroup getTransitionContainer() {
+                        return mOverlayContainer != null
+                                ? mOverlayContainer
+                                : controller.getTransitionContainer();
+                    }
+
+                    @Override
+                    public int getBackgroundColor() {
+                        return mView.getCurrentBackgroundTint();
+                    }
+
+                    @NonNull
+                    @Override
+                    public TransitionAnimator.Controller createTransitionController() {
+                        return controller;
+                    }
+
+                    @Override
+                    public void startDrawingInOverlayOf(@NonNull ViewGroup viewGroup) {
+                        mOverlayContainer = viewGroup;
+                    }
+
+                    @Override
+                    public void stopDrawingInOverlay() {
+                        mOverlayContainer = null;
+                    }
+                };
+        return TransitionSource.fromView(mView, sharedContainerController);
     }
 }
