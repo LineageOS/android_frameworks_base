@@ -33,6 +33,10 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
 
+import com.android.settingslib.utils.ThreadUtils;
+
+import java.util.concurrent.Executor;
+
 /**
  * An interface class to manage connectivity subsystem recovery/restart operations.
  */
@@ -47,6 +51,7 @@ public class ConnectivitySubsystemsRecoveryManager {
 
     private WifiManager mWifiManager = null;
     private TelephonyManager mTelephonyManager = null;
+    private Executor mBackgroundExecutor;
     private final BroadcastReceiver mApmMonitor = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -96,6 +101,7 @@ public class ConnectivitySubsystemsRecoveryManager {
             @NonNull Handler handler) {
         mContext = context;
         mHandler = new Handler(handler.getLooper());
+        mBackgroundExecutor = ThreadUtils.getBackgroundExecutor();
 
         if (mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_WIFI)) {
             mWifiManager = mContext.getSystemService(WifiManager.class);
@@ -152,6 +158,11 @@ public class ConnectivitySubsystemsRecoveryManager {
             mRecoveryAvailableListener = null;
             stopTrackingRecoveryAvailability();
         });
+    }
+
+    @VisibleForTesting
+    void setBackgroundExecutorForTest(Executor executor) {
+        mBackgroundExecutor = executor;
     }
 
     private boolean isApmEnabled() {
@@ -282,30 +293,10 @@ public class ConnectivitySubsystemsRecoveryManager {
             }
 
             if (mTelephonyManager != null && !isApmEnabled()) {
-                try {
-                    // Devices launching with the 2026 (CINNAMON_BUN) HAL and later, will reliably
-                    // declare FEATURE_TELEPHONY_RADIO_ACCESS; however, starting with CINNAMON_BUN
-                    // OS, even devices which do not support rebootModem(), will reliably throw
-                    // UnsupportedOperationException; threfore, ConnectivitySubsystemRecoveryManager
-                    // can opportunistically attempt to reboot the modem and simply accept that
-                    // sometimes the hardware will indicate its lack of support at runtime, rather
-                    // than at compile time.
-                    //
-                    // Due to broad (even if not guaranteed-universal) support of rebootModem() even
-                    // on legacy devices it is preferable to try and sometimes fail, rather than
-                    // wait for the ecosystem and the feature flags to catch up.
-                    mTelephonyManager.rebootModem();
-
-                    mTelephonyRestartInProgress = true;
-                    someSubsystemRestarted = true;
-                    startTrackingTelephonyRestart();
-                } catch (UnsupportedOperationException ignored) {
-                    // This is OK because not all devices support rebootModem()
-                    Log.w(TAG, "Modem reboot failed: unsupported on this device.");
-                } catch (Exception e) {
-                    Log.e(TAG, "Something has gone terribly wrong, probably why we're trying"
-                            + " to rebootModem, FAILED: " + e);
-                }
+                rebootModem();
+                mTelephonyRestartInProgress = true;
+                someSubsystemRestarted = true;
+                startTrackingTelephonyRestart();
             }
 
             if (someSubsystemRestarted) {
@@ -325,5 +316,34 @@ public class ConnectivitySubsystemsRecoveryManager {
             }
         });
     }
-}
 
+    @VisibleForTesting
+    void rebootModem() {
+        mBackgroundExecutor.execute(() -> {
+            try {
+                // Devices launching with the 2026 (CINNAMON_BUN) HAL and later, will reliably
+                // declare FEATURE_TELEPHONY_RADIO_ACCESS; however, starting with CINNAMON_BUN
+                // OS, even devices which do not support rebootModem(), will reliably throw
+                // UnsupportedOperationException; threfore, ConnectivitySubsystemRecoveryManager
+                // can opportunistically attempt to reboot the modem and simply accept that
+                // sometimes the hardware will indicate its lack of support at runtime, rather
+                // than at compile time.
+                //
+                // Due to broad (even if not guaranteed-universal) support of rebootModem() even
+                // on legacy devices it is preferable to try and sometimes fail, rather than
+                // wait for the ecosystem and the feature flags to catch up.
+                if (mTelephonyManager == null) {
+                    Log.e(TAG, "TelephonyManager not available in rebootModem");
+                    return;
+                }
+                mTelephonyManager.rebootModem();
+            } catch (UnsupportedOperationException ignored) {
+                // This is OK because not all devices support rebootModem()
+                Log.w(TAG, "Modem reboot failed: unsupported on this device.");
+            } catch (Exception e) {
+                Log.e(TAG, "Something has gone terribly wrong, probably why we're trying"
+                        + " to rebootModem, FAILED: " + e);
+            }
+        });
+    }
+}
