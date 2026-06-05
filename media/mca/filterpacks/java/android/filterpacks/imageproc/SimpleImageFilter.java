@@ -17,6 +17,7 @@
 
 package android.filterpacks.imageproc;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.filterfw.core.FilterContext;
 import android.filterfw.core.Frame;
@@ -26,9 +27,7 @@ import android.filterfw.format.ImageFormat;
 
 import java.lang.reflect.Field;
 
-/**
- * @hide
- */
+@Hide
 public abstract class SimpleImageFilter extends Filter {
 
     protected int mCurrentTarget = FrameFormat.TARGET_UNSPECIFIED;

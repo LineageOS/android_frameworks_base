@@ -16,6 +16,7 @@
 
 package android.filterpacks.videosrc;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.filterfw.core.FilterContext;
 import android.filterfw.core.Frame;
@@ -31,7 +32,8 @@ import android.opengl.Matrix;
 import android.os.ConditionVariable;
 import android.util.Log;
 
-/** <p>A filter that converts textures from a SurfaceTexture object into frames for
+/**
+ * <p>A filter that converts textures from a SurfaceTexture object into frames for
  * processing in the filter framework.</p>
  *
  * <p>To use, connect up the sourceListener callback, and then when executing
@@ -44,9 +46,8 @@ import android.util.Log;
  * provide width and height information for the SurfaceTextureSource, which it
  * should obtain from wherever the SurfaceTexture data is coming from to avoid
  * unnecessary resampling.</p>
- *
- * @hide
  */
+@Hide
 public class SurfaceTextureSource extends Filter {
 
     /** User-visible parameters */

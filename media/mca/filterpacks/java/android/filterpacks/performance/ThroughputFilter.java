@@ -17,6 +17,7 @@
 
 package android.filterpacks.performance;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.filterfw.core.FilterContext;
 import android.filterfw.core.Frame;
@@ -25,9 +26,7 @@ import android.filterfw.core.GenerateFieldPort;
 import android.filterfw.format.ObjectFormat;
 import android.os.SystemClock;
 
-/**
- * @hide
- */
+@Hide
 public class ThroughputFilter extends Filter {
 
     @GenerateFieldPort(name = "period", hasDefault = true)

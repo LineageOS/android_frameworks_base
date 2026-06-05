@@ -17,6 +17,7 @@
 
 package android.filterpacks.videosink;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.filterfw.core.FilterContext;
 import android.filterfw.core.Frame;
@@ -37,7 +38,7 @@ import java.io.FileDescriptor;
 
 import android.util.Log;
 
-/** @hide */
+@Hide
 public class MediaEncoderFilter extends Filter {
 
     /** User-visible parameters */

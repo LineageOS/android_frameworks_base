@@ -16,10 +16,10 @@
 
 
 package android.filterpacks.performance;
+import android.annotation.Hide;
 
-/**
- * @hide
- */
+
+@Hide
 public class Throughput {
 
     private final int mTotalFrames;

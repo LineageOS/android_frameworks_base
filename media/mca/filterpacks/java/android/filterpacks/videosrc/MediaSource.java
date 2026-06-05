@@ -17,6 +17,7 @@
 
 package android.filterpacks.videosrc;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.res.AssetFileDescriptor;
 import android.filterfw.core.Filter;
@@ -40,9 +41,7 @@ import java.lang.IllegalArgumentException;
 
 import android.util.Log;
 
-/**
- * @hide
- */
+@Hide
 public class MediaSource extends Filter {
 
     /** User-visible parameters */

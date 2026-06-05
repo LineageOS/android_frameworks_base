@@ -17,6 +17,7 @@
 
 package android.filterpacks.imageproc;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.filterfw.core.FilterContext;
 import android.filterfw.core.Frame;
@@ -30,9 +31,7 @@ import android.filterfw.format.ImageFormat;
 
 import android.opengl.GLES20;
 
-/**
- * @hide
- */
+@Hide
 public class ResizeFilter extends Filter {
 
     @GenerateFieldPort(name = "owidth")

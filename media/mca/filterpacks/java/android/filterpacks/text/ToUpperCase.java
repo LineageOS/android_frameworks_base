@@ -17,6 +17,7 @@
 
 package android.filterpacks.text;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.filterfw.core.FilterContext;
 import android.filterfw.core.Frame;
@@ -25,9 +26,7 @@ import android.filterfw.format.ObjectFormat;
 
 import java.util.Locale;
 
-/**
- * @hide
- */
+@Hide
 public class ToUpperCase extends Filter {
 
     private FrameFormat mOutputFormat;
