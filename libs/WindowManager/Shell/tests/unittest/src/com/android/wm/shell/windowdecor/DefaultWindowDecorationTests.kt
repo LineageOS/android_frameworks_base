@@ -395,6 +395,10 @@ class DefaultWindowDecorationTests : ShellTestCase() {
             (invocation.arguments[0] as Rect).set(stableBounds)
             null
         }
+        whenever(displayLayout.getStableBoundsForDesktopMode(any())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Rect).set(stableBounds)
+            null
+        }
         whenever(mockDisplayController.getDisplayLayout(task.displayId)).thenReturn(displayLayout)
         // Task bounds match stable bounds -> maximized
         task.configuration.windowConfiguration.bounds.set(stableBounds)
@@ -418,6 +422,10 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         whenever(displayLayout.width()).thenReturn(1000)
         whenever(displayLayout.height()).thenReturn(1000)
         whenever(displayLayout.getStableBounds(any())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Rect).set(stableBounds)
+            null
+        }
+        whenever(displayLayout.getStableBoundsForDesktopMode(any())).thenAnswer { invocation ->
             (invocation.arguments[0] as Rect).set(stableBounds)
             null
         }
@@ -447,6 +455,10 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         val displayLayout = mock<com.android.wm.shell.common.DisplayLayout>()
         val stableBounds = Rect(0, 0, 1000, 1000)
         whenever(displayLayout.getStableBounds(any())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Rect).set(stableBounds)
+            null
+        }
+        whenever(displayLayout.getStableBoundsForDesktopMode(any())).thenAnswer { invocation ->
             (invocation.arguments[0] as Rect).set(stableBounds)
             null
         }
@@ -490,6 +502,10 @@ class DefaultWindowDecorationTests : ShellTestCase() {
             (invocation.arguments[0] as Rect).set(stableBounds)
             null
         }
+        whenever(displayLayout.getStableBoundsForDesktopMode(any())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Rect).set(stableBounds)
+            null
+        }
         whenever(mockDisplayController.getDisplayLayout(task.displayId)).thenReturn(displayLayout)
         task.isResizeable = true
 
@@ -514,6 +530,10 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         val displayLayout = mock<DisplayLayout>()
         val stableBounds = Rect(0, 0, 1000, 1000)
         whenever(displayLayout.getStableBounds(any())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Rect).set(stableBounds)
+            null
+        }
+        whenever(displayLayout.getStableBoundsForDesktopMode(any())).thenAnswer { invocation ->
             (invocation.arguments[0] as Rect).set(stableBounds)
             null
         }
@@ -562,6 +582,10 @@ class DefaultWindowDecorationTests : ShellTestCase() {
             (invocation.arguments[0] as Rect).set(stableBounds)
             null
         }
+        whenever(displayLayout.getStableBoundsForDesktopMode(any())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Rect).set(stableBounds)
+            null
+        }
         val anotherDisplayId = task.displayId + 1
         whenever(mockDisplayController.getDisplayLayout(anotherDisplayId)).thenReturn(displayLayout)
         task.isResizeable = true
@@ -587,6 +611,10 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         val displayLayout = mock<DisplayLayout>()
         val stableBounds = Rect(0, 0, 1000, 1000)
         whenever(displayLayout.getStableBounds(any())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Rect).set(stableBounds)
+            null
+        }
+        whenever(displayLayout.getStableBoundsForDesktopMode(any())).thenAnswer { invocation ->
             (invocation.arguments[0] as Rect).set(stableBounds)
             null
         }

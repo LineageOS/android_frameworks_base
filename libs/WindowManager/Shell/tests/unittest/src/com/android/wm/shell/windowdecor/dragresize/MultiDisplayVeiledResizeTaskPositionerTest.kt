@@ -152,6 +152,22 @@ class MultiDisplayVeiledResizeTaskPositionerTest : ShellTestCase() {
             }
             .whenever(spyDisplayLayout0)
             .getStableBounds(any())
+        doAnswer { i ->
+                val rect = i.getArgument<Rect>(0)
+                if (
+                    mockWindowDecoration.taskInfo.configuration.windowConfiguration
+                        .displayRotation == ROTATION_90 ||
+                        mockWindowDecoration.taskInfo.configuration.windowConfiguration
+                            .displayRotation == ROTATION_270
+                ) {
+                    rect.set(STABLE_BOUNDS_LANDSCAPE)
+                } else {
+                    rect.set(STABLE_BOUNDS_PORTRAIT)
+                }
+                null
+            }
+            .whenever(spyDisplayLayout0)
+            .getStableBoundsForDesktopMode(any())
         whenever(mockTransactionFactory.get()).thenReturn(mockTransaction)
         whenever(mockWindowDecoration.taskSurface).thenReturn(mockSurfaceControl)
         whenever(mockTransaction.setPosition(any(), any(), any())).thenReturn(mockTransaction)

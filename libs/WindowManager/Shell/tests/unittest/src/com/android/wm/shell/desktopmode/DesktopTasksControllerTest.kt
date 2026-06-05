@@ -475,6 +475,9 @@ class DesktopTasksControllerTest : ShellTestCase() {
         whenever(displayLayout.getStableBounds(any())).thenAnswer { i ->
             (i.arguments.first() as Rect).set(STABLE_BOUNDS)
         }
+        whenever(displayLayout.getStableBoundsForDesktopMode(any())).thenAnswer { i ->
+            (i.arguments.first() as Rect).set(STABLE_BOUNDS)
+        }
         whenever(displayLayout.width()).thenReturn(STABLE_BOUNDS.width())
         whenever(displayLayout.height()).thenReturn(STABLE_BOUNDS.height())
         whenever(displayLayout.densityDpi()).thenReturn(160)
@@ -3513,6 +3516,9 @@ class DesktopTasksControllerTest : ShellTestCase() {
         whenever(secondaryLayout.width()).thenReturn(640)
         whenever(secondaryLayout.height()).thenReturn(480)
         whenever(secondaryLayout.getStableBounds(any())).thenAnswer { i ->
+            (i.arguments.first() as Rect).set(0, 0, 640, 480)
+        }
+        whenever(secondaryLayout.getStableBoundsForDesktopMode(any())).thenAnswer { i ->
             (i.arguments.first() as Rect).set(0, 0, 640, 480)
         }
 
@@ -7533,6 +7539,9 @@ class DesktopTasksControllerTest : ShellTestCase() {
         whenever(mockDisplayLayout.getStableBounds(any())).thenAnswer { i ->
             (i.arguments.first() as Rect).set(STABLE_BOUNDS)
         }
+        whenever(mockDisplayLayout.getStableBoundsForDesktopMode(any())).thenAnswer { i ->
+            (i.arguments.first() as Rect).set(STABLE_BOUNDS)
+        }
         whenever(spyController.getVisualIndicator()).thenReturn(desktopModeVisualIndicator)
         whenever(desktopModeVisualIndicator.updateIndicatorType(anyOrNull()))
             .thenReturn(DesktopModeVisualIndicator.IndicatorType.TO_FULLSCREEN_INDICATOR)
@@ -7577,6 +7586,9 @@ class DesktopTasksControllerTest : ShellTestCase() {
         whenever(displayController.getDisplayLayout(task.displayId)).thenReturn(mockDisplayLayout)
         whenever(mockDisplayLayout.stableInsets()).thenReturn(Rect(0, 100, 2000, 2000))
         whenever(mockDisplayLayout.getStableBounds(any())).thenAnswer { i ->
+            (i.arguments.first() as Rect).set(STABLE_BOUNDS)
+        }
+        whenever(mockDisplayLayout.getStableBoundsForDesktopMode(any())).thenAnswer { i ->
             (i.arguments.first() as Rect).set(STABLE_BOUNDS)
         }
         whenever(spyController.getVisualIndicator()).thenReturn(desktopModeVisualIndicator)
@@ -7624,6 +7636,9 @@ class DesktopTasksControllerTest : ShellTestCase() {
         whenever(mockDisplayLayout.getStableBounds(any())).thenAnswer { i ->
             (i.arguments.first() as Rect).set(STABLE_BOUNDS)
         }
+        whenever(mockDisplayLayout.getStableBoundsForDesktopMode(any())).thenAnswer { i ->
+            (i.arguments.first() as Rect).set(STABLE_BOUNDS)
+        }
         whenever(spyController.getVisualIndicator()).thenReturn(desktopModeVisualIndicator)
         whenever(desktopModeVisualIndicator.updateIndicatorType(anyOrNull()))
             .thenReturn(DesktopModeVisualIndicator.IndicatorType.TO_FULLSCREEN_INDICATOR)
@@ -7669,6 +7684,9 @@ class DesktopTasksControllerTest : ShellTestCase() {
         whenever(displayController.getDisplayLayout(task.displayId)).thenReturn(mockDisplayLayout)
         whenever(mockDisplayLayout.stableInsets()).thenReturn(Rect(0, 100, 2000, 2000))
         whenever(mockDisplayLayout.getStableBounds(any())).thenAnswer { i ->
+            (i.arguments.first() as Rect).set(STABLE_BOUNDS)
+        }
+        whenever(mockDisplayLayout.getStableBoundsForDesktopMode(any())).thenAnswer { i ->
             (i.arguments.first() as Rect).set(STABLE_BOUNDS)
         }
         whenever(spyController.getVisualIndicator()).thenReturn(desktopModeVisualIndicator)
@@ -7724,6 +7742,9 @@ class DesktopTasksControllerTest : ShellTestCase() {
         whenever(mockDisplayLayout.getStableBounds(any())).thenAnswer { i ->
             (i.arguments.first() as Rect).set(STABLE_BOUNDS)
         }
+        whenever(mockDisplayLayout.getStableBoundsForDesktopMode(any())).thenAnswer { i ->
+            (i.arguments.first() as Rect).set(STABLE_BOUNDS)
+        }
         whenever(spyController.getVisualIndicator()).thenReturn(desktopModeVisualIndicator)
         whenever(desktopModeVisualIndicator.updateIndicatorType(anyOrNull()))
             .thenReturn(DesktopModeVisualIndicator.IndicatorType.TO_FULLSCREEN_INDICATOR)
@@ -7769,6 +7790,9 @@ class DesktopTasksControllerTest : ShellTestCase() {
         whenever(displayController.getDisplayLayout(task.displayId)).thenReturn(mockDisplayLayout)
         whenever(mockDisplayLayout.stableInsets()).thenReturn(Rect(0, 100, 2000, 2000))
         whenever(mockDisplayLayout.getStableBounds(any())).thenAnswer { i ->
+            (i.arguments.first() as Rect).set(STABLE_BOUNDS)
+        }
+        whenever(mockDisplayLayout.getStableBoundsForDesktopMode(any())).thenAnswer { i ->
             (i.arguments.first() as Rect).set(STABLE_BOUNDS)
         }
         whenever(spyController.getVisualIndicator()).thenReturn(desktopModeVisualIndicator)
@@ -7823,6 +7847,9 @@ class DesktopTasksControllerTest : ShellTestCase() {
         whenever(displayController.getDisplayLayout(task.displayId)).thenReturn(mockDisplayLayout)
         whenever(mockDisplayLayout.stableInsets()).thenReturn(Rect(0, 100, 2000, 2000))
         whenever(mockDisplayLayout.getStableBounds(any())).thenAnswer { i ->
+            (i.arguments.first() as Rect).set(STABLE_BOUNDS)
+        }
+        whenever(mockDisplayLayout.getStableBoundsForDesktopMode(any())).thenAnswer { i ->
             (i.arguments.first() as Rect).set(STABLE_BOUNDS)
         }
         whenever(spyController.getVisualIndicator()).thenReturn(desktopModeVisualIndicator)
@@ -7946,6 +7973,9 @@ class DesktopTasksControllerTest : ShellTestCase() {
         whenever(displayController.getDisplayLayout(task.displayId)).thenReturn(mockDisplayLayout)
         whenever(mockDisplayLayout.stableInsets()).thenReturn(Rect(0, 100, 2000, 2000))
         whenever(mockDisplayLayout.getStableBounds(any())).thenAnswer { i ->
+            (i.arguments.first() as Rect).set(STABLE_BOUNDS)
+        }
+        whenever(mockDisplayLayout.getStableBoundsForDesktopMode(any())).thenAnswer { i ->
             (i.arguments.first() as Rect).set(STABLE_BOUNDS)
         }
         whenever(spyController.getVisualIndicator()).thenReturn(desktopModeVisualIndicator)
@@ -9364,8 +9394,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
         whenever(defaultDisplayLayout.height()).thenReturn(1000)
         whenever(defaultDisplayLayout.width()).thenReturn(1000)
         whenever(defaultDisplayLayout.densityDpi()).thenReturn(160)
-        whenever(defaultDisplayLayout.getStableBoundsForDesktopMode(any())).thenAnswer {
-            i -> (i.arguments.first() as Rect).set(Rect(0, 0, 1000, 1000))
+        whenever(defaultDisplayLayout.getStableBoundsForDesktopMode(any())).thenAnswer { i ->
+            (i.arguments.first() as Rect).set(Rect(0, 0, 1000, 1000))
         }
         whenever(defaultDisplayLayout.getStableBounds(any())).thenAnswer { i ->
             (i.arguments.first() as Rect).set(Rect(0, 0, 1000, 1000))
