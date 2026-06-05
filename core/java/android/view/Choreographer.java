@@ -1003,6 +1003,13 @@ public final class Choreographer {
         Trace.traceEnd(Trace.TRACE_TAG_VIEW);
     }
 
+    private boolean hasPendingInput() {
+        synchronized (mLock) {
+            return mCallbackQueues[CALLBACK_INPUT].hasDueCallbacksLocked(
+                SystemClock.uptimeMillis());
+        }
+    }
+
     // Conducts logic for beginning or ending buffer stuffing recovery.
     // Returns an enum for the recovery action that should be taken in doFrame().
     BufferStuffingState.RecoveryAction updateBufferStuffingState(long frameTimeNanos,
@@ -1030,8 +1037,11 @@ public final class Choreographer {
                 if (mBufferStuffingState.maxDelayReached()) {
                     Trace.instant(Trace.TRACE_TAG_VIEW,
                             "buffer stuffed - max recovery delay reached");
+                } else if (hasPendingInput()) {
+                    Trace.instant(Trace.TRACE_TAG_VIEW,
+                            "buffer stuffed - skip recovery delay, pending input");
                 } else {
-                    Trace.instant(Trace.TRACE_TAG_VIEW, "buffer stuffed");
+                    Trace.instant(Trace.TRACE_TAG_VIEW, "buffer stuffed - delay a frame");
                     return BufferStuffingState.RecoveryAction.DELAY_FRAME;
                 }
 
