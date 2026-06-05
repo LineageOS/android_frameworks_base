@@ -86,6 +86,7 @@ import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 import android.speech.RecognizerIntent;
 import android.text.TextUtils;
+import android.util.EventLog;
 import android.util.Log;
 import android.util.SparseArray;
 import android.util.SparseIntArray;
@@ -1668,6 +1669,18 @@ public class MediaSessionService extends SystemService implements Monitor {
                 throws RemoteException {
             final int pid = Binder.getCallingPid();
             final int uid = Binder.getCallingUid();
+            if (Process.isPrivateComputeCoreUid(uid)) {
+                EventLog.writeEvent(
+                        0x534e4554, "514738775", uid, "PCC session creation attempt");
+                throw new SecurityException(
+                        "MediaSession may not be created from a Private Compute Core process");
+            }
+            if (Process.isSdkSandboxUid(uid)) {
+                EventLog.writeEvent(
+                        0x534e4554, "514738775", uid, "Sandbox session creation attempt");
+                throw new SecurityException(
+                        "MediaSession may not be created from an SdkSandbox process");
+            }
             final long token = Binder.clearCallingIdentity();
             try {
                 packageName = MediaServerUtils.enforcePackageName(mContext, packageName, uid);
