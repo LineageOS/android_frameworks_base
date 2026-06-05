@@ -3292,8 +3292,8 @@ class DesktopTasksController(
      * handled by [handleRequest]
      */
     fun startLaunchIntentTransition(
-        pendingIntent: PendingIntent,
-        options: Bundle,
+        pendingIntent: PendingIntent?,
+        options: Bundle?,
         displayId: Int,
         userId: Int = shellController.currentUserId,
     ) {
@@ -3304,13 +3304,17 @@ class DesktopTasksController(
             pendingIntent,
             options,
         )
+        if (pendingIntent == null) {
+            ProtoLog.w(WM_SHELL_DESKTOP_MODE, "startLaunchIntentTransition: pendingIntent is null")
+            return
+        }
         if (lockTaskChangeListener.isTaskLocked) {
             if (isAnyDeskActive(displayId)) {
                 error("Device is in locked task mode, but a desk is active on displayId=$displayId")
             }
             val wct = WindowContainerTransaction()
             val ops =
-                ActivityOptions.fromBundle(options).apply {
+                ActivityOptions.fromBundle(options ?: Bundle()).apply {
                     pendingIntentBackgroundActivityStartMode =
                         ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS
                     launchWindowingMode = WINDOWING_MODE_FULLSCREEN
@@ -3348,7 +3352,7 @@ class DesktopTasksController(
             isRememberedBounds = rememberedBounds != null,
         )
         val ops =
-            ActivityOptions.fromBundle(options).apply {
+            ActivityOptions.fromBundle(options ?: Bundle()).apply {
                 launchWindowingMode = WINDOWING_MODE_FREEFORM
                 pendingIntentBackgroundActivityStartMode =
                     ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS
@@ -7889,8 +7893,8 @@ class DesktopTasksController(
         }
 
         override fun startLaunchIntentTransition(
-            pendingIntent: PendingIntent,
-            options: Bundle,
+            pendingIntent: PendingIntent?,
+            options: Bundle?,
             displayId: Int,
         ) {
             executeRemoteCallWithTaskPermission(controller, "startLaunchIntentTransition") { c ->
