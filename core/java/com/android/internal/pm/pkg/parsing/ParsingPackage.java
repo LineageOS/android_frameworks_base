@@ -28,6 +28,7 @@ import android.content.pm.MemoryBudget;
 import android.content.pm.PackageManager;
 import android.content.pm.SigningDetails;
 import android.os.Bundle;
+import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.SparseArray;
 import android.util.SparseIntArray;
@@ -39,6 +40,7 @@ import com.android.internal.pm.pkg.component.ParsedApexSystemService;
 import com.android.internal.pm.pkg.component.ParsedAttribution;
 import com.android.internal.pm.pkg.component.ParsedInstrumentation;
 import com.android.internal.pm.pkg.component.ParsedIntentInfo;
+import com.android.internal.pm.pkg.component.ParsedMainComponent;
 import com.android.internal.pm.pkg.component.ParsedPermission;
 import com.android.internal.pm.pkg.component.ParsedPermissionGroup;
 import com.android.internal.pm.pkg.component.ParsedProcess;
@@ -504,6 +506,12 @@ public interface ParsingPackage {
 
     @NonNull
     String getProcessName();
+
+    @NonNull
+    Map<String, ParsedProcess> getProcesses();
+
+    @NonNull
+    ArrayMap<String, SparseArray<ArraySet<ParsedMainComponent>>> getProcessToComponentMapping();
 
     @NonNull
     List<ParsedProvider> getProviders();

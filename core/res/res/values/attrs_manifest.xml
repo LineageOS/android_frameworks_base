@@ -3264,6 +3264,7 @@
         <attr name="memtagMode" />
         <attr name="nativeHeapZeroInitialized" />
         <attr name="useEmbeddedDex" />
+        <attr name="singleUser" />
     </declare-styleable>
 
     <!-- The <code>deny-permission</code> tag specifies that a permission is to be denied

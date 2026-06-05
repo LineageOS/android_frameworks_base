@@ -16,6 +16,7 @@
 
 package com.android.internal.pm.pkg.component;
 
+import android.Manifest;
 import android.annotation.NonNull;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.MemoryBudget;
@@ -118,6 +119,10 @@ public class ParsedProcessUtils {
                         sa.getBoolean(R.styleable.AndroidManifestProcess_useEmbeddedDex, false));
             } else {
                 proc.setUseEmbeddedDex(false);
+            }
+            if (android.multiuser.Flags.singletonProcessPermissionFeature()) {
+                proc.setSingleUser(
+                        sa.getBoolean(R.styleable.AndroidManifestProcess_singleUser, false));
             }
         } finally {
             sa.recycle();

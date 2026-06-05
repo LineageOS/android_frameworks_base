@@ -42,6 +42,7 @@ class ParsedProcessTest : ParcelableComponentTest(ParsedProcess::class, ParsedPr
         ParsedProcess::getMemtagMode,
         ParsedProcess::getNativeHeapZeroInitialized,
         ParsedProcess::isUseEmbeddedDex,
+        ParsedProcess::isSingleUser,
     )
 
     override fun extraParams() = listOf(
