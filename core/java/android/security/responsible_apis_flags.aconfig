@@ -67,13 +67,6 @@ flag {
 }
 
 flag {
-    name: "aapm_feature_usb_data_protection_disable_data_for_charger_upon_lock"
-    namespace: "preload_safety"
-    description: "Disable USB data upon lock if existing connection is power brick"
-    bug: "444044714"
-}
-
-flag {
     name: "aapm_feature_usb_data_protection_error_reporting"
     namespace: "preload_safety"
     description: "Enable error reporting for USB data protection"
