@@ -3152,6 +3152,14 @@ public class BubbleController implements ConfigurationChangeListener,
         mLogger.log(b, BubbleLogger.Event.BUBBLE_BAR_TRANSIT_TO_FULLSCREEN_ICON_DRAG);
     }
 
+    void moveBubbleToFullscreen(String key) {
+        Bubble b = mBubbleData.getBubbleInStackWithKey(key);
+        if (b != null && b.getTaskView() != null) {
+            b.getTaskView().moveToFullscreen();
+            mLogger.log(b, BubbleLogger.Event.BUBBLE_BAR_TRANSIT_TO_FULLSCREEN_MENU);
+        }
+    }
+
     // TODO (b/498703683) -- We can easily allow app bubbles being added while the device is locked,
     //  however, it's not a typical flow. I think cleaning up the code paths to add bubbles would
     //  make handling this more natural. For now expose this so that the adb command to add
@@ -3568,6 +3576,14 @@ public class BubbleController implements ConfigurationChangeListener,
                     mController,
                     "setHasBubbleBar",
                     (controller) -> controller.setLauncherHasBubbleBar(hasBubbleBar));
+        }
+
+        @Override
+        public void moveBubbleToFullscreen(String key) {
+            executeRemoteCallWithTaskPermission(
+                    mController,
+                    "moveBubbleToFullscreen",
+                    controller -> controller.moveBubbleToFullscreen(key));
         }
     }
 
