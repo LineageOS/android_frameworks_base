@@ -267,6 +267,17 @@ public class AdbService extends IAdbManager.Stub {
      */
     public void bootCompleted() {
         Slog.d(TAG, "boot completed");
+        if (mIsAdbUsbEnabled || mIsAdbWifiEnabled) {
+            // SettingsProvider optimizes out duplicate writes, which prevents
+            // AdbSettingsObserver from firing on boot if wireless debugging was already
+            // enabled. To ensure adbd starts reliably, we explicitly trigger it here
+            // whenever USB or Wi-Fi debugging is active.
+            startAdbd();
+        }
+        // We defer informing AdbDebuggingManager until PHASE_BOOT_COMPLETED to ensure
+        // System UI is ready for RSA authorization prompts. Calling setAdbEnabled
+        // immediately triggers the debugging thread to process auth messages and display
+        // dialogs.
         mDebuggingManager.setAdbEnabled(mIsAdbUsbEnabled, AdbTransportType.USB);
         mDebuggingManager.setAdbEnabled(mIsAdbWifiEnabled, AdbTransportType.WIFI);
     }
