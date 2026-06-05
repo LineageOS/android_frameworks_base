@@ -45,9 +45,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Fetcher implementation that retrieves shortcuts using {@link LauncherApps}.
- */
+/** Fetcher implementation that retrieves shortcuts using {@link LauncherApps}. */
 public class ShortcutFetcher implements Fetcher {
 
     private static final String TAG = "ShortcutFetcher";
@@ -208,12 +206,17 @@ public class ShortcutFetcher implements Fetcher {
                 try {
                     List<ShortcutInfo> shortcuts = launcherApps.getShortcuts(query, user);
                     if (shortcuts != null) {
-                        processShortcuts(shortcuts, requestContext.getRequiredFeatures(),
-                                builder, user.getIdentifier());
+                        processShortcuts(
+                                shortcuts,
+                                requestContext.getRequiredFeatures(),
+                                builder,
+                                user.getIdentifier());
                     }
                 } catch (Exception e) {
-                    Log.e(TAG, "Failed to get shortcuts for package: " + pkg
-                            + " and user: " + user, e);
+                    Log.e(
+                            TAG,
+                            "Failed to get shortcuts for package: " + pkg + " and user: " + user,
+                            e);
                 }
             }
         }
@@ -224,10 +227,11 @@ public class ShortcutFetcher implements Fetcher {
     @NonNull
     private ShortcutQuery createShortcutQuery() {
         ShortcutQuery query = new ShortcutQuery();
-        query.setQueryFlags(ShortcutQuery.FLAG_MATCH_DYNAMIC
-                | ShortcutQuery.FLAG_MATCH_CACHED
-                | ShortcutQuery.FLAG_MATCH_PINNED
-                | ShortcutQuery.FLAG_MATCH_PINNED_BY_ANY_LAUNCHER);
+        query.setQueryFlags(
+                ShortcutQuery.FLAG_MATCH_DYNAMIC
+                        | ShortcutQuery.FLAG_MATCH_CACHED
+                        | ShortcutQuery.FLAG_MATCH_PINNED
+                        | ShortcutQuery.FLAG_MATCH_PINNED_BY_ANY_LAUNCHER);
         return query;
     }
 
@@ -243,15 +247,16 @@ public class ShortcutFetcher implements Fetcher {
         return shortcut.getCategories() != null && !shortcut.getCategories().isEmpty();
     }
 
-
     private void processShortcuts(
-            @NonNull List<ShortcutInfo> shortcuts, @NonNull Set<Integer> requiredFeatures,
-            @NonNull EntityStore.Builder storeBuilder, int userId) {
+            @NonNull List<ShortcutInfo> shortcuts,
+            @NonNull Set<Integer> requiredFeatures,
+            @NonNull EntityStore.Builder storeBuilder,
+            int userId) {
         boolean fetchLabel = requiredFeatures.contains(Constants.SHORTCUT_LABEL);
         boolean fetchRank = requiredFeatures.contains(Constants.SHORTCUT_RANK);
         boolean fetchIsPinned = requiredFeatures.contains(Constants.SHORTCUT_IS_PINNED);
-        boolean fetchLastChangeTime = requiredFeatures.contains(
-                Constants.SHORTCUT_LAST_CHANGE_TIME_MILLIS);
+        boolean fetchLastChangeTime =
+                requiredFeatures.contains(Constants.SHORTCUT_LAST_CHANGE_TIME_MILLIS);
 
         for (ShortcutInfo shortcut : shortcuts) {
             // Filter to share targets
@@ -271,22 +276,23 @@ public class ShortcutFetcher implements Fetcher {
                     label = shortcut.getLongLabel();
                 }
                 if (label != null) {
-                    builder.addOrMergeFeature(Constants.SHORTCUT_LABEL,
-                        Feature.stringFeature(label.toString()));
+                    builder.addOrMergeFeature(
+                            Constants.SHORTCUT_LABEL, Feature.stringFeature(label.toString()));
                 }
             }
             if (fetchRank && shortcut.hasRank()) {
-                builder.addOrMergeFeature(Constants.SHORTCUT_RANK,
-                    Feature.longFeature((long) shortcut.getRank()));
+                builder.addOrMergeFeature(
+                        Constants.SHORTCUT_RANK,
+                        Feature.doubleFeature((double) shortcut.getRank()));
             }
             if (fetchIsPinned && shortcut.isPinned()) {
-                builder.addOrMergeFeature(Constants.SHORTCUT_IS_PINNED,
-                    Feature.booleanFeature(true));
+                builder.addOrMergeFeature(
+                        Constants.SHORTCUT_IS_PINNED, Feature.booleanFeature(true));
             }
             if (fetchLastChangeTime) {
                 builder.addOrMergeFeature(
-                    Constants.SHORTCUT_LAST_CHANGE_TIME_MILLIS,
-                    Feature.longFeature(shortcut.getLastChangedTimestamp()));
+                        Constants.SHORTCUT_LAST_CHANGE_TIME_MILLIS,
+                        Feature.longFeature(shortcut.getLastChangedTimestamp()));
             }
 
             storeBuilder.addOrMergeEntity(builder.build());
