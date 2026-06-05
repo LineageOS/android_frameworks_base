@@ -513,6 +513,16 @@ public class NotificationStackScrollLayoutController implements Dumpable {
                 }
 
                 @Override
+                public String getMagneticViewRejectionReason(View view, float endVelocity) {
+                    if (view instanceof ExpandableNotificationRow row) {
+                        return mMagneticNotificationRowManager.getMagneticRowSwipeRejectionReason(
+                                row, endVelocity);
+                    } else {
+                        return "not_expandable_row";
+                    }
+                }
+
+                @Override
                 public int getMagneticDetachDirection(View view) {
                     if (view instanceof ExpandableNotificationRow row) {
                         return mMagneticNotificationRowManager.getDetachDirection(row);
@@ -716,6 +726,12 @@ public class NotificationStackScrollLayoutController implements Dumpable {
                     }
                 }
 
+                @Override
+                public void onSwipeNotDismissed(View v, String reason) {
+                    if (mLogger != null && v instanceof ExpandableNotificationRow row) {
+                        mLogger.logOnSwipeNotDismissed(row.getLoggingKey(), reason);
+                    }
+                }
 
                 @Override
                 public void setMagneticAndRoundableTargets(View v) {

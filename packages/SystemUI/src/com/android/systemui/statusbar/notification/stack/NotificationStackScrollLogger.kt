@@ -355,6 +355,18 @@ constructor(
         )
     }
 
+    fun logOnSwipeNotDismissed(loggingKey: String, reason: String) {
+        notificationRenderBuffer.log(
+            TAG,
+            INFO,
+            {
+                str1 = loggingKey
+                str2 = reason
+            },
+            { "onSwipeNotDismissed from NSSL: childKey = $str1 -- reason:$str2" },
+        )
+    }
+
     companion object {
         private const val TAG = "NotificationStackScroll"
     }
