@@ -70,4 +70,6 @@ class FakeDesktopState : DesktopState {
 
     override fun shouldShowHomeBehindDesktop(displayId: Int): Boolean =
         displayId == Display.DEFAULT_DISPLAY && shouldShowHomeBehindDesktop
+
+    override var isFreshStartOnRebootEnabled: Boolean = false
 }

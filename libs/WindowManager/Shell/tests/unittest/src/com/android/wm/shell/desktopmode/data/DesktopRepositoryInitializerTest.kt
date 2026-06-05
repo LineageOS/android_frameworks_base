@@ -391,6 +391,7 @@ class DesktopRepositoryInitializerTest : ShellTestCase() {
 
             // The preserved desk is not restored.
             assertRestoredDeskIds(deskRootHelper, USER_ID_1, DEFAULT_DISPLAY, listOf())
+
             // Instead, the preserved desk is preserved again.
             assertThat(
                     desktopUserRepositories
@@ -400,6 +401,51 @@ class DesktopRepositoryInitializerTest : ShellTestCase() {
                         ?.map { desk -> desk.deskId }
                 )
                 .containsExactly(deskRootHelper.getRecreatedDeskId(DESKTOP_ID_4))
+        }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_REMEMBERED_BOUNDS)
+    fun initWithPersistence_freshStartEnabled_skipsDeskRestoration_butRestoresBounds() =
+        runTest(StandardTestDispatcher()) {
+            desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
+            desktopState.isFreshStartOnRebootEnabled = true
+
+            // Config user 1 persistent desktop
+            val desktop = Desktop.newBuilder().setDesktopId(DESKTOP_ID_1).build()
+
+            // Config user 1 package remembered bounds ratio
+            val packageName = "com.test.app"
+            val boundsRatio = RectF(0.1f, 0.2f, 0.8f, 0.9f)
+            val boundsRatioProto =
+                RectFProto.newBuilder()
+                    .setLeft(boundsRatio.left)
+                    .setTop(boundsRatio.top)
+                    .setRight(boundsRatio.right)
+                    .setBottom(boundsRatio.bottom)
+                    .build()
+            val packageState =
+                PackageState.newBuilder().setRememberedBoundsRatio(boundsRatioProto).build()
+
+            val repositoryState =
+                DesktopRepositoryState.newBuilder()
+                    .putDesktop(DESKTOP_ID_1, desktop)
+                    .putPackageStateByPackageName(packageName, packageState)
+                    .build()
+
+            whenever(persistentRepository.getUserDesktopRepositoryMap())
+                .thenReturn(mapOf(USER_ID_1 to repositoryState))
+            whenever(persistentRepository.getDesktopRepositoryState(USER_ID_1))
+                .thenReturn(repositoryState)
+            whenever(persistentRepository.readDesktop(USER_ID_1, DESKTOP_ID_1)).thenReturn(desktop)
+
+            repositoryInitializer.initialize(desktopUserRepositories)
+
+            // The desk should NOT be restored when fresh start is enabled.
+            assertRestoredDeskIds(deskRootHelper, USER_ID_1, DEFAULT_DISPLAY, listOf())
+
+            // But package bounds remembrance ratio SHOULD still be restored!
+            val repo = desktopUserRepositories.getProfile(USER_ID_1)
+            assertThat(repo.getRememberedBoundsRatio(packageName)).isEqualTo(boundsRatio)
         }
 
     @Test

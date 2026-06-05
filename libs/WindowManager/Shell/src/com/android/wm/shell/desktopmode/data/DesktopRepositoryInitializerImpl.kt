@@ -21,8 +21,6 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.util.ArrayMap
 import android.view.Display.DEFAULT_DISPLAY
-import android.window.DesktopExperienceFlags
-import android.window.DesktopModeFlags
 import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags
 import com.android.wm.shell.common.DisplayController
@@ -86,29 +84,33 @@ class DesktopRepositoryInitializerImpl(
                         preservedDesksToRestore.map { it.desktopId },
                         userId,
                     )
-                    for (persistentDesktop in desksToRestore) {
-                        restoreDesktop(
-                            desktopRepositoryState,
-                            persistentDesktop,
-                            uniqueIdToDisplayIdMap,
-                            desktopSupportedOnDefaultDisplay,
-                            userId,
-                            repository,
-                            wasPreservedDisplay = false,
-                            deskRootRemovalRequests,
-                        )
-                    }
-                    for (preservedDesktop in preservedDesksToRestore) {
-                        restoreDesktop(
-                            desktopRepositoryState,
-                            preservedDesktop,
-                            uniqueIdToDisplayIdMap,
-                            desktopSupportedOnDefaultDisplay,
-                            userId,
-                            repository,
-                            wasPreservedDisplay = true,
-                            deskRootRemovalRequests,
-                        )
+                    if (!desktopState.isFreshStartOnRebootEnabled) {
+                        for (persistentDesktop in desksToRestore) {
+                            restoreDesktop(
+                                desktopRepositoryState,
+                                persistentDesktop,
+                                uniqueIdToDisplayIdMap,
+                                desktopSupportedOnDefaultDisplay,
+                                userId,
+                                repository,
+                                wasPreservedDisplay = false,
+                                deskRootRemovalRequests,
+                            )
+                        }
+                        for (preservedDesktop in preservedDesksToRestore) {
+                            restoreDesktop(
+                                desktopRepositoryState,
+                                preservedDesktop,
+                                uniqueIdToDisplayIdMap,
+                                desktopSupportedOnDefaultDisplay,
+                                userId,
+                                repository,
+                                wasPreservedDisplay = true,
+                                deskRootRemovalRequests,
+                            )
+                        }
+                    } else {
+                        logV("initialize() skipping desk restoration due to fresh start on reboot")
                     }
                     if (Flags.enableRememberedBounds()) {
                         restoreRememberedBoundsRatio(desktopRepositoryState, repository)
@@ -305,10 +307,9 @@ class DesktopRepositoryInitializerImpl(
         userId: Int,
     ): Set<Desktop> {
         // TODO: b/365873835 - what about desks that won't be restored?
-        return state.desktopMap.keys
-            .mapNotNullTo(mutableSetOf()) { deskId ->
-                persistentRepository.readDesktop(userId, deskId)
-            }
+        return state.desktopMap.keys.mapNotNullTo(mutableSetOf()) { deskId ->
+            persistentRepository.readDesktop(userId, deskId)
+        }
     }
 
     private suspend fun getPreservedDesksToRestore(state: DesktopRepositoryState): Set<Desktop> {

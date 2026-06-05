@@ -96,6 +96,9 @@ interface DesktopState {
      */
     fun shouldShowHomeBehindDesktop(displayId: Int): Boolean
 
+    /** Whether fresh start on reboot is enabled by clearing all windows and desks. */
+    val isFreshStartOnRebootEnabled: Boolean
+
     /** Clean's up any registered listeners */
     fun destroy() {}
 

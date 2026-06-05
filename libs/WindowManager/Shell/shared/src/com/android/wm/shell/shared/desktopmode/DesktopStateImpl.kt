@@ -148,6 +148,10 @@ class DesktopStateImpl(context: Context) : DesktopState {
         // the taskbar does not flicker when cancelling the Recents transition.
         displayId == Display.DEFAULT_DISPLAY && isHomeBehindDesktopEnabled
 
+    override val isFreshStartOnRebootEnabled: Boolean =
+        Flags.enableFreshStartOnReboot() &&
+            context.resources.getBoolean(R.bool.config_freshStartOnReboot)
+
     /** Clean's up any registered listeners */
     override fun destroy() {
         projectedModeState.destroy()
