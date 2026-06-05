@@ -315,7 +315,6 @@ fun ContentScope.Tile(
                     accessibilityUiState = uiState.accessibilityUiState,
                     iconOnly = iconOnly,
                     isDualTarget = isDualTarget,
-                    modifier = contentRevealModifier,
                     enabled = isTileEnabled,
                 ) {
                     val iconProvider: Context.() -> Icon = { getTileIcon(icon = icon) }
@@ -324,7 +323,7 @@ fun ContentScope.Tile(
                             iconProvider = iconProvider,
                             color = colors.icon,
                             modifier =
-                                Modifier.bounceScale {
+                                contentRevealModifier.bounceScale {
                                     currentBounceableInfo.bounceable.iconBounceScale
                                 },
                         )
@@ -352,7 +351,7 @@ fun ContentScope.Tile(
                             isVisible = isVisible,
                             textScale = { currentBounceableInfo.bounceable.textBounceScale },
                             modifier =
-                                Modifier.largeTilePadding(
+                                contentRevealModifier.largeTilePadding(
                                     isDualTarget = uiState.handlesSettingsClick
                                 ),
                         )

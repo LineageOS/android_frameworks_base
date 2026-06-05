@@ -19,7 +19,10 @@ package com.android.systemui.notifications.ui.viewmodel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.positionInWindow
 import com.android.systemui.dagger.SysUISingleton
 import javax.inject.Inject
 
@@ -28,4 +31,16 @@ import javax.inject.Inject
 class NotificationScrimViewModel @Inject constructor() {
     /** Bounds of the NotificationScrim element in pixels. */
     var scrimBoundsInWindow: Rect? by mutableStateOf(null)
+
+    /**
+     * Calculates the offset from the target's top-left corner to the top-left corner of the shared
+     * scrim.
+     *
+     * Returns `null` if the scrim bounds are unpopulated or [Rect.Zero] (indicating the scrim is
+     * off-screen or has empty bounds).
+     */
+    fun scrimOffset(coordinates: LayoutCoordinates): Offset? {
+        val scrimOffset = scrimBoundsInWindow?.takeIf { it != Rect.Zero }?.topLeft ?: return null
+        return scrimOffset - coordinates.positionInWindow()
+    }
 }

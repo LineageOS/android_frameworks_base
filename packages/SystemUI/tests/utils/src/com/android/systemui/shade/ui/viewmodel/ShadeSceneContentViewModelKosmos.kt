@@ -23,6 +23,7 @@ import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.media.controls.domain.pipeline.interactor.mediaCarouselInteractor
 import com.android.systemui.media.remedia.ui.viewmodel.factory.mediaViewModelFactory
+import com.android.systemui.notifications.ui.viewmodel.notificationScrimViewModel
 import com.android.systemui.qs.footerActionsController
 import com.android.systemui.qs.footerActionsViewModelFactory
 import com.android.systemui.qs.panels.domain.interactor.tileSquishinessInteractor
@@ -56,6 +57,7 @@ val Kosmos.shadeSceneContentViewModel: ShadeSceneContentViewModel by Fixture {
         blurConfig = blurConfig,
         shadeStatusBarComponentsInteractor = shadeStatusBarComponentsInteractor,
         shadeComponentsViewModelFactory = qsShadeComponentsViewModelFactory,
+        scrimViewModel = notificationScrimViewModel,
     )
 }
 

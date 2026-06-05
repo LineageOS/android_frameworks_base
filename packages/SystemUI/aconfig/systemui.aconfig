@@ -1505,6 +1505,13 @@ flag {
 }
 
 flag {
+    name: "qs_tiles_reveal_animation_single_shade"
+    namespace: "systemui"
+    description: "Enables a new single shade reveal animation for Quick Settings tiles."
+    bug: "498887163"
+}
+
+flag {
     name: "qs_toolbar_tweaks"
     namespace: "systemui"
     description: "Shortens text timeout and adds a tooltip for security section of the qs toolbar"

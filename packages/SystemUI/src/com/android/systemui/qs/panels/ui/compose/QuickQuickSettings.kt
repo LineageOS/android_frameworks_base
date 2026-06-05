@@ -41,6 +41,7 @@ fun ContentScope.QuickQuickSettings(
     viewModel: QuickQuickSettingsViewModel,
     modifier: Modifier = Modifier,
     listening: () -> Boolean,
+    enableRevealEffect: Boolean = false,
 ) {
     val columns = viewModel.columns
     val sizedTiles = viewModel.tileViewModels
@@ -63,7 +64,7 @@ fun ContentScope.QuickQuickSettings(
             keys = { sizedTiles[it].tile.spec },
         ) { spanIndex, column, isFirstInColumn, isLastInColumn ->
             val it = sizedTiles[spanIndex]
-            Element(it.tile.spec.toElementKey(), Modifier) {
+            Element(it.tile.spec.toElementKey(enableRevealEffect), Modifier) {
                 Tile(
                     tile = it.tile,
                     iconOnly = it.isIcon,
@@ -82,6 +83,7 @@ fun ContentScope.QuickQuickSettings(
                     // There should be no QuickQuickSettings when the details view is enabled.
                     detailsViewModel = null,
                     isVisible = listening,
+                    enableRevealEffect = enableRevealEffect,
                 )
             }
         }

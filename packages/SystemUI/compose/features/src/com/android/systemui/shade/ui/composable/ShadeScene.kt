@@ -56,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -92,6 +93,7 @@ import com.android.compose.modifiers.thenIf
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.Flags
 import com.android.systemui.blur.ui.composable.blur
+import com.android.systemui.common.ui.composable.motionDriverOnCoordinates
 import com.android.systemui.common.ui.compose.windowinsets.CutoutLocation
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
 import com.android.systemui.compose.modifiers.sysuiResTag
@@ -121,6 +123,7 @@ import com.android.systemui.qs.shared.ui.QuickSettings
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements.SplitShadeQuickSettings
 import com.android.systemui.qs.ui.composable.QuickSettingsContent
 import com.android.systemui.qs.ui.composable.QuickSettingsShade
+import com.android.systemui.qs.ui.composable.TileRevealFlag
 import com.android.systemui.res.R
 import com.android.systemui.scene.session.ui.composable.SaveableSession
 import com.android.systemui.scene.shared.model.Scenes
@@ -300,14 +303,16 @@ private fun ContentScope.SingleShade(
 
     val cutoutInsets = WindowInsets.displayCutout
 
-    val tileSquishiness by
-        animateContentFloatAsState(
-            value = 1f,
-            key = QuickSettings.SharedValues.TilesSquishiness,
-            canOverflow = false,
-        )
-    LaunchedEffectWithLifecycle(Unit) {
-        snapshotFlow { tileSquishiness }.collect { viewModel.setTileSquishiness(it) }
+    if (!TileRevealFlag.isEnabledInSingleShade) {
+        val tileSquishiness by
+            animateContentFloatAsState(
+                value = 1f,
+                key = QuickSettings.SharedValues.TilesSquishiness,
+                canOverflow = false,
+            )
+        LaunchedEffectWithLifecycle(Unit) {
+            snapshotFlow { tileSquishiness }.collect { viewModel.setTileSquishiness(it) }
+        }
     }
 
     LaunchedEffectWithLifecycle(Unit) { viewModel.detectShadeModeChanges() }
@@ -438,10 +443,27 @@ private fun ContentScope.SingleShade(
                                         viewModel.quickQuickSettingsViewModel.create()
                                     }
                                 if (viewModel.isQsEnabled) {
+                                    val enableRevealEffect = TileRevealFlag.isEnabledInSingleShade
+                                    val revealModifier =
+                                        if (enableRevealEffect) {
+                                            Modifier.motionDriverOnCoordinates("QQSArea") {
+                                                viewModel.scrimViewModel.scrimOffset(it)?.y
+                                                    ?: it.findRootCoordinates()
+                                                        .size
+                                                        .height
+                                                        .toFloat()
+                                            }
+                                        } else {
+                                            Modifier
+                                        }
+
                                     QuickQuickSettings(
                                         qqsViewModel,
                                         listening = { listening },
-                                        modifier = Modifier.sysuiResTag("quick_qs_panel"),
+                                        modifier =
+                                            Modifier.sysuiResTag("quick_qs_panel")
+                                                .then(revealModifier),
+                                        enableRevealEffect = enableRevealEffect,
                                     )
                                 }
                             }
@@ -749,9 +771,11 @@ private fun ContentScope.SplitShade(
                                         )
                                     }
 
-                                LaunchedEffectWithLifecycle(Unit) {
-                                    snapshotFlow { tileSquishiness }
-                                        .collect { viewModel.setTileSquishiness(it) }
+                                if (!TileRevealFlag.isEnabledInSingleShade) {
+                                    LaunchedEffectWithLifecycle(Unit) {
+                                        snapshotFlow { tileSquishiness }
+                                            .collect { viewModel.setTileSquishiness(it) }
+                                    }
                                 }
 
                                 Element(QS.rootElementKey, Modifier) {
@@ -768,7 +792,12 @@ private fun ContentScope.SplitShade(
                                             QuickSettingsContent(
                                                 qsContainerViewModel,
                                                 mediaInRow = false,
-                                                mediaSquishiness = { tileSquishiness },
+                                                mediaSquishiness =
+                                                    if (TileRevealFlag.isEnabledInSingleShade) {
+                                                        { 1f }
+                                                    } else {
+                                                        { tileSquishiness }
+                                                    },
                                             )
                                         }
                                         FooterActionsWithAnimatedVisibility(

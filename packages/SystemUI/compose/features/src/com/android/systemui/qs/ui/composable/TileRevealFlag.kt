@@ -19,7 +19,9 @@ package com.android.systemui.qs.ui.composable
 import com.android.systemui.Flags
 
 object TileRevealFlag {
-    // TODO(b/435138055) Feature flag for motion mechanics animations in QS
-    val isEnabled: Boolean
+    val isEnabledInSingleShade: Boolean
+        get() = Flags.qsTilesRevealAnimationSingleShade()
+
+    val isEnabledInDualShade: Boolean
         get() = Flags.qsTilesRevealAnimation()
 }
