@@ -45,3 +45,17 @@ java_library {
         "com.android.systemui.user.domain_main",
     ],
 }
+
+java_library {
+    name: "com.android.systemui.user.domain_testlib",
+    defaults: ["sysui_testlib"],
+    static_libs: [
+        "com.android.systemui.user.domain_api",
+        "com.android.systemui.user.domain_main",
+    ],
+    // TODO: Temporary transitive export for legacy monolithic tests.
+    // Refactor tests to use Proper Fakes instead of private internals.
+    exported_static_libs: [
+        "com.android.systemui.user.domain_main",
+    ],
+}

@@ -71,6 +71,11 @@ java_library {
         "junit",
         "mockito",
     ],
+    // TODO: Temporary transitive export for legacy monolithic tests.
+    // Refactor tests to use Proper Fakes instead of private internals.
+    exported_static_libs: [
+        "com.android.systemui.dump_main",
+    ],
 }
 
 filegroup {
