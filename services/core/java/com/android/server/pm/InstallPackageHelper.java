@@ -1342,6 +1342,16 @@ final class InstallPackageHelper {
                 if (isApex) {
                     continue;
                 }
+                if (parsedPackage == null) {
+                    request.setError(PackageManager.INSTALL_FAILED_INTERNAL_ERROR,
+                            "Parsed package is null for " + request.getName());
+                    return false;
+                }
+                if (parsedPackage.getPath() == null) {
+                    request.setError(PackageManager.INSTALL_FAILED_INTERNAL_ERROR,
+                            "Parsed package path is null for " + request.getName());
+                    return false;
+                }
                 try {
                     doRenameLI(request, parsedPackage);
                 } catch (PrepareFailure e) {
