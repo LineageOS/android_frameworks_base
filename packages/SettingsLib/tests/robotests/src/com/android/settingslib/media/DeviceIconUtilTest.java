@@ -163,10 +163,10 @@ public class DeviceIconUtilTest {
     }
 
     @Test
-    public void getIconResIdFromMediaRouteType_onDesktop_builtinSpeaker_isComputer() {
+    public void getIconResIdFromMediaRouteType_onDesktop_builtinSpeaker_isDevice() {
         assertThat(new DeviceIconUtil(/* isTv */ false, /* isDesktop */ true)
                 .getIconResIdFromMediaRouteType(MediaRoute2Info.TYPE_BUILTIN_SPEAKER))
-                .isEqualTo(R.drawable.ic_media_computer);
+                .isEqualTo(R.drawable.ic_media_device);
     }
 
     @Test
@@ -328,10 +328,10 @@ public class DeviceIconUtilTest {
     }
 
     @Test
-    public void getIconResIdFromAudioDeviceType_onDesktop_builtinSpeaker_isComputer() {
+    public void getIconResIdFromAudioDeviceType_onDesktop_builtinSpeaker_isDevice() {
         assertThat(new DeviceIconUtil(/* isTv */ false, /* isDesktop */ true)
                 .getIconResIdFromAudioDeviceType(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER))
-                .isEqualTo(R.drawable.ic_media_computer);
+                .isEqualTo(R.drawable.ic_media_device);
     }
 
     @Test
