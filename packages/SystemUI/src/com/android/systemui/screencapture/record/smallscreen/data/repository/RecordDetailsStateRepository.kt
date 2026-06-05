@@ -20,11 +20,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.android.systemui.screencapture.common.ScreenCaptureUiScope
-import com.android.systemui.screencapture.record.smallscreen.shared.model.RecordDetailsPopupType
+import com.android.systemui.screencapture.record.smallscreen.shared.model.Details
+import com.android.systemui.screencapture.record.smallscreen.shared.model.Palette
+import com.android.systemui.screencapture.record.smallscreen.shared.model.ScreenRecordingUiState
 import javax.inject.Inject
 
 @ScreenCaptureUiScope
 class RecordDetailsStateRepository @Inject constructor() {
 
-    var type: RecordDetailsPopupType by mutableStateOf(RecordDetailsPopupType.Settings)
+    var state: ScreenRecordingUiState by
+        mutableStateOf(
+            ScreenRecordingUiState(palette = Palette.Invisible, details = Details.Settings)
+        )
 }

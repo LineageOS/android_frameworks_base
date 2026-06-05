@@ -27,13 +27,13 @@ import com.android.systemui.screencapture.record.camera.domain.interactor.screen
 import com.android.systemui.screencapture.record.domain.interactor.screenCaptureRecordFeaturesInteractor
 import com.android.systemui.screencapture.record.smallscreen.domain.interactor.recordDetailsStateInteractor
 import com.android.systemui.screencapture.record.smallscreen.domain.interactor.recordDetailsTargetInteractor
-import com.android.systemui.screencapture.record.smallscreen.shared.model.RecordDetailsPopupType
+import com.android.systemui.screencapture.record.smallscreen.shared.model.Details
 import com.android.systemui.screencapture.record.ui.viewmodel.screenCaptureRecordParametersViewModelFactory
 import com.android.systemui.screenrecord.domain.interactor.screenRecordingServiceInteractor
 import com.android.systemui.shared.system.activityManagerWrapper
 
 fun Kosmos.smallScreenCaptureRecordViewModelFactory(
-    defaultDetailsPopupType: RecordDetailsPopupType
+    defaultDetailsPopupType: Details
 ): SmallScreenCaptureRecordViewModel.Factory =
     object : SmallScreenCaptureRecordViewModel.Factory {
         override fun create(): SmallScreenCaptureRecordViewModel =
@@ -61,4 +61,4 @@ fun Kosmos.smallScreenCaptureRecordViewModelFactory(
     }
 
 var Kosmos.smallScreenCaptureRecordViewModelFactory by
-    Kosmos.Fixture { smallScreenCaptureRecordViewModelFactory(RecordDetailsPopupType.Invisible) }
+    Kosmos.Fixture { smallScreenCaptureRecordViewModelFactory(Details.Invisible) }

@@ -18,7 +18,7 @@ package com.android.systemui.screencapture.record.smallscreen.domain.interactor
 
 import com.android.systemui.screencapture.common.ScreenCaptureUiScope
 import com.android.systemui.screencapture.record.smallscreen.data.repository.RecordDetailsStateRepository
-import com.android.systemui.screencapture.record.smallscreen.shared.model.RecordDetailsPopupType
+import com.android.systemui.screencapture.record.smallscreen.shared.model.ScreenRecordingUiState
 import javax.inject.Inject
 
 @ScreenCaptureUiScope
@@ -26,5 +26,5 @@ class RecordDetailsStateInteractor
 @Inject
 constructor(private val repository: RecordDetailsStateRepository) {
 
-    var type: RecordDetailsPopupType by repository::type
+    var state: ScreenRecordingUiState by repository::state
 }

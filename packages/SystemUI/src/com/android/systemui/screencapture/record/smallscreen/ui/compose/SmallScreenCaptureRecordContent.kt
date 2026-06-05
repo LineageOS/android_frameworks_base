@@ -104,7 +104,7 @@ import com.android.systemui.screencapture.common.ui.compose.PrimaryButton
 import com.android.systemui.screencapture.common.ui.compose.ScreenCaptureContent
 import com.android.systemui.screencapture.common.ui.compose.loadIcon
 import com.android.systemui.screencapture.common.ui.viewmodel.DrawableLoaderViewModel
-import com.android.systemui.screencapture.record.smallscreen.shared.model.RecordDetailsPopupType
+import com.android.systemui.screencapture.record.smallscreen.shared.model.Details
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.SmallScreenCaptureRecordViewModel
 import com.android.systemui.util.view.listenToComputeInternalInsets
 import javax.inject.Inject
@@ -119,8 +119,8 @@ private val toolbarHeight = 64.dp
 class SmallScreenCaptureRecordContent
 @Inject
 constructor(
-    @ScreenCaptureUi private val window: Window?,
-    @ScreenCaptureUi private val visibilityTransition: Transition<Boolean>,
+    @param:ScreenCaptureUi private val window: Window?,
+    @param:ScreenCaptureUi private val visibilityTransition: Transition<Boolean>,
     private val viewModelFactory: SmallScreenCaptureRecordViewModel.Factory,
 ) : ScreenCaptureContent {
 
@@ -130,7 +130,7 @@ constructor(
             rememberViewModel("SmallScreenCaptureRecordContent#viewModel") {
                 viewModelFactory.create()
             }
-        SetupWindow(viewModel.detailsPopup.contentDescriptionRes)
+        SetupWindow(viewModel.state.details.contentDescriptionRes)
 
         val viewTreeObserver = window?.decorView?.viewTreeObserver
         val toolbarBounds = remember { Region.obtain() }
@@ -217,12 +217,12 @@ constructor(
                             )
                             ToggleToolbarButton(
                                 visible = viewModel.shouldShowSettingsButton,
-                                checked = viewModel.detailsPopup == RecordDetailsPopupType.Settings,
+                                checked = viewModel.state.details == Details.Settings,
                                 onCheckedChange = {
                                     if (it) {
                                         viewModel.showSettings()
                                     } else {
-                                        viewModel.resetDetailsPopup()
+                                        viewModel.hideDetails()
                                     }
                                 },
                                 icon = {
@@ -263,13 +263,12 @@ constructor(
                             )
                             ToggleToolbarButton(
                                 visible = viewModel.shouldShowColorPickerButton,
-                                checked =
-                                    viewModel.detailsPopup == RecordDetailsPopupType.ColorSelector,
+                                checked = viewModel.state.details == Details.ColorSelector,
                                 onCheckedChange = {
                                     if (it) {
                                         viewModel.showCameraColorSelector()
                                     } else {
-                                        viewModel.resetDetailsPopup()
+                                        viewModel.hidePalette()
                                     }
                                 },
                                 icon = {
@@ -322,7 +321,7 @@ constructor(
 
                     val detailsSurfaceVisible =
                         visibilityTransition.targetState &&
-                            viewModel.detailsPopup != RecordDetailsPopupType.Invisible
+                            viewModel.state.details != Details.Invisible
                     val detailsSurfaceAlpha by
                         animateFloatAsState(
                             targetValue = if (detailsSurfaceVisible) 1f else 0f,
@@ -344,7 +343,7 @@ constructor(
                                 WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND
                             )
                         AnimatedContent(
-                            targetState = viewModel.detailsPopup,
+                            targetState = viewModel.state.details,
                             contentAlignment = Alignment.Center,
                             transitionSpec = {
                                 fadeIn(motionScheme.defaultEffectsSpec()) togetherWith
@@ -359,7 +358,7 @@ constructor(
                                 Modifier.widthIn(max = if (shouldUseWideLayout) 550.dp else 352.dp),
                         ) { detailsPopup ->
                             when (detailsPopup) {
-                                RecordDetailsPopupType.Settings -> {
+                                Details.Settings -> {
                                     RecordDetailsSettings(
                                         shouldUseWideLayout = shouldUseWideLayout,
                                         parametersViewModel =
@@ -371,7 +370,7 @@ constructor(
                                     )
                                 }
 
-                                RecordDetailsPopupType.AppSelector -> {
+                                Details.AppSelector -> {
                                     RecordDetailsAppSelector(
                                         viewModel = viewModel.recordDetailsAppSelectorViewModel,
                                         onBackPressed = { viewModel.showSettings() },
@@ -383,12 +382,12 @@ constructor(
                                     )
                                 }
 
-                                RecordDetailsPopupType.ColorSelector ->
+                                Details.ColorSelector ->
                                     RecordDetailsColorPicker(
                                         viewModel = viewModel.recordDetailsColorPickerViewModel
                                     )
 
-                                RecordDetailsPopupType.Invisible -> {
+                                Details.Invisible -> {
                                     /* do nothing */
                                 }
                             }

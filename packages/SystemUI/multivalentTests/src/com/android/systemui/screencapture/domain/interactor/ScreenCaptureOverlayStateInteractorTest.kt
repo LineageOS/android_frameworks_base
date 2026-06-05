@@ -58,6 +58,7 @@ class ScreenCaptureOverlayStateInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(Flags.FLAG_SCREEN_REACTIONS_NEW_EDU)
     fun markupEnabled_overlayVisible() =
         kosmos.runTest {
             screenRecordCameraRepository.disconnect()
