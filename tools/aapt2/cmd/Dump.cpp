@@ -246,7 +246,7 @@ int DumpAPCCommand::Action(const std::vector<std::string>& args) {
 }
 
 int DumpBadgerCommand::Action(const std::vector<std::string>& args) {
-  printer_->Print(StringPrintf("%s", kBadgerData));
+  printer_->Print(kBadgerData);
   printer_->Print("Did you mean \"aapt2 dump badging\"?\n");
   return 1;
 }
