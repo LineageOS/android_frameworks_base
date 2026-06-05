@@ -27,6 +27,9 @@ java_library {
         "services.signal-collector-manager-internal",
         "service-anomaly-detector.stubs.system_server",
     ],
+    static_libs: [
+        "signal_collector_flags_lib",
+    ],
 }
 
 java_library {
@@ -34,6 +37,22 @@ java_library {
     srcs: [":SignalCollectorManagerInternal"],
     visibility: [
         "//frameworks/base/services/core",
+        "//frameworks/base/services/tests/servicestests",
+    ],
+}
+
+aconfig_declarations {
+    name: "signal_collector_flags",
+    package: "com.android.server.signalcollector.flags",
+    container: "system",
+    srcs: ["flags.aconfig"],
+}
+
+java_aconfig_library {
+    name: "signal_collector_flags_lib",
+    aconfig_declarations: "signal_collector_flags",
+    visibility: [
+        "//frameworks/base/services",
         "//frameworks/base/services/tests/servicestests",
     ],
 }
