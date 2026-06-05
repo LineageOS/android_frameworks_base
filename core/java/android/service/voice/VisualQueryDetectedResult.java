@@ -16,6 +16,7 @@
 
 package android.service.voice;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -88,9 +89,8 @@ public final class VisualQueryDetectedResult implements Parcelable {
 
     /**
      * Provides an instance of {@link Builder} with state corresponding to this instance.
-     *
-     * @hide
      */
+    @Hide
     public Builder buildUpon() {
         return new Builder()
                 .setPartialQuery(mPartialQuery)
@@ -228,7 +228,7 @@ public final class VisualQueryDetectedResult implements Parcelable {
     @SuppressLint("UnflaggedApi") // b/325678077 flags not supported in isolated process
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ VisualQueryDetectedResult(@NonNull Parcel in) {

@@ -16,6 +16,7 @@
 
 package android.service.autofill;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.credentials.GetCredentialResponse;
 import android.os.Bundle;
@@ -28,9 +29,8 @@ import com.android.internal.util.DataClass;
 /**
  * This class represents a request to an autofill service to convert the credential manager response
  * to a dataset.
- *
- * @hide
  */
+@Hide
 @DataClass(
         genToString = true,
         genHiddenConstructor = true,
@@ -56,9 +56,8 @@ public final class ConvertCredentialRequest implements Parcelable {
 
     /**
      * Creates a new ConvertCredentialRequest.
-     *
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public ConvertCredentialRequest(
             @NonNull GetCredentialResponse getCredentialResponse,
@@ -109,7 +108,7 @@ public final class ConvertCredentialRequest implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ ConvertCredentialRequest(@NonNull Parcel in) {

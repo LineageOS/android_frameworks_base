@@ -16,6 +16,7 @@
 
 package android.view.inputmethod;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityThread;
@@ -92,17 +93,15 @@ public final class InlineSuggestionsRequest implements Parcelable {
     /**
      * The host input token of the IME that made the request. This will be set by the system for
      * safety reasons.
-     *
-     * @hide
      */
+    @Hide
     private @Nullable IBinder mHostInputToken;
 
     /**
      * The host display id of the IME that made the request. This will be set by the system for
      * safety reasons.
-     *
-     * @hide
      */
+    @Hide
     private int mHostDisplayId;
 
     /**
@@ -111,9 +110,9 @@ public final class InlineSuggestionsRequest implements Parcelable {
     private @Nullable InlinePresentationSpec mInlineTooltipPresentationSpec;
 
     /**
-     * @hide
      * @see {@link #mHostInputToken}.
      */
+    @Hide
     public void setHostInputToken(IBinder hostInputToken) {
         mHostInputToken = hostInputToken;
     }
@@ -133,9 +132,9 @@ public final class InlineSuggestionsRequest implements Parcelable {
     }
 
     /**
-     * @hide
      * @see {@link #mHostDisplayId}.
      */
+    @Hide
     public void setHostDisplayId(int hostDisplayId) {
         mHostDisplayId = hostDisplayId;
     }
@@ -148,9 +147,8 @@ public final class InlineSuggestionsRequest implements Parcelable {
     /**
      * Removes the remote objects from the bundles within the {@Code mExtras} and the
      * {@code mInlinePresentationSpecs}.
-     *
-     * @hide
      */
+    @Hide
     public void filterContentTypes() {
         InlinePresentationStyleUtils.filterContentTypes(mExtras);
         for (int i = 0; i < mInlinePresentationSpecs.size(); i++) {
@@ -215,7 +213,7 @@ public final class InlineSuggestionsRequest implements Parcelable {
         return mExtras.size() + mExtras.keySet().hashCode();
     }
 
-    /** @hide */
+    @Hide
     abstract static class BaseBuilder {
         abstract Builder setInlinePresentationSpecs(
                 @NonNull List<android.widget.inline.InlinePresentationSpec> specs);
@@ -331,9 +329,8 @@ public final class InlineSuggestionsRequest implements Parcelable {
     /**
      * The host input token of the IME that made the request. This will be set by the system for
      * safety reasons.
-     *
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public @Nullable IBinder getHostInputToken() {
         return mHostInputToken;
@@ -342,9 +339,8 @@ public final class InlineSuggestionsRequest implements Parcelable {
     /**
      * The host display id of the IME that made the request. This will be set by the system for
      * safety reasons.
-     *
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public int getHostDisplayId() {
         return mHostDisplayId;
@@ -441,7 +437,7 @@ public final class InlineSuggestionsRequest implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ InlineSuggestionsRequest(@NonNull Parcel in) {
@@ -612,9 +608,8 @@ public final class InlineSuggestionsRequest implements Parcelable {
         /**
          * The host input token of the IME that made the request. This will be set by the system for
          * safety reasons.
-         *
-         * @hide
          */
+        @Hide
         @DataClass.Generated.Member
         @Override
         @NonNull Builder setHostInputToken(@NonNull IBinder value) {
@@ -627,9 +622,8 @@ public final class InlineSuggestionsRequest implements Parcelable {
         /**
          * The host display id of the IME that made the request. This will be set by the system for
          * safety reasons.
-         *
-         * @hide
          */
+        @Hide
         @DataClass.Generated.Member
         @Override
         @NonNull Builder setHostDisplayId(int value) {

@@ -17,6 +17,7 @@
 package android.view.displayhash;
 
 import android.annotation.CurrentTimeMillisLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.Rect;
 import android.os.Parcelable;
@@ -191,7 +192,7 @@ public final class VerifiedDisplayHash implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ VerifiedDisplayHash(@NonNull android.os.Parcel in) {

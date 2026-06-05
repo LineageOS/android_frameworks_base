@@ -20,6 +20,7 @@ import static android.content.pm.ActivityInfo.CONFIG_SCREEN_LAYOUT;
 import static android.content.pm.ActivityInfo.CONFIG_SCREEN_SIZE;
 import static android.content.pm.ActivityInfo.CONFIG_SMALLEST_SCREEN_SIZE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.res.Configuration;
@@ -38,9 +39,8 @@ import java.util.Arrays;
  * These configurations are collected from application's resources based on size-sensitive
  * qualifiers. For example, layout-w800dp will be added to mHorizontalSizeConfigurations as 800
  * and drawable-sw400dp will be added to both as 400.
- *
- * @hide
  */
+@Hide
 @DataClass(genAidl = true)
 public final class SizeConfigurationBuckets implements Parcelable {
 
@@ -355,7 +355,7 @@ public final class SizeConfigurationBuckets implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ SizeConfigurationBuckets(@NonNull android.os.Parcel in) {

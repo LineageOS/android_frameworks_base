@@ -16,6 +16,7 @@
 
 package android.hardware.biometrics.events;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.biometrics.BiometricFaceConstants;
@@ -29,8 +30,8 @@ import com.android.internal.util.DataClass;
 
 /**
  * Information related to biometric authentication being acquired.
- * @hide
  */
+@Hide
 @DataClass(
         genParcelable = true,
         genAidl = true,
@@ -159,7 +160,7 @@ public final class AuthenticationAcquiredInfo implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ AuthenticationAcquiredInfo(@NonNull Parcel in) {

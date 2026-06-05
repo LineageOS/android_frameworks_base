@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -28,9 +29,7 @@ import com.android.internal.util.DataClass;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * @hide
- */
+@Hide
 @DataClass(genParcelable = true, genToString = true)
 public final class ShortcutQueryWrapper extends LauncherApps.ShortcutQuery implements Parcelable {
 
@@ -125,7 +124,7 @@ public final class ShortcutQueryWrapper extends LauncherApps.ShortcutQuery imple
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ ShortcutQueryWrapper(@NonNull Parcel in) {

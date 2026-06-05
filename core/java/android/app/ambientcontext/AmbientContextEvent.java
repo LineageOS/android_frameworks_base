@@ -17,6 +17,7 @@
 package android.app.ambientcontext;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -87,7 +88,7 @@ public final class AmbientContextEvent implements Parcelable {
      */
     public static final String KEY_VENDOR_WEARABLE_EVENT_NAME = "wearable_event_name";
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "EVENT_" }, value = {
             EVENT_UNKNOWN,
             EVENT_COUGH,
@@ -117,7 +118,7 @@ public final class AmbientContextEvent implements Parcelable {
     /** The integer indicating a high level. */
     public static final int LEVEL_HIGH = 5;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"LEVEL_"}, value = {
             LEVEL_UNKNOWN,
             LEVEL_LOW,
@@ -194,7 +195,7 @@ public final class AmbientContextEvent implements Parcelable {
     //@formatter:off
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "EVENT_", value = {
         EVENT_UNKNOWN,
         EVENT_COUGH,
@@ -207,7 +208,7 @@ public final class AmbientContextEvent implements Parcelable {
     @DataClass.Generated.Member
     public @interface Event {}
 
-    /** @hide */
+    @Hide
     @DataClass.Generated.Member
     public static String eventToString(@Event int value) {
         switch (value) {
@@ -227,7 +228,7 @@ public final class AmbientContextEvent implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "LEVEL_", value = {
         LEVEL_UNKNOWN,
         LEVEL_LOW,
@@ -240,7 +241,7 @@ public final class AmbientContextEvent implements Parcelable {
     @DataClass.Generated.Member
     public @interface Level {}
 
-    /** @hide */
+    @Hide
     @DataClass.Generated.Member
     public static String levelToString(@Level int value) {
         switch (value) {
@@ -398,7 +399,7 @@ public final class AmbientContextEvent implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ AmbientContextEvent(@NonNull android.os.Parcel in) {

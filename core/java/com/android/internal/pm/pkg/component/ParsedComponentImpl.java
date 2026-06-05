@@ -21,6 +21,7 @@ import static com.android.internal.pm.parsing.pkg.PackageImpl.sForInternedString
 import static java.util.Collections.emptyMap;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -42,9 +43,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
-/**
- * @hide
- */
+@Hide
 @DataClass(genGetters = true, genSetters = true, genConstructor = false, genBuilder = false,
         genParcelable = false)
 @DataClass.Suppress({"setComponentName", "setProperties", "setIntents"})

@@ -16,6 +16,7 @@
 
 package android.widget.inline;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Bundle;
@@ -78,13 +79,13 @@ public final class InlinePresentationSpec implements Parcelable {
 
     /**
      * Removes the remote objects from the {@code mStyle}.
-     * @hide
      */
+    @Hide
     public void filterContentTypes() {
         InlinePresentationStyleUtils.filterContentTypes(mStyle);
     }
 
-    /** @hide */
+    @Hide
     @DataClass.Suppress({"setMaxSize", "setMinSize"})
     abstract static class BaseBuilder {
     }
@@ -214,7 +215,7 @@ public final class InlinePresentationSpec implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ InlinePresentationSpec(@NonNull android.os.Parcel in) {

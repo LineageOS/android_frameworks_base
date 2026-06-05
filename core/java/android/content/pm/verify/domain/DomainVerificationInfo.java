@@ -16,6 +16,7 @@
 
 package android.content.pm.verify.domain;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.content.pm.PackageManager;
@@ -147,7 +148,7 @@ public final class DomainVerificationInfo implements Parcelable {
     //@formatter:off
 
 
-    /** @hide */
+    @Hide
     @android.annotation.IntDef(prefix = "STATE_", value = {
         STATE_NO_RESPONSE,
         STATE_SUCCESS,
@@ -160,7 +161,7 @@ public final class DomainVerificationInfo implements Parcelable {
     @DataClass.Generated.Member
     public @interface State {}
 
-    /** @hide */
+    @Hide
     @DataClass.Generated.Member
     public static String stateToString(@State int value) {
         switch (value) {
@@ -208,8 +209,8 @@ public final class DomainVerificationInfo implements Parcelable {
      *   <p>
      *   Hosts which cannot be edited will be assigned {@link #STATE_UNMODIFIABLE}. It is expected
      *   that the agent attempt to verify all domains that it can modify the state of.
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public DomainVerificationInfo(
             @NonNull UUID identifier,
@@ -341,7 +342,7 @@ public final class DomainVerificationInfo implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ DomainVerificationInfo(@NonNull Parcel in) {

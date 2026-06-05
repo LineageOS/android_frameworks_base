@@ -17,6 +17,7 @@
 package android.service.rotationresolver;
 
 import android.annotation.DurationMillisLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -182,7 +183,7 @@ public final class RotationResolutionRequest implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ RotationResolutionRequest(@NonNull Parcel in) {

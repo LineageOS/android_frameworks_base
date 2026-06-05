@@ -17,6 +17,7 @@
 package android.app;
 
 import android.annotation.CurrentTimeMillisLong;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -103,8 +104,8 @@ public final class AsyncNotedAppOp implements Parcelable {
      *   Message associated with the noteOp. This message is set by the app noting the op
      * @param time
      *   Milliseconds since epoch when the op was noted
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public AsyncNotedAppOp(
             @IntRange(from = 0) int opCode,
@@ -233,7 +234,7 @@ public final class AsyncNotedAppOp implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ AsyncNotedAppOp(@NonNull android.os.Parcel in) {

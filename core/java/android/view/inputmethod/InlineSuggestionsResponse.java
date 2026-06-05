@@ -16,6 +16,7 @@
 
 package android.view.inputmethod;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -82,8 +83,8 @@ public final class InlineSuggestionsResponse implements Parcelable {
      *   order to the view hierarchy, because the inflation calls will return asynchronously.</p>
      *
      *   <p>The inflation ordering does not apply to the pinned icon.</p>
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public InlineSuggestionsResponse(
             @NonNull List<InlineSuggestion> inlineSuggestions) {
@@ -160,7 +161,7 @@ public final class InlineSuggestionsResponse implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ InlineSuggestionsResponse(@NonNull android.os.Parcel in) {

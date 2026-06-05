@@ -16,6 +16,7 @@
 
 package com.android.internal.pm.pkg.component;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -35,9 +36,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/**
- * @hide
- */
+@Hide
 @DataClass(genGetters = true, genSetters = true, genBuilder = false, genParcelable = false)
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public class ParsedPermissionImpl extends ParsedComponentImpl implements ParsedPermission,

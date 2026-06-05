@@ -16,6 +16,7 @@
 
 package android.content.pm.verify.domain;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -142,7 +143,7 @@ public final class DomainVerificationUserState implements Parcelable {
     //@formatter:off
 
 
-    /** @hide */
+    @Hide
     @android.annotation.IntDef(prefix = "DOMAIN_STATE_", value = {
         DOMAIN_STATE_NONE,
         DOMAIN_STATE_SELECTED,
@@ -152,7 +153,7 @@ public final class DomainVerificationUserState implements Parcelable {
     @DataClass.Generated.Member
     public @interface DomainState {}
 
-    /** @hide */
+    @Hide
     @DataClass.Generated.Member
     public static String domainStateToString(@DomainState int value) {
         switch (value) {
@@ -177,8 +178,8 @@ public final class DomainVerificationUserState implements Parcelable {
      *   Whether or not this package is allowed to open links.
      * @param hostToStateMap
      *   Mapping of domain host to state, as defined by {@link DomainState}.
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public DomainVerificationUserState(
             @NonNull UUID identifier,
@@ -317,7 +318,7 @@ public final class DomainVerificationUserState implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ DomainVerificationUserState(@NonNull Parcel in) {

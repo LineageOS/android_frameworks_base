@@ -16,6 +16,7 @@
 
 package android.view.translation;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -71,9 +72,8 @@ public final class TranslationRequestValue implements Parcelable {
 
     /**
      * Creates a new TranslationRequestValue.
-     *
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public TranslationRequestValue(
             @Nullable CharSequence text) {
@@ -136,7 +136,7 @@ public final class TranslationRequestValue implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ TranslationRequestValue(@NonNull Parcel in) {

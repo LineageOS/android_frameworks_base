@@ -19,6 +19,7 @@ package android.service.autofill;
 import static android.service.autofill.Flags.FLAG_FILL_DIALOG_IMPROVEMENTS;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -85,9 +86,8 @@ public final class FillRequest implements Parcelable {
      * Indicates the request came from a password field.
      *
      * (TODO: b/141703197) Temporary fix for augmented autofill showing passwords.
-     *
-     * @hide
      */
+    @Hide
     public static final @RequestFlags int FLAG_PASSWORD_INPUT_TYPE = 0x4;
 
     /**
@@ -95,9 +95,8 @@ public final class FillRequest implements Parcelable {
      *
      * <p><b>Note:</b> Defines the flag value to 0x10, because the flag value 0x08 has been defined
      * in {@link AutofillManager}.</p>
-     *
-     * @hide
      */
+    @Hide
     public static final @RequestFlags int FLAG_VIEW_NOT_FOCUSED = 0x10;
 
     /**
@@ -113,35 +112,35 @@ public final class FillRequest implements Parcelable {
 
     /**
      * Indicates the ime is showing while request coming.
-     * @hide
      */
+    @Hide
     public static final @RequestFlags int FLAG_IME_SHOWING = 0x80;
 
     /**
      * Indicates whether autofill session should reset the fill dialog state.
-     * @hide
      */
+    @Hide
     public static final @RequestFlags int FLAG_RESET_FILL_DIALOG_STATE = 0x100;
 
     /**
      * Indicate the fill request is made for PCC detection
-     * @hide
      */
+    @Hide
     public static final @RequestFlags int FLAG_PCC_DETECTION = 0x200;
 
     /**
      * Indicate whether the screen has credman field
-     * @hide
      */
+    @Hide
     public static final @RequestFlags int FLAG_SCREEN_HAS_CREDMAN_FIELD = 0x400;
 
     /**
      * Indicate whether the user has focused on a credman field view.
-     * @hide
      */
+    @Hide
     public static final @RequestFlags int FLAG_VIEW_REQUESTS_CREDMAN_SERVICE = 0x800;
 
-    /** @hide */
+    @Hide
     public static final int INVALID_REQUEST_ID = Integer.MIN_VALUE;
 
     /**
@@ -245,7 +244,7 @@ public final class FillRequest implements Parcelable {
     //@formatter:off
 
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = "FLAG_", value = {
         FLAG_MANUAL_REQUEST,
         FLAG_COMPATIBILITY_MODE_REQUEST,
@@ -262,7 +261,7 @@ public final class FillRequest implements Parcelable {
     @DataClass.Generated.Member
     public @interface RequestFlags {}
 
-    /** @hide */
+    @Hide
     @DataClass.Generated.Member
     public static String requestFlagsToString(@RequestFlags int value) {
         return com.android.internal.util.BitUtils.flagsToString(
@@ -354,8 +353,8 @@ public final class FillRequest implements Parcelable {
      *
      *   <p>Note that this may be null if a delayed fill response is not supported for
      *   this fill request.</p>
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public FillRequest(
             int id,
@@ -535,7 +534,7 @@ public final class FillRequest implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ FillRequest(@NonNull Parcel in) {

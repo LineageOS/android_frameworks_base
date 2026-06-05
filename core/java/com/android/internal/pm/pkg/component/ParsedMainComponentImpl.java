@@ -18,6 +18,7 @@ package com.android.internal.pm.pkg.component;
 
 import static com.android.internal.pm.parsing.pkg.PackageImpl.sForInternedString;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -29,9 +30,7 @@ import com.android.internal.util.Parcelling.BuiltIn.ForInternedString;
 
 import libcore.util.EmptyArray;
 
-/**
- * @hide
- */
+@Hide
 @DataClass(genGetters = true, genSetters = true, genBuilder = false, genParcelable = false)
 public class ParsedMainComponentImpl extends ParsedComponentImpl implements ParsedMainComponent,
         Parcelable {
@@ -54,23 +53,23 @@ public class ParsedMainComponentImpl extends ParsedComponentImpl implements Pars
     /**
      * Opt-out of all intent filter matching rules. The value corresponds to the <code>none</code>
      * value of {@link android.R.attr#intentMatchingFlags}
-     * @hide
      */
+    @Hide
     public static final int INTENT_MATCHING_FLAGS_NONE = 1;
 
     /**
      * Opt-in to enforce intent filter matching. The value corresponds to the
      * <code>enforceIntentFilter</code> value of {@link android.R.attr#intentMatchingFlags}
-     * @hide
      */
+    @Hide
     public static final int INTENT_MATCHING_FLAGS_ENFORCE_INTENT_FILTER = 1 << 1;
 
     /**
      * Allows intent filters to match actions even when the action value is null. The value
      * corresponds to the <code>allowNullAction</code> value of
      * {@link android.R.attr#intentMatchingFlags}
-     * @hide
      */
+    @Hide
     public static final int INTENT_MATCHING_FLAGS_ALLOW_NULL_ACTION = 1 << 2;
 
     public ParsedMainComponentImpl() {

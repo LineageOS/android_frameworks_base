@@ -16,6 +16,7 @@
 
 package android.service.autofill;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Bundle;
@@ -26,9 +27,8 @@ import com.android.internal.util.DataClass;
 
 /**
  * Response for a {@Link ConvertCredentialRequest}
- *
- * @hide
  */
+@Hide
 @DataClass(
         genToString = true,
         genHiddenConstructor = true,
@@ -55,9 +55,8 @@ public final class ConvertCredentialResponse implements Parcelable {
 
     /**
      * Creates a new ConvertCredentialResponse.
-     *
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public ConvertCredentialResponse(
             @NonNull Dataset dataset,
@@ -109,7 +108,7 @@ public final class ConvertCredentialResponse implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ ConvertCredentialResponse(@NonNull Parcel in) {

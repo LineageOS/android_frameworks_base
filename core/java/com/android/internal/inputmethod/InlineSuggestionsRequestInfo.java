@@ -16,6 +16,7 @@
 
 package com.android.internal.inputmethod;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.ComponentName;
 import android.os.Bundle;
@@ -27,9 +28,8 @@ import com.android.internal.util.DataClass;
 
 /**
  * Wraps the information needed to create an {@link InlineSuggestionsRequest}.
- *
- * @hide
  */
+@Hide
 @DataClass(
         genToString = true,
         genHiddenConstDefs = true,
@@ -176,7 +176,7 @@ public final class InlineSuggestionsRequestInfo implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ InlineSuggestionsRequestInfo(@NonNull android.os.Parcel in) {

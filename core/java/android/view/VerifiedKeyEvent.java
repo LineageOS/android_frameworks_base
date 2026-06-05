@@ -21,6 +21,7 @@ import static android.view.KeyEvent.FLAG_IS_ACCESSIBILITY_EVENT;
 
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -44,7 +45,7 @@ import java.lang.annotation.Retention;
 public final class VerifiedKeyEvent extends VerifiedInputEvent implements Parcelable {
     private static final String TAG = "VerifiedKeyEvent";
 
-    /** @hide */
+    @Hide
     @Retention(SOURCE)
     @IntDef({KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP})
     public @interface KeyEventAction {};
@@ -74,9 +75,8 @@ public final class VerifiedKeyEvent extends VerifiedInputEvent implements Parcel
      * @see KeyEvent#getFlags()
      * @see KeyEvent#FLAG_CANCELED
      * @see KeyEvent#FLAG_IS_ACCESSIBILITY_EVENT
-     *
-     * @hide
      */
+    @Hide
     private int mFlags;
 
     /**
@@ -180,8 +180,8 @@ public final class VerifiedKeyEvent extends VerifiedInputEvent implements Parcel
      *   the key has repeated with the first down starting at 0 and counting up from there.
      *   For key up events, this is always equal to zero. For multiple key events,
      *   this is the number of down/up pairs that have occurred.
-     * @hide
      */
+    @Hide
     public VerifiedKeyEvent(
             int deviceId,
             long eventTimeNanos,
@@ -234,8 +234,8 @@ public final class VerifiedKeyEvent extends VerifiedInputEvent implements Parcel
      *
      * @see KeyEvent#getFlags()
      * @see KeyEvent#FLAG_CANCELED
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public int getFlags() {
         return mFlags;
@@ -345,7 +345,7 @@ public final class VerifiedKeyEvent extends VerifiedInputEvent implements Parcel
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ VerifiedKeyEvent(@android.annotation.NonNull Parcel in) {

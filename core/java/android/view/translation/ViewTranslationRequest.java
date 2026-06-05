@@ -16,6 +16,7 @@
 
 package android.view.translation;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -48,9 +49,8 @@ public final class ViewTranslationRequest implements Parcelable {
     /**
      * Constant id for the default view content description to be translated. This is used by
      * {@link Builder#setValue(String, TranslationRequestValue)}.
-     *
-     * @hide
      */
+    @Hide
     public static final String ID_CONTENT_DESCRIPTION = "android:content_description";
 
     /**
@@ -199,7 +199,7 @@ public final class ViewTranslationRequest implements Parcelable {
     //@formatter:off
 
 
-    /** @hide */
+    @Hide
     @android.annotation.StringDef(prefix = "ID_", value = {
         ID_TEXT,
         ID_CONTENT_DESCRIPTION
@@ -213,8 +213,8 @@ public final class ViewTranslationRequest implements Parcelable {
      *
      * @param autofillId
      *   The {@link AutofillId} of the view associated with this request.
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public ViewTranslationRequest(
             @NonNull AutofillId autofillId,
@@ -284,7 +284,7 @@ public final class ViewTranslationRequest implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ ViewTranslationRequest(@NonNull Parcel in) {

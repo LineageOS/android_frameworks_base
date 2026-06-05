@@ -19,6 +19,7 @@ package com.android.internal.view;
 import static android.internal.perfetto.protos.Windowmanagerservice.AppearanceRegionProto.APPEARANCE;
 import static android.internal.perfetto.protos.Windowmanagerservice.AppearanceRegionProto.BOUNDS;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.Rect;
 import android.os.Parcelable;
@@ -62,8 +63,8 @@ public class AppearanceRegion implements Parcelable {
      *
      * @param proto Stream to write the AppearanceRegion object to.
      * @param fieldId Field Id of the AppearanceRegion as defined in the parent message
-     * @hide
      */
+    @Hide
     public void dumpDebug(@NonNull ProtoOutputStream proto, long fieldId) {
         final long token = proto.start(fieldId);
         proto.write(APPEARANCE, mAppearance);
@@ -121,7 +122,7 @@ public class AppearanceRegion implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     protected AppearanceRegion(@NonNull android.os.Parcel in) {

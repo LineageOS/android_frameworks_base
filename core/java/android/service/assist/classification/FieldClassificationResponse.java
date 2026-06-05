@@ -16,6 +16,7 @@
 
 package android.service.assist.classification;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -117,7 +118,7 @@ public final class FieldClassificationResponse implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ FieldClassificationResponse(@NonNull Parcel in) {

@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -45,9 +46,8 @@ import java.util.Set;
 
 /**
  * A container for signing-related data of an application package.
- *
- * @hide
  */
+@Hide
 @DataClass(genConstructor = false, genConstDefs = false, genParcelable = true, genAidl = false)
 public final class SigningDetails implements Parcelable {
 

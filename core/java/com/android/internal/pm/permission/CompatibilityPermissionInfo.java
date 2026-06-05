@@ -17,6 +17,7 @@
 package com.android.internal.pm.permission;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import com.android.internal.util.DataClass;
@@ -31,9 +32,8 @@ import com.android.internal.util.DataClass;
  * behaviour behind a permission. In these instances, we ensure applications
  * targeting older platform versions are implicitly granted the correct set of
  * permissions.
- *
- * @hide
  */
+@Hide
 @DataClass(genGetters = true, genBuilder = false)
 public class CompatibilityPermissionInfo {
 
@@ -46,9 +46,8 @@ public class CompatibilityPermissionInfo {
      *
      * NOTE: These must be declared in SDK version order, with permissions
      * added to newer SDKs appearing before those added to older SDKs.
-     *
-     * @hide
      */
+    @Hide
     public static final CompatibilityPermissionInfo[] COMPAT_PERMS =
             new CompatibilityPermissionInfo[]{
                     new CompatibilityPermissionInfo(Manifest.permission.POST_NOTIFICATIONS,

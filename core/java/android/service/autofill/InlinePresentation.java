@@ -16,6 +16,7 @@
 
 package android.service.autofill;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Size;
 import android.app.slice.Slice;
@@ -65,9 +66,8 @@ public final class InlinePresentation implements Parcelable {
 
     /**
      * Returns the autofill hints set in the slice.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     @Size(min = 0)
     public String[] getAutofillHints() {
@@ -235,7 +235,7 @@ public final class InlinePresentation implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ InlinePresentation(@NonNull Parcel in) {

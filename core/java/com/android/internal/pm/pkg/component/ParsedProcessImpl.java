@@ -18,6 +18,7 @@ package com.android.internal.pm.pkg.component;
 
 import static java.util.Collections.emptySet;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.MemoryBudget;
@@ -34,7 +35,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-/** @hide */
+@Hide
 @DataClass(genGetters = true, genSetters = true, genParcelable = true, genAidl = false,
         genBuilder = false)
 public class ParsedProcessImpl implements ParsedProcess, Parcelable {
@@ -304,7 +305,7 @@ public class ParsedProcessImpl implements ParsedProcess, Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     protected ParsedProcessImpl(@NonNull Parcel in) {

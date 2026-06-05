@@ -25,6 +25,7 @@ import static android.view.WindowManager.LayoutParams.ROTATION_ANIMATION_UNSPECI
 import static com.android.internal.pm.parsing.pkg.PackageImpl.sForInternedString;
 import static com.android.internal.pm.parsing.pkg.PackageImpl.sForStringSet;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityTaskManager;
@@ -44,9 +45,7 @@ import java.util.Collections;
 import java.util.Locale;
 import java.util.Set;
 
-/**
- * @hide
- **/
+@Hide
 @DataClass(genGetters = true, genSetters = true, genBuilder = false, genParcelable = false)
 public class ParsedActivityImpl extends ParsedMainComponentImpl implements ParsedActivity,
         Parcelable {

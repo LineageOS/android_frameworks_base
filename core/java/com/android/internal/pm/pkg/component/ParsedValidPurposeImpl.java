@@ -16,6 +16,7 @@
 
 package com.android.internal.pm.pkg.component;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcelable;
 
@@ -25,9 +26,8 @@ import com.android.internal.util.Parcelling;
 /**
  * A {@link android.R.styleable#AndroidManifestValidPurpose &lt;valid-purpose&gt;} tag parsed from
  * the manifest.
- *
- * @hide
  */
+@Hide
 @DataClass(genGetters = true, genSetters = true, genBuilder = false, genParcelable = true,
         genAidl = false)
 public class ParsedValidPurposeImpl implements ParsedValidPurpose, Parcelable {
@@ -113,7 +113,7 @@ public class ParsedValidPurposeImpl implements ParsedValidPurpose, Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     protected ParsedValidPurposeImpl(@NonNull android.os.Parcel in) {

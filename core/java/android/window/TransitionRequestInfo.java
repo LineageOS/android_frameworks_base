@@ -19,6 +19,7 @@ package android.window;
 import static android.view.Display.INVALID_DISPLAY;
 import static android.view.WindowManager.transitTypeToString;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Activity.FullscreenModeRequest;
@@ -37,8 +38,8 @@ import java.util.List;
 
 /**
  * Used to communicate information about what is changing during a transition to a TransitionPlayer.
- * @hide
  */
+@Hide
 @DataClass(genToString = true, genSetters = true, genAidl = true, genCopyConstructor = true)
 public final class TransitionRequestInfo implements Parcelable {
 
@@ -145,7 +146,7 @@ public final class TransitionRequestInfo implements Parcelable {
                 null /* fullscreenRequestChange */, flags, -1 /* debugId */);
     }
 
-    /** @hide */
+    @Hide
     String typeToString() {
         return transitTypeToString(mType);
     }
@@ -442,7 +443,7 @@ public final class TransitionRequestInfo implements Parcelable {
         @DataClass.Generated.Member
         public int describeContents() { return 0; }
 
-        /** @hide */
+        @Hide
         @SuppressWarnings({"unchecked", "RedundantCast"})
         @DataClass.Generated.Member
         /* package-private */ DisplayChange(@android.annotation.NonNull android.os.Parcel in) {
@@ -590,7 +591,7 @@ public final class TransitionRequestInfo implements Parcelable {
         @DataClass.Generated.Member
         public int describeContents() { return 0; }
 
-        /** @hide */
+        @Hide
         @SuppressWarnings({"unchecked", "RedundantCast"})
         @DataClass.Generated.Member
         /* package-private */ PipChange(@android.annotation.NonNull android.os.Parcel in) {
@@ -713,7 +714,7 @@ public final class TransitionRequestInfo implements Parcelable {
         @DataClass.Generated.Member
         public int describeContents() { return 0; }
 
-        /** @hide */
+        @Hide
         @SuppressWarnings({"unchecked", "RedundantCast"})
         @DataClass.Generated.Member
         /* package-private */ RequestedLocation(@android.annotation.NonNull android.os.Parcel in) {
@@ -820,7 +821,7 @@ public final class TransitionRequestInfo implements Parcelable {
         @DataClass.Generated.Member
         public int describeContents() { return 0; }
 
-        /** @hide */
+        @Hide
         @SuppressWarnings({"unchecked", "RedundantCast"})
         @DataClass.Generated.Member
         /* package-private */ UserChange(@android.annotation.NonNull android.os.Parcel in) {
@@ -928,7 +929,7 @@ public final class TransitionRequestInfo implements Parcelable {
         @DataClass.Generated.Member
         public int describeContents() { return 0; }
 
-        /** @hide */
+        @Hide
         @SuppressWarnings({"unchecked", "RedundantCast"})
         @DataClass.Generated.Member
         /* package-private */ WindowingLayerChange(@android.annotation.NonNull android.os.Parcel in) {
@@ -1058,7 +1059,7 @@ public final class TransitionRequestInfo implements Parcelable {
         @DataClass.Generated.Member
         public int describeContents() { return 0; }
 
-        /** @hide */
+        @Hide
         @SuppressWarnings({"unchecked", "RedundantCast"})
         @DataClass.Generated.Member
         /* package-private */ RemoteTransitionInfo(@android.annotation.NonNull android.os.Parcel in) {
@@ -1172,7 +1173,7 @@ public final class TransitionRequestInfo implements Parcelable {
         @DataClass.Generated.Member
         public int describeContents() { return 0; }
 
-        /** @hide */
+        @Hide
         @SuppressWarnings({"unchecked", "RedundantCast"})
         @DataClass.Generated.Member
         /* package-private */ FullscreenRequestChange(@android.annotation.NonNull android.os.Parcel in) {
@@ -1537,7 +1538,7 @@ public final class TransitionRequestInfo implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ TransitionRequestInfo(@android.annotation.NonNull android.os.Parcel in) {

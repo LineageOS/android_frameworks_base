@@ -35,6 +35,7 @@ import android.annotation.CallbackExecutor;
 import android.annotation.CurrentTimeMillisLong;
 import android.annotation.DurationMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -157,7 +158,7 @@ public class PackageInstaller {
     private static final String ACTION_WAIT_INSTALL_CONSTRAINTS =
             "android.content.pm.action.WAIT_INSTALL_CONSTRAINTS";
 
-    /** @hide */
+    @Hide
     public static final boolean ENABLE_REVOCABLE_FD =
             SystemProperties.getBoolean("fw.revocable_fd", false);
 
@@ -327,7 +328,7 @@ public class PackageInstaller {
     public static final String EXTRA_INSTALL_CONSTRAINTS_RESULT =
             "android.content.pm.extra.INSTALL_CONSTRAINTS_RESULT";
 
-    /** @hide */
+    @Hide
     @Deprecated
     public static final String EXTRA_PACKAGE_NAMES = "android.content.pm.extra.PACKAGE_NAMES";
 
@@ -337,7 +338,8 @@ public class PackageInstaller {
      */
     @SystemApi
     public static final String EXTRA_LEGACY_STATUS = "android.content.pm.extra.LEGACY_STATUS";
-    /** @hide */
+
+    @Hide
     public static final String EXTRA_LEGACY_BUNDLE = "android.content.pm.extra.LEGACY_BUNDLE";
 
     /**
@@ -426,9 +428,8 @@ public class PackageInstaller {
 
     /**
      * A list of warnings that occurred during installation.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_WARNINGS = "android.content.pm.extra.WARNINGS";
 
     /**
@@ -517,8 +518,8 @@ public class PackageInstaller {
      * Caller should make sure DataLoader is able to prepare image and reinitiate the operation.
      *
      * @see #EXTRA_SESSION_ID
-     * @hide
      */
+    @Hide
     public static final int STATUS_PENDING_STREAMING = -2;
 
     /**
@@ -675,7 +676,7 @@ public class PackageInstaller {
     @SystemApi
     public static final int LOCATION_MEDIA_DATA = InstallationFileLocation.MEDIA_DATA;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "LOCATION_" }, value = {
             LOCATION_DATA_APP,
             LOCATION_MEDIA_OBB,
@@ -714,7 +715,7 @@ public class PackageInstaller {
      */
     public static final int PACKAGE_SOURCE_DOWNLOADED_FILE = 4;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "PACKAGE_SOURCE_" }, value = {
             PACKAGE_SOURCE_UNSPECIFIED,
             PACKAGE_SOURCE_STORE,
@@ -752,7 +753,7 @@ public class PackageInstaller {
     @SystemApi
     public static final int REASON_REMIND_OWNERSHIP = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "REASON_" }, value = {
             REASON_CONFIRM_PACKAGE_CHANGE,
             REASON_OWNERSHIP_CHANGED,
@@ -763,9 +764,8 @@ public class PackageInstaller {
 
     /**
      * The unarchival status is not set.
-     *
-     * @hide
      */
+    @Hide
     public static final int UNARCHIVAL_STATUS_UNSET = -1;
 
     /**
@@ -829,9 +829,8 @@ public class PackageInstaller {
     /**
      * The set of error types that can be set for
      * {@link #reportUnarchivalState}.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(value = {
             UNARCHIVAL_STATUS_UNSET,
             UNARCHIVAL_OK,
@@ -875,9 +874,7 @@ public class PackageInstaller {
     @FlaggedApi(Flags.FLAG_VERIFICATION_SERVICE)
     public static final int DEVELOPER_VERIFICATION_FAILED_REASON_DEVELOPER_BLOCKED = 2;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(value = {
             DEVELOPER_VERIFICATION_FAILED_REASON_UNKNOWN,
             DEVELOPER_VERIFICATION_FAILED_REASON_NETWORK_UNAVAILABLE,
@@ -922,9 +919,8 @@ public class PackageInstaller {
     @FlaggedApi(Flags.FLAG_VERIFICATION_SERVICE)
     @SystemApi
     public static final int DEVELOPER_VERIFICATION_POLICY_BLOCK_FAIL_CLOSED = 3;
-    /**
-     * @hide
-     */
+
+    @Hide
     @IntDef(value = {
             DEVELOPER_VERIFICATION_POLICY_NONE,
             DEVELOPER_VERIFICATION_POLICY_BLOCK_FAIL_OPEN,
@@ -966,9 +962,8 @@ public class PackageInstaller {
     @FlaggedApi(Flags.FLAG_VERIFICATION_SERVICE)
     @SystemApi
     public static final int DEVELOPER_VERIFICATION_USER_RESPONSE_INSTALL_ANYWAY = 3;
-    /**
-     * @hide
-     */
+
+    @Hide
     @IntDef(value = {
             DEVELOPER_VERIFICATION_USER_RESPONSE_ERROR,
             DEVELOPER_VERIFICATION_USER_RESPONSE_ABORT,
@@ -993,7 +988,7 @@ public class PackageInstaller {
 
     private final ArrayList<SessionCallbackDelegate> mDelegates = new ArrayList<>();
 
-    /** @hide */
+    @Hide
     public PackageInstaller(IPackageInstaller installer,
             String installerPackageName, String installerAttributionTag, int userId) {
         Objects.requireNonNull(installer, "installer cannot be null");
@@ -1244,9 +1239,8 @@ public class PackageInstaller {
      * @param statusReceiver Where to deliver the result of the operation indicated by the extra
      *                       {@link #EXTRA_STATUS}. Refer to the individual status codes
      *                       on how to handle them.
-     *
-     * @hide
      */
+    @Hide
     public void uninstall(@NonNull String packageName, @DeleteFlags int flags,
             @NonNull IntentSender statusReceiver) {
         uninstall(new VersionedPackage(packageName, PackageManager.VERSION_CODE_HIGHEST),
@@ -1626,7 +1620,7 @@ public class PackageInstaller {
         public abstract void onFinished(int sessionId, boolean success);
     }
 
-    /** @hide */
+    @Hide
     static class SessionCallbackDelegate extends IPackageInstallerCallback.Stub {
         private static final int MSG_SESSION_CREATED = 1;
         private static final int MSG_SESSION_BADGING_CHANGED = 2;
@@ -1673,7 +1667,7 @@ public class PackageInstaller {
         }
     }
 
-    /** @hide */
+    @Hide
     @Deprecated
     public void addSessionCallback(@NonNull SessionCallback callback) {
         registerSessionCallback(callback);
@@ -1687,7 +1681,7 @@ public class PackageInstaller {
         registerSessionCallback(callback, new Handler());
     }
 
-    /** @hide */
+    @Hide
     @Deprecated
     public void addSessionCallback(@NonNull SessionCallback callback, @NonNull Handler handler) {
         registerSessionCallback(callback, handler);
@@ -1713,7 +1707,7 @@ public class PackageInstaller {
         }
     }
 
-    /** @hide */
+    @Hide
     @Deprecated
     public void removeSessionCallback(@NonNull SessionCallback callback) {
         unregisterSessionCallback(callback);
@@ -1855,15 +1849,16 @@ public class PackageInstaller {
      * session will result in all child sessions being committed atomically.
      */
     public static class Session implements Closeable {
-        /** @hide */
+
+        @Hide
         protected final IPackageInstallerSession mSession;
 
-        /** @hide */
+        @Hide
         public Session(IPackageInstallerSession session) {
             mSession = session;
         }
 
-        /** @hide */
+        @Hide
         @Deprecated
         public void setProgress(float progress) {
             setStagingProgress(progress);
@@ -1886,7 +1881,7 @@ public class PackageInstaller {
             }
         }
 
-        /** @hide */
+        @Hide
         @UnsupportedAppUsage
         public void addProgress(float progress) {
             try {
@@ -1945,7 +1940,7 @@ public class PackageInstaller {
             }
         }
 
-        /** @hide */
+        @Hide
         public void write(@NonNull String name, long offsetBytes, long lengthBytes,
                 @NonNull ParcelFileDescriptor fd) throws IOException {
             try {
@@ -1969,9 +1964,8 @@ public class PackageInstaller {
          * Note No more bytes should be written to the file once the link is created successfully.
          *
          * @param target the path of the link target
-         *
-         * @hide
          */
+        @Hide
         public void stageViaHardLink(String target) throws IOException {
             try {
                 mSession.stageViaHardLink(target);
@@ -2427,8 +2421,8 @@ public class PackageInstaller {
 
         /**
          * @return Session's {@link SessionParams#installFlags}.
-         * @hide
          */
+        @Hide
         public int getInstallFlags() {
             try {
                 return mSession.getInstallFlags();
@@ -2864,7 +2858,7 @@ public class PackageInstaller {
     @SystemApi
     public static class InstallInfo {
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = { "INSTALL_LOCATION_" }, value = {
                 INSTALL_LOCATION_AUTO,
                 INSTALL_LOCATION_INTERNAL_ONLY,
@@ -2929,7 +2923,7 @@ public class PackageInstaller {
     public static class PackageParsingException extends Exception {
         private final int mErrorCode;
 
-        /** @hide */
+        @Hide
         public PackageParsingException(int errorCode, @Nullable String detailedMessage) {
             super(detailedMessage);
             mErrorCode = errorCode;
@@ -2945,7 +2939,7 @@ public class PackageInstaller {
      */
     public static class SessionParams implements Parcelable {
 
-        /** @hide */
+        @Hide
         public static final int MODE_INVALID = -1;
 
         /**
@@ -2970,17 +2964,17 @@ public class PackageInstaller {
          */
         public static final @NonNull Set<String> RESTRICTED_PERMISSIONS_ALL = new ArraySet<>();
 
-        /** @hide */
+        @Hide
         public static final int UID_UNKNOWN = -1;
 
         /**
          * This value is derived from the maximum file name length. No package above this limit
          * can ever be successfully installed on the device.
-         * @hide
          */
+        @Hide
         public static final int MAX_PACKAGE_NAME_LENGTH = 255;
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = {"USER_ACTION_"}, value = {
                 USER_ACTION_UNSPECIFIED,
                 USER_ACTION_REQUIRED,
@@ -3009,7 +3003,7 @@ public class PackageInstaller {
          */
         public static final int USER_ACTION_NOT_REQUIRED = 2;
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = {"PERMISSION_STATE_"}, value = {
                 PERMISSION_STATE_DEFAULT,
                 PERMISSION_STATE_GRANTED,
@@ -3041,96 +3035,131 @@ public class PackageInstaller {
          */
         public static final int PERMISSION_STATE_DENIED = 2;
 
-        /** @hide */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
         public int mode = MODE_INVALID;
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage
         public int installFlags = PackageManager.INSTALL_ALL_WHITELIST_RESTRICTED_PERMISSIONS;
-        /** @hide */
+
+        @Hide
         public int installLocation = PackageInfo.INSTALL_LOCATION_INTERNAL_ONLY;
-        /** @hide */
+
+        @Hide
         public @InstallReason int installReason = PackageManager.INSTALL_REASON_UNKNOWN;
+
         /**
-         * @hide
          *
          * This flag indicates which installation scenario best describes this session.  The system
          * may use this value when making decisions about how to handle the installation, such as
          * prioritizing system health or user experience.
          */
+        @Hide
         public @InstallScenario int installScenario = PackageManager.INSTALL_SCENARIO_DEFAULT;
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public long sizeBytes = -1;
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
         public String appPackageName;
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public Bitmap appIcon;
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
         public String appLabel;
-        /** @hide */
+
+        @Hide
         public long appIconLastModified = -1;
-        /** @hide */
+
+        @Hide
         public Uri originatingUri;
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public int originatingUid = UID_UNKNOWN;
-        /** @hide */
+
+        @Hide
         public Uri referrerUri;
-        /** @hide */
+
+        @Hide
         public String abiOverride;
-        /** @hide */
+
+        @Hide
         public String volumeUuid;
-        /** @hide */
+
+        @Hide
         public List<String> whitelistedRestrictedPermissions;
-        /** @hide */
+
+        @Hide
         public int autoRevokePermissionsMode = MODE_DEFAULT;
-        /** @hide */
+
+        @Hide
         public String installerPackageName;
-        /** @hide */
+
+        @Hide
         public boolean isMultiPackage;
-        /** @hide */
+
+        @Hide
         public int packageSource = PACKAGE_SOURCE_UNSPECIFIED;
-        /** @hide */
+
+        @Hide
         public boolean isStaged;
-        /** @hide */
+
+        @Hide
         public long requiredInstalledVersionCode = PackageManager.VERSION_CODE_HIGHEST;
-        /** @hide */
+
+        @Hide
         public DataLoaderParams dataLoaderParams;
-        /** @hide */
+
+        @Hide
         public int rollbackDataPolicy = PackageManager.ROLLBACK_DATA_POLICY_RESTORE;
-        /** @hide */
+
+        @Hide
         public long rollbackLifetimeMillis = 0;
-        /** @hide */
+
+        @Hide
         public int rollbackImpactLevel = PackageManager.ROLLBACK_USER_IMPACT_LOW;
-        /** @hide */
+
+        @Hide
         public boolean forceQueryableOverride;
-        /** @hide */
+
+        @Hide
         public int requireUserAction = USER_ACTION_UNSPECIFIED;
-        /** @hide */
+
+        @Hide
         public boolean applicationEnabledSettingPersistent = false;
-        /** @hide */
+
+        @Hide
         public int developmentInstallFlags = 0;
-        /** @hide */
+
+        @Hide
         public int unarchiveId = -1;
-        /** @hide */
+
+        @Hide
         public @Nullable String dexoptCompilerFilter = null;
-        /** @hide */
+
+        @Hide
         public boolean forceVerification;
-        /** @hide */
+
+        @Hide
         public boolean isAutoInstallDependenciesEnabled = true;
-        /** @hide */
+
+        @Hide
         @Nullable
         public PersistableBundle extensionParams;
 
         private final ArrayMap<String, Integer> mPermissionStates;
 
-        /** @hide */
+        @Hide
         public static final int MAX_URI_LENGTH = 2048;
-        /** @hide */
+
+        @Hide
         public static final int MAX_PERMISSION_STATES_SIZE = 16384;
 
         /**
@@ -3145,7 +3174,7 @@ public class PackageInstaller {
             mPermissionStates = new ArrayMap<>();
         }
 
-        /** @hide */
+        @Hide
         public SessionParams(Parcel source) {
             mode = source.readInt();
             installFlags = source.readInt();
@@ -3189,7 +3218,7 @@ public class PackageInstaller {
             extensionParams = source.readPersistableBundle();
         }
 
-        /** @hide */
+        @Hide
         public SessionParams copy() {
             SessionParams ret = new SessionParams(mode);
             ret.installFlags = installFlags;
@@ -3236,9 +3265,8 @@ public class PackageInstaller {
          * methods on {@link SessionInfo}.
          *
          * @return {@code true} if any hidden option is set.
-         *
-         * @hide
          */
+        @Hide
         public boolean areHiddenOptionsSet() {
             return (installFlags & (PackageManager.INSTALL_REQUEST_DOWNGRADE
                     | PackageManager.INSTALL_ALLOW_DOWNGRADE
@@ -3435,7 +3463,7 @@ public class PackageInstaller {
             return totalLength <= MAX_PERMISSION_STATES_SIZE;
         }
 
-        /** @hide */
+        @Hide
         public void setPermissionStates(Collection<String> grantPermissions,
                 Collection<String> denyPermissions) {
             Set<String> newPermissions = new HashSet<>(grantPermissions);
@@ -3631,14 +3659,13 @@ public class PackageInstaller {
          * the package installed on the device matches the given version code.
          * Use {@link * PackageManager#VERSION_CODE_HIGHEST} to allow
          * installation regardless of the currently installed package version.
-         *
-         * @hide
          */
+        @Hide
         public void setRequiredInstalledVersionCode(long versionCode) {
             requiredInstalledVersionCode = versionCode;
         }
 
-        /** @hide */
+        @Hide
         public void setInstallFlagsForcePermissionPrompt() {
             installFlags |= PackageManager.INSTALL_FORCE_PERMISSION_PROMPT;
         }
@@ -3767,7 +3794,7 @@ public class PackageInstaller {
             installFlags |= PackageManager.INSTALL_APEX;
         }
 
-        /** @hide */
+        @Hide
         public boolean getEnableRollback() {
             return (installFlags & PackageManager.INSTALL_ENABLE_ROLLBACK) != 0;
         }
@@ -3788,9 +3815,8 @@ public class PackageInstaller {
         }
 
         /**
-         *
-         * @hide
          */
+        @Hide
         public void setForceQueryable() {
             this.forceQueryableOverride = true;
         }
@@ -3923,18 +3949,18 @@ public class PackageInstaller {
             this.unarchiveId = unarchiveId;
         }
 
-        /** @hide */
+        @Hide
         public void setDexoptCompilerFilter(@Nullable String dexoptCompilerFilter) {
             this.dexoptCompilerFilter = dexoptCompilerFilter;
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         public ArrayMap<String, Integer> getPermissionStates() {
             return mPermissionStates;
         }
 
-        /** @hide */
+        @Hide
         @Nullable
         public String[] getLegacyGrantedRuntimePermissions() {
             if ((installFlags & PackageManager.INSTALL_GRANT_ALL_REQUESTED_PERMISSIONS) != 0) {
@@ -3955,8 +3981,8 @@ public class PackageInstaller {
 
         /**
          * Used by adb installations to force enable the verification for this install.
-         * @hide
          */
+        @Hide
         public void setForceVerification() {
             this.forceVerification = true;
         }
@@ -3995,7 +4021,7 @@ public class PackageInstaller {
             this.extensionParams = extensionParams;
         }
 
-        /** @hide */
+        @Hide
         public void dump(IndentingPrintWriter pw) {
             pw.printPair("mode", mode);
             pw.printHexPair("installFlags", installFlags);
@@ -4107,7 +4133,8 @@ public class PackageInstaller {
          * A session ID that does not exist or is invalid.
          */
         public static final int INVALID_ID = -1;
-        /** @hide */
+
+        @Hide
         private static final int[] NO_SESSIONS = {};
 
         /**
@@ -4180,130 +4207,157 @@ public class PackageInstaller {
             }
         }
 
-        /** @hide */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
         public int sessionId;
-        /** @hide */
+
+        @Hide
         public int userId;
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
         public String installerPackageName;
-        /** @hide */
+
+        @Hide
         public String installerAttributionTag;
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public String resolvedBaseCodePath;
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
         public float progress;
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public boolean sealed;
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
         public boolean active;
 
-        /** @hide */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
         public int mode;
-        /** @hide */
+
+        @Hide
         public @InstallReason int installReason;
-        /** @hide */
+
+        @Hide
         public @InstallScenario int installScenario;
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
         public long sizeBytes;
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
         public String appPackageName;
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
         public Bitmap appIcon;
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
         public CharSequence appLabel;
 
-        /** @hide */
+        @Hide
         public int installLocation;
-        /** @hide */
+
+        @Hide
         public Uri originatingUri;
-        /** @hide */
+
+        @Hide
         public int originatingUid;
-        /** @hide */
+
+        @Hide
         public Uri referrerUri;
-        /** @hide */
+
+        @Hide
         public String[] grantedRuntimePermissions;
-        /** @hide*/
+
+        @Hide
         public List<String> whitelistedRestrictedPermissions;
-        /** @hide*/
+
+        @Hide
         public int autoRevokePermissionsMode = MODE_DEFAULT;
-        /** @hide */
+
+        @Hide
         public int installFlags;
-        /** @hide */
+
+        @Hide
         public boolean isMultiPackage;
-        /** @hide */
+
+        @Hide
         public boolean isStaged;
-        /** @hide */
+
+        @Hide
         public boolean forceQueryable;
-        /** @hide */
+
+        @Hide
         public int parentSessionId = INVALID_ID;
-        /** @hide */
+
+        @Hide
         public int[] childSessionIds = NO_SESSIONS;
 
-        /** @hide */
+        @Hide
         public boolean isSessionApplied;
-        /** @hide */
+
+        @Hide
         public boolean isSessionReady;
-        /** @hide */
+
+        @Hide
         public boolean isSessionFailed;
         private int mSessionErrorCode;
         private String mSessionErrorMessage;
 
-        /** @hide */
+        @Hide
         public boolean isAutoInstallingDependenciesEnabled;
 
-        /** @hide */
+        @Hide
         public boolean isCommitted;
 
-        /** @hide */
+        @Hide
         public long createdMillis;
 
-        /** @hide */
+        @Hide
         public long updatedMillis;
 
-        /** @hide */
+        @Hide
         public int rollbackDataPolicy;
 
-        /** @hide */
+        @Hide
         public long rollbackLifetimeMillis;
 
-        /** @hide */
+        @Hide
         public int rollbackImpactLevel;
 
-        /** @hide */
+        @Hide
         public int requireUserAction;
 
-        /** @hide */
+        @Hide
         public int packageSource = PACKAGE_SOURCE_UNSPECIFIED;
 
-        /** @hide */
+        @Hide
         public int installerUid;
 
-        /** @hide */
+        @Hide
         public boolean isPreapprovalRequested;
 
-        /** @hide */
+        @Hide
         public boolean applicationEnabledSettingPersistent;
 
-        /** @hide */
+        @Hide
         public int pendingUserActionReason;
 
-        /** @hide */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public SessionInfo() {
         }
 
-        /** @hide */
+        @Hide
         public SessionInfo(Parcel source) {
             sessionId = source.readInt();
             userId = source.readInt();
@@ -4436,7 +4490,7 @@ public class PackageInstaller {
             return installReason;
         }
 
-        /** @hide */
+        @Hide
         @Deprecated
         public boolean isOpen() {
             return isActive();
@@ -4675,7 +4729,7 @@ public class PackageInstaller {
         }
 
 
-        /** @hide */
+        @Hide
         @Deprecated
         public @Nullable Intent getDetailsIntent() {
             return createDetailsIntent();
@@ -4715,8 +4769,8 @@ public class PackageInstaller {
 
         /**
          * Returns true if this session is marked as forceQueryable
-         * @hide
          */
+        @Hide
         public boolean isForceQueryable() {
             return forceQueryable;
         }
@@ -4820,7 +4874,7 @@ public class PackageInstaller {
             return mSessionErrorMessage;
         }
 
-        /** @hide */
+        @Hide
         public void setSessionErrorCode(int errorCode, String errorMessage) {
             mSessionErrorCode = errorCode;
             mSessionErrorMessage = errorMessage;
@@ -5035,9 +5089,7 @@ public class PackageInstaller {
         public static final int DEVELOPER_VERIFICATION_USER_ACTION_NEEDED_REASON_LITE_VERIFICATION =
                 3;
 
-        /**
-         * @hide
-         */
+        @Hide
         @IntDef(value = {
                 DEVELOPER_VERIFICATION_USER_ACTION_NEEDED_REASON_UNKNOWN,
                 DEVELOPER_VERIFICATION_USER_ACTION_NEEDED_REASON_NETWORK_UNAVAILABLE,
@@ -5155,8 +5207,8 @@ public class PackageInstaller {
          *   split APKs) related to the package to be installed.
          * @param packageName
          *   The package name of the app to be installed.
-         * @hide
          */
+        @Hide
         public PreapprovalDetails(
                 @Nullable Bitmap icon,
                 @NonNull CharSequence label,
@@ -5192,7 +5244,7 @@ public class PackageInstaller {
         @Override
         public int describeContents() { return 0; }
 
-        /** @hide */
+        @Hide
         /* package-private */ PreapprovalDetails(@NonNull Parcel in) {
             byte flg = in.readByte();
             final Bitmap icon = (flg & 0x1) == 0 ? null : Bitmap.CREATOR.createFromParcel(in);
@@ -5420,8 +5472,8 @@ public class PackageInstaller {
          *
          * @param allConstraintsSatisfied
          *   True if all constraints are satisfied.
-         * @hide
          */
+        @Hide
         @DataClass.Generated.Member
         public InstallConstraintsResult(
                 boolean allConstraintsSatisfied) {
@@ -5445,7 +5497,7 @@ public class PackageInstaller {
         @DataClass.Generated.Member
         public int describeContents() { return 0; }
 
-        /** @hide */
+        @Hide
         @SuppressWarnings({"unchecked", "RedundantCast"})
         @DataClass.Generated.Member
         /* package-private */ InstallConstraintsResult(@NonNull Parcel in) {
@@ -5627,9 +5679,8 @@ public class PackageInstaller {
 
         /**
          * Creates a new InstallConstraints.
-         *
-         * @hide
          */
+        @Hide
         @DataClass.Generated.Member
         public InstallConstraints(
                 boolean deviceIdleRequired,
@@ -5725,7 +5776,7 @@ public class PackageInstaller {
         @DataClass.Generated.Member
         public int describeContents() { return 0; }
 
-        /** @hide */
+        @Hide
         @SuppressWarnings({"unchecked", "RedundantCast"})
         @DataClass.Generated.Member
         /* package-private */ InstallConstraints(@NonNull Parcel in) {
@@ -5896,8 +5947,8 @@ public class PackageInstaller {
          * @param userActionIntent     Optional intent to start a follow up action required to
          *                             facilitate the unarchival flow
          *                             (e.g,. user needs to log in).
-         * @hide
          */
+        @Hide
         private UnarchivalState(
                 int unarchiveId,
                 @UnarchivalStatus int status,
@@ -5914,18 +5965,16 @@ public class PackageInstaller {
         /**
          * The ID provided by the system as part of the intent.action.UNARCHIVE broadcast with
          * EXTRA_UNARCHIVE_ID.
-         *
-         * @hide
          */
+        @Hide
         int getUnarchiveId() {
             return mUnarchiveId;
         }
 
         /**
          * Used for the system to provide the user with necessary follow-up steps or errors.
-         *
-         * @hide
          */
+        @Hide
         @UnarchivalStatus int getStatus() {
             return mStatus;
         }
@@ -5933,9 +5982,8 @@ public class PackageInstaller {
         /**
          * If the error is UNARCHIVAL_ERROR_INSUFFICIENT_STORAGE this field should be set to specify
          * how many additional bytes of storage are required to unarchive the app.
-         *
-         * @hide
          */
+        @Hide
         long getRequiredStorageBytes() {
             return mRequiredStorageBytes;
         }
@@ -5943,9 +5991,8 @@ public class PackageInstaller {
         /**
          * Optional intent to start a follow up action required to facilitate the unarchival flow
          * (e.g. user needs to log in).
-         *
-         * @hide
          */
+        @Hide
         @Nullable PendingIntent getUserActionIntent() {
             return mUserActionIntent;
         }
