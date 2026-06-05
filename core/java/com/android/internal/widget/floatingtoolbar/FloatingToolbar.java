@@ -19,6 +19,7 @@ package com.android.internal.widget.floatingtoolbar;
 import android.annotation.Nullable;
 import android.content.Context;
 import android.graphics.Rect;
+import android.os.LocaleList;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -228,6 +229,20 @@ public final class FloatingToolbar {
     public void setOutsideTouchable(
             boolean outsideTouchable, @Nullable PopupWindow.OnDismissListener onDismiss) {
         mPopup.setOutsideTouchable(outsideTouchable, onDismiss);
+    }
+
+    /**
+     * Sets the selected text range.
+     */
+    public void selectText(CharSequence text, int start, int end, LocaleList locales) {
+        mPopup.selectText(text, start, end, locales);
+    }
+
+    /**
+     * Clears the selected text range.
+     */
+    public void clearTextSelection() {
+        mPopup.clearTextSelection();
     }
 
     private void doShow() {
