@@ -258,3 +258,10 @@ flag {
     description: "Enables device filtering for HID APIs"
     bug: "487975305"
 }
+
+flag {
+    name: "enable_hid_api_input_reports"
+    namespace: "input"
+    description: "Enables the HID input report API"
+    bug: "516471282"
+}
