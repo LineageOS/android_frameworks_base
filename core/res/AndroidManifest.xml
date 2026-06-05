@@ -3782,26 +3782,28 @@
     <permission android:name="android.permission.START_TASKS_FROM_RECENTS"
         android:protectionLevel="signature|privileged|recents" />
 
-    <!-- @SystemApi @hide Allows an application to call APIs that allow it to do interactions
-         across the users on the device, using singleton services and
-         user-targeted broadcasts.  This permission is not available to
-         third party applications. -->
+    <!-- @SystemApi @hide Allows an application a limited ability to interact across users on the
+         device, for example sending user-targeted broadcasts. Usually this permission only allows
+         an app to interact with other instances of the same app on other users.
+         INTERACT_ACROSS_USERS_FULL or INTERACT_ACROSS_USERS_SINGLETON permission is needed to
+         interact directly with other apps on other users. -->
     <permission android:name="android.permission.INTERACT_ACROSS_USERS"
         android:protectionLevel="signature|privileged|development|role"
         android:permissionFlags="allowedInPrivateComputeCore" />
 
-    <!-- @SystemApi Fuller form of {@link android.Manifest.permission#INTERACT_ACROSS_USERS}
-         that removes restrictions on where broadcasts can be sent and allows other
-         types of interactions
-         @hide -->
+    <!-- @SystemApi @hide Allows an application to interact with other apps on other users on the
+         device, for example sending user-targeted broadcasts or creating exported singleUser
+         components. Also guards some sensitive user management operations such as setting user
+         admin status. -->
     <permission android:name="android.permission.INTERACT_ACROSS_USERS_FULL"
         android:protectionLevel="signature|installer|module|role" />
     <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
-    <!-- @SystemApi @hide Similar to {@link android.Manifest.permission#INTERACT_ACROSS_USERS_FULL}
-         but restricted to singleUser processes which contain only singleUser or systemUserOnly
-         components.
-         <p>Protection level: signature or privileged
+    <!-- @SystemApi @hide Allows an application to interact with other apps on other users on the
+         device, for example sending user-targeted broadcasts or creating exported singleUser
+         components. Unlike {@link android.Manifest.permission#INTERACT_ACROSS_USERS_FULL}, this
+         permission is available to privileged apps, but it is restricted to singleUser processes
+         which contain only singleUser or systemUserOnly components.
          @FlaggedApi(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE) -->
     <permission android:name="android.permission.INTERACT_ACROSS_USERS_SINGLETON"
         android:protectionLevel="signature|privileged"/>
