@@ -20,6 +20,8 @@ package com.android.internal.widget;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
+import android.annotation.DrawableRes;
+import android.annotation.Nullable;
 import android.app.ActionBar;
 import android.content.Context;
 import android.content.res.TypedArray;
@@ -88,6 +90,7 @@ public class ToolbarWidgetWrapper implements DecorToolbar {
     private int mNavigationMode = ActionBar.NAVIGATION_MODE_STANDARD;
     private int mDefaultNavigationContentDescription = 0;
     private Drawable mDefaultNavigationIcon;
+    @DrawableRes private int mDefaultNavigationIconResId;
 
     public ToolbarWidgetWrapper(Toolbar toolbar, boolean style) {
         this(toolbar, style, R.string.action_bar_up_description);
@@ -103,7 +106,7 @@ public class ToolbarWidgetWrapper implements DecorToolbar {
         mNavIcon = mToolbar.getNavigationIcon();
         final TypedArray a = toolbar.getContext().obtainStyledAttributes(null,
                 R.styleable.ActionBar, R.attr.actionBarStyle, 0);
-        mDefaultNavigationIcon = a.getDrawable(R.styleable.ActionBar_homeAsUpIndicator);
+        mDefaultNavigationIconResId = a.getResourceId(R.styleable.ActionBar_homeAsUpIndicator, 0);
         if (style) {
             final CharSequence title = a.getText(R.styleable.ActionBar_title);
             if (!TextUtils.isEmpty(title)) {
@@ -119,9 +122,6 @@ public class ToolbarWidgetWrapper implements DecorToolbar {
             mIconResId = a.getResourceId(R.styleable.ActionBar_icon, 0);
             if (mLogoResId != 0 || mIconResId != 0) {
                 updateToolbarLogo();
-            }
-            if (mNavIcon == null && mDefaultNavigationIcon != null) {
-                setNavigationIcon(mDefaultNavigationIcon);
             }
             setDisplayOptions(a.getInt(R.styleable.ActionBar_displayOptions, 0));
 
@@ -647,15 +647,24 @@ public class ToolbarWidgetWrapper implements DecorToolbar {
 
     @Override
     public void setDefaultNavigationIcon(Drawable defaultNavigationIcon) {
-        if (mDefaultNavigationIcon != defaultNavigationIcon) {
+        if (mDefaultNavigationIcon != defaultNavigationIcon || mDefaultNavigationIconResId != 0) {
             mDefaultNavigationIcon = defaultNavigationIcon;
+            mDefaultNavigationIconResId = 0;
             updateNavigationIcon();
         }
     }
 
+    @Nullable
+    private Drawable getDefaultNavigationIcon() {
+        if (mDefaultNavigationIcon == null && mDefaultNavigationIconResId != 0) {
+            mDefaultNavigationIcon = mToolbar.getContext().getDrawable(mDefaultNavigationIconResId);
+        }
+        return mDefaultNavigationIcon;
+    }
+
     private void updateNavigationIcon() {
         if ((mDisplayOpts & ActionBar.DISPLAY_HOME_AS_UP) != 0) {
-            mToolbar.setNavigationIcon(mNavIcon != null ? mNavIcon : mDefaultNavigationIcon);
+            mToolbar.setNavigationIcon(mNavIcon != null ? mNavIcon : getDefaultNavigationIcon());
         } else {
             mToolbar.setNavigationIcon(null);
         }
