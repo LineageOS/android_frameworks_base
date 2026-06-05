@@ -18,6 +18,7 @@ package android.service.autofill;
 
 import static android.view.autofill.Helper.sDebug;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.assist.AssistStructure;
@@ -91,9 +92,8 @@ public final class FillContext implements Parcelable {
      * @param ids The ids of the node to find.
      *
      * @return The nodes indexed in the same way as the ids.
-     *
-     * @hide
      */
+    @Hide
     @NonNull public ViewNode[] findViewNodesByAutofillIds(@NonNull AutofillId[] ids) {
         final ArrayDeque<ViewNode> nodesToProcess = new ArrayDeque<>();
         final ViewNode[] foundNodes = new AssistStructure.ViewNode[ids.length];
@@ -181,8 +181,8 @@ public final class FillContext implements Parcelable {
      *   The screen content.
      * @param focusedId
      *   The AutofillId of the view that triggered autofill.
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public FillContext(
             int requestId,

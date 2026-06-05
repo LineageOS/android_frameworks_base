@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -30,11 +31,10 @@ import com.android.internal.util.DataClass;
  * For example, focus dispatched events would normally only go to the focused window on the
  * targeted display, but an {@code InputMonitor} will also receive a copy of that event if they're
  * registered to monitor that type of event on the targeted display.
- *
- * @hide
  * @deprecated See {@link android.hardware.input.InputManager#monitorGestureInput(String, int)}
  *             for more details.
  */
+@Hide
 @DataClass(genToString = true)
 @Deprecated
 public final class InputMonitor implements Parcelable {
@@ -157,7 +157,7 @@ public final class InputMonitor implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ InputMonitor(@NonNull Parcel in) {

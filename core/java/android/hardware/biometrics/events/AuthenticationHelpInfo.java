@@ -16,6 +16,7 @@
 
 package android.hardware.biometrics.events;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.biometrics.BiometricRequestConstants;
@@ -27,8 +28,8 @@ import com.android.internal.util.DataClass;
 
 /**
  * Information related to a recoverable error encountered during biometric authentication.
- * @hide
  */
+@Hide
 @DataClass(
         genParcelable = true,
         genAidl = true,
@@ -175,7 +176,7 @@ public final class AuthenticationHelpInfo implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ AuthenticationHelpInfo(@NonNull Parcel in) {

@@ -16,6 +16,7 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Parcel;
@@ -30,8 +31,8 @@ import java.lang.annotation.RetentionPolicy;
  * Data object for the request Task properties.
  *
  * Note: this should only include properties that are not depending on the applying order.
- * @hide
  */
+@Hide
 @DataClass(genEqualsHashCode = true, genParcelable = true, genToString = true,
         genConstructor = false, genBuilder = false, genSetters = false, genConstDefs = false)
 public final class TaskPropertiesRequest implements Parcelable {
@@ -619,7 +620,7 @@ public final class TaskPropertiesRequest implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ TaskPropertiesRequest(@NonNull Parcel in) {

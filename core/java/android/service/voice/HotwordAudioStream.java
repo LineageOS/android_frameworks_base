@@ -16,6 +16,7 @@
 
 package android.service.voice;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -140,8 +141,8 @@ public final class HotwordAudioStream implements Parcelable {
 
     /**
      * Provides an instance of {@link Builder} with state corresponding to this instance.
-     * @hide
      */
+    @Hide
     public Builder buildUpon() {
         return new Builder(mAudioFormat, mAudioStreamParcelFileDescriptor)
             .setTimestamp(mTimestamp)
@@ -357,7 +358,7 @@ public final class HotwordAudioStream implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ HotwordAudioStream(@NonNull Parcel in) {

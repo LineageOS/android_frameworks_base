@@ -21,6 +21,7 @@ import static java.util.Collections.emptyMap;
 import static java.util.Collections.emptySet;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -109,9 +110,8 @@ import java.util.UUID;
 /**
  * Extensions to {@link PackageImpl} including fields/state contained in the system server
  * and not exposed to the core SDK.
- *
- * @hide
  */
+@Hide
 public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
         AndroidPackageHidden, ParsingPackage, ParsingPackageHidden, Parcelable {
 

@@ -16,6 +16,7 @@
 
 package android.view.translation;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -64,12 +65,12 @@ public final class TranslationCapability implements Parcelable {
      * was dropped.</p>
      */
     public static final @ModelState int STATE_NOT_AVAILABLE = 4;
+
     /**
      * The translation between the source and target specs were removed from the system, but is
      * still available to be downloaded again.
-     *
-     * @hide
      */
+    @Hide
     public static final @ModelState int STATE_REMOVED_AND_AVAILABLE = 1000;
 
     /**
@@ -137,7 +138,7 @@ public final class TranslationCapability implements Parcelable {
     //@formatter:off
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "STATE_", value = {
         STATE_AVAILABLE_TO_DOWNLOAD,
         STATE_DOWNLOADING,
@@ -149,7 +150,7 @@ public final class TranslationCapability implements Parcelable {
     @DataClass.Generated.Member
     public @interface ModelState {}
 
-    /** @hide */
+    @Hide
     @DataClass.Generated.Member
     public static String modelStateToString(@ModelState int value) {
         switch (value) {
@@ -247,7 +248,7 @@ public final class TranslationCapability implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ TranslationCapability(@NonNull android.os.Parcel in) {

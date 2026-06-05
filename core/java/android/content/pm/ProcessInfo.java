@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -28,8 +29,8 @@ import com.android.internal.util.Parcelling;
 /**
  * Information about a process an app may run.  This corresponds to information collected from the
  * AndroidManifest.xml's &lt;permission-group&gt; tags.
- * @hide
  */
+@Hide
 @DataClass(genGetters = true, genSetters = false, genParcelable = true, genAidl = false,
         genBuilder = false)
 public class ProcessInfo implements Parcelable {
@@ -169,7 +170,7 @@ public class ProcessInfo implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     protected ProcessInfo(@NonNull Parcel in) {

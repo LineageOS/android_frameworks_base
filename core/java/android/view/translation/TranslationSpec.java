@@ -16,6 +16,7 @@
 
 package android.view.translation;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.icu.util.ULocale;
 import android.os.Parcel;
@@ -38,7 +39,7 @@ public final class TranslationSpec implements Parcelable {
     /** Data format for translation is text. */
     public static final int DATA_FORMAT_TEXT = 1;
 
-    /** @hide */
+    @Hide
     @android.annotation.IntDef(prefix = "DATA_FORMAT_", value = {
             DATA_FORMAT_TEXT
     })
@@ -185,7 +186,7 @@ public final class TranslationSpec implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ TranslationSpec(@NonNull Parcel in) {

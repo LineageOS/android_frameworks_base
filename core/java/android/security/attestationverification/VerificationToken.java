@@ -16,6 +16,7 @@
 
 package android.security.attestationverification;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Binder;
 import android.os.Bundle;
@@ -37,30 +38,29 @@ import java.util.function.BiConsumer;
  *
  * Tokens are only valid within the same UID (which means within a single app unless the deprecated
  * android:sharedUserId manifest value is used).
- *
- * @hide
  * @see Bundle#putParcelable(String, Parcelable)
  */
+@Hide
 public final class VerificationToken implements Parcelable {
 
     /**
      * The attestation profile which was used to perform the verification.
-     * @hide
      */
+    @Hide
     @NonNull
     private final AttestationProfile mAttestationProfile;
 
     /**
      * The local binding type of the local binding data used to perform the verification.
-     * @hide
      */
+    @Hide
     @LocalBindingType
     private final int mLocalBindingType;
 
     /**
      * The requirements used to perform the verification.
-     * @hide
      */
+    @Hide
     @NonNull
     private final Bundle mRequirements;
 
@@ -73,9 +73,8 @@ public final class VerificationToken implements Parcelable {
      * will return this value.
      *
      * If the token is valid, this value is returned directly by {#verifyToken}.
-     *
-     * @hide
      */
+    @Hide
     @VerificationResultFlags
     private final int mVerificationResult;
 
@@ -91,9 +90,8 @@ public final class VerificationToken implements Parcelable {
      * rest of the token. The hash is created using a secret key known only to the system server.
      * When verifying the token, the system re-hashes the token and verifies the generated HMAC is
      * the same.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     private final byte[] mHmac;
 
@@ -102,9 +100,8 @@ public final class VerificationToken implements Parcelable {
      * returned by {@link Binder#getCallingUid()}. Calls to {@code verifyToken} will fail if the UID
      * of calling process does not match this value. This ensures that tokens cannot be shared
      * between UIDs.
-     *
-     * @hide
      */
+    @Hide
     private int mUid;
 
 
@@ -137,27 +134,24 @@ public final class VerificationToken implements Parcelable {
 
     /**
      * The attestation profile which was used to perform the verification.
-     *
-     * @hide
      */
+    @Hide
     public @NonNull AttestationProfile getAttestationProfile() {
         return mAttestationProfile;
     }
 
     /**
      * The local binding type of the local binding data used to perform the verification.
-     *
-     * @hide
      */
+    @Hide
     public @LocalBindingType int getLocalBindingType() {
         return mLocalBindingType;
     }
 
     /**
      * The requirements used to perform the verification.
-     *
-     * @hide
      */
+    @Hide
     public @NonNull Bundle getRequirements() {
         return mRequirements;
     }
@@ -171,9 +165,8 @@ public final class VerificationToken implements Parcelable {
      * will return this value.
      *
      * If the token is valid, this value is returned directly by {#verifyToken}.
-     *
-     * @hide
      */
+    @Hide
     public @VerificationResultFlags int getVerificationResult() {
         return mVerificationResult;
     }
@@ -190,9 +183,8 @@ public final class VerificationToken implements Parcelable {
      * rest of the token. The hash is created using a secret key known only to the system server.
      * When verifying the token, the system re-hashes the token and verifies the generated HMAC is
      * the same.
-     *
-     * @hide
      */
+    @Hide
     public @NonNull byte[] getHmac() {
         return mHmac;
     }
@@ -223,7 +215,7 @@ public final class VerificationToken implements Parcelable {
     @Override
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     VerificationToken(@NonNull android.os.Parcel in) {
         // You can override field unparcelling by defining methods like:
@@ -272,8 +264,8 @@ public final class VerificationToken implements Parcelable {
 
     /**
      * A builder for {@link VerificationToken}
-     * @hide
      */
+    @Hide
     @SuppressWarnings("WeakerAccess")
     public static final class Builder {
 
@@ -341,9 +333,8 @@ public final class VerificationToken implements Parcelable {
 
         /**
          * The attestation profile which was used to perform the verification.
-         *
-         * @hide
          */
+        @Hide
         public @NonNull Builder setAttestationProfile(@NonNull AttestationProfile value) {
             checkNotUsed();
             mBuilderFieldsSet |= 0x1;
@@ -353,9 +344,8 @@ public final class VerificationToken implements Parcelable {
 
         /**
          * The local binding type of the local binding data used to perform the verification.
-         *
-         * @hide
          */
+        @Hide
         public @NonNull Builder setLocalBindingType(@LocalBindingType int value) {
             checkNotUsed();
             mBuilderFieldsSet |= 0x2;
@@ -365,9 +355,8 @@ public final class VerificationToken implements Parcelable {
 
         /**
          * The requirements used to perform the verification.
-         *
-         * @hide
          */
+        @Hide
         public @NonNull Builder setRequirements(@NonNull Bundle value) {
             checkNotUsed();
             mBuilderFieldsSet |= 0x4;
@@ -384,9 +373,8 @@ public final class VerificationToken implements Parcelable {
          * VerificationToken, Duration)} to verify a valid token and it will return this value.
          *
          * If the token is valid, this value is returned directly by {#verifyToken}.
-         *
-         * @hide
          */
+        @Hide
         public @NonNull Builder setVerificationResult(@VerificationResultFlags int value) {
             checkNotUsed();
             mBuilderFieldsSet |= 0x8;
@@ -409,9 +397,8 @@ public final class VerificationToken implements Parcelable {
          * the rest of the token. The hash is created using a secret key known only to the system
          * server. When verifying the token, the system re-hashes the token and verifies the
          * generated HMAC is the same.
-         *
-         * @hide
          */
+        @Hide
         public @NonNull Builder setHmac(@NonNull byte... value) {
             checkNotUsed();
             mBuilderFieldsSet |= 0x20;

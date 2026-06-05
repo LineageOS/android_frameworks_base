@@ -18,6 +18,7 @@ package com.android.internal.pm.pkg.component;
 
 import static com.android.internal.pm.parsing.pkg.PackageImpl.sForInternedString;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -29,7 +30,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.DataClass;
 import com.android.internal.util.Parcelling.BuiltIn.ForInternedString;
 
-/** @hide **/
+@Hide
 @DataClass(genSetters = true, genGetters = true, genParcelable = false, genBuilder = false)
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public class ParsedServiceImpl extends ParsedMainComponentImpl implements ParsedService,

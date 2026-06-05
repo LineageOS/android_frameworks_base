@@ -16,6 +16,7 @@
 
 package android.service.autofill;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.view.autofill.AutofillValue;
@@ -45,8 +46,8 @@ public final class Field {
      * such as passwords).
      *
      * @see Dataset.DatasetFieldFilter
-     * @hide
      */
+    @Hide
     private @Nullable Dataset.DatasetFieldFilter mFilter;
 
     /**
@@ -81,8 +82,8 @@ public final class Field {
      * such as passwords).
      *
      * @see Dataset.DatasetFieldFilter
-     * @hide
      */
+    @Hide
     public @Nullable Dataset.DatasetFieldFilter getDatasetFieldFilter() {
         return mFilter;
     }

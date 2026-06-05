@@ -20,6 +20,7 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
 import static android.app.WindowConfiguration.WindowingMode;
 import static android.view.Display.DEFAULT_DISPLAY;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -58,9 +59,8 @@ public final class TaskCreationParams implements Parcelable {
      *  - The requested parent window doesn't exist.
      *  - The requested parent window is not a valid Task or TaskDisplayArea.
      *  - The requested parent window is not in the {@link #getDisplayId()}.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     private WindowContainerToken mParentContainer = null;
 
@@ -80,9 +80,8 @@ public final class TaskCreationParams implements Parcelable {
      * Note: the visibility barrier itself is not opaque because it doesn't contain any
      * content. As a result, if it is above all other opaque siblings, the parent container
      * will not be opaque either because there is no more visible opaque contents in it.
-     *
-     * @hide
      */
+    @Hide
     private boolean mVisibilityBarrier = false;
 
     /**
@@ -96,15 +95,14 @@ public final class TaskCreationParams implements Parcelable {
      * Whether the Task goes to the top or bottom of the parent.
      * When {@code true}, the child goes to the top of parent; otherwise it goes to
      * the bottom.
-     *
-     * @hide
      */
+    @Hide
     private boolean mOnTop = false;
 
     /**
      * The initial {@link TaskPropertiesRequest}.
-     * @hide
      */
+    @Hide
     @NonNull
     private TaskPropertiesRequest mTaskPropertiesRequest = new TaskPropertiesRequest();
 
@@ -113,9 +111,8 @@ public final class TaskCreationParams implements Parcelable {
     // Suppress setter generation for mLaunchCookie that is not supposed to come from user input.
     // @DataClass.Suppress("setLaunchCookie")
     static abstract class BaseBuilder {
-        /**
-         * @hide
-         */
+
+        @Hide
         abstract Builder setLaunchCookie(@NonNull IBinder value);
     }
 
@@ -187,9 +184,8 @@ public final class TaskCreationParams implements Parcelable {
      *  - The requested parent window doesn't exist.
      *  - The requested parent window is not a valid Task or TaskDisplayArea.
      *  - The requested parent window is not in the {@link #getDisplayId()}.
-     *
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public @Nullable WindowContainerToken getParentContainer() {
         return mParentContainer;
@@ -215,9 +211,8 @@ public final class TaskCreationParams implements Parcelable {
      * Note: the visibility barrier itself is not opaque because it doesn't contain any
      * content. As a result, if it is above all other opaque siblings, the parent container
      * will not be opaque either because there is no more visible opaque contents in it.
-     *
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public boolean isVisibilityBarrier() {
         return mVisibilityBarrier;
@@ -236,9 +231,8 @@ public final class TaskCreationParams implements Parcelable {
      * Whether the Task goes to the top or bottom of the parent.
      * When {@code true}, the child goes to the top of parent; otherwise it goes to
      * the bottom.
-     *
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public boolean isOnTop() {
         return mOnTop;
@@ -246,9 +240,8 @@ public final class TaskCreationParams implements Parcelable {
 
     /**
      * The initial {@link TaskPropertiesRequest}.
-     *
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public @NonNull TaskPropertiesRequest getTaskPropertiesRequest() {
         return mTaskPropertiesRequest;
@@ -337,7 +330,7 @@ public final class TaskCreationParams implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ TaskCreationParams(@NonNull Parcel in) {
@@ -438,9 +431,8 @@ public final class TaskCreationParams implements Parcelable {
          *  - The requested parent window doesn't exist.
          *  - The requested parent window is not a valid Task or TaskDisplayArea.
          *  - The requested parent window is not in the {@link #getDisplayId()}.
-         *
-         * @hide
          */
+        @Hide
         @DataClass.Generated.Member
         public @NonNull Builder setParentContainer(@NonNull WindowContainerToken value) {
             checkNotUsed();
@@ -472,9 +464,8 @@ public final class TaskCreationParams implements Parcelable {
          * Note: the visibility barrier itself is not opaque because it doesn't contain any
          * content. As a result, if it is above all other opaque siblings, the parent container
          * will not be opaque either because there is no more visible opaque contents in it.
-         *
-         * @hide
          */
+        @Hide
         @DataClass.Generated.Member
         public @NonNull Builder setVisibilityBarrier(boolean value) {
             checkNotUsed();
@@ -500,9 +491,8 @@ public final class TaskCreationParams implements Parcelable {
          * Whether the Task goes to the top or bottom of the parent.
          * When {@code true}, the child goes to the top of parent; otherwise it goes to
          * the bottom.
-         *
-         * @hide
          */
+        @Hide
         @DataClass.Generated.Member
         public @NonNull Builder setOnTop(boolean value) {
             checkNotUsed();
@@ -513,9 +503,8 @@ public final class TaskCreationParams implements Parcelable {
 
         /**
          * The initial {@link TaskPropertiesRequest}.
-         *
-         * @hide
          */
+        @Hide
         @DataClass.Generated.Member
         public @NonNull Builder setTaskPropertiesRequest(@NonNull TaskPropertiesRequest value) {
             checkNotUsed();

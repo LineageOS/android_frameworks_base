@@ -19,6 +19,7 @@ package android.hardware.face;
 
 import static android.os.PowerManager.WAKE_REASON_UNKNOWN;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -33,9 +34,8 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Additional options when requesting Face authentication or detection.
- *
- * @hide
  */
+@Hide
 @DataClass(
         genParcelable = true,
         genAidl = true,
@@ -417,7 +417,7 @@ public class FaceAuthenticateOptions implements AuthenticateOptions, Parcelable 
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     protected FaceAuthenticateOptions(@NonNull android.os.Parcel in) {

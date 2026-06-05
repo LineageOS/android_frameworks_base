@@ -16,6 +16,7 @@
 
 package android.view.translation;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Bundle;
@@ -147,7 +148,7 @@ public final class TranslationResponseValue implements Parcelable {
     //@formatter:off
 
 
-    /** @hide */
+    @Hide
     @android.annotation.IntDef(prefix = "STATUS_", value = {
         STATUS_SUCCESS,
         STATUS_ERROR
@@ -156,7 +157,7 @@ public final class TranslationResponseValue implements Parcelable {
     @DataClass.Generated.Member
     public @interface Status {}
 
-    /** @hide */
+    @Hide
     @DataClass.Generated.Member
     public static String statusToString(@Status int value) {
         switch (value) {
@@ -300,7 +301,7 @@ public final class TranslationResponseValue implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ TranslationResponseValue(@NonNull Parcel in) {

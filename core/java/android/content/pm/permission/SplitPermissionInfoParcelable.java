@@ -16,6 +16,7 @@
 
 package android.content.pm.permission;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -30,8 +31,8 @@ import java.util.Objects;
 
 /**
  * Parcelable version of {@link android.permission.PermissionManager.SplitPermissionInfo}
- * @hide
  */
+@Hide
 @DataClass(genEqualsHashCode = true)
 public class SplitPermissionInfoParcelable implements Parcelable {
 
@@ -215,7 +216,7 @@ public class SplitPermissionInfoParcelable implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     protected SplitPermissionInfoParcelable(@NonNull Parcel in) {

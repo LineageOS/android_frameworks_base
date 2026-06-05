@@ -16,6 +16,7 @@
 
 package android.content.pm.verify.domain;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.content.Intent;
@@ -80,8 +81,8 @@ public final class DomainVerificationRequest implements Parcelable {
      *   The package names of the apps that need to be verified. The receiver should call {@link
      *   DomainVerificationManager#getDomainVerificationInfo(String)} with each of these values to get
      *   the actual set of domains that need to be acted on.
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public DomainVerificationRequest(
             @NonNull Set<String> packageNames) {
@@ -153,7 +154,7 @@ public final class DomainVerificationRequest implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ DomainVerificationRequest(@NonNull Parcel in) {

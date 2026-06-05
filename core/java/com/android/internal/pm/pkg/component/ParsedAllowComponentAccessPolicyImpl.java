@@ -15,6 +15,7 @@
  */
 package com.android.internal.pm.pkg.component;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.pm.SignedPackage;
 import android.content.pm.SignedPackageParcel;
@@ -30,10 +31,9 @@ import java.util.Objects;
  * Represents the set of rules, declared in an application's manifest via the
  * {@code <allow-component-access>} tag, that defines which other applications (and their
  * components) the application is permitted to associate with.
- *
- * @hide
  * @see R.styleable#AndroidManifestAllowComponentAccess
  */
+@Hide
 @DataClass(genSetters = true)
 public final class ParsedAllowComponentAccessPolicyImpl implements ParsedAllowComponentAccessPolicy,
         Parcelable {

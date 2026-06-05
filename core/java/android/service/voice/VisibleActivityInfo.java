@@ -16,6 +16,7 @@
 
 package android.service.voice;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -45,16 +46,14 @@ public final class VisibleActivityInfo implements Parcelable {
 
     /**
      * Indicates that it is a new visible activity.
-     *
-     * @hide
      */
+    @Hide
     public static final int TYPE_ACTIVITY_ADDED = 1;
 
     /**
      * Indicates that it has become a invisible activity.
-     *
-     * @hide
      */
+    @Hide
     public static final int TYPE_ACTIVITY_REMOVED = 2;
 
     /**
@@ -157,7 +156,7 @@ public final class VisibleActivityInfo implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ VisibleActivityInfo(@NonNull Parcel in) {

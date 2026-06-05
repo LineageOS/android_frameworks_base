@@ -16,6 +16,7 @@
 
 package com.android.internal.pm.pkg.component;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -28,9 +29,8 @@ import java.util.Set;
 /**
  * A {@link android.R.styleable#AndroidManifestUsesPermission
  * &lt;uses-permission&gt;} tag parsed from the manifest.
- *
- * @hide
  */
+@Hide
 @DataClass(genGetters = true, genSetters = true, genBuilder = false, genParcelable = true,
         genAidl = false)
 public class ParsedUsesPermissionImpl implements ParsedUsesPermission, Parcelable {
@@ -205,7 +205,7 @@ public class ParsedUsesPermissionImpl implements ParsedUsesPermission, Parcelabl
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     protected ParsedUsesPermissionImpl(@NonNull Parcel in) {

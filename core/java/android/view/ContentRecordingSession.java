@@ -18,6 +18,7 @@ package android.view;
 
 import static android.view.Display.INVALID_DISPLAY;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -33,9 +34,8 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Description of a content recording session.
- *
- * @hide
  */
+@Hide
 @DataClass(
         genConstructor = false,
         genToString = true,
@@ -598,7 +598,7 @@ public final class ContentRecordingSession implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ ContentRecordingSession(@NonNull Parcel in) {

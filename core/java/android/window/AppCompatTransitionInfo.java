@@ -16,6 +16,7 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.Rect;
 import android.os.Parcelable;
@@ -24,9 +25,8 @@ import com.android.internal.util.DataClass;
 
 /**
  * Encapsulate all the information useful to AppCompat in an Activity transition.
- *
- * @hide
  */
+@Hide
 @DataClass(genConstructor = true, genGetters = true, genEqualsHashCode = true,
         genParcelable = true, genToString = true)
 public class AppCompatTransitionInfo implements Parcelable {
@@ -128,7 +128,7 @@ public class AppCompatTransitionInfo implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     protected AppCompatTransitionInfo(@NonNull android.os.Parcel in) {

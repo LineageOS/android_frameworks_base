@@ -17,6 +17,7 @@
 package android.service.voice;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 import android.os.Parcelable;
@@ -57,7 +58,7 @@ public final class HotwordRejectedResult implements Parcelable {
     @FlaggedApi(Flags.FLAG_ALLOW_HOTWORD_BUMP_EGRESS)
     public static final int CONFIDENCE_LEVEL_VERY_HIGH = 4;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"CONFIDENCE_LEVEL_"}, value = {
             CONFIDENCE_LEVEL_NONE,
             CONFIDENCE_LEVEL_LOW,
@@ -91,7 +92,7 @@ public final class HotwordRejectedResult implements Parcelable {
     //@formatter:off
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "CONFIDENCE_LEVEL_", value = {
         CONFIDENCE_LEVEL_NONE,
         CONFIDENCE_LEVEL_LOW,
@@ -103,7 +104,7 @@ public final class HotwordRejectedResult implements Parcelable {
     @DataClass.Generated.Member
     public @interface ConfidenceLevel {}
 
-    /** @hide */
+    @Hide
     @DataClass.Generated.Member
     public static String confidenceLevelToString(@ConfidenceLevel int value) {
         switch (value) {
@@ -190,7 +191,7 @@ public final class HotwordRejectedResult implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ HotwordRejectedResult(@android.annotation.NonNull android.os.Parcel in) {

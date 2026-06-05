@@ -19,6 +19,7 @@ package android.security.attestationverification;
 import static android.security.attestationverification.AttestationVerificationManager.PROFILE_APP_DEFINED;
 import static android.security.attestationverification.AttestationVerificationManager.PROFILE_UNKNOWN;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcelable;
@@ -35,10 +36,9 @@ import com.android.internal.util.DataClass;
  * <p>This class is immutable and thread-safe. When checking this profile against an expected
  * profile, it is recommended to construct the expected profile and compare them with {@code
  * equals()}.
- *
- * @hide
  * @see AttestationVerificationManager
  */
+@Hide
 @DataClass(
         genConstructor = false,
         genEqualsHashCode = true
@@ -246,7 +246,7 @@ public final class AttestationProfile implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ AttestationProfile(@NonNull android.os.Parcel in) {

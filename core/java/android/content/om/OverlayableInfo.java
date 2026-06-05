@@ -16,6 +16,7 @@
 
 package android.content.om;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
@@ -25,9 +26,8 @@ import java.util.Objects;
 
 /**
  * Immutable info on an overlayable defined inside a target package.
- *
- * @hide
  */
+@Hide
 @DataClass(genSetters = false, genEqualsHashCode = true, genHiddenConstructor = true)
 public final class OverlayableInfo {
 
@@ -66,8 +66,8 @@ public final class OverlayableInfo {
      * @param actor
      *   The "actor" attribute of the overlayable tag. Used to signal which apps are allowed to
      *   modify overlay state for this overlayable.
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public OverlayableInfo(
             @NonNull String name,

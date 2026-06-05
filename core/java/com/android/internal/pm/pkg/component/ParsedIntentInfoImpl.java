@@ -16,6 +16,7 @@
 
 package com.android.internal.pm.pkg.component;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.IntentFilter;
@@ -25,9 +26,7 @@ import android.os.Parcelable;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.DataClass;
 
-/**
- * @hide
- **/
+@Hide
 @DataClass(genGetters = true, genSetters = true, genParcelable = true, genAidl = false,
         genBuilder = false, genConstructor = false)
 @DataClass.Suppress({"setIntentFilter"})
@@ -129,7 +128,7 @@ public class ParsedIntentInfoImpl implements ParsedIntentInfo, Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     protected ParsedIntentInfoImpl(@NonNull Parcel in) {

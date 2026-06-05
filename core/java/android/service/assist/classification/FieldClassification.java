@@ -16,6 +16,7 @@
 
 package android.service.assist.classification;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -88,9 +89,8 @@ public final class FieldClassification implements Parcelable {
      *
      * "birthDateFull" is the group hint for hints containing birthday related fields:
      * "birthDateFull", "birthDateMonth", "birthDateYear",
-     *
-     * @hide
      */
+    @Hide
     private final @NonNull Set<String> mGroupHints;
 
     /**
@@ -259,7 +259,7 @@ public final class FieldClassification implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ FieldClassification(@NonNull Parcel in) {

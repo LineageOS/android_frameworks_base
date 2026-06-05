@@ -15,6 +15,7 @@
  */
 package android.service.autofill.augmented;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -123,8 +124,8 @@ public final class FillRequest {
      *
      * @param inlineSuggestionsRequest
      *   An optional request for inline suggestions.
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public FillRequest(
             @NonNull AutofillProxy proxy,

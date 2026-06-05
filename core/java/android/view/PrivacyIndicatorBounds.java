@@ -18,6 +18,7 @@ package android.view;
 
 import static android.view.Surface.ROTATION_0;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Rect;
@@ -28,9 +29,8 @@ import com.android.internal.util.DataClass;
 
 /**
  * A class which manages the bounds of the privacy indicator
- *
- * @hide
  */
+@Hide
 @DataClass(
         genEqualsHashCode = true,
         genConstructor = false,
@@ -204,7 +204,7 @@ public class PrivacyIndicatorBounds implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     protected PrivacyIndicatorBounds(@NonNull android.os.Parcel in) {
