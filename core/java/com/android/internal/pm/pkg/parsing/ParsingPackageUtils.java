@@ -117,6 +117,7 @@ import com.android.internal.pm.pkg.component.ParsedInstrumentationUtils;
 import com.android.internal.pm.pkg.component.ParsedIntentInfo;
 import com.android.internal.pm.pkg.component.ParsedIntentInfoImpl;
 import com.android.internal.pm.pkg.component.ParsedIntentInfoUtils;
+import com.android.internal.pm.pkg.component.ParsedMainComponent;
 import com.android.internal.pm.pkg.component.ParsedPermission;
 import com.android.internal.pm.pkg.component.ParsedPermissionGroup;
 import com.android.internal.pm.pkg.component.ParsedPermissionUtils;
@@ -423,6 +424,11 @@ public class ParsingPackageUtils {
             }
 
             pkg.set32BitAbiPreferred(lite.isUse32bitAbi());
+            ParseResult<ParsingPackage> validateResult =
+                    validateSingleUserProcess(input, result.getResult());
+            if (validateResult.isError()) {
+                return input.error(validateResult);
+            }
             return input.success(pkg);
         } catch (IllegalArgumentException e) {
             return input.error(e.getCause() instanceof IOException ? INSTALL_FAILED_INVALID_APK
@@ -459,7 +465,11 @@ public class ParsingPackageUtils {
             if (result.isError()) {
                 return input.error(result);
             }
-
+            ParseResult<ParsingPackage> validateResult =
+                    validateSingleUserProcess(input, result.getResult());
+            if (validateResult.isError()) {
+                return input.error(validateResult);
+            }
             return input.success(result.getResult()
                     .set32BitAbiPreferred(lite.isUse32bitAbi()));
         } catch (IOException e) {
@@ -1010,6 +1020,95 @@ public class ParsingPackageUtils {
         }
 
         return validateBaseApkTags(input, pkg, flags);
+    }
+
+    private ParseResult<ParsingPackage> validateSingleUserProcess(ParseInput input,
+            ParsingPackage pkg) {
+        if (!android.multiuser.Flags.singletonProcessPermissionFeature()) {
+            return input.success(pkg);
+        }
+        for (ParsedProcess process : pkg.getProcesses().values()) {
+            if (!process.isSingleUser()) {
+                continue;
+            }
+            final String processName = process.getName();
+            // Each component type needs to be checked against flags declared by implementation of
+            // ParsedMainComponent. Activities and receivers are implemented by the same class,
+            // however receivers flags can be singleUser or systemUserOnly, where as activities are
+            // only systemUserOnly.
+            final SparseArray<ArraySet<ParsedMainComponent>> components =
+                    pkg.getProcessToComponentMapping().get(processName);
+            if (components == null) {
+                continue;
+            }
+
+            for (int i = 0; i < components.size(); i++) {
+                final int componentType = components.keyAt(i);
+                final ArraySet<ParsedMainComponent> componentList = components.valueAt(i);
+                final int flags;
+                final String componentTypeName;
+                switch (componentType) {
+                    case PackageManager.TYPE_ACTIVITY -> {
+                        // Check if the activity is in the single user process and is not a system
+                        // user only activity. Single user activities are not supported.
+                        flags = ActivityInfo.FLAG_SYSTEM_USER_ONLY;
+                        componentTypeName = "Activity";
+                    }
+                    case PackageManager.TYPE_SERVICE -> {
+                        // Check if the service is in the single user process and is not a system
+                        // user only service or a single user service.
+                        flags = ServiceInfo.FLAG_SINGLE_USER | ServiceInfo.FLAG_SYSTEM_USER_ONLY;
+                        componentTypeName = "Service";
+                    }
+                    case PackageManager.TYPE_PROVIDER -> {
+                        // Check if the provider is in the single user process and is not a system
+                        // user only provider or a single user provider.
+                        flags = ProviderInfo.FLAG_SINGLE_USER | ProviderInfo.FLAG_SYSTEM_USER_ONLY;
+                        componentTypeName = "Provider";
+                    }
+                    case PackageManager.TYPE_RECEIVER -> {
+                        // Check if the receiver is in the single user process and is not a system
+                        // user only receiver or a single user receiver.
+                        flags = ActivityInfo.FLAG_SINGLE_USER | ActivityInfo.FLAG_SYSTEM_USER_ONLY;
+                        componentTypeName = "Receiver";
+                    }
+                    default -> {
+                        continue;
+                    }
+                }
+                ParseResult<ParsingPackage> result =
+                        validateSingleUserComponents(input, componentList, flags,
+                            componentTypeName, processName);
+                if (result != null) {
+                    return result;
+                }
+            }
+        }
+        return input.success(pkg);
+    }
+
+    private ParseResult<ParsingPackage> validateSingleUserComponents(
+            ParseInput input,
+            ArraySet<ParsedMainComponent> components,
+            int flags,
+            String componentTypeName,
+            String processName) {
+        if (components != null) {
+            for (ParsedMainComponent component : components) {
+                if ((component.getFlags() & flags) == 0) {
+                    return input.error(
+                            INSTALL_PARSE_FAILED_MANIFEST_MALFORMED,
+                            componentTypeName
+                                    + " "
+                                    + component.getName()
+                                    + " is part of a singleUser process "
+                                    + processName
+                                    + " but doesn't have necessary attribute"
+                                    + " systemUserOnly=true or singleUser=true`");
+                }
+            }
+        }
+        return null;
     }
 
     private ParseResult<ParsingPackage> validateBaseApkTags(ParseInput input, ParsingPackage pkg,

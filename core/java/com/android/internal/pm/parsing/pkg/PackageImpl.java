@@ -507,10 +507,42 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
     // during ApplicationInfo generation.
     private boolean nativeLibraryRootRequiresIsa;
 
+    @NonNull
+    private ArrayMap<String, SparseArray<ArraySet<ParsedMainComponent>>>
+            mProcessToComponentMapping = new ArrayMap<>();
+
+    @NonNull
+    @Override
+    public ArrayMap<String, SparseArray<ArraySet<ParsedMainComponent>>>
+            getProcessToComponentMapping() {
+        return mProcessToComponentMapping;
+    }
+
+    private void addComponentToProcessMapping(ParsedMainComponent component, int componentType) {
+        final String processName = component.getProcessName();
+        if (processName == null) {
+            return;
+        }
+
+        SparseArray<ArraySet<ParsedMainComponent>> components =
+                mProcessToComponentMapping.get(processName);
+        if (components == null) {
+            components = new SparseArray<>();
+            mProcessToComponentMapping.put(processName, components);
+        }
+        ArraySet<ParsedMainComponent> typeComponents = components.get(componentType);
+        if (typeComponents == null) {
+            typeComponents = new ArraySet<>();
+            components.put(componentType, typeComponents);
+        }
+        typeComponents.add(component);
+    }
+
     @Override
     public PackageImpl addActivity(ParsedActivity parsedActivity) {
         this.activities = CollectionUtils.add(this.activities, parsedActivity);
         addMimeGroupsFromComponent(parsedActivity);
+        addComponentToProcessMapping(parsedActivity, PackageManager.TYPE_ACTIVITY);
         return this;
     }
 
@@ -652,6 +684,7 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
     public PackageImpl addProvider(ParsedProvider parsedProvider) {
         this.providers = CollectionUtils.add(this.providers, parsedProvider);
         addMimeGroupsFromComponent(parsedProvider);
+        addComponentToProcessMapping(parsedProvider, PackageManager.TYPE_PROVIDER);
         return this;
     }
 
@@ -678,6 +711,7 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
     public PackageImpl addReceiver(ParsedActivity parsedReceiver) {
         this.receivers = CollectionUtils.add(this.receivers, parsedReceiver);
         addMimeGroupsFromComponent(parsedReceiver);
+        addComponentToProcessMapping(parsedReceiver, PackageManager.TYPE_RECEIVER);
         return this;
     }
 
@@ -691,6 +725,7 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
     public PackageImpl addService(ParsedService parsedService) {
         this.services = CollectionUtils.add(this.services, parsedService);
         addMimeGroupsFromComponent(parsedService);
+        addComponentToProcessMapping(parsedService, PackageManager.TYPE_SERVICE);
         return this;
     }
 

@@ -61,4 +61,6 @@ public interface ParsedProcess {
      */
     @NonNull
     List<MemoryBudget> getMemoryBudgets();
+
+    boolean isSingleUser();
 }

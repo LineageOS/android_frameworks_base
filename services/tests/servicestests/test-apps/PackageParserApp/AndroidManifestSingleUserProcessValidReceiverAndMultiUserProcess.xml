@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+        package="com.android.servicestests.apps.packageparserapp">
+    <application>
+        <processes>
+            <process android:process=":multi_user"/>
+            <process android:process=":single_user" android:singleUser="true" />
+        </processes>
+        <receiver android:name=".TestReceiver" android:process=":single_user" android:singleUser="true"  android:systemUserOnly="false" />
+        <activity android:name=".TestActivity" android:process=":multi_user" />
+    </application>
+</manifest>

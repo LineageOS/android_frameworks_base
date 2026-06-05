@@ -1800,6 +1800,294 @@ public class PackageParserTest {
         }
     }
 
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testSingleUserProcess_InvalidActivity_ThrowsException() throws Exception {
+        final File testFile = extractFile("PackageParserTestSingleUserProcessInvalidActivity.apk");
+        try {
+            new TestPackageParser2().parsePackage(testFile, 0, false);
+            fail("Expected PackageParserException");
+        } catch (PackageParserException e) {
+            assertThat(e.getMessage()).contains("doesn't have necessary attribute "
+                    + "systemUserOnly=true or singleUser=true");
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testSingleUserProcess_InvalidProvider_ThrowsException() throws Exception {
+        final File testFile = extractFile("PackageParserTestSingleUserProcessInvalidProvider.apk");
+        try {
+            new TestPackageParser2().parsePackage(testFile, 0, false);
+            fail("Expected PackageParserException");
+        } catch (PackageParserException e) {
+            assertThat(e.getMessage()).contains("doesn't have necessary attribute "
+                    + "systemUserOnly=true or singleUser=true");
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testSingleUserProcess_InvalidReceiver_ThrowsException() throws Exception {
+        final File testFile = extractFile("PackageParserTestSingleUserProcessInvalidReceiver.apk");
+        try {
+            new TestPackageParser2().parsePackage(testFile, 0, false);
+            fail("Expected PackageParserException");
+        } catch (PackageParserException e) {
+            assertThat(e.getMessage()).contains("doesn't have necessary attribute "
+                    + "systemUserOnly=true or singleUser=true");
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testSingleUserProcess_InvalidService_ThrowsException() throws Exception {
+        final File testFile = extractFile("PackageParserTestSingleUserProcessInvalidService.apk");
+        try {
+            new TestPackageParser2().parsePackage(testFile, 0, false);
+            fail("Expected PackageParserException");
+        } catch (PackageParserException e) {
+            assertThat(e.getMessage()).contains("doesn't have necessary attribute "
+                    + "systemUserOnly=true or singleUser=true");
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testSingleUserProcess_InvalidSingleUserActivity_ThrowsException() throws Exception {
+        final File testFile = extractFile(
+            "PackageParserTestSingleUserProcessInvalidSingleUserActivity.apk");
+        try {
+            new TestPackageParser2().parsePackage(testFile, 0, false);
+            fail("Expected PackageParserException");
+        } catch (PackageParserException e) {
+            assertThat(e.getMessage()).contains("doesn't have necessary attribute "
+                    + "systemUserOnly=true or singleUser=true");
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testSingleUserProcess_ValidServiceAndMultiUserProcess() throws Exception {
+        final File testFile = extractFile(
+            "PackageParserTestSingleUserProcessValidServiceAndMultiUserProcess.apk");
+        try {
+            ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+            assertThat(pkg).isNotNull();
+            assertThat(pkg.getProcesses().size()).isEqualTo(2);
+            assertThat(pkg.getProcesses()
+                    .get("com.android.servicestests.apps.packageparserapp:single_user")
+                    .isSingleUser()).isTrue();
+            assertThat(pkg.getProcesses()
+                    .get("com.android.servicestests.apps.packageparserapp:multi_user")
+                    .isSingleUser()).isFalse();
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testSingleUserProcess_ValidProviderAndMultiUserProcess() throws Exception {
+        final File testFile = extractFile(
+            "PackageParserTestSingleUserProcessValidProviderAndMultiUserProcess.apk");
+        try {
+            ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+            assertThat(pkg).isNotNull();
+            assertThat(pkg.getProcesses().size()).isEqualTo(2);
+            assertThat(pkg.getProcesses()
+                    .get("com.android.servicestests.apps.packageparserapp:single_user")
+                    .isSingleUser()).isTrue();
+            assertThat(pkg.getProcesses()
+                    .get("com.android.servicestests.apps.packageparserapp:multi_user")
+                    .isSingleUser()).isFalse();
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testSingleUserProcess_ValidReceiverAndMultiUserProcess() throws Exception {
+        final File testFile = extractFile(
+            "PackageParserTestSingleUserProcessValidReceiverAndMultiUserProcess.apk");
+        try {
+            ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+            assertThat(pkg).isNotNull();
+            assertThat(pkg.getProcesses().size()).isEqualTo(2);
+            assertThat(pkg.getProcesses()
+                    .get("com.android.servicestests.apps.packageparserapp:single_user")
+                    .isSingleUser()).isTrue();
+            assertThat(pkg.getProcesses()
+                    .get("com.android.servicestests.apps.packageparserapp:multi_user")
+                    .isSingleUser()).isFalse();
+        } finally {
+            testFile.delete();
+        }
+    }
+
+
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testSingleUserProcess_ValidSingleUserProvider() throws Exception {
+        final File testFile = extractFile(
+            "PackageParserTestSingleUserProcessValidSingleUserProvider.apk");
+        try {
+            ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+            assertThat(pkg).isNotNull();
+            assertThat(pkg.getProcesses().size()).isEqualTo(1);
+            assertThat(pkg.getProcesses()
+                    .get("com.android.servicestests.apps.packageparserapp:single_user")
+                    .isSingleUser()).isTrue();
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testSingleUserProcess_ValidSingleUserReceiver() throws Exception {
+        final File testFile = extractFile(
+            "PackageParserTestSingleUserProcessValidSingleUserReceiver.apk");
+        try {
+            ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+            assertThat(pkg).isNotNull();
+            assertThat(pkg.getProcesses().size()).isEqualTo(1);
+            assertThat(pkg.getProcesses()
+                    .get("com.android.servicestests.apps.packageparserapp:single_user")
+                    .isSingleUser()).isTrue();
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testSingleUserProcess_ValidSingleUserService() throws Exception {
+        final File testFile = extractFile(
+            "PackageParserTestSingleUserProcessValidSingleUserService.apk");
+        try {
+            ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+            assertThat(pkg).isNotNull();
+            assertThat(pkg.getProcesses().size()).isEqualTo(1);
+            assertThat(pkg.getProcesses()
+                    .get("com.android.servicestests.apps.packageparserapp:single_user")
+                    .isSingleUser()).isTrue();
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testSingleUserProcess_ValidSystemUserOnlyActivity() throws Exception {
+        final File testFile = extractFile(
+            "PackageParserTestSingleUserProcessValidSystemUserOnlyActivity.apk");
+        try {
+            ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+            assertThat(pkg).isNotNull();
+            assertThat(pkg.getProcesses().size()).isEqualTo(1);
+            assertThat(pkg.getProcesses()
+                    .get("com.android.servicestests.apps.packageparserapp:single_user")
+                    .isSingleUser()).isTrue();
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testSingleUserProcess_ValidSystemUserOnlyProvider() throws Exception {
+        final File testFile = extractFile(
+            "PackageParserTestSingleUserProcessValidSystemUserOnlyProvider.apk");
+        try {
+            ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+            assertThat(pkg).isNotNull();
+            assertThat(pkg.getProcesses().size()).isEqualTo(1);
+            assertThat(pkg.getProcesses()
+                    .get("com.android.servicestests.apps.packageparserapp:single_user")
+                    .isSingleUser()).isTrue();
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testSingleUserProcess_ValidSystemUserOnlyReceiver() throws Exception {
+        final File testFile = extractFile(
+            "PackageParserTestSingleUserProcessValidSystemUserOnlyReceiver.apk");
+        try {
+            ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+            assertThat(pkg).isNotNull();
+            assertThat(pkg.getProcesses().size()).isEqualTo(1);
+            assertThat(pkg.getProcesses()
+                    .get("com.android.servicestests.apps.packageparserapp:single_user")
+                    .isSingleUser()).isTrue();
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testSingleUserProcess_ValidSystemUserOnlyService() throws Exception {
+        final File testFile = extractFile(
+            "PackageParserTestSingleUserProcessValidSystemUserOnlyService.apk");
+        try {
+            ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+            assertThat(pkg).isNotNull();
+            assertThat(pkg.getProcesses().size()).isEqualTo(1);
+            assertThat(pkg.getProcesses()
+                    .get("com.android.servicestests.apps.packageparserapp:single_user")
+                    .isSingleUser()).isTrue();
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testSingleUserService_MissingProcessesTag() throws Exception {
+        final File testFile = extractFile(
+            "PackageParserTestSingleUserServiceMissingProcessesTag.apk");
+        try {
+            ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+            assertThat(pkg).isNotNull();
+            assertThat(pkg.getProcesses().size()).isEqualTo(0);
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testSingleUserService_MissingSingleUserProcessTag() throws Exception {
+        final File testFile = extractFile(
+            "PackageParserTestSingleUserServiceMissingSingleUserProcessTag.apk");
+        try {
+            ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+            assertThat(pkg).isNotNull();
+            assertThat(pkg.getProcesses().size()).isEqualTo(1);
+            assertThat(pkg.getProcesses()
+                    .get("com.android.servicestests.apps.packageparserapp:multi_user")
+                    .isSingleUser()).isFalse();
+        } finally {
+            testFile.delete();
+        }
+    }
+
     /**
      * A subclass of package parser that adds a "cache_" prefix to the package name for the cached
      * results. This is used by tests to tell if a ParsedPackage is generated from the cache or not.

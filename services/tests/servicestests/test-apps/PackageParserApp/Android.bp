@@ -480,3 +480,224 @@ android_test_helper_app {
     },
     manifest: "AndroidManifestMemoryBudgetPerProcessPkgBudgetOrdering.xml",
 }
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessInvalidActivity",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessInvalidActivity.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessInvalidService",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessInvalidService.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessInvalidSingleUserActivity",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessInvalidSingleUserActivity.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessValidServiceAndMultiUserProcess",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessValidServiceAndMultiUserProcess.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessValidSingleUserService",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessValidSingleUserService.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessValidSystemUserOnlyActivity",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessValidSystemUserOnlyActivity.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessValidSystemUserOnlyService",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessValidSystemUserOnlyService.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserServiceMissingProcessesTag",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserServiceMissingProcessesTag.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserServiceMissingSingleUserProcessTag",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserServiceMissingSingleUserProcessTag.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessInvalidProvider",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessInvalidProvider.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessInvalidReceiver",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessInvalidReceiver.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessValidSingleUserProvider",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessValidSingleUserProvider.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessValidSingleUserReceiver",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessValidSingleUserReceiver.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessValidSystemUserOnlyProvider",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessValidSystemUserOnlyProvider.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessValidSystemUserOnlyReceiver",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessValidSystemUserOnlyReceiver.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessValidProviderAndMultiUserProcess",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessValidProviderAndMultiUserProcess.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessValidReceiverAndMultiUserProcess",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessValidReceiverAndMultiUserProcess.xml",
+}

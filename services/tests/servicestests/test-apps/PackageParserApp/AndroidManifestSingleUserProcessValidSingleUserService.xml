@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+        package="com.android.servicestests.apps.packageparserapp">
+    <application>
+        <processes>
+            <process android:process=":single_user" android:singleUser="true" />
+        </processes>
+        <service android:name=".TestService" android:process=":single_user" android:singleUser="true"  android:systemUserOnly="false" />
+    </application>
+</manifest>
