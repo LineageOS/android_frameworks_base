@@ -16,15 +16,16 @@
 
 package com.android.systemui.screencapture.record.smallscreen.ui.viewmodel
 
-import android.graphics.Color
 import androidx.annotation.ColorInt
 import androidx.compose.runtime.getValue
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.screencapture.common.domain.interactor.ScreenCaptureMarkupInteractor
 import com.android.systemui.screencapture.common.ui.viewmodel.DrawableLoaderViewModel
 import com.android.systemui.screencapture.record.camera.domain.interactor.ScreenRecordCameraInteractor
+import com.android.systemui.screencapture.record.camera.domain.model.CameraBackground
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.flow.map
 
 class RecordDetailsColorPickerViewModel
 @AssistedInject
@@ -44,18 +45,21 @@ constructor(
         markupInteractor.setColor(color)
     }
 
-    val availableCameraColors: List<Int> = cameraInteractor.cameraBackgroundColors
+    val availableCameraColors: List<Int> = cameraInteractor.cameraBackgrounds.map { it.color }
     val cameraColor: Int by
-        cameraInteractor.cameraBackground.hydratedStateOf(
-            "RecordDetailsMarkupColorPickerViewModel#cameraColor"
-        )
+        cameraInteractor.cameraBackground
+            .map { it.color }
+            .hydratedStateOf(
+                "RecordDetailsMarkupColorPickerViewModel#cameraColor",
+                cameraInteractor.cameraBackground.value.color,
+            )
 
     fun onCameraColorClicked(@ColorInt color: Int) {
-        cameraInteractor.setBackgroundColor(
+        cameraInteractor.setBackground(
             if (color == cameraColor) {
-                Color.TRANSPARENT
+                CameraBackground.Disabled
             } else {
-                color
+                CameraBackground.Enabled(color)
             }
         )
     }
