@@ -16,6 +16,7 @@
 
 package com.android.codegentest;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -58,9 +59,8 @@ public class SampleWithCustomBuilder implements Parcelable {
 
         /**
          * Alternatively, hide methods by using @hide, to hide them from public API only.
-         *
-         * @hide
          */
+        @Hide
         public abstract Builder setDelayUnit(TimeUnit value);
 
         /**
@@ -155,7 +155,7 @@ public class SampleWithCustomBuilder implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     protected SampleWithCustomBuilder(@NonNull Parcel in) {

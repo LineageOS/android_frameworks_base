@@ -15,6 +15,7 @@
  */
 package com.android.codegentest;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -196,7 +197,7 @@ public class ParcelAllTheThingsDataClass implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     protected ParcelAllTheThingsDataClass(@NonNull Parcel in) {
