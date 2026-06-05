@@ -16,6 +16,7 @@
 
 package android.media.audiofx;
 
+import android.annotation.Hide;
 import android.annotation.RequiresPermission;
 import android.app.ActivityThread;
 import android.util.Log;
@@ -25,8 +26,8 @@ import java.util.UUID;
  * StreamDefaultEffect is a default effect that attaches automatically to all AudioTracks and
  * MediaPlayer instances of a given stream type.
  * <p>see {@link android.media.audiofx.DefaultEffect} class for more details on default effects.
- * @hide
  */
+@Hide
 
 public class StreamDefaultEffect extends DefaultEffect {
     static {

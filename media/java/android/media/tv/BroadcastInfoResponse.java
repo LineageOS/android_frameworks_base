@@ -16,6 +16,7 @@
 
 package android.media.tv;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
@@ -30,7 +31,8 @@ import java.lang.annotation.RetentionPolicy;
  */
 @SuppressLint("ParcelNotFinal")
 public abstract class BroadcastInfoResponse implements Parcelable {
-    /** @hide */
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({RESPONSE_RESULT_ERROR, RESPONSE_RESULT_OK, RESPONSE_RESULT_CANCEL})
     public @interface ResponseResult {}

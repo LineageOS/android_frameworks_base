@@ -17,6 +17,7 @@
 package android.media.tv.extension.rating;
 
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -30,8 +31,8 @@ import java.util.List;
  * A dimension defines a specific criteria for rating and contain a list of {@link RatingLevelInfo}
  * objects defining the specific rating levels.
  * </p>
- * @hide
  */
+@Hide
 public final class RatingDimInfo implements Parcelable {
     private int mRatingLevelNumber;
     private boolean mIsDimGrad;

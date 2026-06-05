@@ -17,12 +17,11 @@
 
 package android.filterfw.core;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.filterfw.core.FilterGraph;
 
-/**
- * @hide
- */
+@Hide
 public abstract class Scheduler {
     // All methods are core internal methods as Scheduler internals are only used by the GraphRunner.
 

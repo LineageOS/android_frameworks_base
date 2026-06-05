@@ -16,6 +16,7 @@
 
 package android.media.audiofx;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.media.AudioTrack;
@@ -150,7 +151,6 @@ public final class DynamicsProcessing extends AudioEffect {
     }
 
     /**
-     * @hide
      * Class constructor for the DynamicsProcessing audio effect.
      * @param priority the priority level requested by the application for controlling the
      * DynamicsProcessing engine. As the same engine can be shared by several applications,
@@ -160,6 +160,7 @@ public final class DynamicsProcessing extends AudioEffect {
      * @param audioSession system-wide unique audio session identifier. The DynamicsProcessing
      * will be attached to the MediaPlayer or AudioTrack in the same audio session.
      */
+    @Hide
     public DynamicsProcessing(int priority, int audioSession) {
         this(priority, audioSession, null);
     }
@@ -1247,7 +1248,6 @@ public final class DynamicsProcessing extends AudioEffect {
         private final Channel[] mChannel;
 
         /**
-         * @hide
          * Class constructor for config. None of these parameters can be changed later.
          * @param variant index of variant used for effect engine. See
          * {@link #VARIANT_FAVOR_FREQUENCY_RESOLUTION} and {@link #VARIANT_FAVOR_TIME_RESOLUTION}.
@@ -1262,6 +1262,7 @@ public final class DynamicsProcessing extends AudioEffect {
          * @param limiterInUse true if Limiter stage will be used, false otherwise.
          * @param channel array of Channel objects to be used for this configuration.
          */
+        @Hide
         public Config(int variant, float frameDurationMs, int channelCount,
                 boolean preEqInUse, int preEqBandCount,
                 boolean mbcInUse, int mbcBandCount,
@@ -1292,8 +1293,8 @@ public final class DynamicsProcessing extends AudioEffect {
             }
         }
         //a version that will scale to necessary number of channels
+
         /**
-         * @hide
          * Class constructor for Configuration.
          * @param channelCount limit configuration to this number of channels. if channelCount is
          * greater than number of channels in cfg, the constructor will duplicate the last channel
@@ -1301,6 +1302,7 @@ public final class DynamicsProcessing extends AudioEffect {
          * If channelCount is less than channels in cfg, the extra channels in cfg will be ignored.
          * @param cfg copy constructor paremter.
          */
+        @Hide
         public Config(int channelCount, Config cfg) {
             mVariant = cfg.mVariant;
             mPreferredFrameDuration = cfg.mPreferredFrameDuration;
@@ -1333,10 +1335,10 @@ public final class DynamicsProcessing extends AudioEffect {
         }
 
         /**
-         * @hide
          * Class constructor for Config
          * @param cfg Configuration object copy constructor
          */
+        @Hide
         public Config(@NonNull Config cfg) {
             this(cfg.mChannelCount, cfg);
         }
@@ -2210,10 +2212,10 @@ public final class DynamicsProcessing extends AudioEffect {
     }
 
     /**
-     * @hide
      * The OnParameterChangeListener interface defines a method called by the DynamicsProcessing
      * when a parameter value has changed.
      */
+    @Hide
     public interface OnParameterChangeListener {
         /**
          * Method called when a parameter value has changed. The method is called only if the
@@ -2270,10 +2272,10 @@ public final class DynamicsProcessing extends AudioEffect {
     }
 
     /**
-     * @hide
      * Registers an OnParameterChangeListener interface.
      * @param listener OnParameterChangeListener interface registered
      */
+    @Hide
     public void setParameterListener(OnParameterChangeListener listener) {
         synchronized (mParamListenerLock) {
             if (mParamListener == null) {
@@ -2285,11 +2287,11 @@ public final class DynamicsProcessing extends AudioEffect {
     }
 
     /**
-     * @hide
      * The Settings class regroups the DynamicsProcessing parameters. It is used in
      * conjunction with the getProperties() and setProperties() methods to backup and restore
      * all parameters in a single call.
      */
+    @Hide
 
     public static class Settings {
         public int channelCount;
@@ -2354,11 +2356,11 @@ public final class DynamicsProcessing extends AudioEffect {
 
 
     /**
-     * @hide
      * Gets the DynamicsProcessing properties. This method is useful when a snapshot of current
      * effect settings must be saved by the application.
      * @return a DynamicsProcessing.Settings object containing all current parameters values
      */
+    @Hide
     public DynamicsProcessing.Settings getProperties() {
         Settings settings = new Settings();
 
@@ -2381,11 +2383,11 @@ public final class DynamicsProcessing extends AudioEffect {
     }
 
     /**
-     * @hide
      * Sets the DynamicsProcessing properties. This method is useful when bass boost settings
      * have to be applied from a previous backup.
      * @param settings a DynamicsProcessing.Settings object containing the properties to apply
      */
+    @Hide
     public void setProperties(DynamicsProcessing.Settings settings) {
 
         if (settings.channelCount != settings.inputGain.length ||

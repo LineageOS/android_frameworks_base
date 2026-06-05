@@ -18,6 +18,7 @@ package android.media.tv;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -102,27 +103,29 @@ public final class TvInputManager {
 
     /**
      * A demux device of DVB API for controlling the filters of DVB hardware/software.
-     * @hide
      */
+    @Hide
     public static final int DVB_DEVICE_DEMUX = DVB_DEVICE_START;
+
      /**
      * A DVR device of DVB API for reading transport streams.
-     * @hide
      */
+     @Hide
     public static final int DVB_DEVICE_DVR = 1;
+
     /**
      * A frontend device of DVB API for controlling the tuner and DVB demodulator hardware.
-     * @hide
      */
+    @Hide
     public static final int DVB_DEVICE_FRONTEND = DVB_DEVICE_END;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({DVB_DEVICE_DEMUX, DVB_DEVICE_DVR, DVB_DEVICE_FRONTEND})
     public @interface DvbDeviceType {}
 
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({VIDEO_UNAVAILABLE_REASON_UNKNOWN, VIDEO_UNAVAILABLE_REASON_TUNING,
             VIDEO_UNAVAILABLE_REASON_WEAK_SIGNAL, VIDEO_UNAVAILABLE_REASON_BUFFERING,
@@ -147,7 +150,7 @@ public final class TvInputManager {
     /** Indicates that this TV message contains other data */
     public static final int TV_MESSAGE_TYPE_OTHER = 1000;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({TV_MESSAGE_TYPE_WATERMARK, TV_MESSAGE_TYPE_CLOSED_CAPTION, TV_MESSAGE_TYPE_OTHER})
     public @interface TvMessageType {}
@@ -283,12 +286,13 @@ public final class TvInputManager {
      * the PVR record is not allowed by the license policy.
      */
     public static final int VIDEO_UNAVAILABLE_REASON_CAS_PVR_RECORDING_NOT_ALLOWED = 8;
+
     /**
      * Reason for {@link TvInputService.Session#notifyVideoUnavailable(int)} and
      * {@link TvView.TvInputCallback#onVideoUnavailable(String, int)}: Video is unavailable because
      * no license keys have been provided.
-     * @hide
      */
+    @Hide
     public static final int VIDEO_UNAVAILABLE_REASON_CAS_NO_LICENSE = 9;
     /**
      * Reason for {@link TvInputService.Session#notifyVideoUnavailable(int)} and
@@ -357,12 +361,11 @@ public final class TvInputManager {
      * Reason for {@link TvInputService.Session#notifyVideoUnavailable(int)} and
      * {@link TvView.TvInputCallback#onVideoUnavailable(String, int)}: Video is unavailable because
      * both video and audio are unavailable while video has signal.
-     *
-     * @hide
      */
+    @Hide
     public static final int VIDEO_UNAVAILABLE_REASON_NO_VIDEO_NO_AUDIO = 20;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({TIME_SHIFT_STATUS_UNKNOWN, TIME_SHIFT_STATUS_UNSUPPORTED,
             TIME_SHIFT_STATUS_UNAVAILABLE, TIME_SHIFT_STATUS_AVAILABLE})
@@ -404,7 +407,7 @@ public final class TvInputManager {
      */
     public static final long TIME_SHIFT_INVALID_TIME = Long.MIN_VALUE;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = false, prefix = "TIME_SHIFT_MODE_", value = {
             TIME_SHIFT_MODE_OFF,
@@ -433,7 +436,7 @@ public final class TvInputManager {
      */
     public static final int TIME_SHIFT_MODE_AUTO = 4;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({RECORDING_ERROR_UNKNOWN, RECORDING_ERROR_INSUFFICIENT_SPACE,
             RECORDING_ERROR_RESOURCE_BUSY})
@@ -465,7 +468,7 @@ public final class TvInputManager {
      */
     public static final int RECORDING_ERROR_RESOURCE_BUSY = RECORDING_ERROR_END;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({INPUT_STATE_CONNECTED, INPUT_STATE_CONNECTED_STANDBY, INPUT_STATE_DISCONNECTED})
     public @interface InputState {}
@@ -501,7 +504,7 @@ public final class TvInputManager {
      */
     public static final int INPUT_STATE_DISCONNECTED = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = "BROADCAST_INFO_TYPE_",
@@ -527,10 +530,10 @@ public final class TvInputManager {
     public static final int BROADCAST_INFO_TYPE_COMMAND = 7;
     public static final int BROADCAST_INFO_TYPE_TIMELINE = 8;
 
-    /** @hide */
+    @Hide
     public static final int BROADCAST_INFO_TYPE_SIGNALING_DATA = 9;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "SIGNAL_STRENGTH_",
             value = {SIGNAL_STRENGTH_LOST, SIGNAL_STRENGTH_WEAK, SIGNAL_STRENGTH_STRONG})
@@ -549,7 +552,7 @@ public final class TvInputManager {
      */
     public static final int SIGNAL_STRENGTH_STRONG = 3;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = "SESSION_DATA_TYPE_", value = {
             SESSION_DATA_TYPE_TUNED,
@@ -648,7 +651,7 @@ public final class TvInputManager {
     public static final String SESSION_DATA_TYPE_TV_MESSAGE = "tv_message";
 
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = "SESSION_DATA_KEY_", value = {
             SESSION_DATA_KEY_CHANNEL_URI,
@@ -766,17 +769,15 @@ public final class TvInputManager {
     /**
      * An unknown state of the client pid gets from the TvInputManager. Client gets this value when
      * query through {@link getClientPid(String sessionId)} fails.
-     *
-     * @hide
      */
+    @Hide
     public static final int UNKNOWN_CLIENT_PID = -1;
 
     /**
      * An unknown state of the client userId gets from the TvInputManager. Client gets this value
      * when query through {@link #getClientUserId(String sessionId)} fails.
-     *
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_KIDS_MODE_TVDB_SHARING)
     public static final int UNKNOWN_CLIENT_USER_ID = -1;
 
@@ -879,8 +880,8 @@ public final class TvInputManager {
 
     /**
      * Interface used to receive the created session.
-     * @hide
      */
+    @Hide
     public abstract static class SessionCallback {
         /**
          * This is called after {@link TvInputManager#createSession} has been processed.
@@ -917,9 +918,8 @@ public final class TvInputManager {
          *
          * @param session A {@link TvInputManager.Session} associated with this callback.
          * @param channelUri The URI of a channel.
-         *
-         * @hide
          */
+        @Hide
         public void onChannelRetunedWithExtraInfo(Session session, Uri channelUri, Bundle args) {
         }
 
@@ -1703,9 +1703,7 @@ public final class TvInputManager {
         public abstract void onStreamConfigChanged(TvStreamConfig[] configs);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public TvInputManager(ITvInputManager service, int userId) {
         mService = service;
         mUserId = userId;
@@ -2528,8 +2526,8 @@ public final class TvInputManager {
      * @param tvAppAttributionSource The Attribution Source of the TV App.
      * @param callback A callback used to receive the created session.
      * @param handler A {@link Handler} that the session creation will be delivered to.
-     * @hide
      */
+    @Hide
     public void createSession(@NonNull String inputId,
             @NonNull AttributionSource tvAppAttributionSource,
             @NonNull final SessionCallback callback, @NonNull Handler handler) {
@@ -2604,6 +2602,7 @@ public final class TvInputManager {
         }
         return getClientPriorityInternal(useCase, null);
     };
+
     /**
      * Creates a recording {@link Session} for a given TV input.
      *
@@ -2613,8 +2612,8 @@ public final class TvInputManager {
      * @param inputId The ID of the TV input.
      * @param callback A callback used to receive the created session.
      * @param handler A {@link Handler} that the session creation will be delivered to.
-     * @hide
      */
+    @Hide
     public void createRecordingSession(@NonNull String inputId,
             @NonNull final SessionCallback callback, @NonNull Handler handler) {
         createSessionInternal(inputId, null, true, callback, handler);
@@ -2960,8 +2959,8 @@ public final class TvInputManager {
      * its policy. The first request from a package is guaranteed to be approved.
      *
      * @param channelUri The URI for the channel to be browsable.
-     * @hide
      */
+    @Hide
     public void requestChannelBrowsable(Uri channelUri) {
         try {
             mService.requestChannelBrowsable(channelUri, mUserId);
@@ -2990,8 +2989,8 @@ public final class TvInputManager {
 
     /**
      * The Session provides the per-session functionality of TV inputs.
-     * @hide
      */
+    @Hide
     public static final class Session {
         static final int DISPATCH_IN_PROGRESS = -1;
         static final int DISPATCH_NOT_HANDLED = 0;
@@ -3618,8 +3617,8 @@ public final class TvInputManager {
          * {@link TvInputManager#TIME_SHIFT_MODE_OFF}, {@link TvInputManager#TIME_SHIFT_MODE_LOCAL},
          * {@link TvInputManager#TIME_SHIFT_MODE_NETWORK},
          * {@link TvInputManager#TIME_SHIFT_MODE_AUTO}.
-         * @hide
          */
+        @Hide
         void timeShiftSetMode(@TimeShiftMode int mode) {
             if (mToken == null) {
                 Log.w(TAG, "The session has been already released");
@@ -3901,8 +3900,8 @@ public final class TvInputManager {
          *         {@link #DISPATCH_NOT_HANDLED} if the event was not handled. Returns
          *         {@link #DISPATCH_IN_PROGRESS} if the event is in progress and the callback will
          *         be invoked later.
-         * @hide
          */
+        @Hide
         public int dispatchInputEvent(@NonNull InputEvent event, Object token,
                 @NonNull FinishedInputEventCallback callback, @NonNull Handler handler) {
             Preconditions.checkNotNull(event);
@@ -3929,9 +3928,8 @@ public final class TvInputManager {
         /**
          * Callback that is invoked when an input event that was dispatched to this session has been
          * finished.
-         *
-         * @hide
          */
+        @Hide
         public interface FinishedInputEventCallback {
             /**
              * Called when the dispatched input event is finished.

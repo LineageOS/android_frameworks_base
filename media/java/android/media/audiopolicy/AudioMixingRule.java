@@ -18,6 +18,7 @@ package android.media.audiopolicy;
 
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -100,42 +101,45 @@ public class AudioMixingRule implements Parcelable {
     public static final int RULE_MATCH_AUDIO_SESSION_ID = 0x1 << 4;
 
     private final static int RULE_EXCLUSION_MASK = 0x8000;
+
     /**
-     * @hide
      * A rule requiring the usage information of the {@link AudioAttributes} to differ.
      */
+    @Hide
     public static final int RULE_EXCLUDE_ATTRIBUTE_USAGE =
             RULE_EXCLUSION_MASK | RULE_MATCH_ATTRIBUTE_USAGE;
+
     /**
-     * @hide
      * A rule requiring the capture preset information of the {@link AudioAttributes} to differ.
      */
+    @Hide
     public static final int RULE_EXCLUDE_ATTRIBUTE_CAPTURE_PRESET =
             RULE_EXCLUSION_MASK | RULE_MATCH_ATTRIBUTE_CAPTURE_PRESET;
+
     /**
-     * @hide
      * A rule requiring the UID information to differ.
      */
+    @Hide
     public static final int RULE_EXCLUDE_UID =
             RULE_EXCLUSION_MASK | RULE_MATCH_UID;
 
     /**
-     * @hide
      * A rule requiring the userId information to differ.
      */
+    @Hide
     public static final int RULE_EXCLUDE_USERID =
             RULE_EXCLUSION_MASK | RULE_MATCH_USERID;
 
     /**
-     * @hide
      * A rule requiring the audio session id information to differ.
      */
+    @Hide
     public static final int RULE_EXCLUDE_AUDIO_SESSION_ID =
             RULE_EXCLUSION_MASK | RULE_MATCH_AUDIO_SESSION_ID;
 
     private static final String BATCH_CAPTURE = "BATCH_CAPTURE";
 
-    /** @hide */
+    @Hide
     public static final class AudioMixMatchCriterion implements Parcelable {
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         final AudioAttributes mAttr;
@@ -263,9 +267,8 @@ public class AudioMixingRule implements Parcelable {
     /**
       * Returns {@code true} if this rule contains a RULE_MATCH_ATTRIBUTE_USAGE criterion for
       * the given usage
-      *
-      * @hide
       */
+    @Hide
     boolean containsMatchAttributeRuleForUsage(int usage) {
         for (AudioMixMatchCriterion criterion : mCriteria) {
             if (criterion.mRule == RULE_MATCH_ATTRIBUTE_USAGE
@@ -291,7 +294,7 @@ public class AudioMixingRule implements Parcelable {
      */
     public static final int MIX_ROLE_INJECTOR = AudioMix.MIX_TYPE_RECORDERS;
 
-    /** @hide */
+    @Hide
     @IntDef({MIX_ROLE_PLAYERS, MIX_ROLE_INJECTOR})
     @Retention(SOURCE)
     public @interface MixRole {}
@@ -310,7 +313,8 @@ public class AudioMixingRule implements Parcelable {
 
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     private final ArrayList<AudioMixMatchCriterion> mCriteria;
-    /** @hide */
+
+    @Hide
     public ArrayList<AudioMixMatchCriterion> getCriteria() { return mCriteria; }
     /** Indicates that this rule is intended to capture media or game playback by a system component
       * with permission CAPTURE_MEDIA_OUTPUT or CAPTURE_AUDIO_OUTPUT.
@@ -323,22 +327,22 @@ public class AudioMixingRule implements Parcelable {
 
     private boolean mIsBatchCapture = false;
 
-    /** @hide */
+    @Hide
     public boolean allowPrivilegedMediaPlaybackCapture() {
         return mAllowPrivilegedPlaybackCapture;
     }
 
-    /** @hide */
+    @Hide
     public boolean voiceCommunicationCaptureAllowed() {
         return mVoiceCommunicationCaptureAllowed;
     }
 
-    /** @hide */
+    @Hide
     public void setVoiceCommunicationCaptureAllowed(boolean allowed) {
         mVoiceCommunicationCaptureAllowed = allowed;
     }
 
-    /** @hide */
+    @Hide
     public boolean isForCallRedirection() {
         for (AudioMixMatchCriterion criterion : mCriteria) {
             if (criterion.mAttr != null
@@ -356,7 +360,7 @@ public class AudioMixingRule implements Parcelable {
         return false;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -596,9 +600,8 @@ public class AudioMixingRule implements Parcelable {
          * creates the rule.
          *
          * @return the same Builder instance.
-         *
-         * @hide
          */
+        @Hide
         public @NonNull Builder voiceCommunicationCaptureAllowed(boolean allowed) {
             mVoiceCommunicationCaptureAllowed = allowed;
             return this;

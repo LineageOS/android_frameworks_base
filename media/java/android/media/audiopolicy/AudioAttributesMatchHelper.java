@@ -16,6 +16,7 @@
 
 package android.media.audiopolicy;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.media.AudioAttributes;
 import android.text.TextUtils;
@@ -24,8 +25,8 @@ import java.util.Objects;
 
 /**
  * Helper class for matching AudioAttributes.
- * @hide
  */
+@Hide
 public class AudioAttributesMatchHelper {
 
     public static final int NO_MATCH = -1;

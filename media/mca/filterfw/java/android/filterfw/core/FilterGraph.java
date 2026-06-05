@@ -17,6 +17,7 @@
 
 package android.filterfw.core;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.filterpacks.base.FrameBranch;
 import android.filterpacks.base.NullFilter;
@@ -30,9 +31,7 @@ import java.util.Map.Entry;
 import java.util.Set;
 import java.util.Stack;
 
-/**
- * @hide
- */
+@Hide
 public class FilterGraph {
 
     private HashSet<Filter> mFilters = new HashSet<Filter>();

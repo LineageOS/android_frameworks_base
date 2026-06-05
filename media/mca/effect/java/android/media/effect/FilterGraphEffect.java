@@ -16,6 +16,7 @@
 
 package android.media.effect;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.filterfw.core.FilterGraph;
 import android.filterfw.core.GraphRunner;
@@ -29,9 +30,8 @@ import android.filterfw.io.TextGraphReader;
 /**
  * Effect subclass for effects based on a single Filter. Subclasses need only invoke the
  * constructor with the correct arguments to obtain an Effect implementation.
- *
- * @hide
  */
+@Hide
 public class FilterGraphEffect extends FilterEffect {
 
     private static final String TAG = "FilterGraphEffect";

@@ -16,6 +16,7 @@
 
 package android.media.tv;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -47,10 +48,11 @@ public final class TvRecordingInfo implements Parcelable {
      *   Indicates that getTvRecordingInfoList should return all recordings.
      */
     public static final int RECORDING_ALL = 3;
+
     /**
      *   Indicates which recordings should be returned by getTvRecordingList
-     *   @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "RECORDING_" }, value = {
             RECORDING_SCHEDULED,
@@ -71,9 +73,8 @@ public final class TvRecordingInfo implements Parcelable {
      * The days of the week defined in {@link java.time.DayOfWeek} are not used here because they
      * map to integers that increment by 1. The intended use case in {@link #getRepeatDays()} uses
      * a bitfield, which requires integers that map to 2^n.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, value = {SUNDAY, MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY})
     public @interface DaysOfWeek {}

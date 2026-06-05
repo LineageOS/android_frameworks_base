@@ -16,6 +16,7 @@
 
 package android.media.tv;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -35,7 +36,7 @@ import java.util.Objects;
  */
 public final class TvTrackInfo implements Parcelable {
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({TYPE_AUDIO, TYPE_VIDEO, TYPE_SUBTITLE})
     public @interface Type {}
@@ -58,9 +59,8 @@ public final class TvTrackInfo implements Parcelable {
     /**
      * Default audio track id. This should be used for direct tuning or fallback when metadata is
      * corrupted.
-     *
-     * @hide
      */
+    @Hide
     public static final String DEFAULT_AUDIO_TRACK_ID = "default_audio_track_id";
 
     /**
@@ -70,35 +70,31 @@ public final class TvTrackInfo implements Parcelable {
      * Elementary Stream loop of the stream in the Program Map Table
      * (PMT) [EN 300 468], or undefined if the component is not carried in an
      * MPEG-2 TS.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_BUNDLE_KEY_COMPONENT_TAG = "component_tag";
 
     /**
      * The MPEG Program ID (PID) of the component in the MPEG2-TS in
      * which it is carried, or undefined if the component is not carried in an
      * MPEG-2 TS.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_BUNDLE_KEY_PID = "pid";
 
     /**
      * Key for the type of current analog audio track mode.
      * Expected value: Int, to indicate the type, such as mono, stereo, etc.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_BUNDLE_KEY_AUDIO_ANALOG_AUDIO_MODE = "analog_audio_mode";
 
     /**
      * Key for the audio track's AC-4 Audio Preselection Descriptor (APD) String.
      * Expected value: String, extracted from the broadcast stream, such as eng-French commentary;
      * if the value is null, the audio track is not a AC-4 track.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_BUNDLE_KEY_AUDIO_AC4_APD_TYPE = "extra_audio_ac4_apd_type";
 
     /**
@@ -113,9 +109,8 @@ public final class TvTrackInfo implements Parcelable {
      * <li>{@code 0x02}: Visual impaired (Audio Description)</li>
      * <li>{@code 0x03}: Hearing impaired (Enhanced dialogue/cues)</li>
      * </ul>
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_BUNDLE_KEY_AUDIO_TYPE =
             "extra_audio_type";
 
@@ -130,8 +125,8 @@ public final class TvTrackInfo implements Parcelable {
      * <li>{@code 0}: Supplementary (Receiver should mix with main audio)</li>
      * <li>{@code 1}: Independent (Standalone stream; replaces main audio)</li>
      * </ul>
-     * @hide
      */
+    @Hide
     public static final String EXTRA_BUNDLE_KEY_AUDIO_MIX_TYPE =
             "extra_audio_mix_type";
 
@@ -148,9 +143,8 @@ public final class TvTrackInfo implements Parcelable {
      * <li>{@code 0x02}: Clean Audio (Dialogue enhancement)</li>
      * <li>{@code 0x03}: Spoken Subtitles (TTS of on-screen text)</li>
      * </ul>
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_BUNDLE_KEY_AUDIO_EDITORIAL_CLASS =
             "extra_audio_editorial_class";
 
@@ -159,9 +153,8 @@ public final class TvTrackInfo implements Parcelable {
      * Expected value: {@link android.media.quality.MediaQualityContract.StreamStatusValue}
      * Note: This is a temporary solution before Media Quality framework could support per stream
      * picture quality.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_BUNDLE_KEY_VIDEO_HDR_TYPE = "video_hdr_type";
 
     private final int mType;

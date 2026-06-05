@@ -17,14 +17,14 @@
 
 package android.filterfw.core;
 
+import android.annotation.Hide;
+
 import java.util.Set;
 
 import android.filterfw.core.Filter;
 import android.filterfw.core.Scheduler;
 
-/**
- * @hide
- */
+@Hide
 public class RoundRobinScheduler extends Scheduler {
 
     private int mLastPos = -1;

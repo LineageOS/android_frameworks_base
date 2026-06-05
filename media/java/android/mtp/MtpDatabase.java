@@ -16,6 +16,7 @@
 
 package android.mtp;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.BroadcastReceiver;
 import android.content.ContentProviderClient;
@@ -74,8 +75,8 @@ import java.util.stream.IntStream;
  * MtpStorageManager for filesystem operations and MediaProvider to get media metadata. File
  * operations are also reflected in MediaProvider if possible.
  * operations
- * @hide
  */
+@Hide
 public class MtpDatabase implements AutoCloseable {
     private static final String TAG = MtpDatabase.class.getSimpleName();
     private static final int MAX_THUMB_SIZE = (200 * 1024);

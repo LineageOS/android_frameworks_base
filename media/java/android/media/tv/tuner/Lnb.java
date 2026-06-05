@@ -16,6 +16,7 @@
 
 package android.media.tv.tuner;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -44,7 +45,8 @@ import java.util.concurrent.Executor;
  */
 @SystemApi
 public class Lnb implements AutoCloseable {
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = "VOLTAGE_",
             value = {VOLTAGE_NONE, VOLTAGE_5V, VOLTAGE_11V, VOLTAGE_12V, VOLTAGE_13V, VOLTAGE_14V,
             VOLTAGE_15V, VOLTAGE_18V, VOLTAGE_19V})
@@ -88,7 +90,7 @@ public class Lnb implements AutoCloseable {
      */
     public static final int VOLTAGE_19V = LnbVoltage.VOLTAGE_19V;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "TONE_",
             value = {TONE_NONE, TONE_CONTINUOUS})
     @Retention(RetentionPolicy.SOURCE)
@@ -103,7 +105,7 @@ public class Lnb implements AutoCloseable {
      */
     public static final int TONE_CONTINUOUS = LnbTone.CONTINUOUS;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "POSITION_",
             value = {POSITION_UNDEFINED, POSITION_A, POSITION_B})
     @Retention(RetentionPolicy.SOURCE)
@@ -122,7 +124,7 @@ public class Lnb implements AutoCloseable {
      */
     public static final int POSITION_B = LnbPosition.POSITION_B;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "EVENT_TYPE_",
             value = {EVENT_TYPE_DISEQC_RX_OVERFLOW, EVENT_TYPE_DISEQC_RX_TIMEOUT,

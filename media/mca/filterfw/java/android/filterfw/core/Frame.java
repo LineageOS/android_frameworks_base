@@ -17,14 +17,13 @@
 
 package android.filterfw.core;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.Bitmap;
 
 import java.nio.ByteBuffer;
 
-/**
- * @hide
- */
+@Hide
 public abstract class Frame {
 
     public final static int NO_BINDING = 0;

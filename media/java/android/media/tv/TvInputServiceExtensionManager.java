@@ -16,6 +16,7 @@
 
 package android.media.tv;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StringDef;
@@ -34,9 +35,8 @@ import java.util.Set;
 /**
  * This class provides a list of available standardized TvInputService extension interface names
  * and checks if IBinder objects created by SoC/OEMs implement these interfaces.
- *
- * @hide
  */
+@Hide
 public final class TvInputServiceExtensionManager {
     private static final String TAG = "TvInputServiceExtensionManager";
     private static final String SCAN_PACKAGE = "android.media.tv.extension.scan.";

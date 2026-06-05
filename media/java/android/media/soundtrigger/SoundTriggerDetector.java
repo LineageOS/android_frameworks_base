@@ -17,6 +17,7 @@
 package android.media.soundtrigger;
 import static android.hardware.soundtrigger.SoundTrigger.STATUS_OK;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -72,7 +73,7 @@ public final class SoundTriggerDetector {
     private final Handler mHandler;
     private final RecognitionCallback mRecognitionCallback;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true,
             value = {
@@ -87,9 +88,8 @@ public final class SoundTriggerDetector {
 
     /**
      * Empty flag for {@link #startRecognition(int)}.
-     *
-     *  @hide
      */
+    @Hide
     public static final int RECOGNITION_FLAG_NONE = 0;
 
     /**
@@ -199,9 +199,8 @@ public final class SoundTriggerDetector {
          * contain the trigger audio.
          *
          * @see #getTriggerAudio
-         *
-         * @hide
          */
+        @Hide
         @Nullable
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public byte[] getData() {
@@ -227,9 +226,8 @@ public final class SoundTriggerDetector {
          * for either the trigger or a streaming session."
          *
          * TODO: Should this return a known invalid value instead?
-         *
-         * @hide
          */
+        @Hide
         @Nullable
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public Integer getCaptureSession() {
@@ -275,8 +273,8 @@ public final class SoundTriggerDetector {
 
     /**
      * This class should be constructed by the {@link SoundTriggerManager}.
-     * @hide
      */
+    @Hide
     SoundTriggerDetector(ISoundTriggerSession soundTriggerSession,
             @NonNull GenericSoundModel soundModel,
             @NonNull Callback callback, @Nullable Handler handler) {
@@ -353,9 +351,7 @@ public final class SoundTriggerDetector {
         return status == STATUS_OK;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void dump(String prefix, PrintWriter pw) {
         synchronized (mLock) {
             // TODO: Dump useful debug information.
@@ -368,13 +364,11 @@ public final class SoundTriggerDetector {
      * Note that these callbacks will be called synchronously from the SoundTriggerService
      * layer and thus should do minimal work (such as sending a message on a handler to do
      * the real work).
-     * @hide
      */
+    @Hide
     private class RecognitionCallback extends IRecognitionStatusCallback.Stub {
 
-        /**
-         * @hide
-         */
+        @Hide
         @Override
         public void onGenericSoundTriggerDetected(SoundTrigger.GenericRecognitionEvent event) {
             Slog.d(TAG, "onGenericSoundTriggerDetected()" + event);
@@ -390,54 +384,42 @@ public final class SoundTriggerDetector {
             Slog.e(TAG, "Ignoring onKeyphraseDetected() called for " + event);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @Override
         public void onRecognitionPaused() {
             Slog.d(TAG, "onRecognitionPaused()");
             mHandler.sendEmptyMessage(MSG_DETECTION_PAUSE);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @Override
         public void onRecognitionResumed() {
             Slog.d(TAG, "onRecognitionResumed()");
             mHandler.sendEmptyMessage(MSG_DETECTION_RESUME);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @Override
         public void onPreempted() {
             Slog.d(TAG, "onPreempted()");
             mHandler.sendEmptyMessage(MSG_DETECTION_ERROR);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @Override
         public void onModuleDied() {
             Slog.d(TAG, "onModuleDied()");
             mHandler.sendEmptyMessage(MSG_DETECTION_ERROR);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @Override
         public void onResumeFailed(int status) {
             Slog.d(TAG, "onResumeFailed()" + status);
             mHandler.sendEmptyMessage(MSG_DETECTION_ERROR);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @Override
         public void onPauseFailed(int status) {
             Slog.d(TAG, "onPauseFailed()" + status);

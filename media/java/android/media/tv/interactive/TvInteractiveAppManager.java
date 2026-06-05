@@ -17,6 +17,7 @@
 package android.media.tv.interactive;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -70,7 +71,7 @@ public final class TvInteractiveAppManager {
     // TODO: cleanup and unhide public APIs
     private static final String TAG = "TvInteractiveAppManager";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = false, prefix = "SERVICE_STATE_", value = {
             SERVICE_STATE_UNREALIZED,
@@ -101,7 +102,7 @@ public final class TvInteractiveAppManager {
     public static final int SERVICE_STATE_ERROR = 4;
 
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = false, prefix = "INTERACTIVE_APP_STATE_", value = {
             INTERACTIVE_APP_STATE_STOPPED,
@@ -123,7 +124,7 @@ public final class TvInteractiveAppManager {
      */
     public static final int INTERACTIVE_APP_STATE_ERROR = 3;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = false, prefix = "ERROR_", value = {
             ERROR_NONE,
@@ -147,7 +148,7 @@ public final class TvInteractiveAppManager {
      */
     public static final int ERROR_NONE = 0;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = false, prefix = "PIN_VERIFICATION_RESULT_", value = {
             PIN_VERIFICATION_RESULT_CORRECT,
@@ -158,18 +159,20 @@ public final class TvInteractiveAppManager {
 
     /**
      * Correct PIN.
-     * @hide
      */
+    @Hide
     public static final int PIN_VERIFICATION_RESULT_CORRECT = 0;
+
     /**
      * Incorrect PIN.
-     * @hide
      */
+    @Hide
     public static final int PIN_VERIFICATION_RESULT_INCORRECT = 1;
+
     /**
      * PIN entry is locked because an invalid PIN has been entered too many times.
-     * @hide
      */
+    @Hide
     public static final int PIN_VERIFICATION_RESULT_LOCKED = 2;
 
     /**
@@ -200,33 +203,38 @@ public final class TvInteractiveAppManager {
      * Error code when the current channel is an unknown channel.
      */
     public static final int ERROR_UNKNOWN_CHANNEL = 7;
+
     /**
      * Error code when the interactive app is not found.
-     * @hide
      */
+    @Hide
     public static final int ERROR_INTERACTIVE_APP_NOT_FOUND = 8;
+
     /**
      * Error code when the operation is rejected by the terminal.
-     * @hide
      */
+    @Hide
     public static final int ERROR_FORBIDDEN_BY_TERMINAL = 9;
+
     /**
      * Error code when operation is forbidden by a user action or setting.
-     * @hide
      */
+    @Hide
     public static final int ERROR_FORBIDDEN_BY_USER = 10;
+
     /**
      * Error code when an internal server error occurs.
-     * @hide
      */
+    @Hide
     public static final int ERROR_INTERNAL_SERVER_ERROR = 11;
+
     /**
      * Error code when service is unavailable.
-     * @hide
      */
+    @Hide
     public static final int ERROR_SERVICE_UNAVAILABLE = 12;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = false, prefix = "TELETEXT_APP_STATE_", value = {
             TELETEXT_APP_STATE_SHOW,
@@ -247,7 +255,7 @@ public final class TvInteractiveAppManager {
      */
     public static final int TELETEXT_APP_STATE_ERROR = 3;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = false, prefix = "STREAMING_PLAYBACK_STATUS_", value = {
             STREAMING_PLAYBACK_STATUS_PLAYING,
@@ -259,28 +267,32 @@ public final class TvInteractiveAppManager {
 
     /**
      * Streaming playback status: playing
-     * @hide
      */
+    @Hide
     public static final int STREAMING_PLAYBACK_STATUS_PLAYING = 1;
+
     /**
      * Streaming playback status: paused
-     * @hide
      */
+    @Hide
     public static final int STREAMING_PLAYBACK_STATUS_PAUSED = 2;
+
     /**
      * Streaming playback status: stopped
-     * @hide
      */
+    @Hide
     public static final int STREAMING_PLAYBACK_STATUS_STOPPED = 3;
+
     /**
      * Streaming playback status: error
-     * @hide
      */
+    @Hide
     public static final int STREAMING_PLAYBACK_STATUS_ERROR = 4;
+
     /**
      * Streaming playback status: ready
-     * @hide
      */
+    @Hide
     public static final int STREAMING_PLAYBACK_STATUS_READY = 5;
 
     /**
@@ -410,7 +422,7 @@ public final class TvInteractiveAppManager {
 
     private final ITvInteractiveAppClient mClient;
 
-    /** @hide */
+    @Hide
     public TvInteractiveAppManager(ITvInteractiveAppManager service, int userId) {
         mService = service;
         mUserId = userId;
@@ -1139,8 +1151,8 @@ public final class TvInteractiveAppManager {
          *
          * @param iAppInfo The <code>TvInteractiveAppServiceInfo</code> object that contains new
          *                 information.
-         * @hide
          */
+        @Hide
         public void onTvInteractiveAppServiceInfoUpdated(
                 @NonNull TvInteractiveAppServiceInfo iAppInfo) {
         }
@@ -1164,10 +1176,10 @@ public final class TvInteractiveAppManager {
 
     /**
      * Callback used to monitor status of the Operator App.
-     *
-     * @hide
      */
+    @Hide
     public abstract static class OperatorAppCallback extends TvInteractiveAppCallback {
+
         /**
          * Called when Operator App package status is changed.
          *
@@ -1175,8 +1187,8 @@ public final class TvInteractiveAppManager {
          * @param opAppInfo     The information of the Operator App service.
          * @param status        The package status.
          * @param extra         The extra information.
-         * @hide
          */
+        @Hide
         public void onOperatorAppPackageStatus(@NonNull String iAppServiceId,
                 @NonNull OperatorAppServiceInfo opAppInfo,
                 @OperatorAppServiceInfo.OperatorAppPackageStatus int status,
@@ -1271,8 +1283,8 @@ public final class TvInteractiveAppManager {
      * @param subtype the subtype of the interactive application.
      * @param callback A callback used to receive the created session.
      * @param handler A {@link Handler} that the session creation will be delivered to.
-     * @hide
      */
+    @Hide
     public void createSession(@NonNull String iAppServiceId, int type, int subtype,
             @NonNull final SessionCallback callback, @NonNull Handler handler) {
         createSessionInternal(iAppServiceId, type, subtype, callback, handler);
@@ -1383,8 +1395,8 @@ public final class TvInteractiveAppManager {
      * @param opAppInfo     The information of the Operator App service.
      * @param method        The search method.
      * @param extra         The extra information.
-     * @hide
      */
+    @Hide
     public void searchOperatorApp(@NonNull String iAppServiceId,
             @NonNull OperatorAppServiceInfo opAppInfo,
             @OperatorAppServiceInfo.OperatorAppSearchMethod int method,
@@ -1401,8 +1413,8 @@ public final class TvInteractiveAppManager {
      *
      * @param iAppServiceId The ID of the TV interactive app service.
      * @param opAppInfo     The information of the Operator App service.
-     * @hide
      */
+    @Hide
     public void installOperatorApp(@NonNull String iAppServiceId,
             @NonNull OperatorAppServiceInfo opAppInfo) {
         try {
@@ -1419,8 +1431,8 @@ public final class TvInteractiveAppManager {
      * @param opAppInfo      The information of the Operator App service.
      * @param method         The uninstall method.
      * @param launchLocation The launch location.
-     * @hide
      */
+    @Hide
     public void uninstallOperatorApp(@NonNull String iAppServiceId,
             @NonNull OperatorAppServiceInfo opAppInfo,
             @OperatorAppServiceInfo.OperatorAppUninstallMethod int method,
@@ -1439,8 +1451,8 @@ public final class TvInteractiveAppManager {
      *
      * @param iAppServiceId The ID of the TV interactive app service.
      * @param opAppInfo     The information of the Operator App service.
-     * @hide
      */
+    @Hide
     public void cancelOngoingOperatorAppPackageOperation(@NonNull String iAppServiceId,
             @NonNull OperatorAppServiceInfo opAppInfo) {
         try {
@@ -1457,8 +1469,8 @@ public final class TvInteractiveAppManager {
      * @param opAppInfo     The information of the Operator App service.
      * @param method        The search method.
      * @param extra         The extra information.
-     * @hide
      */
+    @Hide
     public void updateOperatorApp(@NonNull String iAppServiceId,
             @NonNull OperatorAppServiceInfo opAppInfo,
             @OperatorAppServiceInfo.OperatorAppSearchMethod int method,
@@ -1475,8 +1487,8 @@ public final class TvInteractiveAppManager {
      *
      * @param iAppServiceId The ID of the TV interactive app service.
      * @param opAppInfo     The information of the Operator App service.
-     * @hide
      */
+    @Hide
     public void requestOperatorAppPackageStatus(@NonNull String iAppServiceId,
             @NonNull OperatorAppServiceInfo opAppInfo) {
         try {
@@ -1523,8 +1535,8 @@ public final class TvInteractiveAppManager {
 
     /**
      * The Session provides the per-session functionality of interactive app.
-     * @hide
      */
+    @Hide
     public static final class Session {
         static final int DISPATCH_IN_PROGRESS = -1;
         static final int DISPATCH_NOT_HANDLED = 0;
@@ -1588,8 +1600,8 @@ public final class TvInteractiveAppManager {
          * @param type The type of the tracks. The type can be {@link TvTrackInfo#TYPE_AUDIO},
          *            {@link TvTrackInfo#TYPE_VIDEO} or {@link TvTrackInfo#TYPE_SUBTITLE}.
          * @return the list of tracks for the given type.
-         * @hide
          */
+        @Hide
         @NonNull
         public List<TvTrackInfo> getInteractiveAppStreamingTracks(int type) {
             synchronized (mMetadataLock) {
@@ -1610,8 +1622,8 @@ public final class TvInteractiveAppManager {
          * is not selected.
          *
          * @return The ID of the selected track.
-         * @hide
          */
+        @Hide
         @Nullable
         public String getSelectedInteractiveAppStreamingTrack(int type) {
             synchronized (mMetadataLock) {
@@ -2283,8 +2295,8 @@ public final class TvInteractiveAppManager {
          *         {@link #DISPATCH_NOT_HANDLED} if the event was not handled. Returns
          *         {@link #DISPATCH_IN_PROGRESS} if the event is in progress and the callback will
          *         be invoked later.
-         * @hide
          */
+        @Hide
         public int dispatchInputEvent(@NonNull InputEvent event, Object token,
                 @NonNull FinishedInputEventCallback callback, @NonNull Handler handler) {
             Preconditions.checkNotNull(event);
@@ -2554,8 +2566,8 @@ public final class TvInteractiveAppManager {
 
         /**
          * Notifies Interactive APP session when focus is changed.
-         * @hide
          */
+        @Hide
         public void notifyInteractiveAppFocusChanged(boolean focusLost) {
             if (mToken == null) {
                 Log.w(TAG, "The session has been already released");
@@ -2731,9 +2743,8 @@ public final class TvInteractiveAppManager {
 
         /**
          * Requests the supported status of Operator App.
-         *
-         * @hide
          */
+        @Hide
         public void requestOperatorAppSupportedStatus() {
             if (mToken == null) {
                 Log.w(TAG, "The session has been already released");
@@ -2808,9 +2819,8 @@ public final class TvInteractiveAppManager {
         /**
          * Callback that is invoked when an input event that was dispatched to this session has been
          * finished.
-         *
-         * @hide
          */
+        @Hide
         public interface FinishedInputEventCallback {
             /**
              * Called when the dispatched input event is finished.
@@ -3357,8 +3367,8 @@ public final class TvInteractiveAppManager {
 
     /**
      * Interface used to receive the created session.
-     * @hide
      */
+    @Hide
     public abstract static class SessionCallback {
         /**
          * This is called after {@link TvInteractiveAppManager#createSession} has been processed.
@@ -3437,8 +3447,8 @@ public final class TvInteractiveAppManager {
          * is called.
          *
          * @param session A {@link TvInteractiveAppManager.Session} associated with this callback.
-         * @hide
          */
+        @Hide
         public void onCancelParentalControlApproval(@NonNull Session session) {
         }
 
@@ -3449,8 +3459,8 @@ public final class TvInteractiveAppManager {
          * @param session A {@link TvInteractiveAppManager.Session} associated with this callback.
          * @param requestId The ID to identify the request.
          * @param pcPin The parental control PIN.
-         * @hide
          */
+        @Hide
         public void onVerifyParentalControlPinRequest(@NonNull Session session, int requestId,
                 @NonNull String pcPin) {
         }
@@ -3460,8 +3470,8 @@ public final class TvInteractiveAppManager {
          * {@link TvInteractiveAppService.Session#requestParentalControlPinLength} is called.
          *
          * @param session A {@link TvInteractiveAppManager.Session} associated with this callback.
-         * @hide
          */
+        @Hide
         public void onParentalControlPinLengthRequest(@NonNull Session session) {
         }
 
@@ -3472,8 +3482,8 @@ public final class TvInteractiveAppManager {
          * @param session A {@link TvInteractiveAppManager.Session} associated with this callback.
          * @param oldPcPin The old parental control PIN.
          * @param newPcPin The new parental control PIN.
-         * @hide
          */
+        @Hide
         public void onSetParentalControlPin(@NonNull Session session, @NonNull String oldPcPin,
                 @NonNull String newPcPin) {
         }
@@ -3769,8 +3779,8 @@ public final class TvInteractiveAppManager {
         /**
          * Called when the web service client list is sent.
          * @param clients web service client list.
-         * @hide
          */
+        @Hide
         public void onSendWebServiceClientList(Session session, List<WebServiceClientInfo> clients){
         }
 
@@ -3781,8 +3791,8 @@ public final class TvInteractiveAppManager {
          *
          * @param session A {@link TvInteractiveAppManager.Session} associated with this callback.
          * @param tracks the current streaming tracks.
-         * @hide
          */
+        @Hide
         public void onInteractiveAppStreamingTracksChanged(@NonNull Session session,
                 @NonNull List<TvTrackInfo> tracks) {
         }
@@ -3794,8 +3804,8 @@ public final class TvInteractiveAppManager {
          * @param session A {@link TvInteractiveAppManager.Session} associated with this callback.
          * @param value The key set value.
          * @param otherKeys The other keys.
-         * @hide
          */
+        @Hide
         public void onKeySetChanged(@NonNull Session session, int value,
                 @NonNull int[] otherKeys) {
         }
@@ -3808,8 +3818,8 @@ public final class TvInteractiveAppManager {
          * @param session  A {@link TvInteractiveAppManager.Session} associated with
          *                 this callback.
          * @param elements The UI elements to be replaced.
-         * @hide
          */
+        @Hide
         public void onReplaceUiElements(@NonNull Session session, @NonNull int[] elements) {
         }
 
@@ -3822,8 +3832,8 @@ public final class TvInteractiveAppManager {
          *                callback.
          * @param type    The type of the selected streaming track.
          * @param trackId The ID of the selected streaming track.
-         * @hide
          */
+        @Hide
         public void onInteractiveAppStreamingTrackSelected(@NonNull Session session, int type,
                 @Nullable String trackId) {
         }
@@ -3836,8 +3846,8 @@ public final class TvInteractiveAppManager {
          * @param session A {@link TvInteractiveAppManager.Session} associated with this
          *                callback.
          * @param status  the current streaming playback status.
-         * @hide
          */
+        @Hide
         public void onStreamingPlaybackStatusChanged(@NonNull Session session,
                 @StreamingPlaybackStatus int status) {
         }
@@ -3850,8 +3860,8 @@ public final class TvInteractiveAppManager {
          * @param session   A {@link TvInteractiveAppManager.Session} associated with
          *                  this callback.
          * @param supported {@code true} if Operator App is supported.
-         * @hide
          */
+        @Hide
         public void onOperatorAppSupportedStatus(@NonNull Session session, boolean supported) {
         }
 
@@ -3864,8 +3874,8 @@ public final class TvInteractiveAppManager {
          *                  this callback.
          * @param opAppInfo The information of the Operator App service.
          * @param immediate {@code true} if the update is immediate.
-         * @hide
          */
+        @Hide
         public void onOperatorAppUpdateRequest(@NonNull Session session,
                 @NonNull OperatorAppServiceInfo opAppInfo, boolean immediate) {
         }
@@ -3880,8 +3890,8 @@ public final class TvInteractiveAppManager {
          * @param opAppInfo The information of the Operator App service.
          * @param status    The app status.
          * @param extra     The extra information.
-         * @hide
          */
+        @Hide
         public void onOperatorAppStatusChanged(@NonNull Session session,
                 @NonNull OperatorAppServiceInfo opAppInfo,
                 @OperatorAppServiceInfo.OperatorAppStatus int status, @Nullable Bundle extra) {
@@ -3896,8 +3906,8 @@ public final class TvInteractiveAppManager {
          *                  this callback.
          * @param opAppInfo The information of the Operator App service.
          * @param state     The app state.
-         * @hide
          */
+        @Hide
         public void onOperatorAppStateChanged(@NonNull Session session,
                 @NonNull OperatorAppServiceInfo opAppInfo,
                 @OperatorAppServiceInfo.OperatorAppState int state) {

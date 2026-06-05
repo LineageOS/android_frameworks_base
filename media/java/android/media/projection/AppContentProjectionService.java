@@ -18,6 +18,7 @@ package android.media.projection;
 
 import android.annotation.EnforcePermission;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.SdkConstant;
 import android.app.Service;
 import android.content.Intent;
@@ -76,7 +77,8 @@ public abstract class AppContentProjectionService extends Service {
     @SdkConstant(SdkConstant.SdkConstantType.SERVICE_ACTION)
     public static final String SERVICE_INTERFACE =
             "android.media.projection.AppContentProjectionService";
-    /** @hide **/
+
+    @Hide
     public static final String EXTRA_APP_CONTENT = "extra_app_content";
 
     private AppContentProjectionCallbackInternal mService;

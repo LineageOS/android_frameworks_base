@@ -21,6 +21,7 @@ import static android.view.Display.DEFAULT_DISPLAY;
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -51,9 +52,8 @@ public final class MediaProjectionConfig implements Parcelable {
 
     /**
      * Bitmask for setting whether this configuration is for projecting a custom region display.
-     *
-     * @hide
      */
+    @Hide
     public static final int PROJECTION_SOURCE_DISPLAY_REGION = 1 << 2;
 
     /**
@@ -71,22 +71,18 @@ public final class MediaProjectionConfig implements Parcelable {
 
     /**
      * The user, rather than the host app, determines which region of the display to capture.
-     *
-     * @hide
      */
+    @Hide
     public static final int CAPTURE_REGION_USER_CHOICE = 0;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int DEFAULT_PROJECTION_SOURCES =
             PROJECTION_SOURCE_DISPLAY | PROJECTION_SOURCE_APP;
 
     /**
      * The host app specifies a particular display to capture.
-     *
-     * @hide
      */
+    @Hide
     public static final int CAPTURE_REGION_FIXED_DISPLAY = 1;
 
     private static final int[] PROJECTION_SOURCES =
@@ -104,7 +100,7 @@ public final class MediaProjectionConfig implements Parcelable {
     private final boolean mOwnAppContentProvided;
     private final boolean mAudioRequested;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "CAPTURE_REGION_", value = {CAPTURE_REGION_USER_CHOICE,
             CAPTURE_REGION_FIXED_DISPLAY})
     @Retention(SOURCE)
@@ -112,7 +108,7 @@ public final class MediaProjectionConfig implements Parcelable {
     public @interface CaptureRegion {
     }
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = "PROJECTION_SOURCE_", value = {PROJECTION_SOURCE_DISPLAY,
             PROJECTION_SOURCE_DISPLAY_REGION, PROJECTION_SOURCE_APP, PROJECTION_SOURCE_APP_CONTENT})
     @Retention(SOURCE)
@@ -272,18 +268,16 @@ public final class MediaProjectionConfig implements Parcelable {
      * set; ignored otherwise.
      * <p>
      * Only supports values of {@link android.view.Display#DEFAULT_DISPLAY}.
-     *
-     * @hide
      */
+    @Hide
     public int getDisplayToCapture() {
         return mDisplayToCapture;
     }
 
     /**
      * The region to capture. Defaults to the user's choice.
-     *
-     * @hide
      */
+    @Hide
     public @CaptureRegion int getRegionToCapture() {
         return mRegionToCapture;
     }
@@ -365,7 +359,7 @@ public final class MediaProjectionConfig implements Parcelable {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     /* package-private */ MediaProjectionConfig(@NonNull android.os.Parcel in) {
         mDisplayToCapture = in.readInt();
         if (Flags.appContentSharing()) {

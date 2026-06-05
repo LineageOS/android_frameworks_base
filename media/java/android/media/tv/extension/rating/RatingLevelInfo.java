@@ -16,6 +16,7 @@
 
 package android.media.tv.extension.rating;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -26,8 +27,8 @@ import android.os.Parcelable;
  * This class holds the full text description, the abbreviation and the block status to reflect the
  * user's parental control.
  * </p>
- * @hide
  */
+@Hide
 public final class RatingLevelInfo implements Parcelable {
     private String mLevelText;
     private String mLevelAbbrText;

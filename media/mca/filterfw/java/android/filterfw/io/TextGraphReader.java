@@ -17,6 +17,8 @@
 
 package android.filterfw.io;
 
+import android.annotation.Hide;
+
 import java.lang.Float;
 import java.lang.Integer;
 import java.lang.String;
@@ -33,9 +35,7 @@ import android.filterfw.io.GraphReader;
 import android.filterfw.io.GraphIOException;
 import android.filterfw.io.PatternScanner;
 
-/**
- * @hide
- */
+@Hide
 public class TextGraphReader extends GraphReader {
 
     private ArrayList<Command> mCommands = new ArrayList<Command>();

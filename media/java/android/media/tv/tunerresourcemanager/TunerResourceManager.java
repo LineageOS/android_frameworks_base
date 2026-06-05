@@ -17,6 +17,7 @@
 package android.media.tv.tunerresourcemanager;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -61,9 +62,8 @@ import java.util.concurrent.Executor;
  *
  * <p>TRM also exposes its priority comparison algorithm as a helping method to other services.
  * {@see #isHigherPriority(ResourceClientProfile, ResourceClientProfile)}.
- *
- * @hide
  */
+@Hide
 @RequiresFeature(PackageManager.FEATURE_LIVE_TV)
 @SystemService(Context.TV_TUNER_RESOURCE_MGR_SERVICE)
 public class TunerResourceManager {
@@ -98,9 +98,7 @@ public class TunerResourceManager {
     private final ITunerResourceManager mService;
     private final int mUserId;
 
-    /**
-     * @hide
-     */
+    @Hide
     public TunerResourceManager(ITunerResourceManager service, int userId) {
         mService = service;
         mUserId = userId;

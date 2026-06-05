@@ -16,6 +16,7 @@
 
 package android.media.tv;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.media.MediaCodec.BufferFlag;
 import android.os.Parcel;
@@ -59,7 +60,7 @@ public final class AdBuffer implements Parcelable {
         this.mFlags = flags;
     }
 
-    /** @hide **/
+    @Hide
     public static AdBuffer dupAdBuffer(AdBuffer buffer) throws IOException {
         if (buffer == null) {
             return null;

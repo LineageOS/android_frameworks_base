@@ -16,6 +16,7 @@
 
 package android.media.audiofx;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.media.AudioDeviceInfo;
 import android.media.AudioFormat;
@@ -69,20 +70,23 @@ public class Virtualizer extends AudioEffect {
      * {@link android.media.audiofx.Virtualizer.OnParameterChangeListener}
      */
     public static final int PARAM_STRENGTH = 1;
+
     /**
-     * @hide
      * Parameter ID to query the virtual speaker angles for a channel mask / device configuration.
      */
+    @Hide
     public static final int PARAM_VIRTUAL_SPEAKER_ANGLES = 2;
+
     /**
-     * @hide
      * Parameter ID to force the virtualization mode to be that of a specific device
      */
+    @Hide
     public static final int PARAM_FORCE_VIRTUALIZATION_MODE = 3;
+
     /**
-     * @hide
      * Parameter ID to query the current virtualization mode.
      */
+    @Hide
     public static final int PARAM_VIRTUALIZATION_MODE = 4;
 
     /**
@@ -289,7 +293,7 @@ public class Virtualizer extends AudioEffect {
      */
     public final static int VIRTUALIZATION_MODE_TRANSAURAL = 3;
 
-    /** @hide */
+    @Hide
     @IntDef( {
         VIRTUALIZATION_MODE_BINAURAL,
         VIRTUALIZATION_MODE_TRANSAURAL
@@ -297,7 +301,7 @@ public class Virtualizer extends AudioEffect {
     @Retention(RetentionPolicy.SOURCE)
     public @interface VirtualizationMode {}
 
-    /** @hide */
+    @Hide
     @IntDef( {
         VIRTUALIZATION_MODE_AUTO,
         VIRTUALIZATION_MODE_BINAURAL,

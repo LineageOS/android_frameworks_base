@@ -20,6 +20,7 @@ import static android.hardware.soundtrigger.SoundTrigger.STATUS_ERROR;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -85,9 +86,7 @@ public final class SoundTriggerManager {
     // the createSoundTriggerDetector() call.
     private final HashMap<UUID, SoundTriggerDetector> mReceiverInstanceMap = new HashMap<>();
 
-    /**
-     * @hide
-     */
+    @Hide
     public SoundTriggerManager(Context context, ISoundTriggerService soundTriggerService) {
         if (DBG) {
             Slog.i(TAG, "SoundTriggerManager created.");
@@ -319,9 +318,7 @@ public final class SoundTriggerManager {
 
         private SoundTrigger.GenericSoundModel mGenericSoundModel;
 
-        /**
-         * @hide
-         */
+        @Hide
         Model(SoundTrigger.GenericSoundModel soundTriggerModel) {
             mGenericSoundModel = soundTriggerModel;
         }
@@ -397,9 +394,7 @@ public final class SoundTriggerManager {
             return mGenericSoundModel.getData();
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         SoundTrigger.GenericSoundModel getGenericSoundModel() {
             return mGenericSoundModel;
         }
@@ -418,44 +413,50 @@ public final class SoundTriggerManager {
 
     /**
      * Default message type.
-     * @hide
      */
+    @Hide
     public static final int FLAG_MESSAGE_TYPE_UNKNOWN = -1;
+
     /**
      * Contents of EXTRA_MESSAGE_TYPE extra for a RecognitionEvent.
-     * @hide
      */
+    @Hide
     public static final int FLAG_MESSAGE_TYPE_RECOGNITION_EVENT = 0;
+
     /**
      * Contents of EXTRA_MESSAGE_TYPE extra for recognition error events.
-     * @hide
      */
+    @Hide
     public static final int FLAG_MESSAGE_TYPE_RECOGNITION_ERROR = 1;
+
     /**
      * Contents of EXTRA_MESSAGE_TYPE extra for a recognition paused events.
-     * @hide
      */
+    @Hide
     public static final int FLAG_MESSAGE_TYPE_RECOGNITION_PAUSED = 2;
+
     /**
      * Contents of EXTRA_MESSAGE_TYPE extra for recognition resumed events.
-     * @hide
      */
+    @Hide
     public static final int FLAG_MESSAGE_TYPE_RECOGNITION_RESUMED = 3;
 
     /**
      * Extra key in the intent for the type of the message.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_MESSAGE_TYPE = "android.media.soundtrigger.MESSAGE_TYPE";
+
     /**
      * Extra key in the intent that holds the RecognitionEvent parcelable.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_RECOGNITION_EVENT = "android.media.soundtrigger.RECOGNITION_EVENT";
+
     /**
      * Extra key in the intent that holds the status in an error message.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_STATUS = "android.media.soundtrigger.STATUS";
 
     /**

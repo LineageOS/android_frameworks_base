@@ -18,6 +18,7 @@ package android.media.tv.interactive;
 
 import android.annotation.CallSuper;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
@@ -107,7 +108,7 @@ public abstract class TvInteractiveAppService extends Service {
      */
     public static final String SERVICE_META_DATA = "android.media.tv.interactive.app";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = "PLAYBACK_COMMAND_TYPE_", value = {
             PLAYBACK_COMMAND_TYPE_TUNE,
@@ -146,13 +147,14 @@ public abstract class TvInteractiveAppService extends Service {
      * Playback command type: select the given track.
      */
     public static final String PLAYBACK_COMMAND_TYPE_SELECT_TRACK = "select_track";
+
     /**
      * Playback command type: freeze the video playback on the current frame.
-     * @hide
      */
+    @Hide
     public static final String PLAYBACK_COMMAND_TYPE_FREEZE = "freeze";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "COMMAND_PARAMETER_VALUE_STOP_MODE_", value = {
             COMMAND_PARAMETER_VALUE_STOP_MODE_BLANK,
@@ -224,7 +226,7 @@ public abstract class TvInteractiveAppService extends Service {
     public static final String COMMAND_PARAMETER_KEY_CHANGE_CHANNEL_QUIETLY =
             "command_change_channel_quietly";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = "TIME_SHIFT_COMMAND_TYPE_", value = {
             TIME_SHIFT_COMMAND_TYPE_PLAY,
@@ -418,8 +420,8 @@ public abstract class TvInteractiveAppService extends Service {
      * @param opAppInfo The information of the Operator App service.
      * @param status    The package status.
      * @param extra     The extra information.
-     * @hide
      */
+    @Hide
     public final void notifyOperatorAppPackageStatus(@NonNull OperatorAppServiceInfo opAppInfo,
             @OperatorAppServiceInfo.OperatorAppPackageStatus int status, @Nullable Bundle extra) {
         SomeArgs args = SomeArgs.obtain();
@@ -437,8 +439,8 @@ public abstract class TvInteractiveAppService extends Service {
      * @param opAppInfo The information of the Operator App service.
      * @param method    The search method.
      * @param extra     The extra information.
-     * @hide
      */
+    @Hide
     public void onSearchOperatorApp(@NonNull OperatorAppServiceInfo opAppInfo,
             @OperatorAppServiceInfo.OperatorAppSearchMethod int method,
             @Nullable Bundle extra) {
@@ -450,8 +452,8 @@ public abstract class TvInteractiveAppService extends Service {
      * supported operations: search/install/update
      *
      * @param opAppInfo The information of the Operator App service.
-     * @hide
      */
+    @Hide
     public void onCancelOngoingOperatorAppPackageOperation(
             @NonNull OperatorAppServiceInfo opAppInfo) {
     }
@@ -462,8 +464,8 @@ public abstract class TvInteractiveAppService extends Service {
      * @param opAppInfo The information of the Operator App service.
      * @param method    The search method.
      * @param extra     The extra information.
-     * @hide
      */
+    @Hide
     public void onUpdateOperatorApp(@NonNull OperatorAppServiceInfo opAppInfo,
             @OperatorAppServiceInfo.OperatorAppSearchMethod int method,
             @Nullable Bundle extra) {
@@ -473,8 +475,8 @@ public abstract class TvInteractiveAppService extends Service {
      * Called when Operator App installation is requested.
      *
      * @param opAppInfo The Operator App information to install.
-     * @hide
      */
+    @Hide
     public void onInstallOperatorApp(@NonNull OperatorAppServiceInfo opAppInfo) {
     }
 
@@ -484,8 +486,8 @@ public abstract class TvInteractiveAppService extends Service {
      * @param opAppInfo      The information of the Operator App service.
      * @param method         The uninstall method.
      * @param launchLocation The launch location.
-     * @hide
      */
+    @Hide
     public void onUninstallOperatorApp(@NonNull OperatorAppServiceInfo opAppInfo,
             @OperatorAppServiceInfo.OperatorAppUninstallMethod int method,
             @NonNull String launchLocation) {
@@ -495,8 +497,8 @@ public abstract class TvInteractiveAppService extends Service {
      * Called when Operator App package status is requested.
      *
      * @param opAppInfo The information of the Operator App service.
-     * @hide
      */
+    @Hide
     public void onRequestOperatorAppPackageStatus(@NonNull OperatorAppServiceInfo opAppInfo) {
     }
 
@@ -523,8 +525,8 @@ public abstract class TvInteractiveAppService extends Service {
      * @param iAppServiceId The ID of the TV Interactive App associated with the session.
      * @param type The type of the TV Interactive App associated with the session.
      * @param subtype The subtype of the TV Interactive App associated with the session.
-     * @hide
      */
+    @Hide
     @Nullable
     public Session onCreateSession(
             @NonNull String iAppServiceId,
@@ -642,8 +644,8 @@ public abstract class TvInteractiveAppService extends Service {
          * @see android.view.WindowManager.LayoutParams.token
          *
          * @return The hash code of the window token. {@code null} if the window token is null.
-         * @hide
          */
+        @Hide
         @Nullable
         public Integer getMediaViewWindowTokenHashCode() {
             return mWindowToken == null ? null : mWindowToken.hashCode();
@@ -670,18 +672,16 @@ public abstract class TvInteractiveAppService extends Service {
         /**
          * Callback when starts an interactive app using its handle id.
          * @param handle the handle id of the interactive app.
-         *
-         * @hide
          */
+        @Hide
         public void onStartInteractiveApp(int handle) {
         }
 
         /**
          * Callback when stops an interactive app using its handle id.
          * @param handle the handle id of the interactive app.
-         *
-         * @hide
          */
+        @Hide
         public void onStopInteractiveApp(int handle) {
         }
 
@@ -722,8 +722,8 @@ public abstract class TvInteractiveAppService extends Service {
          *
          * @param type The type of the selected streaming track.
          * @param trackId The ID of the selected streaming track.
-         * @hide
          */
+        @Hide
         public void onSelectInteractiveAppStreamingTrack(int type, @Nullable String trackId) {
         }
 
@@ -1044,8 +1044,8 @@ public abstract class TvInteractiveAppService extends Service {
          * Called when the window token of this session is cleared, which will happen when the
          * {@link TvInteractiveAppView} related to the session become not visible or detached from
          * window, or the session is released.
-         * @hide
          */
+        @Hide
         public void onWindowTokenCleared() {
         }
 
@@ -1157,8 +1157,8 @@ public abstract class TvInteractiveAppService extends Service {
          * Called when interactive app focus is changed.
          *
          * @param focusLost Whether or not the focus is lost.
-         * @hide
          */
+        @Hide
         public void onInteractiveAppFocusChanged(boolean focusLost) {
         }
 
@@ -1181,8 +1181,8 @@ public abstract class TvInteractiveAppService extends Service {
          *
          * @param requestId The ID to identify the request.
          * @param granted {@code true} if the parental control approval is granted.
-         * @hide
          */
+        @Hide
         public void onParentalControlApprovalResult(int requestId, boolean granted) {
         }
 
@@ -1191,8 +1191,8 @@ public abstract class TvInteractiveAppService extends Service {
          *
          * @param requestId The ID to identify the request.
          * @param result the PIN verification result.
-         * @hide
          */
+        @Hide
         public void onVerifyParentalControlPinResult(int requestId,
                 @TvInteractiveAppManager.PinVerificationResult int result) {
         }
@@ -1201,8 +1201,8 @@ public abstract class TvInteractiveAppService extends Service {
          * Called when the TV App sends the parental control PIN length.
          *
          * @param length the PIN length.
-         * @hide
          */
+        @Hide
         public void onParentalControlPinLength(int length) {
         }
 
@@ -1210,8 +1210,8 @@ public abstract class TvInteractiveAppService extends Service {
          * Called when the TV App sends the parental control PIN set result.
          *
          * @param result the PIN verification result.
-         * @hide
          */
+        @Hide
         public void onSetParentalControlPinResult(
                 @TvInteractiveAppManager.PinVerificationResult int result) {
         }
@@ -1276,8 +1276,8 @@ public abstract class TvInteractiveAppService extends Service {
          * Callback for updating a Web Service client state using its handle id.
          * @param handle the handle id of the Web Service client.
          * @param state the new state of the Web Service client.
-         * @hide
          */
+        @Hide
         public void onUpdateWebServiceClientState(int handle,
                 @WebServiceClientInfo.WebServiceClientState int state) {
         }
@@ -1286,16 +1286,16 @@ public abstract class TvInteractiveAppService extends Service {
          * Callback for removing a Web Service client.
          *
          * @param handle the handle id of the Web Service client to be removed.
-         * @hide
          */
+        @Hide
         public void onRemoveWebServiceClient(int handle) {
         }
 
         /**
          * Callback for requesting a list of Web Service clients.
          * This API should call sendWebServiceClientList after obtaining the list.
-         * @hide
          */
+        @Hide
         public void onRequestWebServiceClients() {
         }
 
@@ -1306,8 +1306,8 @@ public abstract class TvInteractiveAppService extends Service {
          * @param startupLocation The startup location.
          * @param launchLocation  The launch location.
          * @param extra           The extra information.
-         * @hide
          */
+        @Hide
         public void onStartOperatorApp(@NonNull OperatorAppServiceInfo opAppInfo,
                 @NonNull String startupLocation, @NonNull String launchLocation,
                 @Nullable Bundle extra) {
@@ -1317,8 +1317,8 @@ public abstract class TvInteractiveAppService extends Service {
          * Called when Operator App stop is requested.
          *
          * @param opAppInfo The information of the Operator App service.
-         * @hide
          */
+        @Hide
         public void onStopOperatorApp(@NonNull OperatorAppServiceInfo opAppInfo) {
         }
 
@@ -1327,17 +1327,16 @@ public abstract class TvInteractiveAppService extends Service {
          *
          * @param opAppInfo The information of the Operator App service.
          * @param state     The app state.
-         * @hide
          */
+        @Hide
         public void onSwitchOperatorAppState(@NonNull OperatorAppServiceInfo opAppInfo,
                 @OperatorAppServiceInfo.OperatorAppState int state) {
         }
 
         /**
          * Called when Operator App supported status is requested.
-         *
-         * @hide
          */
+        @Hide
         public void onRequestOperatorAppSupportedStatus() {
         }
 
@@ -1407,8 +1406,8 @@ public abstract class TvInteractiveAppService extends Service {
          * @param challengeUser {@code true} if the user should be challenged for
          *                      parental control approval.
          * @param keyValues The key-value pairs of the parental control approval.
-         * @hide
          */
+        @Hide
         @CallSuper
         public void requestParentalControlApproval(
                 int requestId, boolean challengeUser, @NonNull Bundle keyValues) {
@@ -1434,9 +1433,8 @@ public abstract class TvInteractiveAppService extends Service {
 
         /**
          * Cancels parental control approval.
-         *
-         * @hide
          */
+        @Hide
         @CallSuper
         public void cancelParentalControlApproval() {
             executeOrPostRunnableOnMainThread(new Runnable() {
@@ -1462,8 +1460,8 @@ public abstract class TvInteractiveAppService extends Service {
          *
          * @param requestId The ID to identify the request.
          * @param pcPin The parental control PIN.
-         * @hide
          */
+        @Hide
         @CallSuper
         public void requestVerifyParentalControlPin(int requestId, @NonNull String pcPin) {
             executeOrPostRunnableOnMainThread(new Runnable() {
@@ -1487,9 +1485,8 @@ public abstract class TvInteractiveAppService extends Service {
 
         /**
          * Requests parental control PIN length.
-         *
-         * @hide
          */
+        @Hide
         @CallSuper
         public void requestParentalControlPinLength() {
             executeOrPostRunnableOnMainThread(new Runnable() {
@@ -1515,8 +1512,8 @@ public abstract class TvInteractiveAppService extends Service {
          *
          * @param oldPcPin The old parental control PIN.
          * @param newPcPin The new parental control PIN.
-         * @hide
          */
+        @Hide
         @CallSuper
         public void setParentalControlPin(@NonNull String oldPcPin, @NonNull String newPcPin) {
             executeOrPostRunnableOnMainThread(new Runnable() {
@@ -2277,8 +2274,8 @@ public abstract class TvInteractiveAppService extends Service {
          * Update a Web Service client state using its handle id.
          * @param handle the handle id of the Web Service client.
          * @param state the new state of the Web Service client.
-         * @hide
          */
+        @Hide
         public void updateWebServiceClientState(int handle,
                 @WebServiceClientInfo.WebServiceClientState int state) {
             onUpdateWebServiceClientState(handle, state);
@@ -2287,16 +2284,16 @@ public abstract class TvInteractiveAppService extends Service {
         /**
          * Removes a Web Service Client.
          * @param handle the handle id of the Web Service client to be removed.
-         * @hide
          */
+        @Hide
         public void removeWebServiceClient(int handle) {
             onRemoveWebServiceClient(handle);
         }
 
         /**
          * Requests the list of Web Service Clients.
-         * @hide
          */
+        @Hide
         public void requestWebServiceClients() {
             onRequestWebServiceClients();
         }
@@ -2325,8 +2322,8 @@ public abstract class TvInteractiveAppService extends Service {
         /**
          * Sends the list of Web Service Clients to the application.
          * @param clients the list of Web Service Clients.
-         * @hide
          */
+        @Hide
         public final void sendWebServiceClientList(@NonNull List<WebServiceClientInfo> clients) {
             if (mSessionCallback != null) {
                 try {
@@ -2620,17 +2617,11 @@ public abstract class TvInteractiveAppService extends Service {
         }
 
         /**
-         * Notifies when the streaming tracks are changed.
-         *
-         * @param tracks the current streaming tracks.
-         * @hide
-         */
-        /**
          * Notifies when interactive app streaming tracks are changed.
          *
          * @param tracks the current streaming tracks.
-         * @hide
          */
+        @Hide
         @CallSuper
         public void notifyInteractiveAppStreamingTracksChanged(@NonNull List<TvTrackInfo> tracks) {
             final List<TvTrackInfo> tracksCopy = new ArrayList<>(tracks);
@@ -2658,8 +2649,8 @@ public abstract class TvInteractiveAppService extends Service {
          *
          * @param type The type of the selected streaming track.
          * @param trackId The ID of the selected streaming track.
-         * @hide
          */
+        @Hide
         @CallSuper
         public void notifyInteractiveAppStreamingTrackSelected(int type, @Nullable String trackId) {
             executeOrPostRunnableOnMainThread(new Runnable() {
@@ -2685,8 +2676,8 @@ public abstract class TvInteractiveAppService extends Service {
          * Sends the streaming playback status.
          *
          * @param status the current streaming playback status.
-         * @hide
          */
+        @Hide
         @CallSuper
         public void sendInteractiveAppStreamingPlaybackStatus(
                 @TvInteractiveAppManager.StreamingPlaybackStatus int status) {
@@ -2714,8 +2705,8 @@ public abstract class TvInteractiveAppService extends Service {
          *
          * @param value     The key set value.
          * @param otherKeys The other keys.
-         * @hide
          */
+        @Hide
         public void notifyKeySetChanged(int value, @NonNull int[] otherKeys) {
             executeOrPostRunnableOnMainThread(new Runnable() {
                 @MainThread
@@ -2739,8 +2730,8 @@ public abstract class TvInteractiveAppService extends Service {
          * Notifies when UI elements are replaced.
          *
          * @param elements The UI elements to be replaced.
-         * @hide
          */
+        @Hide
         public void notifyReplaceUiElements(@NonNull int[] elements) {
             executeOrPostRunnableOnMainThread(new Runnable() {
                 @MainThread
@@ -2764,8 +2755,8 @@ public abstract class TvInteractiveAppService extends Service {
          * Notifies when Operator App supported status is changed.
          *
          * @param supported {@code true} if Operator App is supported.
-         * @hide
          */
+        @Hide
         public void notifyOperatorAppSupportedStatus(boolean supported) {
             executeOrPostRunnableOnMainThread(new Runnable() {
                 @MainThread
@@ -2791,8 +2782,8 @@ public abstract class TvInteractiveAppService extends Service {
          *
          * @param opAppInfo The information of the Operator App service.
          * @param immediate {@code true} if the update is immediate.
-         * @hide
          */
+        @Hide
         public void notifyOperatorAppUpdateRequest(@NonNull OperatorAppServiceInfo opAppInfo,
                 boolean immediate) {
             executeOrPostRunnableOnMainThread(new Runnable() {
@@ -2820,8 +2811,8 @@ public abstract class TvInteractiveAppService extends Service {
          * @param opAppInfo The information of the Operator App service.
          * @param status    The app status.
          * @param extra     The extra information.
-         * @hide
          */
+        @Hide
         public void notifyOperatorAppStatusChanged(@NonNull OperatorAppServiceInfo opAppInfo,
                 @OperatorAppServiceInfo.OperatorAppStatus int status,
                 @Nullable Bundle extra) {
@@ -2848,8 +2839,8 @@ public abstract class TvInteractiveAppService extends Service {
          *
          * @param opAppInfo The information of the Operator App service.
          * @param state     The app state.
-         * @hide
          */
+        @Hide
         public void notifyOperatorAppStateChanged(@NonNull OperatorAppServiceInfo opAppInfo,
                 @OperatorAppServiceInfo.OperatorAppState int state) {
             executeOrPostRunnableOnMainThread(new Runnable() {
@@ -2880,9 +2871,8 @@ public abstract class TvInteractiveAppService extends Service {
          * </p>
          *
          * @param appInfo The interactive application info.
-         *
-         * @hide
          */
+        @Hide
         public void notifyInteractiveAppInfoChanged(TvInteractiveAppInfo appInfo) {
             executeOrPostRunnableOnMainThread(new Runnable() {
                 @MainThread

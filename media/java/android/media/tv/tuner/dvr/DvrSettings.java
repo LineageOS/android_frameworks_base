@@ -17,6 +17,7 @@
 package android.media.tv.tuner.dvr;
 
 import android.annotation.BytesLong;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -32,7 +33,7 @@ import java.lang.annotation.RetentionPolicy;
 @SystemApi
 public class DvrSettings {
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "DATA_FORMAT_",
             value = {DATA_FORMAT_TS, DATA_FORMAT_PES, DATA_FORMAT_ES, DATA_FORMAT_SHV_TLV})
     @Retention(RetentionPolicy.SOURCE)

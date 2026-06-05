@@ -16,6 +16,7 @@
 
 package android.media.tv.tuner;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -37,7 +38,8 @@ import java.util.Objects;
  */
 @SystemApi
 public class Descrambler implements AutoCloseable {
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = "PID_TYPE_", value = {PID_TYPE_T, PID_TYPE_MMTP})
     @Retention(RetentionPolicy.SOURCE)
     public @interface PidType {}

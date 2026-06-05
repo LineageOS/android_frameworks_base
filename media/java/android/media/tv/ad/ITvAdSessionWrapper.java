@@ -16,6 +16,7 @@
 
 package android.media.tv.ad;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -40,8 +41,8 @@ import java.util.List;
 
 /**
  * Implements the internal ITvAdSession interface.
- * @hide
  */
+@Hide
 public class ITvAdSessionWrapper
         extends ITvAdSession.Stub implements HandlerCaller.Callback {
 

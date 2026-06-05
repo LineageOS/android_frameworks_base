@@ -16,6 +16,7 @@
 
 package android.media.projection;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -24,7 +25,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.Objects;
 
-/** @hide */
+@Hide
 public final class MediaProjectionEvent implements Parcelable {
 
     /**

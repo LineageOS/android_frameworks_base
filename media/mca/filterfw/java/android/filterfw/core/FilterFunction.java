@@ -17,11 +17,11 @@
 
 package android.filterfw.core;
 
+import android.annotation.Hide;
+
 import java.util.Map.Entry;
 
-/**
- * @hide
- */
+@Hide
 public class FilterFunction {
 
     private Filter mFilter;

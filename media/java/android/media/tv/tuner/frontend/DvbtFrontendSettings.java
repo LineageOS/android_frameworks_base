@@ -16,6 +16,7 @@
 
 package android.media.tv.tuner.frontend;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -39,7 +40,7 @@ import java.lang.annotation.RetentionPolicy;
 @SystemApi
 public class DvbtFrontendSettings extends FrontendSettings {
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "TRANSMISSION_MODE_",
             value = {TRANSMISSION_MODE_UNDEFINED, TRANSMISSION_MODE_AUTO,
                     TRANSMISSION_MODE_2K, TRANSMISSION_MODE_8K, TRANSMISSION_MODE_4K,
@@ -94,7 +95,7 @@ public class DvbtFrontendSettings extends FrontendSettings {
     public static final int TRANSMISSION_MODE_EXTENDED_32K =
             FrontendDvbtTransmissionMode.MODE_32K_E;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "BANDWIDTH_",
             value = {BANDWIDTH_UNDEFINED, BANDWIDTH_AUTO, BANDWIDTH_8MHZ, BANDWIDTH_7MHZ,
                     BANDWIDTH_6MHZ, BANDWIDTH_5MHZ, BANDWIDTH_1_7MHZ, BANDWIDTH_10MHZ})
@@ -135,7 +136,7 @@ public class DvbtFrontendSettings extends FrontendSettings {
     public static final int BANDWIDTH_10MHZ = FrontendDvbtBandwidth.BANDWIDTH_10MHZ;
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "CONSTELLATION_",
             value = {CONSTELLATION_UNDEFINED, CONSTELLATION_AUTO, CONSTELLATION_QPSK,
                     CONSTELLATION_16QAM, CONSTELLATION_64QAM, CONSTELLATION_256QAM,
@@ -186,7 +187,7 @@ public class DvbtFrontendSettings extends FrontendSettings {
     public static final int CONSTELLATION_256QAM_R =
             FrontendDvbtConstellation.CONSTELLATION_256QAM_R;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "HIERARCHY_",
             value = {HIERARCHY_UNDEFINED, HIERARCHY_AUTO, HIERARCHY_NON_NATIVE, HIERARCHY_1_NATIVE,
             HIERARCHY_2_NATIVE, HIERARCHY_4_NATIVE, HIERARCHY_NON_INDEPTH, HIERARCHY_1_INDEPTH,
@@ -236,7 +237,7 @@ public class DvbtFrontendSettings extends FrontendSettings {
     public static final int HIERARCHY_4_INDEPTH = FrontendDvbtHierarchy.HIERARCHY_4_INDEPTH;
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "CODERATE_",
             value = {CODERATE_UNDEFINED, CODERATE_AUTO, CODERATE_1_2, CODERATE_2_3, CODERATE_3_4,
             CODERATE_5_6, CODERATE_7_8, CODERATE_3_5, CODERATE_4_5, CODERATE_6_7, CODERATE_8_9})
@@ -288,7 +289,7 @@ public class DvbtFrontendSettings extends FrontendSettings {
      */
     public static final int CODERATE_8_9 = FrontendDvbtCoderate.CODERATE_8_9;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "GUARD_INTERVAL_",
             value = {GUARD_INTERVAL_UNDEFINED, GUARD_INTERVAL_AUTO,
             GUARD_INTERVAL_1_32, GUARD_INTERVAL_1_16,
@@ -337,7 +338,7 @@ public class DvbtFrontendSettings extends FrontendSettings {
      */
     public static final int GUARD_INTERVAL_19_256 = FrontendDvbtGuardInterval.INTERVAL_19_256;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "STANDARD_",
             value = {STANDARD_AUTO, STANDARD_T, STANDARD_T2}
     )
@@ -357,7 +358,7 @@ public class DvbtFrontendSettings extends FrontendSettings {
      */
     public static final int STANDARD_T2 = FrontendDvbtStandard.T2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "PLP_MODE_",
             value = {PLP_MODE_UNDEFINED, PLP_MODE_AUTO, PLP_MODE_MANUAL})
     @Retention(RetentionPolicy.SOURCE)

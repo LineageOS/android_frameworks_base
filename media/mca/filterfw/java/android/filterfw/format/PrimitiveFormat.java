@@ -17,12 +17,11 @@
 
 package android.filterfw.format;
 
+import android.annotation.Hide;
 import android.filterfw.core.FrameFormat;
 import android.filterfw.core.MutableFrameFormat;
 
-/**
- * @hide
- */
+@Hide
 public class PrimitiveFormat {
 
     public static MutableFrameFormat createByteFormat(int count, int target) {

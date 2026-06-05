@@ -16,6 +16,7 @@
 
 package android.media.tv.interactive;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -33,10 +34,11 @@ import java.util.List;
 
 /**
  * TV interactive app service information for Operator Applications.
- * @hide
  */
+@Hide
 public final class OperatorAppServiceInfo implements Parcelable {
-    /** @hide */
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "OPERATOR_APP_STATE_", value = {
             OPERATOR_APP_STATE_BACKGROUND,
@@ -53,7 +55,7 @@ public final class OperatorAppServiceInfo implements Parcelable {
     public static final int OPERATOR_APP_STATE_OVERLAID_FOREGROUND = 4;
     public static final int OPERATOR_APP_STATE_OVERLAID_TRANSIENT = 5;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "OPERATOR_APP_PACKAGE_STATUS_", value = {
             OPERATOR_APP_PACKAGE_STATUS_DISCOVERY_SUCCESS,
@@ -84,7 +86,7 @@ public final class OperatorAppServiceInfo implements Parcelable {
     public static final int OPERATOR_APP_PACKAGE_STATUS_UPDATE_SUCCESS = 11;
     public static final int OPERATOR_APP_PACKAGE_STATUS_UPDATE_FAIL = 12;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "OPERATOR_APP_STATUS_", value = {
             OPERATOR_APP_STATUS_RUNNING,
@@ -99,7 +101,7 @@ public final class OperatorAppServiceInfo implements Parcelable {
     public static final int OPERATOR_APP_STATUS_ABNORMAL_EXIT = 3;
     public static final int OPERATOR_APP_STATUS_NOT_STARTED = 4;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "OPERATOR_APP_SEARCH_METHOD_", value = {
             OPERATOR_APP_SEARCH_METHOD_FQDN_BROADCAST,
@@ -118,7 +120,7 @@ public final class OperatorAppServiceInfo implements Parcelable {
     public static final int OPERATOR_APP_SEARCH_METHOD_AIT_HARDWIRED = 5;
     public static final int OPERATOR_APP_SEARCH_METHOD_DNS_SRV_LOOKUP = 6;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "OPERATOR_APP_UNINSTALL_METHOD_", value = {
             OPERATOR_APP_UNINSTALL_METHOD_WITH_USER_INTERACTION,
@@ -182,7 +184,7 @@ public final class OperatorAppServiceInfo implements Parcelable {
         dest.writeBundle(mExtra);
     }
 
-    /** @hide */
+    @Hide
     public TvInteractiveAppServiceInfo getBaseInfo() {
         return mBaseInfo;
     }

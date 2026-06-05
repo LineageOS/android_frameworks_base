@@ -17,6 +17,7 @@
 package android.media.projection;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.graphics.Bitmap;
 import android.graphics.drawable.Icon;
 import android.os.Parcel;
@@ -138,9 +139,8 @@ public final class MediaProjectionAppContent implements Parcelable {
     /**
      * Optimize the resources in memory to fit the requested sizes.
      * This might modify this instance of {@link MediaProjectionAppContent}
-     *
-     * @hide
      */
+    @Hide
     public void optimizeResources(Size thumbnailSize, Size iconSize) {
         if (mIcon != null) {
             if (iconSize.getWidth() <= 0 && iconSize.getHeight() <= 0) {

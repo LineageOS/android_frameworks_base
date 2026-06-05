@@ -17,6 +17,7 @@
 package android.media.tv.tuner.frontend;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -38,7 +39,7 @@ import java.util.List;
 @SystemApi
 public class FrontendStatus {
 
-    /** @hide */
+    @Hide
     @IntDef({FRONTEND_STATUS_TYPE_DEMOD_LOCK, FRONTEND_STATUS_TYPE_SNR, FRONTEND_STATUS_TYPE_BER,
             FRONTEND_STATUS_TYPE_PER, FRONTEND_STATUS_TYPE_PRE_BER,
             FRONTEND_STATUS_TYPE_SIGNAL_QUALITY, FRONTEND_STATUS_TYPE_SIGNAL_STRENGTH,
@@ -318,7 +319,7 @@ public class FrontendStatus {
     public static final int FRONTEND_STATUS_TYPE_STANDARD_EXTENSION =
             android.hardware.tv.tuner.FrontendStatusType.STANDARD_EXT;
 
-    /** @hide */
+    @Hide
     @IntDef(value = {
             AtscFrontendSettings.MODULATION_UNDEFINED,
             AtscFrontendSettings.MODULATION_AUTO,
@@ -392,7 +393,7 @@ public class FrontendStatus {
     @Retention(RetentionPolicy.SOURCE)
     public @interface FrontendModulation {}
 
-    /** @hide */
+    @Hide
     @IntDef(value = {
             Atsc3FrontendSettings.TIME_INTERLEAVE_MODE_UNDEFINED,
             Atsc3FrontendSettings.TIME_INTERLEAVE_MODE_AUTO,
@@ -430,7 +431,7 @@ public class FrontendStatus {
     @Retention(RetentionPolicy.SOURCE)
     public @interface FrontendInterleaveMode {}
 
-    /** @hide */
+    @Hide
     @IntDef(value = {
             Atsc3FrontendSettings.BANDWIDTH_UNDEFINED,
             Atsc3FrontendSettings.BANDWIDTH_AUTO,
@@ -457,7 +458,7 @@ public class FrontendStatus {
     @Retention(RetentionPolicy.SOURCE)
     public @interface FrontendBandwidth {}
 
-    /** @hide */
+    @Hide
     @IntDef(value = {
             DtmbFrontendSettings.TRANSMISSION_MODE_UNDEFINED,
             DtmbFrontendSettings.TRANSMISSION_MODE_AUTO,
@@ -479,7 +480,7 @@ public class FrontendStatus {
     @Retention(RetentionPolicy.SOURCE)
     public @interface FrontendTransmissionMode {}
 
-    /** @hide */
+    @Hide
     @IntDef(value = {
             DtmbFrontendSettings.GUARD_INTERVAL_UNDEFINED,
             DtmbFrontendSettings.GUARD_INTERVAL_AUTO,
@@ -502,7 +503,7 @@ public class FrontendStatus {
     @Retention(RetentionPolicy.SOURCE)
     public @interface FrontendGuardInterval {}
 
-    /** @hide */
+    @Hide
     @IntDef(value = {
             DvbsFrontendSettings.ROLLOFF_UNDEFINED,
             DvbsFrontendSettings.ROLLOFF_0_35,

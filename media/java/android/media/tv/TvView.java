@@ -18,6 +18,7 @@ package android.media.tv;
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -217,13 +218,13 @@ public class TvView extends ViewGroup {
      * If handler is not set by this function, TvView will use its default handler.
      *
      * @param handler The handler to handle events.
-     * @hide
      */
+    @Hide
     public void setHandler(@NonNull Handler handler) {
         mHandler = handler;
     }
 
-    /** @hide */
+    @Hide
     public Session getInputSession() {
         return mSession;
     }
@@ -1155,9 +1156,8 @@ public class TvView extends ViewGroup {
          * @param inputId The ID of the TV input bound to this view.
          * @param channelUri The URI of a channel.
          * @param arg An optional bundle containing extra information.
-         *
-         * @hide
          */
+        @Hide
         public void onChannelRetuned(String inputId, Uri channelUri, @Nullable Bundle arg) {
         }
 

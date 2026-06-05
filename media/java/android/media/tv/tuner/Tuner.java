@@ -21,6 +21,7 @@ import static android.media.tv.flags.Flags.FLAG_SET_RESOURCE_HOLDER_RETAIN;
 import android.annotation.BytesLong;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -168,11 +169,11 @@ public class Tuner implements AutoCloseable  {
      * Invalid frontend id.
      */
     public static final int INVALID_FRONTEND_ID = Constant.INVALID_FRONTEND_ID;
+
     /**
      * Invalid LNB id.
-     *
-     * @hide
      */
+    @Hide
     public static final int INVALID_LNB_ID = Constant.INVALID_LNB_ID;
     /**
      * A void key token. It is used to remove the current key from descrambler.
@@ -183,7 +184,7 @@ public class Tuner implements AutoCloseable  {
     @NonNull
     public static final byte[] VOID_KEYTOKEN = {Constant.INVALID_KEYTOKEN};
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "SCAN_TYPE_", value = {SCAN_TYPE_UNDEFINED, SCAN_TYPE_AUTO, SCAN_TYPE_BLIND})
     @Retention(RetentionPolicy.SOURCE)
     public @interface ScanType {}
@@ -206,7 +207,7 @@ public class Tuner implements AutoCloseable  {
     public static final int SCAN_TYPE_BLIND = FrontendScanType.SCAN_BLIND;
 
 
-    /** @hide */
+    @Hide
     @IntDef({RESULT_SUCCESS, RESULT_UNAVAILABLE, RESULT_NOT_INITIALIZED, RESULT_INVALID_STATE,
             RESULT_INVALID_ARGUMENT, RESULT_OUT_OF_MEMORY, RESULT_UNKNOWN_ERROR})
     @Retention(RetentionPolicy.SOURCE)
@@ -255,20 +256,21 @@ public class Tuner implements AutoCloseable  {
 
     private static final int FILTER_CLEANUP_THRESHOLD = 256;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "DVR_TYPE_", value = {DVR_TYPE_RECORD, DVR_TYPE_PLAYBACK})
     @Retention(RetentionPolicy.SOURCE)
     public @interface DvrType {}
 
     /**
      * DVR for recording.
-     * @hide
      */
+    @Hide
     public static final int DVR_TYPE_RECORD = android.hardware.tv.tuner.DvrType.RECORD;
+
     /**
      * DVR for playback of recorded programs.
-     * @hide
      */
+    @Hide
     public static final int DVR_TYPE_PLAYBACK = android.hardware.tv.tuner.DvrType.PLAYBACK;
 
     static {
@@ -410,12 +412,12 @@ public class Tuner implements AutoCloseable  {
         return Arrays.stream(infos).filter(Objects::nonNull).toArray(FrontendInfo[]::new);
     }
 
-    /** @hide */
+    @Hide
     public static int getTunerVersion() {
         return sTunerVersion;
     }
 
-    /** @hide */
+    @Hide
     public List<Integer> getFrontendIds() {
         mFrontendLock.lock();
         try {
@@ -1917,7 +1919,7 @@ public class Tuner implements AutoCloseable  {
         }
     }
 
-    /** @hide */
+    @Hide
     public FrontendInfo getFrontendInfoById(int id) {
         mFrontendLock.lock();
         try {
@@ -1962,7 +1964,7 @@ public class Tuner implements AutoCloseable  {
         }
     }
 
-    /** @hide */
+    @Hide
     public DemuxInfo getDesiredDemuxInfo() {
         return mDesiredDemuxInfo;
     }
@@ -2888,7 +2890,7 @@ public class Tuner implements AutoCloseable  {
         }
     }
 
-    /** @hide */
+    @Hide
     public int getClientId() {
         return mClientId;
     }

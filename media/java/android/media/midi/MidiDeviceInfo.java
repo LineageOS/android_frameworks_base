@@ -16,6 +16,7 @@
 
 package android.media.midi;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.os.Bundle;
 import android.os.Parcel;
@@ -146,8 +147,8 @@ public final class MidiDeviceInfo implements Parcelable {
 
     /**
      * @see MidiDeviceInfo#getDefaultProtocol
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "PROTOCOL_" }, value = {
             PROTOCOL_UMP_USE_MIDI_CI,
             PROTOCOL_UMP_MIDI_1_0_UP_TO_64_BITS,
@@ -222,9 +223,8 @@ public final class MidiDeviceInfo implements Parcelable {
      * The value for this property is an integer.
      * Only set for USB MIDI devices.
      * Used with the {@link android.os.Bundle} returned by {@link #getProperties}
-     *
-     * @hide
      */
+    @Hide
     public static final String PROPERTY_ALSA_CARD = "alsa_card";
 
     /**
@@ -232,9 +232,8 @@ public final class MidiDeviceInfo implements Parcelable {
      * The value for this property is an integer.
      * Only set for USB MIDI devices.
      * Used with the {@link android.os.Bundle} returned by {@link #getProperties}
-     *
-     * @hide
      */
+    @Hide
     public static final String PROPERTY_ALSA_DEVICE = "alsa_device";
 
     /**
@@ -242,9 +241,8 @@ public final class MidiDeviceInfo implements Parcelable {
      * The value for this property is of type {@link android.content.pm.ServiceInfo}.
      * Only set for Virtual MIDI devices.
      * Used with the {@link android.os.Bundle} returned by {@link #getProperties}
-     *
-     * @hide
      */
+    @Hide
     public static final String PROPERTY_SERVICE_INFO = "service_info";
 
     /**
@@ -308,8 +306,8 @@ public final class MidiDeviceInfo implements Parcelable {
 
     /**
      * MidiDeviceInfo should only be instantiated by MidiService implementation
-     * @hide
      */
+    @Hide
     public MidiDeviceInfo(int type, int id, int numInputPorts, int numOutputPorts,
             String[] inputPortNames, String[] outputPortNames, Bundle properties,
             boolean isPrivate, int defaultProtocol) {

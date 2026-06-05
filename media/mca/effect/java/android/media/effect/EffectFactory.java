@@ -17,6 +17,8 @@
 
 package android.media.effect;
 
+import android.annotation.Hide;
+
 import java.lang.reflect.Constructor;
 
 /**
@@ -35,11 +37,12 @@ public class EffectFactory {
     };
 
     /** List of Effects */
+
     /**
      * <p>Copies the input texture to the output.</p>
      * <p>Available parameters: None</p>
-     * @hide
      */
+    @Hide
     public final static String EFFECT_IDENTITY = "IdentityEffect";
 
     /**

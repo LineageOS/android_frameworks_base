@@ -16,6 +16,7 @@
 
 package android.media.tv.tuner.frontend;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -33,7 +34,8 @@ import java.lang.annotation.RetentionPolicy;
  */
 @SystemApi
 public final class IptvFrontendSettings extends FrontendSettings {
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = "PROTOCOL_",
             value = {PROTOCOL_UNDEFINED, PROTOCOL_UDP, PROTOCOL_RTP})
     @Retention(RetentionPolicy.SOURCE)
@@ -54,7 +56,7 @@ public final class IptvFrontendSettings extends FrontendSettings {
      */
     public static final int PROTOCOL_RTP = FrontendIptvSettingsProtocol.RTP;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "IGMP_",
             value = {IGMP_UNDEFINED, IGMP_V1, IGMP_V2, IGMP_V3})
     @Retention(RetentionPolicy.SOURCE)

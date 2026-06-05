@@ -17,11 +17,10 @@
 
 package android.filterfw.core;
 
+import android.annotation.Hide;
 import android.filterfw.core.Frame;
 
-/**
- * @hide
- */
+@Hide
 public class NativeBuffer {
 
     // These are set by the native layer

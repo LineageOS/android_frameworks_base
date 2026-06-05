@@ -16,6 +16,7 @@
 
 package android.media.tv.interactive;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -29,8 +30,8 @@ import java.util.Objects;
 
 /**
  * Information about a web service client.
- * @hide
  */
+@Hide
 public class WebServiceClientInfo implements Parcelable {
     @IntDef(prefix = "WEB_SERVICE_CLIENT_STATE_", value = {
             WEB_SERVICE_CLIENT_STATE_UNDEFINED,
