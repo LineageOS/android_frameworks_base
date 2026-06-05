@@ -553,9 +553,18 @@ public class StackStateAnimator {
                 mHeadsUpAppearChildren.add(changingView);
 
                 mTmpState.copyFrom(changingView.getViewState());
-                mTmpState.setYTranslation(getHeadsUpYTranslationStart(
-                                event.headsUpFromBottom, event.headsUpHasStatusBarChip),
-                        "StackStateAnimator.processAnimationEvents.headsUpAppear");
+                boolean bypassSpring = false;
+                if (changingView instanceof ExpandableNotificationRow) {
+                    ExpandableNotificationRow row = (ExpandableNotificationRow) changingView;
+                    if (row.usingAnimatedBackground()) {
+                        bypassSpring = true;
+                    }
+                }
+                if (!bypassSpring) {
+                    mTmpState.setYTranslation(getHeadsUpYTranslationStart(
+                                    event.headsUpFromBottom, event.headsUpHasStatusBarChip),
+                            "StackStateAnimator.processAnimationEvents.headsUpAppear");
+                }
                 // set the height and the initial position
                 mTmpState.applyToView(changingView);
                 mAnimationProperties.setCustomInterpolator(View.TRANSLATION_Y,
