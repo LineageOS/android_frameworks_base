@@ -1351,6 +1351,13 @@
         </service>
 
         <service
+            android:name="com.android.systemui.personalcontext.AutofillInsightConverterService"
+            android:exported="true"
+            android:featureFlag="android.service.personalcontext.enable_augmented_autofill_destination"
+            android:permission="android.permission.BIND_CONTEXT_COMPONENT_SERVICE"
+            android:singleUser="true" />
+
+        <service
             android:name="com.android.systemui.locationbutton.LocationButtonRenderService"
             android:permission="android.permission.USE_LOCATION_BUTTON"
             android:singleUser="true"
