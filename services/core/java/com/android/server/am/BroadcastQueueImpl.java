@@ -2435,6 +2435,8 @@ class BroadcastQueueImpl extends BroadcastQueue {
                     receiver);
             final String senderProcessName = (r.callerApp != null)
                     ? r.callerApp.processName : null;
+            final boolean isSelfBroadcast = receiverProcessName != null
+                    && receiverProcessName.equals(senderProcessName);
             FrameworkStatsLog.write(BROADCAST_DELIVERY_EVENT_REPORTED, uid, senderUid, actionName,
                     receiverType, type, dispatchDelay, receiveDelay, finishDelay, packageState,
                     app != null ? app.info.packageName : null, r.callerPackage,
@@ -2443,7 +2445,7 @@ class BroadcastQueueImpl extends BroadcastQueue {
                     ActivityManager.processStateAmToProto(r.callerProcState),
                     ActivityManager.processStateAmToProto(receiverProcessState),
                     queue.getActiveFirstLaunch(), 0L /* TODO: stoppedDuration */,
-                    receiverProcessName, senderProcessName);
+                    receiverProcessName, senderProcessName, isSelfBroadcast);
             if (android.os.Flags.perfettoSdkTracingV3()) {
                 PerfettoTrackEventBuilder builder = PerfettoTrace
                         .instant(BROADCAST_CATEGORY, "broadcast_delivered")

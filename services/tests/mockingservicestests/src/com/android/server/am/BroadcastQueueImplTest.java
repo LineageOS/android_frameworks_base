@@ -1627,7 +1627,31 @@ public final class BroadcastQueueImplTest extends BaseBroadcastQueueTest {
                 eq(BROADCAST_DELIVERY_EVENT_REPORTED__PROC_START_TYPE__PROCESS_START_TYPE_COLD),
                 anyLong(), anyLong(), anyLong(), anyInt(), nullable(String.class),
                 anyString(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
-                anyBoolean(), anyLong(), eq(PACKAGE_GREEN), eq(PACKAGE_ORANGE)),
+                anyBoolean(), anyLong(), eq(PACKAGE_GREEN), eq(PACKAGE_ORANGE), eq(false)),
+                times(1));
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testBroadcastDeliveryEventReported_SelfBroadcast() throws Exception {
+        final Intent timeTick = new Intent(Intent.ACTION_TIME_TICK);
+        final BroadcastOptions optionsTimeTick = BroadcastOptions.makeBasic();
+        optionsTimeTick.setDeliveryGroupPolicy(BroadcastOptions.DELIVERY_GROUP_POLICY_MOST_RECENT);
+
+        final Object receiver = makeManifestReceiver(PACKAGE_ORANGE, CLASS_GREEN);
+        final BroadcastRecord record = makeBroadcastRecord(
+                timeTick, optionsTimeTick, List.of(receiver), false);
+
+        mImpl.enqueueBroadcastLocked(record);
+        waitForIdle();
+
+        verify(() -> FrameworkStatsLog.write(eq(BROADCAST_DELIVERY_EVENT_REPORTED),
+                eq(getUidForPackage(PACKAGE_ORANGE)), anyInt(), eq(Intent.ACTION_TIME_TICK),
+                eq(BROADCAST_DELIVERY_EVENT_REPORTED__RECEIVER_TYPE__MANIFEST),
+                eq(BROADCAST_DELIVERY_EVENT_REPORTED__PROC_START_TYPE__PROCESS_START_TYPE_COLD),
+                anyLong(), anyLong(), anyLong(), anyInt(), nullable(String.class),
+                anyString(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
+                anyBoolean(), anyLong(), eq(PACKAGE_ORANGE), eq(PACKAGE_ORANGE), eq(true)),
                 times(1));
     }
 
