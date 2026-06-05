@@ -61,6 +61,7 @@ import com.android.systemui.Dumpable;
 import com.android.systemui.ExpandHelper;
 import com.android.systemui.Gefingerpoken;
 import com.android.systemui.animation.Expandable;
+import com.android.systemui.animation.SharedContainerTransitionAnimator;
 import com.android.systemui.blur.RenderEffect;
 import com.android.systemui.classifier.Classifier;
 import com.android.systemui.classifier.FalsingCollector;
@@ -132,7 +133,10 @@ import com.android.systemui.statusbar.policy.ConfigurationController.Configurati
 import com.android.systemui.statusbar.policy.SensitiveNotificationProtectionController;
 import com.android.systemui.statusbar.policy.SplitShadeStateController;
 import com.android.systemui.tuner.TunerService;
+import com.android.systemui.util.kotlin.JavaAdapter;
 import com.android.systemui.util.settings.SecureSettings;
+
+import kotlin.Unit;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -195,6 +199,8 @@ public class NotificationStackScrollLayoutController implements Dumpable {
     private final MagneticNotificationRowManager mMagneticNotificationRowManager;
     private final NotificationSectionsManager mSectionsManager;
     private final HeadsUpNotificationInteractor mHeadsUpNotificationInteractor;
+    private final SharedContainerTransitionAnimator mSharedContainerTransitionAnimator;
+    private final JavaAdapter mJavaAdapter;
 
     private final GroupExpansionManager mGroupExpansionManager;
     private NotificationStackScrollLayout mView;
@@ -340,6 +346,7 @@ public class NotificationStackScrollLayoutController implements Dumpable {
     private Map<String, RectF> mVisibleStatusBarNotificationChips = new HashMap<>();
 
     private final Map<String, Expandable> mHunExpandables = new HashMap<>();
+    private final Map<String, Expandable> mChipExpandables = new HashMap<>();
 
     private final NotificationListViewBinder mViewBinder;
 
@@ -896,7 +903,9 @@ public class NotificationStackScrollLayoutController implements Dumpable {
             SensitiveNotificationProtectionController sensitiveNotificationProtectionController,
             MagneticNotificationRowManager magneticNotificationRowManager,
             NotificationSectionsManager sectionsManager,
-            HeadsUpNotificationInteractor headsUpNotificationInteractor) {
+            HeadsUpNotificationInteractor headsUpNotificationInteractor,
+            SharedContainerTransitionAnimator sharedContainerTransitionAnimator,
+            JavaAdapter javaAdapter) {
         mView = view;
         mViewBinder = viewBinder;
         mStackStateLogger = stackLogger;
@@ -951,6 +960,8 @@ public class NotificationStackScrollLayoutController implements Dumpable {
         mMagneticNotificationRowManager = magneticNotificationRowManager;
         mSectionsManager = sectionsManager;
         mHeadsUpNotificationInteractor = headsUpNotificationInteractor;
+        mSharedContainerTransitionAnimator = sharedContainerTransitionAnimator;
+        mJavaAdapter = javaAdapter;
         if (SceneContainerFlag.isEnabled()) {
             mWakeUpCoordinator.setStackScroller(this);
         }
@@ -1073,6 +1084,50 @@ public class NotificationStackScrollLayoutController implements Dumpable {
         HeadlineHunAnimation.expectInNewMode();
         mHunExpandables.remove(row.getKey());
         mHeadsUpNotificationInteractor.setHunExpandables(mHunExpandables);
+    }
+
+    /** Updates the collection of currently active chip expandables to reflect the given map. */
+    public void setChipExpandables(Map<String, Expandable> expandables) {
+        mChipExpandables.clear();
+        mChipExpandables.putAll(expandables);
+    }
+
+    /**
+     * Triggers an origin disappear animation for the given notification row into the matching chip,
+     * then executes the requested follow-up. If no chip is available, the follow-up is executed
+     * directly.
+     *
+     * @param row The notification view to animate into the chip.
+     * @param then The follow-up runnable to execute at the end of the animation.
+     */
+    public void performOriginDisappearAnimation(ExpandableNotificationRow row, Runnable then) {
+        HeadlineHunAnimation.expectInNewMode();
+
+        // The actual start of the animation requires waiting for both sources (origin and target)
+        // to become available. Meanwhile, the internal view state of the row has already been
+        // updated. For this reason, it needs to be marked as animation in progress now to avoid
+        // visual updates unrelated to the animation that would cause flickers.
+        row.setSharedContainerAnimationRunning(true);
+
+        Expandable chipExpandable = mChipExpandables.get(row.getKey());
+        Expandable hunExpandable = row.getViewState().getExpandable();
+        if (chipExpandable == null || hunExpandable == null) {
+            // The animation won't run, so this state needs to be reset here.
+            row.setSharedContainerAnimationRunning(false);
+            then.run();
+            return;
+        }
+
+        // TODO(b/515411162): add better error handling for timeouts / exceptions.
+        mJavaAdapter.runSuspend(
+                mSharedContainerTransitionAnimator.createRunAnimationTask(
+                        hunExpandable,
+                        chipExpandable,
+                        () -> {},
+                        then),
+                unused -> Unit.INSTANCE,
+                exception -> Unit.INSTANCE,
+                throwable -> Unit.INSTANCE);
     }
 
     public void setApplyHunTranslation(boolean apply) {

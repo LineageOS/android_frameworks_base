@@ -24,6 +24,7 @@ import com.android.systemui.Flags
 import java.util.concurrent.Executor
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -92,6 +93,30 @@ constructor(
          * it is the target.
          */
         fun createTransitionController(): TransitionAnimator.Controller
+    }
+
+    /**
+     * Java-friendly utility to call the suspend function [runAnimation].
+     *
+     * Usage:
+     * ```
+     * mJavaAdapter.runSuspend(
+     *          mSharedContainerTransitionAnimator.createRunAnimationTask(
+     *                  /* fromExpandable */,
+     *                  /* toExpandable */,
+     *                  () -> /* things to do onStart */,
+     *                  () -> /* things to do onEnd */),
+     *          ...)
+     * ```
+     */
+    @JvmOverloads
+    fun createRunAnimationTask(
+        from: Expandable,
+        to: Expandable,
+        onStart: Runnable? = null,
+        onEnd: Runnable? = null,
+    ): suspend () -> Unit {
+        return { runAnimation(from, to, onStart = { onStart?.run() }, onEnd = { onEnd?.run() }) }
     }
 
     /**

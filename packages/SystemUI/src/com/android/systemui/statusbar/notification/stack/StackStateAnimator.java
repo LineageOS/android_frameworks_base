@@ -23,6 +23,7 @@ import static com.android.systemui.statusbar.notification.stack.NotificationStac
 import static com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout.AnimationEvent.ANIMATION_TYPE_HEADS_UP_DISAPPEAR;
 import static com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout.AnimationEvent.ANIMATION_TYPE_HEADS_UP_DISAPPEAR_CLICK;
 import static com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout.AnimationEvent.ANIMATION_TYPE_HEADS_UP_ORIGIN_APPEAR;
+import static com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout.AnimationEvent.ANIMATION_TYPE_HEADS_UP_ORIGIN_DISAPPEAR;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -774,6 +775,11 @@ public class StackStateAnimator {
                 }
                 mTmpState.applyToView(changingView);
                 mHeadsUpAppearChildren.add(changingView);
+            } else if (event.animationType == ANIMATION_TYPE_HEADS_UP_ORIGIN_DISAPPEAR) {
+                mTmpState.copyFrom(changingView.getViewState());
+                mTmpState.setAlpha(0f, "origin disappear");
+                mTmpState.applyToView(changingView);
+                mHeadsUpDisappearChildren.add(changingView);
             }
             mNewEvents.add(event);
         }

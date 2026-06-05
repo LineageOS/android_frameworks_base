@@ -700,6 +700,8 @@ private class TestController(nssl: NotificationStackScrollLayout, private val si
         /* magneticNotificationRowManager = */ mock(),
         /* sectionsManager = */ mock(),
         /* headsUpNotificationInteractor = */ mock(),
+        /* sharedContainerTransitionAnimator = */ mock(),
+        /* javaAdapter = */ mock(),
     ) {
     val capturedEvents = ArrayList<MotionEvent>()
 
