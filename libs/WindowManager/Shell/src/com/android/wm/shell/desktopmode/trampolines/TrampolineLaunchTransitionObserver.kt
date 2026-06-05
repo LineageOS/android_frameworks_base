@@ -56,21 +56,15 @@ constructor(
         val openingFreeformTaskIds = getOpeningFreeformTasks(info)
         if (openingFreeformTaskIds.isEmpty()) return
 
-        ProtoLog.v(
-            WM_SHELL_DESKTOP_MODE,
-            "%s: onTransitionReady, openingTasks=%s",
-            TAG,
-            openingFreeformTaskIds,
-        )
-
         transitions.runOnIdle {
             val tasksToRemove = getTasksToRemove(openingFreeformTaskIds)
             if (tasksToRemove.isEmpty()) return@runOnIdle
 
             ProtoLog.v(
                 WM_SHELL_DESKTOP_MODE,
-                "%s: onTransitionReady - runOnIdle, tasksToRemove=%s",
+                "%s: onTransitionReady - runOnIdle, openingTasks=%s, tasksToRemove=%s",
                 TAG,
+                openingFreeformTaskIds,
                 tasksToRemove.map { it.taskId },
             )
 
