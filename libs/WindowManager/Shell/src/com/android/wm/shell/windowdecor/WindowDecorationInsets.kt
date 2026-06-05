@@ -24,7 +24,9 @@ import android.view.InsetsSource
 import android.view.WindowInsets
 import android.window.WindowContainerToken
 import android.window.WindowContainerTransaction
+import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags
+import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_WINDOW_DECORATION
 
 /** Adds, removes, and updates caption insets. */
 data class WindowDecorationInsets
@@ -74,8 +76,8 @@ private constructor(
     /** Updates the caption insets. */
     fun update(wct: WindowContainerTransaction) {
         if (!shouldAddCaptionInset) return
-        logD(
-            TAG,
+        ProtoLog.d(
+            WM_SHELL_WINDOW_DECORATION,
             "update insets with id=%d for wc=%s with frame=%s, rects=%s, appBoundsExclusion=%s",
             insetsId,
             token,
@@ -184,7 +186,12 @@ private constructor(
 
     /** Removes the caption insets. */
     fun remove(wct: WindowContainerTransaction) {
-        logD(TAG, "removing insets with id=%d for wc=%s", insetsId, token)
+        ProtoLog.d(
+            WM_SHELL_WINDOW_DECORATION,
+            "removing insets with id=%d for wc=%s",
+            insetsId,
+            token,
+        )
         wct.removeInsetsSource(token, owner, INDEX, WindowInsets.Type.captionBar())
         wct.removeInsetsSource(token, owner, INDEX, WindowInsets.Type.mandatorySystemGestures())
     }
