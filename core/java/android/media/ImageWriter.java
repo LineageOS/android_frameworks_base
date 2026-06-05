@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
@@ -189,9 +190,8 @@ public class ImageWriter implements AutoCloseable {
      * @param height Input size height.
      *
      * @return a new ImageWriter instance.
-     *
-     * @hide
      */
+    @Hide
     public static @NonNull ImageWriter newInstance(@NonNull Surface surface,
             @IntRange(from = 1) int maxImages, @Format int format, int width, int height) {
         if (!ImageFormat.isPublicFormat(format) && !PixelFormat.isPublicFormat(format)) {

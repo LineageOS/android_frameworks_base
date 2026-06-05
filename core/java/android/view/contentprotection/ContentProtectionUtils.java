@@ -16,6 +16,7 @@
 
 package android.view.contentprotection;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.view.contentcapture.ContentCaptureEvent;
@@ -23,9 +24,8 @@ import android.view.contentcapture.ViewNode;
 
 /**
  * Utilities for reading data from {@link ContentCaptureEvent} and {@link ViewNode}.
- *
- * @hide
  */
+@Hide
 public final class ContentProtectionUtils {
 
     /** Returns the lowercase text extracted from the {@link ContentCaptureEvent}, if set. */

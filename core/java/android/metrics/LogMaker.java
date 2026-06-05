@@ -15,6 +15,7 @@
  */
 package android.metrics;
 
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.content.ComponentName;
 import android.util.Log;
@@ -39,9 +40,8 @@ public class LogMaker {
      * See: android/util/cts/EventLogTest.java
      * Size limits enforced here are intended only as a precaution;
      * your logs may be truncated earlier. Please log responsibly.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static final int MAX_SERIALIZED_SIZE = 4000;
 
@@ -99,9 +99,8 @@ public class LogMaker {
 
     /**
      * Set event latency.
-     *
-     * @hide // TODO Expose in the future?  Too late for O.
      */
+    @Hide
     public LogMaker setLatency(long milliseconds) {
         entries.put(MetricsEvent.RESERVED_FOR_LOGBUILDER_LATENCY_MILLIS, milliseconds);
         return this;
@@ -112,16 +111,17 @@ public class LogMaker {
      * Client-supplied values will be ignored.
      *
      * @param timestamp to replace the existing settings.
-     * @hide
      */
+    @Hide
     public LogMaker setTimestamp(long timestamp) {
         entries.put(MetricsEvent.RESERVED_FOR_LOGBUILDER_TIMESTAMP, timestamp);
         return this;
     }
 
-    /** Remove the timestamp property.
-     * @hide
+    /**
+     * Remove the timestamp property.
      */
+    @Hide
     public LogMaker clearTimestamp() {
         entries.remove(MetricsEvent.RESERVED_FOR_LOGBUILDER_TIMESTAMP);
         return this;
@@ -135,8 +135,8 @@ public class LogMaker {
 
     /**
      * @param component to replace the existing setting.
-     * @hide
      */
+    @Hide
     public LogMaker setComponentName(ComponentName component) {
         entries.put(MetricsEvent.RESERVED_FOR_LOGBUILDER_PACKAGENAME, component.getPackageName());
         entries.put(MetricsEvent.FIELD_CLASS_NAME, component.getClassName());
@@ -154,16 +154,17 @@ public class LogMaker {
      * Client-supplied values will be ignored.
      *
      * @param pid to replace the existing setting.
-     * @hide
      */
+    @Hide
     public LogMaker setProcessId(int pid) {
         entries.put(MetricsEvent.RESERVED_FOR_LOGBUILDER_PID, pid);
         return this;
     }
 
-    /** Remove the process ID property.
-     * @hide
+    /**
+     * Remove the process ID property.
      */
+    @Hide
     public LogMaker clearProcessId() {
         entries.remove(MetricsEvent.RESERVED_FOR_LOGBUILDER_PID);
         return this;
@@ -174,8 +175,8 @@ public class LogMaker {
      * Client-supplied values will be ignored.
      *
      * @param uid to replace the existing setting.
-     * @hide
      */
+    @Hide
     public LogMaker setUid(int uid) {
         entries.put(MetricsEvent.RESERVED_FOR_LOGBUILDER_UID, uid);
         return this;
@@ -183,8 +184,8 @@ public class LogMaker {
 
     /**
      * Remove the UID property.
-     * @hide
      */
+    @Hide
     public LogMaker clearUid() {
         entries.remove(MetricsEvent.RESERVED_FOR_LOGBUILDER_UID);
         return this;
@@ -194,8 +195,8 @@ public class LogMaker {
      * The name of the counter or histogram.
      * Only useful for counter or histogram category objects.
      * @param name to replace the existing setting.
-     * @hide
      */
+    @Hide
     public LogMaker setCounterName(String name) {
         entries.put(MetricsEvent.RESERVED_FOR_LOGBUILDER_NAME, name);
         return this;
@@ -205,8 +206,8 @@ public class LogMaker {
      * The bucket label, expressed as an integer.
      * Only useful for histogram category objects.
      * @param bucket to replace the existing setting.
-     * @hide
      */
+    @Hide
     public LogMaker setCounterBucket(int bucket) {
         entries.put(MetricsEvent.RESERVED_FOR_LOGBUILDER_BUCKET, bucket);
         return this;
@@ -216,8 +217,8 @@ public class LogMaker {
      * The bucket label, expressed as a long integer.
      * Only useful for histogram category objects.
      * @param bucket to replace the existing setting.
-     * @hide
      */
+    @Hide
     public LogMaker setCounterBucket(long bucket) {
         entries.put(MetricsEvent.RESERVED_FOR_LOGBUILDER_BUCKET, bucket);
         return this;
@@ -227,8 +228,8 @@ public class LogMaker {
      * The value to increment the counter or bucket by.
      * Only useful for counter and histogram category objects.
      * @param value to replace the existing setting.
-     * @hide
      */
+    @Hide
     public LogMaker setCounterValue(int value) {
         entries.put(MetricsEvent.RESERVED_FOR_LOGBUILDER_VALUE, value);
         return this;
@@ -439,8 +440,8 @@ public class LogMaker {
 
     /**
      * @return entries containing key value pairs.
-     * @hide
      */
+    @Hide
     public SparseArray<Object> getEntries() {
         return entries;
     }

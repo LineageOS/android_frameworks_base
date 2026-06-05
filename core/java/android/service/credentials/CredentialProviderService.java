@@ -19,6 +19,7 @@ package android.service.credentials;
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SdkConstant;
 import android.app.PendingIntent;
@@ -159,9 +160,8 @@ public abstract class CredentialProviderService extends Service {
      * bundle of {@link android.credentials.CredentialOption} if requested through the
      * {@link com.android.credentialmanager.autofill.CredentialAutofillService}. The resulting
      * credential entry will  contain the autofillId inside its framework extras intent.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_AUTOFILL_ID =
             "android.service.credentials.extra.AUTOFILL_ID";
 
@@ -196,7 +196,7 @@ public abstract class CredentialProviderService extends Service {
       */
     public static final String SERVICE_META_DATA = "android.credentials.provider";
 
-    /** @hide */
+    @Hide
     public static final String TEST_SYSTEM_PROVIDER_META_DATA_KEY =
             "android.credentials.testsystemprovider";
 
@@ -218,9 +218,8 @@ public abstract class CredentialProviderService extends Service {
      * <p>The service must also require the
      * {android.Manifest.permission#BIND_CREDENTIAL_PROVIDER_SERVICE} permission
      * so that only the system can bind to it.
-     *
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstant.SdkConstantType.SERVICE_ACTION)
     public static final String SYSTEM_SERVICE_INTERFACE =
             "android.service.credentials.system.CredentialProviderService";

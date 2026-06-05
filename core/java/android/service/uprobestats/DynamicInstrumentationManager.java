@@ -16,6 +16,7 @@
 package android.service.uprobestats;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -50,7 +51,7 @@ public final class DynamicInstrumentationManager {
     private static volatile ComponentName sDynamicInstrumentationEventConsumer;
     private final Context mContext;
 
-    /** @hide */
+    @Hide
     public DynamicInstrumentationManager(@NonNull Context context) {
         mContext = context;
     }

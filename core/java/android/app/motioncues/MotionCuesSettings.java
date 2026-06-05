@@ -17,6 +17,7 @@
 package android.app.motioncues;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.app.Flags;
 import android.os.Parcel;
@@ -115,14 +116,14 @@ public final class MotionCuesSettings implements Parcelable {
                 }
             };
 
-    /** @hide */
+    @Hide
     @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
     @Override
     public int describeContents() {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {

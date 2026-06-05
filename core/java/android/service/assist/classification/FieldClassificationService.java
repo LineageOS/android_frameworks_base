@@ -17,6 +17,7 @@
 package android.service.assist.classification;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SdkConstant;
 import android.annotation.SystemApi;
@@ -91,7 +92,7 @@ public abstract class FieldClassificationService extends Service {
         BaseBundle.setShouldDefuse(true);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public final IBinder onBind(Intent intent) {
         if (SERVICE_INTERFACE.equals(intent.getAction())) {

@@ -17,6 +17,7 @@
 package android.view.displayhash;
 
 import android.annotation.CurrentTimeMillisLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.graphics.Rect;
@@ -134,7 +135,7 @@ public final class DisplayHash implements Parcelable {
         return mHmac;
     }
 
-    /** @hide **/
+    @Hide
     @Override
     public String toString() {
         return "DisplayHash { "

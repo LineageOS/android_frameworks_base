@@ -16,6 +16,7 @@
 
 package android.app.compat;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.PropertyInvalidatedCache;
 import android.content.Context;
@@ -27,8 +28,8 @@ import com.android.internal.compat.IPlatformCompat;
 
 /**
  * Handles caching of calls to {@link com.android.internal.compat.IPlatformCompat}
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class ChangeIdStateCache
         extends PropertyInvalidatedCache<ChangeIdStateQuery, Boolean> {
@@ -50,7 +51,7 @@ public final class ChangeIdStateCache
         return true; // TODO(b/376676753) Disable the cache for now.
     }
 
-    /** @hide */
+    @Hide
     public ChangeIdStateCache() {
         super(new PropertyInvalidatedCache.Args(CACHE_MODULE)
                 .maxEntries(MAX_ENTRIES)
@@ -64,8 +65,8 @@ public final class ChangeIdStateCache
      * Disable cache.
      *
      * <p>Should only be used in unit tests.
-     * @hide
      */
+    @Hide
     public static void disable() {
         sDisabled = true;
     }
@@ -74,8 +75,8 @@ public final class ChangeIdStateCache
      * Invalidate the cache.
      *
      * <p>Can only be called by the system server process.
-     * @hide
      */
+    @Hide
     public static void invalidate() {
         if (!sDisabled) {
             PropertyInvalidatedCache.invalidateCache(CACHE_MODULE, CACHE_API);

@@ -16,6 +16,7 @@
 
 package android.app.contextualsearch;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -43,9 +44,8 @@ public final class ContextualSearchConfig implements Parcelable {
 
     /**
      * Default configuration for Contextual Search.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static final ContextualSearchConfig DEFAULT_CONFIG = new Builder().build();
 

@@ -19,6 +19,7 @@ package android.service.messaging;
 import static com.android.internal.telephony.flags.Flags.FLAG_MESSAGE_PROMOTION;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -83,7 +84,7 @@ public abstract class AlternativeMessageTransportService extends Service {
      */
     public static final int UPGRADE_STATUS_REJECTED = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "UPGRADE_STATUS_" }, value = {
             UPGRADE_STATUS_ACCEPTED,
             UPGRADE_STATUS_REJECTED

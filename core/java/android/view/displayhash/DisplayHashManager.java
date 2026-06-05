@@ -19,6 +19,7 @@ package android.view.displayhash;
 
 import static android.content.Context.DISPLAY_HASH_SERVICE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -47,9 +48,7 @@ public final class DisplayHashManager {
     @GuardedBy("mSupportedAlgorithmLock")
     private static Set<String> sSupportedHashAlgorithms;
 
-    /**
-     * @hide
-     */
+    @Hide
     public DisplayHashManager() {
     }
 

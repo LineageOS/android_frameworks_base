@@ -18,6 +18,7 @@ package android.view.input;
 
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -40,9 +41,8 @@ import java.util.Set;
 /**
  * {@link InputEvent} processor that forwards scrolls on the letterbox area to the app's view
  * hierarchy by translating the coordinates to app's inbound area.
- *
- * @hide
  */
+@Hide
 public class LetterboxScrollProcessor extends InputEventCompatProcessor {
 
     private enum LetterboxScrollState {

@@ -16,6 +16,7 @@
 
 package android.apphibernation;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
@@ -44,9 +45,8 @@ public class AppHibernationManager {
      * Creates a new instance.
      *
      * @param context The current context associated with the user
-     *
-     * @hide
      */
+    @Hide
     public AppHibernationManager(@NonNull Context context) {
         mContext = context;
         mIAppHibernationService = IAppHibernationService.Stub.asInterface(

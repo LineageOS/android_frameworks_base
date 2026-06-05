@@ -16,6 +16,7 @@
 
 package com.android.internal.net;
 
+import android.annotation.Hide;
 import android.app.PendingIntent;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ComponentName;
@@ -41,9 +42,8 @@ import java.util.List;
 /**
  * A simple container used to carry information in VpnBuilder, VpnDialogs,
  * and com.android.server.connectivity.Vpn. Internal use only.
- *
- * @hide
  */
+@Hide
 public class VpnConfig implements Parcelable {
 
     public static final String SERVICE_INTERFACE = "android.net.VpnService";

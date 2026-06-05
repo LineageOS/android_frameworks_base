@@ -16,6 +16,7 @@
 
 package com.android.internal.view;
 
+import android.annotation.Hide;
 import android.graphics.Canvas;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
@@ -41,7 +42,8 @@ public abstract class BaseSurfaceHolder implements SurfaceHolder {
 
     int mRequestedWidth = -1;
     int mRequestedHeight = -1;
-    /** @hide */
+
+    @Hide
     protected int mRequestedFormat = PixelFormat.OPAQUE;
     int mRequestedType = -1;
 

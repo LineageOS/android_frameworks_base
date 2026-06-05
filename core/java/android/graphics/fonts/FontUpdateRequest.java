@@ -16,6 +16,7 @@
 
 package android.graphics.fonts;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -40,8 +41,8 @@ import java.util.Objects;
 
 /**
  * Represents a font update request. Currently only font install request is supported.
- * @hide
  */
+@Hide
 public final class FontUpdateRequest implements Parcelable {
 
     public static final int TYPE_UPDATE_FONT_FILE = 0;

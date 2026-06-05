@@ -17,6 +17,7 @@
 package android.os.multisensory;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -43,7 +44,7 @@ import java.lang.annotation.RetentionPolicy;
 @FlaggedApi(android.os.multisensory.Flags.FLAG_ENABLE_MULTISENSORY_FEEDBACK)
 public final class MultisensoryContinuousEffectModifier implements Parcelable {
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"TARGET_PARAMETER_"},
             value = {
@@ -78,8 +79,8 @@ public final class MultisensoryContinuousEffectModifier implements Parcelable {
      *
      * @param targetParameter one of TARGET_PARAMETER_ constants
      * @return string representation of the target parameter
-     * @hide
      */
+    @Hide
     @NonNull
     public static String targetParameterToString(@TargetParameter int targetParameter) {
         return switch (targetParameter) {

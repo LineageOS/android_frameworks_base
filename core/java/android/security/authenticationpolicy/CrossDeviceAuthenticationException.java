@@ -19,6 +19,7 @@ package android.security.authenticationpolicy;
 import static android.hardware.biometrics.Flags.FLAG_AGENT_AUTH_XDEVICE_TOKEN;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -31,7 +32,7 @@ import java.lang.annotation.RetentionPolicy;
 @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
 public final class CrossDeviceAuthenticationException extends Exception {
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"ERROR_"}, value = {
             ERROR_UNKNOWN,
             ERROR_UNAUTHORIZED,

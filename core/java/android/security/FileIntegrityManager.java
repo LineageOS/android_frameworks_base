@@ -19,6 +19,7 @@ package android.security;
 import static android.annotation.RestrictedForEnvironment.ENVIRONMENT_SDK_RUNTIME;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -50,7 +51,7 @@ public final class FileIntegrityManager {
     @NonNull private final IFileIntegrityService mService;
     @NonNull private final Context mContext;
 
-    /** @hide */
+    @Hide
     public FileIntegrityManager(@NonNull Context context, @NonNull IFileIntegrityService service) {
         mContext = context;
         mService = service;

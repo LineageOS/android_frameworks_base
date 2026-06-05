@@ -16,6 +16,7 @@
 
 package android.service.games;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Parcel;
@@ -29,17 +30,15 @@ import java.util.Objects;
  * Result object for calls to {@link IGameSessionController#takeScreenshot}.
  *
  * It includes a status only (see {@link #getStatus}).
- *
- * @hide
  */
+@Hide
 public final class GameScreenshotResult implements Parcelable {
 
     /**
      * The status of a call to {@link IGameSessionController#takeScreenshot} will be represented by
      * one of these values.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(flag = false, prefix = {"GAME_SCREENSHOT_"}, value = {
             GAME_SCREENSHOT_SUCCESS, // 0
             GAME_SCREENSHOT_ERROR_INTERNAL_ERROR, // 1
@@ -51,9 +50,8 @@ public final class GameScreenshotResult implements Parcelable {
     /**
      * Indicates that the result of a call to {@link IGameSessionController#takeScreenshot} was
      * successful.
-     *
-     * @hide
      */
+    @Hide
     public static final int GAME_SCREENSHOT_SUCCESS = 0;
 
     /**
@@ -66,9 +64,8 @@ public final class GameScreenshotResult implements Parcelable {
      * in a suitable state, the caller can monitor the lifecycle methods for the {@link
      * GameSession} to make sure that the game task is focused. If the conditions are met, then the
      * caller may try again immediately.
-     *
-     * @hide
      */
+    @Hide
     public static final int GAME_SCREENSHOT_ERROR_INTERNAL_ERROR = 1;
 
     @NonNull

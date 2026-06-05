@@ -19,6 +19,7 @@ package android.os.allowlist;
 import static android.Manifest.permission.QUERY_ALLOWLIST;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -60,18 +61,20 @@ public final class AllowlistManager {
     public static final int ALLOWLIST_ID_APP_FUNCTION = 2;
     /** An allowlist ID representing the Computer Control target apps allowlist */
     public static final int ALLOWLIST_ID_COMPUTER_CONTROL = 3;
+
     /**
      * An allowlist ID representing the Computer Control agent allowlist.
-     * @hide
      */
+    @Hide
     public static final int ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS = 4;
+
     /**
      * An allowlist ID representing the Computer Control target apps denylist
-     * @hide
      */
+    @Hide
     public static final int ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS = 5;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "ALLOWLIST_ID" }, value = {
             ALLOWLIST_ID_TEST,
             ALLOWLIST_ID_APP_FUNCTION,
@@ -104,7 +107,7 @@ public final class AllowlistManager {
     public static final int RESPONSE_STATUS_ERROR_NETWORK = 4;
 
 
-    /** @hide */
+    @Hide
     public static final int[] ALLOWLIST_IDS = {
             ALLOWLIST_ID_TEST,
             ALLOWLIST_ID_APP_FUNCTION,
@@ -113,7 +116,7 @@ public final class AllowlistManager {
             ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS
     };
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "RESPONSE_STATUS " }, value = {
             RESPONSE_STATUS_SUCCESS,
             RESPONSE_STATUS_ERROR_PROVIDER,
@@ -202,9 +205,7 @@ public final class AllowlistManager {
     public static final String RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP =
             "android.allowlist.response.key.ALLOWED_PACKAGE_MULTI_MAP";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String KEY_ALLOWLIST_RESPONSE = "allowlist_response";
 
     private final Context mContext;
@@ -214,9 +215,7 @@ public final class AllowlistManager {
     private final ArrayMap<Consumer<AllowlistRequest>, IOnAllowlistChangedListener>
             mRemoteListeners = new ArrayMap<>();
 
-    /**
-     * @hide
-     */
+    @Hide
     public AllowlistManager(@NonNull Context context, @NonNull IAllowlistService service) {
         mContext = context;
         mService = service;

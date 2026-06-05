@@ -19,6 +19,7 @@ package android.hardware.hid;
 import static com.android.hardware.input.Flags.FLAG_HID_API;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.nio.ByteBuffer;
@@ -86,7 +87,7 @@ public final class Report {
         return ByteBuffer.wrap(mReport.data).asReadOnlyBuffer();
     }
 
-    /** @hide */
+    @Hide
     public AidlReport toAidlReport() {
         return mReport;
     }

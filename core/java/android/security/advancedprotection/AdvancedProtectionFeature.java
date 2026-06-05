@@ -17,6 +17,7 @@
 package android.security.advancedprotection;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -95,9 +96,8 @@ public final class AdvancedProtectionFeature implements Parcelable {
 
     /**
      * Provisioning mode of an advanced protection feature.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(
             prefix = {"PROVISIONING_MODE_"},
             value = {

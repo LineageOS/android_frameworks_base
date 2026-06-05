@@ -16,6 +16,7 @@
 
 package android.service.translation;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.DeadObjectException;
 import android.os.RemoteException;
@@ -28,9 +29,8 @@ import java.util.function.Consumer;
 
 /**
  * Callback to receive the {@link TranslationResponse} on successful translation.
- *
- * @hide
  */
+@Hide
 final class OnTranslationResultCallbackWrapper implements
         Consumer<TranslationResponse> {
 
@@ -40,9 +40,7 @@ final class OnTranslationResultCallbackWrapper implements
 
     private final AtomicBoolean mCalled;
 
-    /**
-     * @hide
-     */
+    @Hide
     public OnTranslationResultCallbackWrapper(@NonNull ITranslationCallback callback) {
         mCallback = Objects.requireNonNull(callback);
         mCalled = new AtomicBoolean();

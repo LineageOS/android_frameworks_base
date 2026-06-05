@@ -16,6 +16,7 @@
 
 package android.proximity;
 
+import android.annotation.Hide;
 import android.app.Service;
 import android.content.Intent;
 import android.os.IBinder;
@@ -43,9 +44,8 @@ import com.android.internal.R;
  *{@link R.string.proximity_provider_service_package_name} should represent the package name of
  * where the service is declared.
  * {@link R.string.proximity_provider_service_class_name} should represent the class name.
- *
- * @hide
  */
+@Hide
 public class DefaultProximityProviderService extends Service {
     private static final IProximityProviderService.Stub sProximityProviderServiceImpl =
             new IProximityProviderService.Stub() {

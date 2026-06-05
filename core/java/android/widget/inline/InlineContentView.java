@@ -16,6 +16,7 @@
 
 package android.widget.inline;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -179,24 +180,24 @@ public class InlineContentView extends ViewGroup {
 
     /**
      * {@inheritDoc}
-     * @hide
      */
+    @Hide
     public InlineContentView(@NonNull Context context) {
         this(context, null);
     }
 
     /**
      * {@inheritDoc}
-     * @hide
      */
+    @Hide
     public InlineContentView(@NonNull Context context, @Nullable AttributeSet attrs) {
         this(context, attrs, 0);
     }
 
     /**
      * {@inheritDoc}
-     * @hide
      */
+    @Hide
     public InlineContentView(@NonNull Context context, @Nullable AttributeSet attrs,
             int defStyleAttr) {
         this(context, attrs, defStyleAttr, 0);
@@ -222,8 +223,8 @@ public class InlineContentView extends ViewGroup {
 
     /**
      * {@inheritDoc}
-     * @hide
      */
+    @Hide
     public InlineContentView(@NonNull Context context, @Nullable AttributeSet attrs,
             int defStyleAttr, int defStyleRes) {
         super(context, attrs, defStyleAttr, defStyleRes);

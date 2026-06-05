@@ -16,6 +16,7 @@
 
 package android.app.wallpapereffectsgeneration;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -35,7 +36,8 @@ import java.util.Objects;
  */
 @SystemApi
 public final class CinematicEffectResponse implements Parcelable {
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = {"CINEMATIC_EFFECT_STATUS_"},
             value = {CINEMATIC_EFFECT_STATUS_ERROR,
                     CINEMATIC_EFFECT_STATUS_OK,
@@ -98,7 +100,7 @@ public final class CinematicEffectResponse implements Parcelable {
     /** Something is wrong with generating animation. */
     public static final int CINEMATIC_EFFECT_STATUS_ANIMATION_FAILURE = 10;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"IMAGE_CONTENT_TYPE_"},
             value = {IMAGE_CONTENT_TYPE_UNKNOWN,
                     IMAGE_CONTENT_TYPE_PEOPLE_PORTRAIT,

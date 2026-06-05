@@ -16,15 +16,15 @@
 
 package android.os.instrumentation;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.lang.reflect.Executable;
 
 /**
  * A utility class for dynamic instrumentation / uprobestats.
- *
- * @hide
  */
+@Hide
 public final class MethodDescriptorParser {
 
     /**

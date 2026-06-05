@@ -16,14 +16,14 @@
 
 package android.service.credentials;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.pm.PackageManager;
 
 /**
  * Utils for checking permissions, or any other permission related function
- *
- * @hide
  */
+@Hide
 public class PermissionUtils {
     //TODO(274838409): Move all CredentialManagerService permission checks here
 

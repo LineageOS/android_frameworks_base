@@ -16,6 +16,7 @@
 
 package android.app.compat;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -37,7 +38,7 @@ import java.util.Objects;
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class PackageOverride {
 
-    /** @hide */
+    @Hide
     @IntDef({
             VALUE_UNDEFINED,
             VALUE_ENABLED,
@@ -50,20 +51,22 @@ public final class PackageOverride {
     /**
      * Return value of {@link #evaluate(long)} and {@link #evaluateForAllVersions()} indicating that
      * this PackageOverride does not define the value of the override for the given version.
-     * @hide
      */
+    @Hide
     public static final int VALUE_UNDEFINED = 0;
+
     /**
      * Return value of {@link #evaluate(long)} and {@link #evaluateForAllVersions()} indicating that
      * the override evaluates to {@code true} for the given version.
-     * @hide
      */
+    @Hide
     public static final int VALUE_ENABLED = 1;
+
     /**
      * Return value of {@link #evaluate(long)} and {@link #evaluateForAllVersions()} indicating that
      * the override evaluates to {@code fakse} for the given version.
-     * @hide
      */
+    @Hide
     public static final int VALUE_DISABLED = 2;
 
     private final long mMinVersionCode;
@@ -81,8 +84,8 @@ public final class PackageOverride {
     /**
      * Evaluate the override for the given {@code versionCode}. If no override is defined for
      * the specified version code, {@link #VALUE_UNDEFINED} is returned.
-     * @hide
      */
+    @Hide
     public @EvaluatedOverride int evaluate(long versionCode) {
         if (versionCode >= mMinVersionCode && versionCode <= mMaxVersionCode) {
             return mEnabled ? VALUE_ENABLED : VALUE_DISABLED;
@@ -93,8 +96,8 @@ public final class PackageOverride {
     /**
      * Evaluate the override independent of version code, i.e. only return an evaluated value if
      * this range covers all versions, otherwise {@link #VALUE_UNDEFINED} is returned.
-     * @hide
      */
+    @Hide
     public int evaluateForAllVersions() {
         if (mMinVersionCode == Long.MIN_VALUE && mMaxVersionCode == Long.MAX_VALUE) {
             return mEnabled ? VALUE_ENABLED : VALUE_DISABLED;
@@ -125,19 +128,19 @@ public final class PackageOverride {
         return mEnabled;
     }
 
-    /** @hide */
+    @Hide
     public void writeToParcel(Parcel dest) {
         dest.writeLong(mMinVersionCode);
         dest.writeLong(mMaxVersionCode);
         dest.writeBoolean(mEnabled);
     }
 
-    /** @hide */
+    @Hide
     public static PackageOverride createFromParcel(Parcel in) {
         return new PackageOverride(in.readLong(), in.readLong(), in.readBoolean());
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -147,13 +150,13 @@ public final class PackageOverride {
                 && mEnabled == that.mEnabled;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int hashCode() {
         return Objects.hash(mMinVersionCode, mMaxVersionCode, mEnabled);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public String toString() {
         if (mMinVersionCode == Long.MIN_VALUE && mMaxVersionCode == Long.MAX_VALUE) {

@@ -19,6 +19,7 @@ package android.app.wearable;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -74,30 +75,28 @@ import java.util.function.Consumer;
 @SystemApi
 @SystemService(Context.WEARABLE_SENSING_SERVICE)
 public class WearableSensingManager {
+
     /**
      * The bundle key for the service status query result, used in {@code
      * RemoteCallback#sendResult}.
-     *
-     * @hide
      */
+    @Hide
     public static final String STATUS_RESPONSE_BUNDLE_KEY =
             "android.app.wearable.WearableSensingStatusBundleKey";
 
     /**
      * The Intent extra key for the data request in the Intent sent to the PendingIntent registered
      * with {@link #registerDataRequestObserver(int, PendingIntent, Executor, Consumer)}.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_WEARABLE_SENSING_DATA_REQUEST =
             "android.app.wearable.extra.WEARABLE_SENSING_DATA_REQUEST";
 
     /**
      * An invalid connection ID returned by the system_server when it encounters an error providing
      * a connection to WearableSensingService.
-     *
-     * @hide
      */
+    @Hide
     public static final int CONNECTION_ID_INVALID = -1;
 
     /** A placeholder connection ID used in an implementation detail. */
@@ -153,7 +152,7 @@ public class WearableSensingManager {
     @FlaggedApi(Flags.FLAG_ENABLE_CONCURRENT_WEARABLE_CONNECTIONS)
     public static final int STATUS_MAX_CONCURRENT_CONNECTIONS_EXCEEDED = 9;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"STATUS_"},
             value = {
@@ -205,9 +204,8 @@ public class WearableSensingManager {
 
     /**
      * Creates a WearableSensingManager.
-     *
-     * @hide
      */
+    @Hide
     public WearableSensingManager(Context context, IWearableSensingManager service) {
         mContext = context;
         mService = service;

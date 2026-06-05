@@ -21,6 +21,7 @@ import static com.android.hardware.input.Flags.FLAG_HID_API;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
@@ -70,7 +71,7 @@ public final class HidDevice implements AutoCloseable {
     /** Transport type is Virtual. */
     public static final int TRANSPORT_VIRTUAL = HidTransport.VIRTUAL;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "TRANSPORT_", value = {
         TRANSPORT_UNKNOWN,
         TRANSPORT_USB,
@@ -117,7 +118,7 @@ public final class HidDevice implements AutoCloseable {
     private int mOpenGeneration = 0;
     private @NonNull IHidManager mService;
 
-    /** @hide */
+    @Hide
     public HidDevice(@NonNull Context context, HidDeviceInfo info, @NonNull IHidManager manager) {
         mContext = Objects.requireNonNull(context);
         mInfo = Objects.requireNonNull(info);
@@ -142,7 +143,7 @@ public final class HidDevice implements AutoCloseable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static String transportToString(@Transport int value) {
         return switch (value) {
             case TRANSPORT_UNKNOWN -> "TRANSPORT_UNKNOWN";

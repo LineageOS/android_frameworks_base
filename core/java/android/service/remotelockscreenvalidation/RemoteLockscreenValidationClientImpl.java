@@ -19,6 +19,7 @@ package android.service.remotelockscreenvalidation;
 import static android.service.remotelockscreenvalidation.RemoteLockscreenValidationService.SERVICE_INTERFACE;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -41,9 +42,8 @@ import java.util.concurrent.Executor;
 
 /**
  * Implements {@link RemoteLockscreenValidationClient}.
- *
- * @hide
  */
+@Hide
 public class RemoteLockscreenValidationClientImpl implements RemoteLockscreenValidationClient,
         ServiceConnection {
 

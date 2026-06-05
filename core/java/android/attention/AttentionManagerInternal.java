@@ -15,12 +15,13 @@
  */
 
 package android.attention;
+import android.annotation.Hide;
+
 
 /**
  * Attention manager local system server interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class AttentionManagerInternal {
     /**
      * Returns {@code true} if attention service is supported on this device.

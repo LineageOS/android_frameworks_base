@@ -19,6 +19,7 @@ package android.service.contentsuggestions;
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -124,7 +125,7 @@ public abstract class ContentSuggestionsService extends Service {
         mHandler = new Handler(Looper.getMainLooper(), null, true);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public final IBinder onBind(Intent intent) {
         if (SERVICE_INTERFACE.equals(intent.getAction())) {

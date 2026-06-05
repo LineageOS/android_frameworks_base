@@ -15,12 +15,13 @@
  */
 
 package android.security;
+import android.annotation.Hide;
+
 
 /**
  * A Java wrapper for the JNI function to perform the password hashing algorithm SCRYPT.
- *
- * @hide
  */
+@Hide
 public class Scrypt {
 
     native byte[] nativeScrypt(byte[] password, byte[] salt, int n, int r, int p, int outLen);

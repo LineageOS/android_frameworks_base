@@ -16,6 +16,7 @@
 
 package com.android.internal.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.FileUtils;
 import android.util.Log;
@@ -50,9 +51,8 @@ import java.util.zip.ZipOutputStream;
  * <p>
  * Users must periodically call {@link #maybeRotate(long)} to perform actual
  * rotation. Not inherently thread safe.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class FileRotator {
     private static final String TAG = "FileRotator";

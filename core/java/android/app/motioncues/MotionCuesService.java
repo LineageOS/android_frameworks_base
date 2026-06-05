@@ -18,6 +18,7 @@ package android.app.motioncues;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -93,9 +94,8 @@ public abstract class MotionCuesService extends Service {
 
     /**
      * Called by the system when SystemUI binds to this service.
-     *
-     * @hide
      */
+    @Hide
     @Override
     @RequiresPermission(Manifest.permission.BIND_MOTION_CUES_SERVICE)
     @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
@@ -134,9 +134,8 @@ public abstract class MotionCuesService extends Service {
 
     /**
      * Called when the SystemUI client unbinds from this service.
-     *
-     * @hide
     */
+    @Hide
     @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
     @Override
     public final boolean onUnbind(@Nullable Intent intent) {

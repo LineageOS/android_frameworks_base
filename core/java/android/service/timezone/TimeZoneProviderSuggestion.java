@@ -17,6 +17,7 @@
 package android.service.timezone;
 
 import android.annotation.ElapsedRealtimeLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -123,9 +124,8 @@ public final class TimeZoneProviderSuggestion implements Parcelable {
     /**
      * Similar to {@link #equals} except this methods checks for equivalence, not equality.
      * i.e. two suggestions are equivalent if they suggest the same time zones.
-     *
-     * @hide
      */
+    @Hide
     @SuppressWarnings("ReferenceEquality")
     public boolean isEquivalentTo(@Nullable TimeZoneProviderSuggestion other) {
         if (this == other) {

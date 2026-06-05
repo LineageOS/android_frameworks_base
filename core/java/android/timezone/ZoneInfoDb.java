@@ -16,6 +16,7 @@
 
 package android.timezone;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import com.android.internal.annotations.GuardedBy;
@@ -25,9 +26,8 @@ import java.util.Objects;
 /**
  * Android's internal factory for java.util.TimeZone objects. Provides access to core library time
  * zone metadata not available via {@link java.util.TimeZone}.
- *
- * @hide
  */
+@Hide
 public final class ZoneInfoDb {
 
     private static final Object sLock = new Object();

@@ -21,6 +21,7 @@ import static android.Manifest.permission.READ_INTRUSION_DETECTION_STATE;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
@@ -57,7 +58,7 @@ import java.util.function.Consumer;
 public class IntrusionDetectionManager {
     private static final String TAG = "IntrusionDetectionManager";
 
-    /** @hide */
+    @Hide
     @Target(ElementType.TYPE_USE)
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "STATE_" }, value = {
@@ -67,7 +68,7 @@ public class IntrusionDetectionManager {
     })
     public @interface IntrusionDetectionState {}
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "ERROR_" }, value = {
             ERROR_UNKNOWN,
@@ -126,8 +127,8 @@ public class IntrusionDetectionManager {
      * Constructor
      *
      * @param service A valid instance of IIntrusionDetectionService.
-     * @hide
      */
+    @Hide
     public IntrusionDetectionManager(IIntrusionDetectionService service) {
         mService = service;
     }

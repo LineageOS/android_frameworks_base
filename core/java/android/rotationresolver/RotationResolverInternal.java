@@ -17,6 +17,7 @@
 package android.rotationresolver;
 
 import android.annotation.DurationMillisLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.CancellationSignal;
 import android.service.rotationresolver.RotationResolverService;
@@ -24,9 +25,8 @@ import android.view.Surface;
 
 /**
  * Internal service for resolving screen rotation.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class RotationResolverInternal {
 
     /**

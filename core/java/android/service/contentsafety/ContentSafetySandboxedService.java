@@ -25,6 +25,7 @@ import static com.android.internal.util.function.pooled.PooledLambda.obtainMessa
 
 import android.annotation.CallSuper;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -106,7 +107,7 @@ public abstract class ContentSafetySandboxedService extends Service {
         mHandler = new Handler(Looper.getMainLooper(), /* callback */ null, /* async */ true);
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     @Override
     public final IBinder onBind(@Nullable Intent intent) {
@@ -309,9 +310,8 @@ public abstract class ContentSafetySandboxedService extends Service {
      *
      * In all other scenarios the system-server might throw a
      * {@link android.os.BadParcelableException} if the Bundle validation fails.
-     *
-     * @hide
      */
+    @Hide
     @Target({ElementType.PARAMETER, ElementType.FIELD})
     public @interface CheckLoadFeatureParams {}
 }

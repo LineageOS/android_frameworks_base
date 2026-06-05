@@ -16,6 +16,7 @@
 
 package android.transparency;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemService;
 import android.content.Context;
@@ -31,8 +32,8 @@ import java.util.List;
  * BinaryTransparencyManager defines a number of system interfaces that other system apps or
  * services can make use of, when trying to get more information about the various binaries
  * that are installed on this device.
- * @hide
  */
+@Hide
 @SystemService(Context.BINARY_TRANSPARENCY_SERVICE)
 public class BinaryTransparencyManager {
     private static final String TAG = "TransparencyManager";
@@ -44,8 +45,8 @@ public class BinaryTransparencyManager {
      * Constructor
      * @param context The calling context.
      * @param service A valid instance of IBinaryTransparencyService.
-     * @hide
      */
+    @Hide
     public BinaryTransparencyManager(Context context, IBinaryTransparencyService service) {
         mContext = context;
         mService = service;
@@ -71,8 +72,8 @@ public class BinaryTransparencyManager {
      *
      * @param includeTestOnly Whether to include test only data in the returned ApexInfo.
      * @return A List containing the APEX info.
-     * @hide
      */
+    @Hide
     @NonNull
     public List<IBinaryTransparencyService.ApexInfo> collectAllApexInfo(boolean includeTestOnly) {
         try {
@@ -86,8 +87,8 @@ public class BinaryTransparencyManager {
      * Collects the updated preload information on the device.
      *
      * @return A List containing the preload info.
-     * @hide
      */
+    @Hide
     @NonNull
     public List<IBinaryTransparencyService.AppInfo> collectAllUpdatedPreloadInfo(
             Bundle packagesToSkip) {
@@ -103,8 +104,8 @@ public class BinaryTransparencyManager {
      * Collects the silent installed MBA information on the device.
      *
      * @return A List containing the MBA info of silent installed.
-     * @hide
      */
+    @Hide
     @NonNull
     public List<IBinaryTransparencyService.AppInfo> collectAllSilentInstalledMbaInfo(
             Bundle packagesToSkip) {

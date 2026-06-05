@@ -17,6 +17,7 @@
 package android.service.chooser;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -51,9 +52,8 @@ import java.util.function.Consumer;
  */
 @FlaggedApi(Flags.FLAG_INTERACTIVE_CHOOSER)
 public final class ChooserSession {
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final String EXTRA_CHOOSER_SESSION =
             "com.android.extra.EXTRA_CHOOSER_INTERACTIVE_CALLBACK";
 
@@ -72,7 +72,7 @@ public final class ChooserSession {
      */
     public static final int STATE_CLOSED = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "STATE_" }, value = {
             STATE_INITIALIZED,
             STATE_STARTED,
@@ -125,7 +125,7 @@ public final class ChooserSession {
 
     /*package*/ ChooserSession() {}
 
-    /** @hide */
+    @Hide
     /*package*/ IBinder getBinder() {
         return mChooserSession;
     }
@@ -198,9 +198,8 @@ public final class ChooserSession {
      *
      * @param isMinimized {@code true} to request that the Chooser be minimized;
      * {@code false} to restore it to its standard layout.
-     *
-     * @hide
      */
+    @Hide
     public void setMinimized(boolean isMinimized) {
         mChooserSession.setMinimized(isMinimized);
     }

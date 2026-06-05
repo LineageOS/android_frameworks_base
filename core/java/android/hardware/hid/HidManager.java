@@ -21,6 +21,7 @@ import static com.android.hardware.input.Flags.FLAG_HID_API;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemService;
@@ -77,12 +78,12 @@ public final class HidManager {
     private final Object mServiceLock = new Object();
     private volatile IHidManager mService;
 
-    /** @hide */
+    @Hide
     public HidManager(Context context) {
         mContext = context;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public HidManager(Context context, IHidManager service) {
         mContext = context;
@@ -400,8 +401,8 @@ public final class HidManager {
      *
      * @param packageName The package name to query permissions for.
      * @return A list of composite permission keys granted to the package.
-     * @hide
      */
+    @Hide
     public @NonNull List<HidDevicePermission> getGrantedPermissions(@NonNull String packageName) {
         Objects.requireNonNull(packageName, "packageName must not be null");
         try {
@@ -421,8 +422,8 @@ public final class HidManager {
      *
      * @param permission The device permission profile to update.
      * @param granted    True to grant the permission, false to revoke it.
-     * @hide
      */
+    @Hide
     public void updatePermission(@NonNull HidDevicePermission permission, boolean granted) {
         Objects.requireNonNull(permission, "permission must not be null");
         try {

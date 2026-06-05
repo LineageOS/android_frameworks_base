@@ -16,6 +16,7 @@
 
 package android.service.selectiontoolbar;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Service;
@@ -46,9 +47,8 @@ import java.util.function.Consumer;
 
 /**
  * Service for rendering selection toolbar.
- *
- * @hide
  */
+@Hide
 public abstract class SelectionToolbarRenderService2 extends Service {
 
     private static final String TAG = "SelectionToolbarRenderService2";

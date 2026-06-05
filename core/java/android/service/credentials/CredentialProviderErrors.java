@@ -15,37 +15,35 @@
  */
 
 package android.service.credentials;
+import android.annotation.Hide;
+
 
 /**
  * Contains custom error codes to be used internally for various credential
  * provider error states.
- *
- * @hide
  */
+@Hide
 public class CredentialProviderErrors {
     public static final int ERROR_UNKNOWN = 0;
 
     /**
      * For internal use only.
      * Error code to be used when the provider request times out.
-     *
-     * @hide
      */
+    @Hide
     public static final int ERROR_TIMEOUT = 1;
 
     /**
      * For internal use only.
      * Error code to be used when the async task is canceled internally.
-     *
-     * @hide
      */
+    @Hide
     public static final int ERROR_TASK_CANCELED = 2;
 
     /**
      * For internal use only.
      * Error code to be used when an exception is received from the provider.
-     *
-     * @hide
      */
+    @Hide
     public static final int ERROR_PROVIDER_FAILURE = 3;
 }

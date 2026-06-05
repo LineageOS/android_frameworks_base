@@ -17,6 +17,7 @@
 package android.gesture;
 
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Canvas;
@@ -389,9 +390,7 @@ public class GestureOverlayView extends FrameLayout {
         invalidate();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public Paint getGesturePaint() {
         return mGesturePaint;
     }

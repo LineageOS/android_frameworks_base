@@ -20,6 +20,7 @@ package android.service.contentsafety;
 import static android.app.contentsafety.flags.Flags.FLAG_ENABLE_CONTENTSAFETY;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
@@ -40,18 +41,17 @@ public final class ContentSafetyException  extends Exception {
 
     /**
      * Sent when loadFeature remote call failed due to internal error.
-     * @hide
      */
+    @Hide
     public static final int CONTENT_SAFETY_LOAD_FEATURE_ERROR = 1;
-    /**
-     * Sent when getFeature remote call failed due to internal error.
-     * @hide
-     */
-    public static final int CONTENT_SAFETY_GET_FEATURE_ERROR = 2;
 
     /**
-     * @hide
+     * Sent when getFeature remote call failed due to internal error.
      */
+    @Hide
+    public static final int CONTENT_SAFETY_GET_FEATURE_ERROR = 2;
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             value = {

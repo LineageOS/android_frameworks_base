@@ -25,6 +25,7 @@ import static android.security.Flags.FLAG_SECURE_LOCK_DEVICE;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
@@ -181,9 +182,8 @@ public final class AuthenticationPolicyManager {
 
     /**
      * Communicates the current status of a request to enable secure lock on the device.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"ENABLE_SECURE_LOCK_DEVICE_STATUS_"}, value = {
             SUCCESS,
             ERROR_UNKNOWN,
@@ -198,9 +198,8 @@ public final class AuthenticationPolicyManager {
 
     /**
      * Communicates the current status of a request to disable secure lock on the device.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"DISABLE_SECURE_LOCK_DEVICE_STATUS_"}, value = {
             SUCCESS,
             ERROR_UNKNOWN,
@@ -214,9 +213,8 @@ public final class AuthenticationPolicyManager {
     /**
      * Communicates the current status of a request to check if the device meets the requirements
      * for secure lock device.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"GET_SECURE_LOCK_DEVICE_AVAILABILITY_STATUS_"}, value = {
             SUCCESS,
             ERROR_UNSUPPORTED,
@@ -226,7 +224,7 @@ public final class AuthenticationPolicyManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface GetSecureLockDeviceAvailabilityRequestStatus {}
 
-    /** @hide */
+    @Hide
     public AuthenticationPolicyManager(@NonNull Context context,
             @NonNull IAuthenticationPolicyService authenticationPolicyService) {
         mContext = context;
@@ -482,9 +480,8 @@ public final class AuthenticationPolicyManager {
      *                                                    the secure lock device request
      * @return {@link DisableSecureLockDeviceRequestStatus} int indicating the result of the secure
      * lock device request
-     *
-     * @hide
      */
+    @Hide
     @DisableSecureLockDeviceRequestStatus
     @RequiresPermission(MANAGE_SECURE_LOCK_DEVICE)
     public int disableSecureLockDevice(int userId, @NonNull DisableSecureLockDeviceParams params) {
@@ -533,9 +530,8 @@ public final class AuthenticationPolicyManager {
      *
      * @param resultCallback callback used to return the ranging result
      * @param handler handler to start the ranging request
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void startWatchRangingForIdentityCheck(long authenticationRequestId,
             @NonNull IProximityResultCallback resultCallback, @NonNull Handler handler) {
@@ -550,9 +546,8 @@ public final class AuthenticationPolicyManager {
 
     /**
      * Cancels watch ranging for the given authentication request id.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void cancelWatchRangingForRequestId(long authenticationRequestId) {
         try {
@@ -810,9 +805,8 @@ public final class AuthenticationPolicyManager {
 
     /**
      * Checks if watch ranging is available. Returns value using IProximityResultCallback.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void isWatchRangingAvailable(@NonNull IProximityResultCallback resultCallback) {
         try {
