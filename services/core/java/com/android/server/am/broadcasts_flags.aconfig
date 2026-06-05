@@ -2,13 +2,6 @@ package: "com.android.server.am"
 container: "system"
 
 flag {
-    name: "limit_pending_broadcasts_per_sender_uid"
-    namespace: "backstage_power"
-    description: "Enables the mechanism to limit the number of pending enqueued broadcasts for each sender UID"
-    bug: "452063905"
-}
-
-flag {
     name: "cleanup_inactive_broadcast_loopers"
     namespace: "backstage_power"
     description: "Enable proactive pruning of inactive/quitting loopers in BroadcastLoopers to prevent memory leaks."

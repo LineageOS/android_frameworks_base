@@ -848,7 +848,7 @@ class BroadcastQueueImpl extends BroadcastQueue {
             return;
         }
 
-        if (Flags.limitPendingBroadcastsPerSenderUid() && r.callerApp != null) {
+        if (r.callerApp != null) {
             final int numPending = mHistory.getPendingBroadcastCountForSenderProcess(
                     r.callingUid, r.callerApp.processName);
             // Calculating the recent pending broadcasts count would require iterating through the
