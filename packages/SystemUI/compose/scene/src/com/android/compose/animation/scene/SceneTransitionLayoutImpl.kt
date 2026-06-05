@@ -582,6 +582,24 @@ internal class SceneTransitionLayoutImpl(
                 null
             }
 
+        if (Flags.redesignElementState()) {
+            if (StlFlags.cacheElementState()) {
+                if (state.phaseSafeTransitionStates !== state.transitionStates) {
+                    state.phaseSafeTransitionStates = state.transitionStates
+                    // We only increase the version when the state is actual changed to avoid
+                    // unnecessary cache invalidations when Content recomposes.
+                    // It is safe to write to a non-state variable from composition just in this
+                    // particular case because we don't mind if composition is canceled and the
+                    // version still increased as we don't rely on the version to be continuous.
+                    // In the worst case we only get an unnecessary cache invalidation, this is
+                    // less costly than scheduling this increment in a SideEffect.
+                    getRootStl().state.version++
+                }
+            } else {
+                state.phaseSafeTransitionStates = state.transitionStates
+            }
+        }
+
         Box(
             modifier
                 .nestedScroll(nestedScrollConnection, nestedScrollDispatcher)
@@ -619,24 +637,6 @@ internal class SceneTransitionLayoutImpl(
                 BackHandler()
                 Scenes()
                 Overlays()
-            }
-        }
-
-        if (Flags.redesignElementState()) {
-            if (StlFlags.cacheElementState()) {
-                if (state.phaseSafeTransitionStates !== state.transitionStates) {
-                    state.phaseSafeTransitionStates = state.transitionStates
-                    // We only increase the version when the state is actual changed to avoid
-                    // unnecessary cache invalidations when Content recomposes.
-                    // It is safe to write to a non-state variable from composition just in this
-                    // particular case because we don't mind if composition is canceled and the
-                    // version still increased as we don't rely on the version to be continuous.
-                    // In the worst case we only get an unnecessary cache invalidation, this is
-                    // less costly than scheduling this increment in a SideEffect.
-                    getRootStl().state.version++
-                }
-            } else {
-                state.phaseSafeTransitionStates = state.transitionStates
             }
         }
     }
