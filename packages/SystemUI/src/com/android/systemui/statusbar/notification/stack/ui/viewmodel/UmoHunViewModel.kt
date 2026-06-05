@@ -27,4 +27,8 @@ class UmoHunViewModel(
     fun setBounds(bounds: Rect?) {
         interactor.setBounds(bounds)
     }
+
+    fun swipeUp() {
+        interactor.onSwipeUp()
+    }
 }

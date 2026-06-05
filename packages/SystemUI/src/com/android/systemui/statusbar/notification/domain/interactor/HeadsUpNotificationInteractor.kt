@@ -188,7 +188,7 @@ constructor(
 
     fun headsUpUmo(key: HeadsUpRowKey): HeadsUpUmoInteractor? =
         ((key as HeadsUpRowRepository).elementKey as? AlertingUmoEntryImpl)?.let { umoAlert ->
-            HeadsUpUmoInteractor(umoAlert)
+            HeadsUpUmoInteractor(umoAlert, headsUpRepository)
         }
 
     fun elementKeyFor(key: HeadsUpRowKey) = (key as HeadsUpRowRepository).elementKey
@@ -225,12 +225,23 @@ constructor(
 
 class HeadsUpRowInteractor(repository: HeadsUpRowRepository)
 
-class HeadsUpUmoInteractor(private val umoAlert: AlertingUmoEntryImpl) {
+class HeadsUpUmoInteractor(
+    private val umoAlert: AlertingUmoEntryImpl,
+    private val headsUpRepository: HeadsUpRepository,
+) {
     /**
      * Sets the bounds of the UMO alert on-screen, for use in determining the touchable region. A
      * `null` value means that it is not currently laid out on-screen.
      */
     fun setBounds(bounds: Rect?) {
         umoAlert.setBounds(bounds)
+    }
+
+    fun onSwipeUp() {
+        headsUpRepository.removeNotification(
+            umoAlert.key,
+            /* releaseImmediately = */ true,
+            "media hun swipe up"
+        )
     }
 }

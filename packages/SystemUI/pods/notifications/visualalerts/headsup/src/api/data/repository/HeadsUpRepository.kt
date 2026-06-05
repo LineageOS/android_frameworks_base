@@ -63,4 +63,7 @@ interface HeadsUpRepository {
 
     /** Set if heads-up notification is getting tracked. */
     fun setTrackingHeadsUp(isTrackingHeadsUp: Boolean)
+
+    /** Remove notification by key. */
+    fun removeNotification(key: String, releaseImmediately: Boolean, reason: String): Boolean
 }
