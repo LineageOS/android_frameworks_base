@@ -25,6 +25,8 @@ import static com.android.server.policy.PhoneWindowManager.POWER_MULTI_PRESS_TIM
 import static com.android.server.policy.PhoneWindowManager.SHORT_PRESS_POWER_DREAM_OR_SLEEP;
 import static com.android.server.policy.PhoneWindowManager.SHORT_PRESS_POWER_GO_TO_SLEEP;
 
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.provider.Settings;
 import android.view.Display;
@@ -178,6 +180,30 @@ public class PowerKeyGestureTests extends ShortcutKeyTestBase {
         mPhoneWindowManager.overrideIncallPowerBehavior(
                 Settings.Secure.INCALL_POWER_BUTTON_BEHAVIOR_HANGUP);
         sendKey(KEYCODE_POWER);
+        mPhoneWindowManager.assertNoPowerSleep();
+    }
+
+    /**
+     * When there is an incoming ringing call, pressing the power button should silence the ringer
+     * and the notification sound.
+     */
+    @Test
+    @EnableFlags(com.android.server.notification.Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testSilenceRingerAndNotificationWhenRinging() {
+        mPhoneWindowManager.setIncomingPhoneCallIsRinging();
+        sendKey(KEYCODE_POWER);
+        mPhoneWindowManager.assertRingerSilenced();
+        mPhoneWindowManager.assertNotificationSoundSilenced();
+        mPhoneWindowManager.assertNoPowerSleep();
+    }
+
+    @Test
+    @DisableFlags(com.android.server.notification.Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testSilenceRingerAndNotificationWhenRinging_flagOff() {
+        mPhoneWindowManager.setIncomingPhoneCallIsRinging();
+        sendKey(KEYCODE_POWER);
+        mPhoneWindowManager.assertRingerSilenced();
+        mPhoneWindowManager.assertNotificationSoundNotSilenced();
         mPhoneWindowManager.assertNoPowerSleep();
     }
 }

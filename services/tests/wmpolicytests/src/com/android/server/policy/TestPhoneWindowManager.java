@@ -604,6 +604,25 @@ class TestPhoneWindowManager {
         doReturn(true).when(mTelecomManager).endCall();
     }
 
+    void setIncomingPhoneCallIsRinging() {
+        // Let device have an incoming phone call.
+        doReturn(true).when(mTelecomManager).isRinging();
+        doReturn(false).when(mTelecomManager).isInCall();
+        doReturn(false).when(mTelecomManager).endCall();
+    }
+
+    void assertRingerSilenced() {
+        verify(mTelecomManager).silenceRinger();
+    }
+
+    void assertNotificationSoundSilenced() {
+        verify(mNotificationManager).silenceNotificationSound();
+    }
+
+    void assertNotificationSoundNotSilenced() {
+        verify(mNotificationManager, never()).silenceNotificationSound();
+    }
+
     void overrideTogglePanel() {
         // Can't directly mock on IStatusbarService, use spyOn and override the specific api.
         mPhoneWindowManager.getStatusBarService();
