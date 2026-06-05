@@ -249,3 +249,10 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "add_supplemental_font"
+  namespace: "text"
+  description: "Provide API to update the supplemental font at the bottom of the font fallback list."
+  bug: "515127683"
+}
