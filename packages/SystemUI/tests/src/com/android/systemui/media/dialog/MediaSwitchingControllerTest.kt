@@ -1224,6 +1224,30 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
         verify(spyMediaOutputMetricLogger).logInteractionShareAudio()
     }
 
+    @EnableFlags(Flags.FLAG_ENABLE_OUTPUT_SWITCHER_INTERACTION_LOGGING)
+    @Test
+    fun tryToLaunchMissingPermissionsResolveIntent_triggersLogInteractionResolveMissingPermissions() {
+        val userHandle = UserHandle.of(25)
+        val permissionsInfo =
+            MissingPermissionsInfo(
+                componentName = ComponentName(mPackageName, "class"),
+                permissions = setOf("perm1", "perm2"),
+            )
+        val mediaSwitchingController = createMediaSwitchingController(userHandle = userHandle)
+        val spyMediaOutputMetricLogger = spy(mediaSwitchingController.mMetricLogger)
+        mediaSwitchingController.mMetricLogger = spyMediaOutputMetricLogger
+        mediaSwitchingController.mLocalMediaManager =
+            spy(mediaSwitchingController.mLocalMediaManager) {
+                on { isPreferenceRouteListingExist } doReturn false
+                on { missingPermissionsInfo } doReturn permissionsInfo
+            }
+        mediaSwitchingController.start(mCallback)
+
+        mediaSwitchingController.tryToLaunchMissingPermissionsResolveIntent()
+
+        verify(spyMediaOutputMetricLogger).logInteractionResolveMissingPermissions()
+    }
+
     @Test
     fun getSessionVolumeMax_triggersFromLocalMediaManager() {
         mMediaSwitchingController.getSessionVolumeMax()
