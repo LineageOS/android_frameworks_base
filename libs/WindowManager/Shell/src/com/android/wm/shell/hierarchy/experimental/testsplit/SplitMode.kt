@@ -661,18 +661,24 @@ class SplitMode(
         layoutChildren(newDisplayProps.bounds, childRoots, wct)
     }
 
-    /** @see Mode.requestEnterMode */
-    override fun requestEnterMode(
-        request: Mode.EnterRequestContext,
-        wct: WindowContainerTransaction,
-    ): Boolean {
+    /** @see Mode.createEnterModeTransaction */
+    override fun createEnterModeTransaction(
+        request: Mode.EnterRequestContext
+    ): WindowContainerTransaction {
         val task = request.tasks.first()
         Log.d(TAG, "requestEnter: $task")
         val displayId = request.displayId
-        val root = rootsPerDisplay[displayId] ?: return false
-        val nodeRootContainers = nodeRoots[root] ?: return false
+        val root =
+            rootsPerDisplay[displayId]
+                ?: throw IllegalStateException("No root for display displayId: $displayId")
+        val nodeRootContainers =
+            nodeRoots[root] ?: throw IllegalStateException("No nodes for root root: $root")
 
-        if (nodeRootContainers.isEmpty()) return false
+        if (nodeRootContainers.isEmpty()) {
+            throw IllegalStateException("Nodes are empty")
+        }
+
+        val wct = WindowContainerTransaction()
         cleanupSplitContent(displayId, wct, excludeContainer = task)
 
         // Reparent the task back to the first node root
@@ -687,7 +693,7 @@ class SplitMode(
         splitDividerController.updateDividers(1, bounds.toRect(), isLeftRightSplit)
         layoutChildren(bounds, listOf(firstNodeRoot.token), wct)
 
-        return true
+        return wct
     }
 
     private fun isBrowserTask(container: Container): Boolean {
@@ -724,8 +730,8 @@ class SplitMode(
                     return
                 }
 
-                val wct = WindowContainerTransaction()
-                requestEnterMode(Mode.EnterRequestContext(displayId, listOf(task)), wct)
+                val wct =
+                    createEnterModeTransaction(Mode.EnterRequestContext(displayId, listOf(task)))
                 hierarchyUpdateRequester.wm(
                     "Moving focused task $taskId into ${getId()}",
                     TRANSIT_CHANGE,

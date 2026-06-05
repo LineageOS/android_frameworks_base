@@ -208,16 +208,15 @@ class MultiContainerMode(
         layoutChildren(newDisplayProps.bounds, childRoots, wct)
     }
 
-    /** @see Mode.requestEnterMode */
-    override fun requestEnterMode(
-        request: Mode.EnterRequestContext,
-        wct: WindowContainerTransaction,
-    ): Boolean {
+    /** @see Mode.createEnterModeTransaction */
+    override fun createEnterModeTransaction(
+        request: Mode.EnterRequestContext
+    ): WindowContainerTransaction {
         val task = request.tasks.first()
         val childRootToken = addContainer(request.displayId)
-        wct.reparent(task.token, childRootToken, true)
-        wct.reorder(childRootToken, true, true)
-        return true
+        return WindowContainerTransaction()
+            .reparent(task.token, childRootToken, true)
+            .reorder(childRootToken, true, true)
     }
 
     /** @see Mode.printShellCommandHelp */
@@ -226,7 +225,7 @@ class MultiContainerMode(
         pw.println("${prefix}move_focused_task")
     }
 
-    /** @see Mode.requestEnterMode */
+    /** @see Mode.onShellCommand */
     override fun onShellCommand(displayId: Int, args: MutableList<String>, pw: PrintWriter) {
         val action = args.removeFirst()
         when (action.lowercase()) {
@@ -247,8 +246,8 @@ class MultiContainerMode(
                     return
                 }
 
-                val wct = WindowContainerTransaction()
-                requestEnterMode(Mode.EnterRequestContext(displayId, listOf(task)), wct)
+                val wct =
+                    createEnterModeTransaction(Mode.EnterRequestContext(displayId, listOf(task)))
                 hierarchyUpdateRequester.wm(
                     "Moving focused task $taskId into ${getId()}",
                     TRANSIT_CHANGE,

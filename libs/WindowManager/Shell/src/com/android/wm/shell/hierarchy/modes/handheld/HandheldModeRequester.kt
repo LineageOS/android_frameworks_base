@@ -23,9 +23,7 @@ import com.android.wm.shell.hierarchy.experimental.testsplit.SplitMode
 import com.android.wm.shell.hierarchy.modes.Mode.EnterRequestContext
 import dagger.Lazy
 
-/**
- * Handles requesting containers to enter handheld-specific modes.
- */
+/** Handles requesting containers to enter handheld-specific modes. */
 class HandheldModeRequester(
     private val alwaysOnTopModeLazy: Lazy<AlwaysOnTopMode>,
     private val multiContainerModeLazy: Lazy<MultiContainerMode>,
@@ -34,34 +32,22 @@ class HandheldModeRequester(
 ) {
 
     /** @see HandheldModeRequester.requestEnterPipMode */
-    fun requestEnterPipMode(
-        request: EnterRequestContext
-    ): WindowContainerTransaction? {
-        val wct = WindowContainerTransaction()
-        return if (pipModeLazy.get().requestEnterMode(request, wct)) wct else null
+    fun requestEnterPipMode(request: EnterRequestContext): WindowContainerTransaction? {
+        return pipModeLazy.get().createEnterModeTransaction(request)
     }
 
     /** @see HandheldModeRequester.requestEnterAlwaysOnTopMode */
-    fun requestEnterAlwaysOnTopMode(
-        request: EnterRequestContext
-    ): WindowContainerTransaction? {
-        val wct = WindowContainerTransaction()
-        return if (alwaysOnTopModeLazy.get().requestEnterMode(request, wct)) wct else null
+    fun requestEnterAlwaysOnTopMode(request: EnterRequestContext): WindowContainerTransaction? {
+        return alwaysOnTopModeLazy.get().createEnterModeTransaction(request)
     }
 
     /** @see HandheldModeRequester.requestEnterMultiContainerMode */
-    fun requestEnterMultiContainerMode(
-        request: EnterRequestContext
-    ): WindowContainerTransaction? {
-        val wct = WindowContainerTransaction()
-        return if (multiContainerModeLazy.get().requestEnterMode(request, wct)) wct else null
+    fun requestEnterMultiContainerMode(request: EnterRequestContext): WindowContainerTransaction? {
+        return multiContainerModeLazy.get().createEnterModeTransaction(request)
     }
 
     /** @see HandheldModeRequester.requestEnterSplitMode */
-    fun requestEnterSplitMode(
-        request: EnterRequestContext
-    ): WindowContainerTransaction? {
-        val wct = WindowContainerTransaction()
-        return if (splitModeLazy.get().requestEnterMode(request, wct)) wct else null
+    fun requestEnterSplitMode(request: EnterRequestContext): WindowContainerTransaction? {
+        return splitModeLazy.get().createEnterModeTransaction(request)
     }
 }
