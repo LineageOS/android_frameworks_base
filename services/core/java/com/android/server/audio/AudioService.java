@@ -4442,6 +4442,23 @@ public class AudioService extends IAudioService.Stub
             return;
         }
 
+        // Suppress UI if we are establishing ARC and haven't received actual audio status.
+        // This is needed because some devices do not support absolute volume (AVB), leading
+        // to a brief period where the internal volume defaults to a max value before syncing.
+        // mHdmiSystemAudioStatusReceived tracks if we have received the true volume via CEC.
+        // The timeout acts as a fail-safe for devices that cannot send correct CEC messages.
+        if ((deviceType == AudioSystem.DEVICE_OUT_HDMI_ARC
+                || deviceType == AudioSystem.DEVICE_OUT_HDMI_EARC)
+                && mHdmiSystemAudioSupported
+                && !mHdmiSystemAudioStatusReceived
+                && !isAbsoluteVolumeDevice
+                && (SystemClock.uptimeMillis() - mHdmiSystemAudioSupportedTime
+                < SYSTEM_AUDIO_UI_SUPPRESSION_TIMEOUT_MS)) {
+            Slog.w(TAG,
+                    "Temporarily disabling volume UI while ARC connection is being established");
+            flags &= ~AudioManager.FLAG_SHOW_UI;
+        }
+
         mSoundDoseHelper.invalidatePendingVolumeCommand();
 
         flags &= ~AudioManager.FLAG_FIXED_VOLUME;
@@ -14309,6 +14326,17 @@ public class AudioService extends IAudioService.Stub
     // Note that for CEC volume commands mHdmiCecVolumeControlEnabled will play a role on volume
     // commands
     private boolean mHdmiSystemAudioSupported = false;
+
+    // Timeout to prevent showing an incorrect max volume (e.g., "100") on the UI
+    // when ARC establishes, before we receive the actual volume from the AVR.
+    // We use a timeout as a fail-safe in case the AVR never sends the true volume.
+    private static final long SYSTEM_AUDIO_UI_SUPPRESSION_TIMEOUT_MS = 500;
+    private long mHdmiSystemAudioSupportedTime = 0;
+
+    // Tracks if we have received <Report Audio Status> from the AVR yet.
+    // If false, it means the TV is using an uninitialized/default volume level.
+    private boolean mHdmiSystemAudioStatusReceived = false;
+
     // Set only when device is tv.
     @GuardedBy("mHdmiClientLock")
     private HdmiTvClient mHdmiTvClient;
@@ -14348,6 +14376,8 @@ public class AudioService extends IAudioService.Stub
                 }
                 if (force || mHdmiSystemAudioSupported != on) {
                     mHdmiSystemAudioSupported = on;
+                    mHdmiSystemAudioStatusReceived = false;
+                    mHdmiSystemAudioSupportedTime = SystemClock.uptimeMillis();
                     final int config = on ? AudioSystem.FORCE_HDMI_SYSTEM_AUDIO_ENFORCED :
                         AudioSystem.FORCE_NONE;
                     mDeviceBroker.setForceUse_Async(AudioSystem.FOR_HDMI_SYSTEM_AUDIO, config,
