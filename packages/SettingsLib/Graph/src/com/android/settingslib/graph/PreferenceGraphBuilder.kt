@@ -278,6 +278,7 @@ private constructor(
         screenKey: String,
         factory: PreferenceScreenMetadataFactory,
     ): Boolean {
+        if (isExcludedScreen(screenKey)) return false
         val screenMetadata = createScreenInstanceForMetadata(context, factory, apiContext)
         val isScreenExposable = screenMetadata?.isExposable(context) ?: false
         if (!isScreenExposable) return false
@@ -349,6 +350,7 @@ private constructor(
                 Log.e(TAG, "[CATALYST_SCREEN_FAILURE] Failed to get key", t)
                 "unknown"
             }
+        if (isExcludedScreen(safeKey)) return false
         try {
             if (!checkScreenFlag(metadata)) return false
             if (!metadata.isExposable(context)) return false
@@ -495,6 +497,7 @@ private constructor(
         args: Bundle?,
         init: suspend PreferenceScreenProto.Builder.() -> Unit,
     ): Boolean {
+        if (isExcludedScreen(key)) return false
         if (!visitedScreens.add(PreferenceScreenCoordinate(key, args))) return false
         fun newParameterizedScreenBuilder() =
             PreferenceScreenProto.newBuilder().also { it.parameterized = true }
@@ -526,6 +529,7 @@ private constructor(
         coordinate: PreferenceScreenCoordinate = PreferenceScreenCoordinate(key, keyParameters),
         init: suspend PreferenceScreenProto.Builder.() -> Unit,
     ): Boolean {
+        if (isExcludedScreen(key)) return false
         if (!visitedScreens.add(coordinate)) return false
 
         fun newParameterizedScreenBuilder() =
@@ -744,7 +748,27 @@ private constructor(
             }
         }
 
+    // TODO b/505638004: remove this exclude logic.
+    private fun isExcludedScreen(key: String): Boolean {
+        return key in EXCLUDED_SCREENS
+    }
+
     companion object {
+
+        private val EXCLUDED_SCREENS = setOf(
+            "aspect_ratio_app",
+            "launch_by_default",
+            "app_data_usage_screen",
+            "api_app_data_usage_screen",
+            "api_app_storage_settings",
+            "api_installed_app_detail_settings_screen",
+            "device_state_app_info_storage",
+            "wifi_app_data_usage_screen",
+            "advanced_power_usage_detail",
+            "app_bubble_notification_settings",
+            "app_notifications",
+            "power_background_usage_detail"
+        )
 
         // Default timeout for screen resolution (10 seconds)
         private const val DEFAULT_TIMEOUT_MS = 10000L
