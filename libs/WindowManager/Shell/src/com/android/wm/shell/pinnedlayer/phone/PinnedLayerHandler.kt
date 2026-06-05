@@ -28,14 +28,14 @@ import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
 import android.window.TransitionRequestInfo.WindowingLayerChange
 import android.window.WindowContainerTransaction
+import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ExitReason
 import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.NormalAppLayerController
 import com.android.wm.shell.desktopmode.multidesks.DeskExitPolicy
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController.UnpinStrategy
-import com.android.wm.shell.pinnedlayer.phone.PinnedLayerLogs.logV
-import com.android.wm.shell.pinnedlayer.phone.PinnedLayerLogs.logW
+import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_WINDOWING_LAYER
 import com.android.wm.shell.shared.TransitionUtil
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions
@@ -81,7 +81,8 @@ class PinnedLayerHandler(
         val isLayerPinningRequest = windowingLayerChange.isLayerPinningRequest()
         val isLayerOpeningPinnedRequest = request.isOpeningPinnedRequest()
         val isRequestingLocation = request.isRequestLocationOfPinnedTask()
-        logV(
+        ProtoLog.v(
+            WM_SHELL_WINDOWING_LAYER,
             "Creating a transition: isLayerPinningRequest=%b, isOpeningPinnedRequest=%b, " +
                 "isRequestingLocation=%b",
             isLayerPinningRequest,
@@ -99,7 +100,11 @@ class PinnedLayerHandler(
             if (pinWct == null) {
                 // Pin is not supported for the task, handler should reject the callback (if
                 // provided) and do not request any changes
-                logV("Pinning is not supported for task=%s", triggerTask)
+                ProtoLog.v(
+                    WM_SHELL_WINDOWING_LAYER,
+                    "Pinning is not supported for task=%s",
+                    triggerTask,
+                )
                 windowingLayerChange?.remoteCallback?.let {
                     pinnedLayerController.sendWindowingLayerResult(RESULT_FAILED_BAD_STATE, it)
                 }
@@ -124,7 +129,8 @@ class PinnedLayerHandler(
         val isClosePinnedRequest = request.isClosingPinnedRequest()
         val isSwitchingToAnotherLayer =
             request.windowingLayerChange.isSwitchingToAnotherLayerRequest()
-        logV(
+        ProtoLog.v(
+            WM_SHELL_WINDOWING_LAYER,
             "Creating an unpinning transition: isClosePinnedRequest=%b, " +
                 "isSwitchingToAnotherLayer=%b",
             isClosePinnedRequest,
@@ -155,7 +161,10 @@ class PinnedLayerHandler(
                 desktopTasksController == null ||
                 deskExitPolicy == null
         ) {
-            logV("cleanUpDesktopIfNeeded: desktop mode is not supported, skipping.")
+            ProtoLog.v(
+                WM_SHELL_WINDOWING_LAYER,
+                "cleanUpDesktopIfNeeded: desktop mode is not supported, skipping.",
+            )
             return
         }
 
@@ -163,7 +172,8 @@ class PinnedLayerHandler(
         val deskId = repository.getDeskIdForTask(taskInfo.taskId)
         val activeDesk = repository.getActiveDeskId(taskInfo.displayId)
         if (deskId == null || deskId != activeDesk) {
-            logV(
+            ProtoLog.v(
+                WM_SHELL_WINDOWING_LAYER,
                 "cleanUpDesktopIfNeeded: task=%d is not in the active desk=%d, " +
                     "but in the desk=%d, skipping.",
                 taskInfo.taskId,
@@ -214,7 +224,10 @@ class PinnedLayerHandler(
             WINDOWING_LAYER_UNDEFINED,
             null -> {}
             else -> {
-                logW("PinnedLayerHandler tried to move a task, but the layer is skipped.")
+                ProtoLog.w(
+                    WM_SHELL_WINDOWING_LAYER,
+                    "PinnedLayerHandler tried to move a task, but the layer is skipped.",
+                )
             }
         }
     }
@@ -228,9 +241,10 @@ class PinnedLayerHandler(
             isSwitchingToAnotherLayer -> UnpinStrategy.CLEAN
             else ->
                 UnpinStrategy.CLOSE.also {
-                    logW(
-                        "Defaulting to the unpin type=%s. Check that your unpin " +
-                            "condition is added to the heuristics.",
+                    ProtoLog.w(
+                        WM_SHELL_WINDOWING_LAYER,
+                        "Defaulting to the unpin type=%s. " +
+                            "Check that your unpin condition is added to the heuristics.",
                         it,
                     )
                 }

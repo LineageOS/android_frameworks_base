@@ -37,23 +37,21 @@ import android.window.TransitionInfo.FLAG_IS_WALLPAPER
 import android.window.TransitionInfo.FLAG_SHOW_WALLPAPER
 import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
+import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.MultiDisplayDragMoveIndicatorController
 import com.android.wm.shell.desktopmode.ShellDesktopState
 import com.android.wm.shell.desktopmode.WindowDragTransitionHandler
-import com.android.wm.shell.pinnedlayer.phone.PinnedLayerLogs.logD
-import com.android.wm.shell.pinnedlayer.phone.PinnedLayerLogs.logV
-import com.android.wm.shell.pinnedlayer.phone.PinnedLayerLogs.logW
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerUtils.getLayerPinnedWct
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerUtils.getLayerUnpinnedWct
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerUtils.getRemovedFromLayerWct
+import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_WINDOWING_LAYER
 import com.android.wm.shell.shared.TransactionPool
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.OnTaskRepositionAnimationListener
-import dagger.Lazy
 
 /**
  * A controller that is responsible for managing [WINDOWING_LAYER_PINNED] layer that has PiP
@@ -140,7 +138,8 @@ class PinnedLayerController(
         if (!isPinningSupported(task)) {
             return null
         }
-        logV(
+        ProtoLog.v(
+            WM_SHELL_WINDOWING_LAYER,
             "pinTask: Added pending pin transition=%s taskId=%d, callback=%s",
             transition,
             task.taskId,
@@ -180,7 +179,8 @@ class PinnedLayerController(
         task: TaskInfo,
         unpinStrategy: UnpinStrategy,
     ): WindowContainerTransaction {
-        logV(
+        ProtoLog.v(
+            WM_SHELL_WINDOWING_LAYER,
             "unpinTask: Added pending unpin transition=%s taskId=%d, unpinStrategy=%s",
             transition,
             task.taskId,
@@ -205,11 +205,15 @@ class PinnedLayerController(
      */
     fun closeTask(task: TaskInfo): Boolean {
         if (isNotPinned(task.taskId)) {
-            logV("closeTask: the task=%s is not pinned. Skipping.", task)
+            ProtoLog.v(
+                WM_SHELL_WINDOWING_LAYER,
+                "closeTask: the task=%s is not pinned. Skipping.",
+                task,
+            )
             return false
         }
 
-        logV("closeTask: starting unpin transition task=%s", task)
+        ProtoLog.v(WM_SHELL_WINDOWING_LAYER, "closeTask: starting unpin transition task=%s", task)
         val wct = WindowContainerTransaction()
         wct.removeTask(task.token)
         val transition = transitions.startTransition(TRANSIT_CLOSE, wct, /* handler= */ null)
@@ -264,7 +268,8 @@ class PinnedLayerController(
             return null
         }
 
-        logD(
+        ProtoLog.d(
+            WM_SHELL_WINDOWING_LAYER,
             "onDisplayDisconnect: disconnectedDisplayId=%d, destinationDisplayId=%d, task=%d",
             disconnectedDisplayId,
             destinationDisplayId,
@@ -292,7 +297,8 @@ class PinnedLayerController(
         val isDisplayUnavailable = displayAreaInfo == null
         val isDisplayEligibleTarget =
             shellDesktopState.isEligibleWindowDropTarget(displayId, task.taskId)
-        logD(
+        ProtoLog.d(
+            WM_SHELL_WINDOWING_LAYER,
             "moveToDisplay: task=%d, displayId=%d, isPinned=%b, isSameDisplayRequest=%b, " +
                 "isDisplayUnavailable=%b, isDisplayEligibleDropTarget=%b",
             task.taskId,
@@ -304,7 +310,12 @@ class PinnedLayerController(
         )
 
         if (!isPinned || isSameDisplay || isDisplayUnavailable || !isDisplayEligibleTarget) {
-            logV("moveToDisplay: skipping for the task=%s and display=%s.", task, displayAreaInfo)
+            ProtoLog.v(
+                WM_SHELL_WINDOWING_LAYER,
+                "moveToDisplay: skipping for the task=%s and display=%s.",
+                task,
+                displayAreaInfo,
+            )
             return null
         }
 
@@ -312,9 +323,10 @@ class PinnedLayerController(
             bounds?.let { newBounds ->
                 presentationController.clampToDisplay(task, newBounds, displayId)
             }
-        logV(
-            "moveToDisplay: moving a task=%s to display=%s.\n Original bounds=%s, " +
-                "clamped bounds=%s",
+        ProtoLog.v(
+            WM_SHELL_WINDOWING_LAYER,
+            "moveToDisplay: moving a task=%s to display=%s.\n " +
+                "Original bounds=%s, clamped bounds=%s",
             task,
             displayAreaInfo,
             bounds,
@@ -339,11 +351,19 @@ class PinnedLayerController(
      */
     fun requestFocus(task: TaskInfo) {
         if (isNotPinned(task.taskId)) {
-            logV("requestFocus: the task=%s is not pinned. Skipping.", task)
+            ProtoLog.v(
+                WM_SHELL_WINDOWING_LAYER,
+                "requestFocus: the task=%s is not pinned. Skipping.",
+                task,
+            )
             return
         }
 
-        logV("requestFocus: starting focus transition task=%s", task)
+        ProtoLog.v(
+            WM_SHELL_WINDOWING_LAYER,
+            "requestFocus: starting focus transition task=%s",
+            task,
+        )
         val wct = WindowContainerTransaction()
         wct.reorder(task.token, /* onTop= */ true, /* includingParents= */ true)
         transitions.startTransition(TRANSIT_CHANGE, wct, null)
@@ -474,7 +494,11 @@ class PinnedLayerController(
         // separately. Use PinnedLayerUiState instead.
         val transitions = activeTransitions.getOrDefault(transition, emptySet())
         transitions.forEach { transition ->
-            logV("onTransitionReady: Pin layer transition ready: %s", transition)
+            ProtoLog.v(
+                WM_SHELL_WINDOWING_LAYER,
+                "onTransitionReady: Pin layer transition ready: %s",
+                transition,
+            )
             when (transition) {
                 is ActiveTransition.Pin -> {
                     pin(transition.taskInfo)
@@ -523,7 +547,8 @@ class PinnedLayerController(
             }
 
         if (changeWithFullscreenTask != null) {
-            logD(
+            ProtoLog.d(
+                WM_SHELL_WINDOWING_LAYER,
                 "Closing pinned task as fullscreen task appeared on same display. " +
                     "Pinned task id=%d, caused by change=%s",
                 pinnedTask.taskId,
@@ -560,7 +585,7 @@ class PinnedLayerController(
         try {
             callback.sendResult(bundle)
         } catch (e: RemoteException) {
-            logW("Failed to invoke callback, error=%s", e)
+            ProtoLog.w(WM_SHELL_WINDOWING_LAYER, "Failed to invoke callback, error=%s", e)
         }
     }
 
