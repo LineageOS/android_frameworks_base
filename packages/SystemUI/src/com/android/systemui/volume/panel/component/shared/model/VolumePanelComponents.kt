@@ -28,4 +28,7 @@ object VolumePanelComponents {
     const val SPATIAL_AUDIO: VolumePanelComponentKey = "spatial_audio"
     const val ANC: VolumePanelComponentKey = "anc"
     const val MNC: VolumePanelComponentKey = "mnc"
+    const val STUDIO_QUALITY_MIC: VolumePanelComponentKey = "studio_quality_mic"
+    const val DIRECTIONAL_AUDIO_ISOLATION: VolumePanelComponentKey = "directional_audio_isolation"
+    const val NOISE_CANCELLATION: VolumePanelComponentKey = "noise_cancellation"
 }
