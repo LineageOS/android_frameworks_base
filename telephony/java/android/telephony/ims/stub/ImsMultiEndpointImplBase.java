@@ -16,6 +16,7 @@
 
 package android.telephony.ims.stub;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.RemoteException;
@@ -95,7 +96,7 @@ public class ImsMultiEndpointImplBase {
         }
     };
 
-    /** @hide */
+    @Hide
     public IImsMultiEndpoint getIImsMultiEndpoint() {
         return mImsMultiEndpoint;
     }
@@ -132,8 +133,8 @@ public class ImsMultiEndpointImplBase {
      * Set default Executor from MmTelFeature.
      * @param executor The default executor for the framework to use when executing the methods
      * overridden by the implementation of ImsMultiEndpoint.
-     * @hide
      */
+    @Hide
     public final void setDefaultExecutor(@NonNull Executor executor) {
         mExecutor = executor;
     }

@@ -16,6 +16,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -117,8 +118,8 @@ public final class MediaThreshold implements Parcelable {
      *
      * @param packetLossRate packet loss rate
      * @return the threshold is valid or not.
-     * @hide
      */
+    @Hide
     public static boolean isValidRtpPacketLossRate(int packetLossRate) {
         return (packetLossRate >= 0 && packetLossRate <= 100);
     }
@@ -128,8 +129,8 @@ public final class MediaThreshold implements Parcelable {
      *
      * @param jitter jitter value in milliseconds
      * @return the threshold is valid or not.
-     * @hide
      */
+    @Hide
     public static boolean isValidJitterMillis(int jitter) {
         return (jitter >= 0 && jitter <= 10000);
     }
@@ -139,8 +140,8 @@ public final class MediaThreshold implements Parcelable {
      *
      * @param inactivityTime packet loss rate
      * @return the threshold is valid or not.
-     * @hide
      */
+    @Hide
     public static boolean isValidRtpInactivityTimeMillis(long inactivityTime) {
         return (inactivityTime >= 0 && inactivityTime <= 60000);
     }
@@ -201,9 +202,8 @@ public final class MediaThreshold implements Parcelable {
      *     .setThresholdsRtpInactivityTimeMillis(int[] inactivityTimeThresholds)
      *     .build();
      * </code></pre>
-     *
-     * @hide
      */
+    @Hide
     public static final class Builder {
         private int[] mRtpPacketLossRate = null;
         private int[] mRtpJitter = null;
@@ -211,9 +211,8 @@ public final class MediaThreshold implements Parcelable {
 
         /**
          * Default constructor for the Builder.
-         *
-         * @hide
          */
+        @Hide
         public Builder() {
         }
 
@@ -226,9 +225,8 @@ public final class MediaThreshold implements Parcelable {
          *
          * @param packetLossRateThresholds int array for threshold values.
          * @return The same instance of the builder.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setThresholdsRtpPacketLossRate(int[] packetLossRateThresholds) {
             if (packetLossRateThresholds.length > 0) {
@@ -256,9 +254,8 @@ public final class MediaThreshold implements Parcelable {
          *
          * @param jitterThresholds int array including threshold values for Jitter.
          * @return The same instance of the builder.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setThresholdsRtpJitterMillis(int[] jitterThresholds) {
             if (jitterThresholds.length > 0) {
@@ -286,9 +283,8 @@ public final class MediaThreshold implements Parcelable {
          * @param inactivityTimeThresholds int array including threshold
          *                              values for RTP inactivity time.
          * @return The same instance of the builder.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setThresholdsRtpInactivityTimeMillis(long[] inactivityTimeThresholds) {
             if (inactivityTimeThresholds.length > 0) {
@@ -314,9 +310,8 @@ public final class MediaThreshold implements Parcelable {
          * Build the {@link MediaThreshold}
          *
          * @return the {@link MediaThreshold} object
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public MediaThreshold build() {
             mRtpPacketLossRate = mRtpPacketLossRate != null ? mRtpPacketLossRate : new int[0];

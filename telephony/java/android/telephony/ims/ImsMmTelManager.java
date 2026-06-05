@@ -20,6 +20,7 @@ package android.telephony.ims;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresFeature;
@@ -69,9 +70,7 @@ import java.util.function.Consumer;
 public class ImsMmTelManager implements RegistrationManager {
     private static final String TAG = "ImsMmTelManager";
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "WIFI_MODE_", value = {
             WIFI_MODE_UNKNOWN,
@@ -83,8 +82,8 @@ public class ImsMmTelManager implements RegistrationManager {
 
     /**
      * Wifi calling mode is unknown. This is for initialization only.
-     * @hide
      */
+    @Hide
     public static final int WIFI_MODE_UNKNOWN = -1;
 
     /**
@@ -214,12 +213,12 @@ public class ImsMmTelManager implements RegistrationManager {
                 @NonNull MmTelFeature.MmTelCapabilities capabilities) {
         }
 
-        /**@hide*/
+        @Hide
         public final IImsCapabilityCallback getBinder() {
             return mBinder;
         }
 
-        /**@hide*/
+        @Hide
         // Only exposed as public method for compatibility with deprecated ImsManager APIs.
         // TODO: clean up dependencies and change back to private visibility.
         public final void setExecutor(Executor executor) {
@@ -267,8 +266,8 @@ public class ImsMmTelManager implements RegistrationManager {
 
     /**
      * Only visible for testing, use {@link ImsManager#getImsMmTelManager(int)} instead.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public ImsMmTelManager(int subId, BinderCacheManager<ITelephony> binderCache) {
         this(null, subId, binderCache);
@@ -276,8 +275,8 @@ public class ImsMmTelManager implements RegistrationManager {
 
     /**
      * Only visible for testing, use {@link ImsManager#getImsMmTelManager(int)} instead.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public ImsMmTelManager(Context context, int subId, BinderCacheManager<ITelephony> binderCache) {
         mContext = context;
@@ -1711,9 +1710,8 @@ public class ImsMmTelManager implements RegistrationManager {
      *
      * @param mode Wi-Fi calling mode.
      * @return The Wi-Fi calling mode in string format.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static String wifiCallingModeToString(@ImsMmTelManager.WiFiCallingMode int mode) {
         switch (mode) {

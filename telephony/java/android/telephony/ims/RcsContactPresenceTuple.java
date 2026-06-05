@@ -16,6 +16,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StringDef;
@@ -48,8 +49,8 @@ public final class RcsContactPresenceTuple implements Parcelable {
      * The service ID used to indicate that service discovery via presence is available.
      * <p>
      * See RCC.07 v5.0 specification for more information.
-     * @hide
      */
+    @Hide
     public static final String SERVICE_ID_PRESENCE =
             "org.3gpp.urn:urn-7:3gpp-application.ims.iari.rcse.dp";
 
@@ -168,7 +169,7 @@ public final class RcsContactPresenceTuple implements Parcelable {
      */
     public static final String SERVICE_ID_SLM = "org.openmobilealliance:StandaloneMsg";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = "SERVICE_ID_", value = {
             SERVICE_ID_MMTEL,
@@ -195,7 +196,7 @@ public final class RcsContactPresenceTuple implements Parcelable {
     /** The service capabilities is unavailable. */
     public static final String TUPLE_BASIC_STATUS_CLOSED = "closed";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = "TUPLE_BASIC_STATUS_", value = {
         TUPLE_BASIC_STATUS_OPEN,
@@ -221,7 +222,7 @@ public final class RcsContactPresenceTuple implements Parcelable {
         /** The service can only send data. */
         public static final String DUPLEX_MODE_SEND_ONLY = "send-only";
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @StringDef(prefix = "DUPLEX_MODE_", value = {
             DUPLEX_MODE_FULL,

@@ -16,6 +16,7 @@
 
 package android.telephony.ims.stub;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -82,9 +83,8 @@ public class ImsConfigImplBase {
      * The config items include:
      * 1) Items provisioned by the operator.
      * 2) Items configured by user. Mainly service feature class.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     static public class ImsConfigStub extends IImsConfig.Stub {
         WeakReference<ImsConfigImplBase> mImsConfigImplBaseWeakReference;
@@ -534,9 +534,7 @@ public class ImsConfigImplBase {
      */
     public static final int CONFIG_RESULT_FAILED =  1;
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "CONFIG_RESULT_", value = {
             CONFIG_RESULT_SUCCESS,
@@ -562,9 +560,7 @@ public class ImsConfigImplBase {
         mImsConfigStub = new ImsConfigStub(this, executor);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public ImsConfigImplBase(@NonNull Context context) {
         mImsConfigStub = new ImsConfigStub(this, null);
     }
@@ -698,9 +694,7 @@ public class ImsConfigImplBase {
         notifyRcsAutoConfigurationRemoved();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public IImsConfig getIImsConfig() { return mImsConfigStub; }
 
     /**
@@ -803,9 +797,7 @@ public class ImsConfigImplBase {
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void updateImsCarrierConfigs(PersistableBundle bundle) {
         // Base Implementation - Should be overridden
     }
@@ -880,8 +872,8 @@ public class ImsConfigImplBase {
      * Set default Executor from ImsService.
      * @param executor The default executor for the framework to use when executing the methods
      * overridden by the implementation of ImsConfig.
-     * @hide
      */
+    @Hide
     public final void setDefaultExecutor(@NonNull Executor executor) {
         if (mImsConfigStub.mExecutor == null) {
             mImsConfigStub.mExecutor = executor;
@@ -891,8 +883,8 @@ public class ImsConfigImplBase {
     /**
      * Clear all cached config data. This will be called when the config data is no longer valid
      * such as when the SIM was removed.
-     * @hide
      */
+    @Hide
     public final void clearConfigurationCache() {
         mImsConfigStub.clearCachedValue();
 

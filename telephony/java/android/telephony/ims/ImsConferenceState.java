@@ -16,6 +16,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Bundle;
@@ -93,7 +94,7 @@ public final class ImsConferenceState implements Parcelable {
 
     public final HashMap<String, Bundle> mParticipants = new HashMap<String, Bundle>();
 
-    /** @hide */
+    @Hide
     public ImsConferenceState() {
     }
 

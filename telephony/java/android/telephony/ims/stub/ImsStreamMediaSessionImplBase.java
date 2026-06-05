@@ -16,6 +16,7 @@
 
 package android.telephony.ims.stub;
 
+import android.annotation.Hide;
 import android.os.RemoteException;
 
 import com.android.ims.internal.IImsStreamMediaSession;
@@ -27,9 +28,8 @@ import com.android.ims.internal.IImsStreamMediaSession;
  *
  * DO NOT remove or change the existing APIs, only add new ones to this Base implementation or you
  * will break other implementations of ImsStreamMediaSession maintained by other ImsServices.
- *
- * @hide
  */
+@Hide
 
 public class ImsStreamMediaSessionImplBase extends IImsStreamMediaSession.Stub {
 

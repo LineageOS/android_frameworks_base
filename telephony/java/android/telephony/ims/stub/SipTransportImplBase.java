@@ -16,6 +16,7 @@
 
 package android.telephony.ims.stub;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
@@ -217,8 +218,8 @@ public class SipTransportImplBase {
 
     /**
      * @return The IInterface used by the framework.
-     * @hide
      */
+    @Hide
     public ISipTransport getBinder() {
         return mSipTransportImpl;
     }
@@ -227,8 +228,8 @@ public class SipTransportImplBase {
      * Set default Executor from ImsService.
      * @param executor The default executor for the framework to use when executing the methods
      * overridden by the implementation of SipTransport.
-     * @hide
      */
+    @Hide
     public final void setDefaultExecutor(@NonNull Executor executor) {
         if (mBinderExecutor == null) {
             mBinderExecutor = executor;

@@ -16,6 +16,7 @@
 
 package android.telephony.ims.compat.stub;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.content.Intent;
@@ -51,8 +52,8 @@ import java.util.HashMap;
  * (such as during boot up or SIM card change). By providing a cache in ImsConfigStub, we can speed
  * up access to these configuration parameters, so a query to the ImsConfigImpl does not have to be
  * performed every time.
- * @hide
  */
+@Hide
 
 public class ImsConfigImplBase {
 
@@ -207,9 +208,8 @@ public class ImsConfigImplBase {
      * The config items include:
      * 1) Items provisioned by the operator.
      * 2) Items configured by user. Mainly service feature class.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     static public class ImsConfigStub extends IImsConfig.Stub {
         Context mContext;

@@ -16,6 +16,7 @@
 
 package android.telephony.ims.aidl;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.RemoteException;
 import android.telephony.ims.ImsException;
@@ -25,8 +26,8 @@ import android.telephony.ims.stub.RcsCapabilityExchangeImplBase.PublishResponseC
 /**
  * Implementation of the callback PublishResponseCallback by wrapping the internal AIDL from
  * telephony.
- * @hide
  */
+@Hide
 public class RcsPublishResponseAidlWrapper implements PublishResponseCallback {
 
     private final IPublishResponseCallback mResponseBinder;

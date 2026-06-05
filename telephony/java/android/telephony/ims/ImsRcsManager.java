@@ -18,6 +18,7 @@ package android.telephony.ims;
 
 import android.Manifest;
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresFeature;
@@ -93,8 +94,8 @@ public class ImsRcsManager {
      * This carrier supports User Capability Exchange as, defined by the framework using a
      * presence server. If set, the RcsFeature should support capability exchange. If not set, this
      * RcsFeature should not publish capabilities or service capability requests.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "CAPABILITY_TYPE_", flag = true, value = {
             CAPABILITY_TYPE_NONE,
@@ -125,8 +126,8 @@ public class ImsRcsManager {
 
     /**
      * This is used to check the upper range of RCS capability
-     * @hide
      */
+    @Hide
     public static final int CAPABILITY_TYPE_MAX = CAPABILITY_TYPE_PRESENCE_UCE + 1;
 
     /**
@@ -197,7 +198,7 @@ public class ImsRcsManager {
             mBinder = new CapabilityBinder(listener, executor);
         }
 
-        /**@hide*/
+        @Hide
         public final IImsCapabilityCallback getBinder() {
             return mBinder;
         }
@@ -212,8 +213,8 @@ public class ImsRcsManager {
 
     /**
      * Use {@link ImsManager#getImsRcsManager(int)} to create an instance of this class.
-     * @hide
      */
+    @Hide
     public ImsRcsManager(Context context, int subId,
             BinderCacheManager<IImsRcsController> binderCache,
             BinderCacheManager<ITelephony> telephonyBinderCache) {

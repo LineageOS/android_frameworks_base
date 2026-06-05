@@ -16,6 +16,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -51,7 +52,7 @@ public class ImsCallSessionListener {
     private final IImsCallSessionListener mListener;
     private Executor mExecutor = null;
 
-    /** @hide */
+    @Hide
     public ImsCallSessionListener(IImsCallSessionListener l) {
         mListener = l;
     }
@@ -260,9 +261,8 @@ public class ImsCallSessionListener {
     /**
      * Compatibility method for older implementations.
      * See {@link #callSessionMergeStarted(ImsCallSessionImplBase, ImsCallProfile)}.
-     *
-     * @hide
      */
+    @Hide
     public void callSessionMergeStarted(IImsCallSession newSession, ImsCallProfile profile)
     {
         try {
@@ -295,9 +295,8 @@ public class ImsCallSessionListener {
      * Compatibility method for older implementations of ImsService.
      *
      * See {@link #callSessionMergeComplete(ImsCallSessionImplBase)}}.
-     *
-     * @hide
      */
+    @Hide
     public void callSessionMergeComplete(IImsCallSession newSession) {
         try {
             mListener.callSessionMergeComplete(newSession);
@@ -384,9 +383,8 @@ public class ImsCallSessionListener {
     /**
      * Compatibility method to interface with older versions of ImsService.
      * See {@link #callSessionConferenceExtended(ImsCallSessionImplBase, ImsCallProfile)}.
-     *
-     * @hide
      */
+    @Hide
     public void callSessionConferenceExtended(IImsCallSession newSession, ImsCallProfile profile) {
         try {
             mListener.callSessionConferenceExtended(newSession, profile);
@@ -432,9 +430,8 @@ public class ImsCallSessionListener {
     /**
      * Compatibility method to interface with older versions of ImsService.
      * See {@link #callSessionConferenceExtendReceived(ImsCallSessionImplBase, ImsCallProfile)}.
-     *
-     * @hide
      */
+    @Hide
     public void callSessionConferenceExtendReceived(IImsCallSession newSession,
             ImsCallProfile profile) {
         try {
@@ -852,8 +849,8 @@ public class ImsCallSessionListener {
      *                 implementation of {@link ImsCallSessionImplBase} for conference call.
      *                 This executor is dedicated to set vendor CallSessionImpl
      *                 only when conference call is established.
-     * @hide
      */
+    @Hide
     public final void setDefaultExecutor(@NonNull Executor executor) {
         if (mExecutor == null) {
             mExecutor = executor;

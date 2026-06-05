@@ -17,6 +17,7 @@
 package android.telephony.ims;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -153,7 +154,7 @@ public class SipDelegateManager {
      */
     public static final int MESSAGE_FAILURE_REASON_INTERNAL_DELEGATE_STATE_TRANSITION = 11;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "MESSAGE_FAILURE_REASON_", value = {
             MESSAGE_FAILURE_REASON_UNKNOWN,
@@ -171,7 +172,7 @@ public class SipDelegateManager {
     })
     public @interface MessageFailureReason {}
 
-    /**@hide*/
+    @Hide
     public static final ArrayMap<Integer, String> MESSAGE_FAILURE_REASON_STRING_MAP =
             new ArrayMap<>(11);
     static {
@@ -232,7 +233,7 @@ public class SipDelegateManager {
      */
     public static final int DENIED_REASON_INVALID = 4;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "DENIED_REASON_", value = {
             DENIED_REASON_UNKNOWN,
@@ -270,7 +271,7 @@ public class SipDelegateManager {
      */
     public static final int SIP_DELEGATE_DESTROY_REASON_SUBSCRIPTION_TORN_DOWN = 4;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "SIP_DELEGATE_DESTROY_REASON", value = {
             SIP_DELEGATE_DESTROY_REASON_UNKNOWN,
@@ -289,8 +290,8 @@ public class SipDelegateManager {
     /**
      * Only visible for testing. To instantiate an instance of this class, please use
      * {@link ImsManager#getSipDelegateManager(int)}.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public SipDelegateManager(Context context, int subId,
             BinderCacheManager<IImsRcsController> binderCache,

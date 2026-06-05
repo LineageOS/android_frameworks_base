@@ -18,6 +18,7 @@ package android.telephony.ims;
 
 import android.Manifest;
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -60,8 +61,8 @@ public class RcsUceAdapter {
      * SIP OPTIONS. If set, the RcsFeature should support capability exchange. If not set, this
      * RcsFeature should not publish capabilities or service capability requests.
      * @deprecated Use {@link ImsRcsManager#CAPABILITY_TYPE_OPTIONS_UCE} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final int CAPABILITY_TYPE_OPTIONS_UCE = 1 << 0;
 
@@ -77,8 +78,8 @@ public class RcsUceAdapter {
 
     /**
      * @deprecated Use {@link ImsRcsManager.RcsImsCapabilityFlag} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "CAPABILITY_TYPE_", value = {
@@ -165,7 +166,7 @@ public class RcsUceAdapter {
     @SystemApi
     public static final int ERROR_SERVER_UNAVAILABLE = 12;
 
-    /**@hide*/
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "ERROR_", value = {
             ERROR_GENERIC_FAILURE,
@@ -263,7 +264,7 @@ public class RcsUceAdapter {
     @SystemApi
     public static final int CAPABILITY_UPDATE_TRIGGER_MOVE_TO_INTERNET_PDN = 12;
 
-    /**@hide*/
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "ERROR_", value = {
             CAPABILITY_UPDATE_TRIGGER_UNKNOWN,
@@ -331,7 +332,7 @@ public class RcsUceAdapter {
     public static final int PUBLISH_STATE_PUBLISHING = 7;
 
 
-    /**@hide*/
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "PUBLISH_STATE_", value = {
             PUBLISH_STATE_OK,
@@ -375,8 +376,8 @@ public class RcsUceAdapter {
      * An application can use {@link #addOnPublishStateChangedListener} to register a
      * {@link OnPublishStateChangedListener ), which will notify the user when the publish state to
      * the network changes.
-     * @hide
      */
+    @Hide
     public static class PublishStateCallbackAdapter {
 
         private static class PublishStateBinder extends IRcsUcePublishStateCallback.Stub {
@@ -409,7 +410,7 @@ public class RcsUceAdapter {
             mBinder = new PublishStateBinder(executor, listener);
         }
 
-        /**@hide*/
+        @Hide
         public final IRcsUcePublishStateCallback getBinder() {
             return mBinder;
         }
@@ -517,8 +518,8 @@ public class RcsUceAdapter {
     /**
      * Not to be instantiated directly, use {@link ImsRcsManager#getUceAdapter()} to instantiate
      * this manager class.
-     * @hide
      */
+    @Hide
     RcsUceAdapter(Context context, int subId) {
         mContext = context;
         mSubId = subId;

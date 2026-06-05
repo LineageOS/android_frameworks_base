@@ -16,6 +16,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StringDef;
@@ -303,7 +304,7 @@ public final class SipDelegateImsConfiguration implements Parcelable {
     public static final String KEY_SIP_CONFIG_P_ASSOCIATED_URI_HEADER_STRING =
             "sip_config_p_associated_uri_header_string";
 
-    /**@hide*/
+    @Hide
     @StringDef(prefix = "KEY_SIP_CONFIG", suffix = "_STRING", value = {
             KEY_SIP_CONFIG_TRANSPORT_TYPE_STRING,
             KEY_SIP_CONFIG_UE_PUBLIC_USER_ID_STRING,
@@ -330,7 +331,7 @@ public final class SipDelegateImsConfiguration implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface StringConfigKey {}
 
-    /**@hide*/
+    @Hide
     @StringDef(prefix = "KEY_SIP_CONFIG", suffix = "_INT", value = {
             KEY_SIP_CONFIG_MAX_PAYLOAD_SIZE_ON_UDP_INT,
             KEY_SIP_CONFIG_UE_DEFAULT_PORT_INT,
@@ -346,7 +347,7 @@ public final class SipDelegateImsConfiguration implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface IntConfigKey {}
 
-    /**@hide*/
+    @Hide
     @StringDef(prefix = "KEY_SIP_CONFIG", suffix = "_BOOL", value = {
             KEY_SIP_CONFIG_IS_COMPACT_FORM_ENABLED_BOOL,
             KEY_SIP_CONFIG_IS_KEEPALIVE_ENABLED_BOOL,
@@ -525,8 +526,8 @@ public final class SipDelegateImsConfiguration implements Parcelable {
     /**
      * Temporary helper to transition from old form of config to new form.
      * @return new config
-     * @hide
      */
+    @Hide
     public SipDelegateConfiguration toNewConfig() {
         // IP version is now included in call to InetSocketAddr
         String transportTypeString = getString(KEY_SIP_CONFIG_TRANSPORT_TYPE_STRING);

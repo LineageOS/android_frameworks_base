@@ -16,6 +16,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -42,8 +43,8 @@ public final class PublishAttributes implements Parcelable {
 
     /**
      * Builder for creating {@link Builder} instances.
-     * @hide
      */
+    @Hide
     public static final class Builder {
         private PublishAttributes mAttributes;
         /**

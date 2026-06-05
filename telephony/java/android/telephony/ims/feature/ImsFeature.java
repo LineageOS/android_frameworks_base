@@ -16,6 +16,7 @@
 
 package android.telephony.ims.feature;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -47,8 +48,8 @@ public abstract class ImsFeature {
 
     /**
      * Invalid feature value
-     * @hide
      */
+    @Hide
     public static final int FEATURE_INVALID = -1;
     // ImsFeatures that are defined in the Manifests. Ensure that these values match the previously
     // defined values in ImsServiceClass for compatibility purposes.
@@ -72,16 +73,17 @@ public abstract class ImsFeature {
      */
     @SystemApi
     public static final int FEATURE_RCS = 2;
+
     /**
      * Total number of features defined
-     * @hide
      */
+    @Hide
     public static final int FEATURE_MAX = 3;
 
     /**
      * Used for logging purposes.
-     * @hide
      */
+    @Hide
     public static final Map<Integer, String> FEATURE_LOG_MAP = Map.of(
             FEATURE_EMERGENCY_MMTEL, "EMERGENCY_MMTEL",
             FEATURE_MMTEL, "MMTEL",
@@ -89,8 +91,8 @@ public abstract class ImsFeature {
 
     /**
      * Integer values defining IMS features that are supported in ImsFeature.
-     * @hide
      */
+    @Hide
     @IntDef(flag = true,
             value = {
                     FEATURE_EMERGENCY_MMTEL,
@@ -102,8 +104,8 @@ public abstract class ImsFeature {
 
     /**
      * Integer values defining the state of the ImsFeature at any time.
-     * @hide
      */
+    @Hide
     @IntDef(flag = true,
             value = {
                     STATE_UNAVAILABLE,
@@ -138,8 +140,8 @@ public abstract class ImsFeature {
 
     /**
      * Used for logging purposes.
-     * @hide
      */
+    @Hide
     public static final Map<Integer, String> STATE_LOG_MAP = Map.of(
             STATE_UNAVAILABLE, "UNAVAILABLE",
             STATE_INITIALIZING, "INITIALIZING",
@@ -148,8 +150,8 @@ public abstract class ImsFeature {
     /**
      * Integer values defining the result codes that should be returned from
      * {@link #changeEnabledCapabilities} when the framework tries to set a feature's capability.
-     * @hide
      */
+    @Hide
     @IntDef(flag = true,
             value = {
                     CAPABILITY_ERROR_GENERIC,
@@ -177,7 +179,7 @@ public abstract class ImsFeature {
     protected static class CapabilityCallbackProxy {
         private final IImsCapabilityCallback mCallback;
 
-        /** @hide */
+        @Hide
         public CapabilityCallbackProxy(IImsCapabilityCallback c) {
             mCallback = c;
         }
@@ -227,15 +229,11 @@ public abstract class ImsFeature {
         // Not actually deprecated, but we need to remove it from the @SystemApi surface eventually.
         protected int mCapabilities = 0;
 
-        /**
-         * @hide
-         */
+        @Hide
         public Capabilities() {
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         protected Capabilities(int capabilities) {
             mCapabilities = capabilities;
         }
@@ -243,8 +241,8 @@ public abstract class ImsFeature {
         /**
          * @param capabilities Capabilities to be added to the configuration in the form of a
          *     bit mask.
-         * @hide
          */
+        @Hide
         public void addCapabilities(int capabilities) {
             mCapabilities |= capabilities;
         }
@@ -252,39 +250,37 @@ public abstract class ImsFeature {
         /**
          * @param capabilities Capabilities to be removed to the configuration in the form of a
          *     bit mask.
-         * @hide
          */
+        @Hide
         public void removeCapabilities(int capabilities) {
             mCapabilities &= ~capabilities;
         }
 
         /**
          * @return true if all of the capabilities specified are capable.
-         * @hide
          */
+        @Hide
         public boolean isCapable(int capabilities) {
             return (mCapabilities & capabilities) == capabilities;
         }
 
         /**
          * @return a deep copy of the Capabilites.
-         * @hide
          */
+        @Hide
         public Capabilities copy() {
             return new Capabilities(mCapabilities);
         }
 
         /**
          * @return a bitmask containing the capability flags directly.
-         * @hide
          */
+        @Hide
         public int getMask() {
             return mCapabilities;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @Override
         public boolean equals(Object o) {
             if (this == o) return true;
@@ -295,26 +291,23 @@ public abstract class ImsFeature {
             return mCapabilities == that.mCapabilities;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @Override
         public int hashCode() {
             return mCapabilities;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @Override
         public String toString() {
             return "Capabilities: " + Integer.toBinaryString(mCapabilities);
         }
     }
 
-    /** @hide */
+    @Hide
     protected Context mContext;
-    /** @hide */
+
+    @Hide
     protected final Object mLock = new Object();
 
     private final RemoteCallbackListExt<IImsFeatureStatusCallback> mStatusCallbacks =
@@ -325,9 +318,7 @@ public abstract class ImsFeature {
             new RemoteCallbackListExt<>();
     private Capabilities mCapabilityStatus = new Capabilities();
 
-    /**
-     * @hide
-     */
+    @Hide
     public void initialize(Context context, int slotId) {
         mContext = context;
         mSlotId = slotId;
@@ -377,8 +368,8 @@ public abstract class ImsFeature {
 
     /**
      * Not final for testing, but shouldn't be extended!
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public void addImsFeatureStatusCallback(@NonNull IImsFeatureStatusCallback c) {
         try {
@@ -395,8 +386,8 @@ public abstract class ImsFeature {
 
     /**
      * Not final for testing, but shouldn't be extended!
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public void removeImsFeatureStatusCallback(@NonNull IImsFeatureStatusCallback c) {
         synchronized (mStatusCallbacks) {
@@ -420,9 +411,7 @@ public abstract class ImsFeature {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public final void addCapabilityCallback(IImsCapabilityCallback c) {
         mCapabilityCallbacks.register(c);
         try {
@@ -433,14 +422,12 @@ public abstract class ImsFeature {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     final void removeCapabilityCallback(IImsCapabilityCallback c) {
         mCapabilityCallbacks.unregister(c);
     }
 
-    /**@hide*/
+    @Hide
     final void queryCapabilityConfigurationInternal(int capability, int radioTech,
             IImsCapabilityCallback c) {
         boolean enabled = queryCapabilityConfiguration(capability, radioTech);
@@ -455,8 +442,8 @@ public abstract class ImsFeature {
 
     /**
      * @return the cached capabilities status for this feature.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public Capabilities queryCapabilityStatus() {
         synchronized (mLock) {
@@ -466,8 +453,8 @@ public abstract class ImsFeature {
 
     /**
      * Called internally to request the change of enabled capabilities.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public final void requestChangeEnabledCapabilities(CapabilityChangeRequest request,
             IImsCapabilityCallback c) {
@@ -482,9 +469,8 @@ public abstract class ImsFeature {
      * Called by the ImsFeature when the capabilities status has changed.
      *
      * @param caps the new {@link Capabilities} status of the {@link ImsFeature}.
-     *
-     * @hide
      */
+    @Hide
     protected final void notifyCapabilitiesStatusChanged(Capabilities caps) {
         synchronized (mLock) {
             mCapabilityStatus = caps.copy();
@@ -511,8 +497,8 @@ public abstract class ImsFeature {
      * status for capability A.
      * @param capability The capability that we are querying the configuration for.
      * @return true if the capability is enabled, false otherwise.
-     * @hide
      */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     public abstract boolean queryCapabilityConfiguration(int capability, int radioTech);
 
@@ -550,8 +536,8 @@ public abstract class ImsFeature {
 
     /**
      * @return Binder instance that the framework will use to communicate with this feature.
-     * @hide
      */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     protected abstract IInterface getBinder();
 }

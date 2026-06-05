@@ -16,6 +16,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -43,7 +44,7 @@ public final class MediaQualityStatus implements Parcelable {
     private final int mRtpJitterMillis;
     private final long mRtpInactivityTimeMillis;
 
-    /** @hide */
+    @Hide
     @IntDef(
             value = {
                     MEDIA_SESSION_TYPE_AUDIO,

@@ -16,6 +16,7 @@
 
 package android.telephony.ims.compat.feature;
 
+import android.annotation.Hide;
 import android.app.PendingIntent;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
@@ -40,9 +41,8 @@ import com.android.ims.internal.IImsUt;
  * Base implementation for MMTel.
  * Any class wishing to use MMTelFeature should extend this class and implement all methods that the
  * service supports.
- *
- * @hide
  */
+@Hide
 
 public class MMTelFeature extends ImsFeature {
 
@@ -185,9 +185,7 @@ public class MMTelFeature extends ImsFeature {
         }
     };
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public final IImsMMTelFeature getBinder() {
         return mImsMMTelBinder;

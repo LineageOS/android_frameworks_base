@@ -16,6 +16,7 @@
 
 package android.telephony.ims.stub;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -118,8 +119,8 @@ public final class ImsFeatureConfiguration implements Parcelable {
 
     /**
      * Creates with all registration features empty.
-     * @hide
      */
+    @Hide
     public ImsFeatureConfiguration() {
         mFeatures = new ArraySet<>();
     }
@@ -129,8 +130,8 @@ public final class ImsFeatureConfiguration implements Parcelable {
      * (for registration).
      * @param features a set of {@link FeatureSlotPair}s that describe which features this
      *         ImsService supports.
-     * @hide
      */
+    @Hide
     public ImsFeatureConfiguration(Set<FeatureSlotPair> features) {
         mFeatures = new ArraySet<>();
 
@@ -147,14 +148,12 @@ public final class ImsFeatureConfiguration implements Parcelable {
         return new ArraySet<>(mFeatures);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     void addFeature(int slotId, int feature) {
         mFeatures.add(new FeatureSlotPair(slotId, feature));
     }
 
-    /** @hide */
+    @Hide
     protected ImsFeatureConfiguration(Parcel in) {
         int featurePairLength = in.readInt();
         // length
@@ -196,9 +195,7 @@ public final class ImsFeatureConfiguration implements Parcelable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -210,9 +207,7 @@ public final class ImsFeatureConfiguration implements Parcelable {
         return mFeatures.equals(that.mFeatures);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public int hashCode() {
         return mFeatures.hashCode();

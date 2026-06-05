@@ -16,6 +16,7 @@
 
 package android.telephony.ims.stub;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -48,68 +49,69 @@ import java.util.function.Supplier;
 @SystemApi
 public class ImsUtImplBase {
     private static final String TAG = "ImsUtImplBase";
+
     /**
      * Bar all incoming calls. (See 3GPP TS 24.611)
-     * @hide
      */
+    @Hide
     public static final int CALL_BARRING_ALL_INCOMING = 1;
 
     /**
      * Bar all outgoing calls. (See 3GPP TS 24.611)
-     * @hide
      */
+    @Hide
     public static final int CALL_BARRING_ALL_OUTGOING = 2;
 
     /**
      * Bar all outgoing international calls. (See 3GPP TS 24.611)
-     * @hide
      */
+    @Hide
     public static final int CALL_BARRING_OUTGOING_INTL = 3;
 
     /**
      * Bar all outgoing international calls, excluding those to the home PLMN country
      * (See 3GPP TS 24.611)
-     * @hide
      */
+    @Hide
     public static final int CALL_BARRING_OUTGOING_INTL_EXCL_HOME = 4;
 
     /**
      * Bar all incoming calls when roaming (See 3GPP TS 24.611)
-     * @hide
      */
+    @Hide
     public static final int CALL_BLOCKING_INCOMING_WHEN_ROAMING = 5;
 
     /**
      * Enable Anonymous Communication Rejection (See 3GPP TS 24.611)
-     * @hide
      */
+    @Hide
     public static final int CALL_BARRING_ANONYMOUS_INCOMING = 6;
 
     /**
      * Bar all incoming and outgoing calls. (See 3GPP TS 24.611)
-     * @hide
      */
+    @Hide
     public static final int CALL_BARRING_ALL = 7;
 
     /**
      * Bar all outgoing service requests, including calls. (See 3GPP TS 24.611)
-     * @hide
      */
+    @Hide
     public static final int CALL_BARRING_OUTGOING_ALL_SERVICES = 8;
 
     /**
      * Bar all incoming service requests, including calls. (See 3GPP TS 24.611)
-     * @hide
      */
+    @Hide
     public static final int CALL_BARRING_INCOMING_ALL_SERVICES = 9;
 
     /**
      * Bar specific incoming calls. (See 3GPP TS 24.611)
-     * @hide
      */
+    @Hide
     public static final int CALL_BARRING_SPECIFIC_INCOMING_CALLS = 10;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "CALL_BARRING_", value = {CALL_BARRING_ALL_INCOMING, CALL_BARRING_ALL_OUTGOING,
             CALL_BARRING_OUTGOING_INTL, CALL_BARRING_OUTGOING_INTL_EXCL_HOME,
@@ -120,8 +122,8 @@ public class ImsUtImplBase {
 
     /**
      * Constant used to denote an invalid return value.
-     * @hide
      */
+    @Hide
     public static final int INVALID_RESULT = -1;
 
     private Executor mExecutor = Runnable::run;
@@ -341,32 +343,32 @@ public class ImsUtImplBase {
 
     /**
      * Retrieves the default CLIR setting.
-     * @hide
      */
+    @Hide
     public int queryCLIR() {
         return queryClir();
     }
 
     /**
      * Retrieves the CLIP call setting.
-     * @hide
      */
+    @Hide
     public int queryCLIP() {
         return queryClip();
     }
 
     /**
      * Retrieves the COLR call setting.
-     * @hide
      */
+    @Hide
     public int queryCOLR() {
         return queryColr();
     }
 
     /**
      * Retrieves the COLP call setting.
-     * @hide
      */
+    @Hide
     public int queryCOLP() {
         return queryColp();
     }
@@ -423,8 +425,8 @@ public class ImsUtImplBase {
 
     /**
      * Updates the configuration of the call barring for specified service class with password.
-     * @hide
      */
+    @Hide
     public int updateCallBarringWithPassword(int cbType, int action, @Nullable String[] barrList,
             int serviceClass, @NonNull String password) {
         return -1;
@@ -447,32 +449,32 @@ public class ImsUtImplBase {
 
     /**
      * Updates the configuration of the CLIR supplementary service.
-     * @hide
      */
+    @Hide
     public int updateCLIR(int clirMode) {
         return updateClir(clirMode);
     }
 
     /**
      * Updates the configuration of the CLIP supplementary service.
-     * @hide
      */
+    @Hide
     public int updateCLIP(boolean enable) {
         return updateClip(enable);
     }
 
     /**
      * Updates the configuration of the COLR supplementary service.
-     * @hide
      */
+    @Hide
     public int updateCOLR(int presentation) {
         return updateColr(presentation);
     }
 
     /**
      * Updates the configuration of the COLP supplementary service.
-     * @hide
      */
+    @Hide
     public int updateCOLP(boolean enable) {
         return updateColp(enable);
     }
@@ -511,9 +513,7 @@ public class ImsUtImplBase {
     public void setListener(ImsUtListener listener) {
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public IImsUt getInterface() {
         return mServiceImpl;
     }
@@ -522,8 +522,8 @@ public class ImsUtImplBase {
      * Set default Executor from MmTelFeature.
      * @param executor The default executor for the framework to use when executing the methods
      * overridden by the implementation of ImsUT.
-     * @hide
      */
+    @Hide
     public final void setDefaultExecutor(@NonNull Executor executor) {
         mExecutor = executor;
     }

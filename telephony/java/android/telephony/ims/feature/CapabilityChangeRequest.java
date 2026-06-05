@@ -16,6 +16,7 @@
 
 package android.telephony.ims.feature;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -52,9 +53,7 @@ public final class CapabilityChangeRequest implements Parcelable {
             this.radioTech = radioTech;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @Override
         public boolean equals(Object o) {
             if (this == o) return true;
@@ -66,9 +65,7 @@ public final class CapabilityChangeRequest implements Parcelable {
             return getRadioTech() == that.getRadioTech();
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @Override
         public int hashCode() {
             int result = getCapability();
@@ -108,7 +105,7 @@ public final class CapabilityChangeRequest implements Parcelable {
     // Pair contains <radio tech, mCapability>
     private final Set<CapabilityPair> mCapabilitiesToDisable;
 
-    /** @hide */
+    @Hide
     public CapabilityChangeRequest() {
         mCapabilitiesToEnable = new ArraySet<>();
         mCapabilitiesToDisable = new ArraySet<>();
@@ -164,9 +161,7 @@ public final class CapabilityChangeRequest implements Parcelable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected CapabilityChangeRequest(Parcel in) {
         int enableSize = in.readInt();
         mCapabilitiesToEnable = new ArraySet<>(enableSize);
@@ -222,9 +217,7 @@ public final class CapabilityChangeRequest implements Parcelable {
                 + ", mCapabilitiesToDisable=" + mCapabilitiesToDisable + '}';
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -237,9 +230,7 @@ public final class CapabilityChangeRequest implements Parcelable {
         return mCapabilitiesToDisable.equals(that.mCapabilitiesToDisable);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public int hashCode() {
         int result = mCapabilitiesToEnable.hashCode();
