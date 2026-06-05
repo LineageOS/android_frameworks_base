@@ -211,7 +211,7 @@ class DeskSwitchTransitionHandler(
         val onAnimationEnd = {
             runningAnimationCount--
             if (runningAnimationCount <= 0) {
-                logD("All animations finished, finishing transition")
+                ProtoLog.d(WM_SHELL_DESKTOP_MODE, "All animations finished, finishing transition")
                 snapController.onDeskSwitchAnimationEnded(changes.displayId, changes.toDeskId)
                 finishTransaction.apply {
                     changes.fromDeskTasks.forEach { c -> setAlpha(c.leash, 0f) }
@@ -227,7 +227,7 @@ class DeskSwitchTransitionHandler(
         var isFadeInStarted = false
 
         // Now actually start the animations.
-        logD("startAnimation: changes=%s", changes)
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "startAnimation: changes=%s", changes.toString())
         snapController.onDeskSwitchAnimationStarting(
             changes.displayId,
             changes.fromDeskId,
@@ -283,7 +283,7 @@ class DeskSwitchTransitionHandler(
                     isFadeOutStarted = true
                     val fadeOutTx = transactionProvider()
                     runningAnimationCount++
-                    logD("fade out animation starting")
+                    ProtoLog.d(WM_SHELL_DESKTOP_MODE, "fade out animation starting")
                     startFadeOutAnimation(fadeOutTx, changes.fromDeskTasks, onAnimationEnd)
                 }
 
@@ -297,16 +297,17 @@ class DeskSwitchTransitionHandler(
                         apply()
                     }
                     runningAnimationCount++
-                    logD("fade in animation starting")
+                    ProtoLog.d(WM_SHELL_DESKTOP_MODE, "fade in animation starting")
                     startFadeInAnimation(fadeInTx, changes.toDeskTasks, onAnimationEnd)
                 }
 
                 if (DeskSwitchAnimationConfig.DEBUG) {
-                    logD(
+                    ProtoLog.d(
+                        WM_SHELL_DESKTOP_MODE,
                         "tick(%f): fromAnimBounds=%s toAnimBounds=%s fadeOut=%f fadeIn=%f",
                         animFraction,
-                        fromDeskAnimBounds,
-                        toDeskAnimBounds,
+                        fromDeskAnimBounds.toString(),
+                        toDeskAnimBounds.toString(),
                         fadeOutProgress,
                         fadeInProgress,
                     )
@@ -331,7 +332,7 @@ class DeskSwitchTransitionHandler(
                 }
             }
             .withEndActions({
-                logD("lateral animation finished")
+                ProtoLog.d(WM_SHELL_DESKTOP_MODE, "lateral animation finished")
                 onAnimationEnd()
             })
             .apply {
@@ -419,7 +420,7 @@ class DeskSwitchTransitionHandler(
                 config = FADE_OUT_SPRING_CONFIG,
             )
             .withEndActions({
-                logD("fade out animation finished")
+                ProtoLog.d(WM_SHELL_DESKTOP_MODE, "fade out animation finished")
                 onAnimationEnd()
             })
             .start()
@@ -442,7 +443,7 @@ class DeskSwitchTransitionHandler(
                 config = FADE_IN_SPRING_CONFIG,
             )
             .withEndActions({
-                logD("fade in animation finished")
+                ProtoLog.d(WM_SHELL_DESKTOP_MODE, "fade in animation finished")
                 onAnimationEnd()
             })
             .start()
@@ -477,13 +478,6 @@ class DeskSwitchTransitionHandler(
             LEFT,
             RIGHT,
         }
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logD(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
     }
 
     private data class PendingSwitch(
