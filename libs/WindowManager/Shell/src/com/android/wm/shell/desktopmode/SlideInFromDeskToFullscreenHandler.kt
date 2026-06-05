@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.desktopmode
 
+import android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.graphics.Rect
 import android.os.IBinder
@@ -121,6 +122,13 @@ constructor(
                 deskEndBounds = deskEndBounds,
             )
 
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
+            "%s: startAnimation: staring an animation with a config=%s",
+            TAG,
+            slideInConfig,
+        )
+
         setupStartTransaction(startTransaction, slideInConfig)
         setupFinishTransaction(finishTransaction, slideInConfig, fullscreenEndBounds, deskEndBounds)
 
@@ -190,9 +198,12 @@ constructor(
 
     private fun extractTransitionChanges(info: TransitionInfo): DeskToFullscreenBoundsChange? {
         val fullscreenChange =
-            info.changes.firstOrNull {
-                it.taskInfo?.windowingMode == WINDOWING_MODE_FULLSCREEN &&
-                    TransitionUtil.isOpeningType(it.mode)
+            info.changes.firstOrNull { change ->
+                val taskInfo = change.taskInfo ?: return@firstOrNull false
+                taskInfo.windowingMode == WINDOWING_MODE_FULLSCREEN &&
+                    taskInfo.activityType == ACTIVITY_TYPE_STANDARD &&
+                    TransitionUtil.isOpeningType(change.mode) &&
+                    !DesktopWallpaperActivity.isWallpaperTask(taskInfo)
             } ?: return null
 
         val deskChange = info.changes.find { c -> desksOrganizer.isDeskChange(c) }
