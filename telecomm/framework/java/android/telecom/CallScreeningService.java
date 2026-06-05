@@ -496,6 +496,13 @@ public abstract class CallScreeningService extends Service {
                 return this;
             }
 
+            /**
+             * Builds the {@link CallResponse} object.
+             *
+             * @throws IllegalStateException If {@code shouldDisallowCall} is {@code false} and
+             * {@code shouldRejectAsMissed} is {@code true}, or if {@code shouldRejectAsMissed} is
+             * {@code true} and {@code shouldRejectCall} is {@code false}.
+             */
             public CallResponse build() {
                 return new CallResponse(
                         mShouldDisallowCall,
