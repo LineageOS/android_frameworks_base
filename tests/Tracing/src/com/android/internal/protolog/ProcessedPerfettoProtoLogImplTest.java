@@ -39,6 +39,7 @@ import static perfetto.protos.TracePacketOuterClass.TracePacket.SequenceFlags.SE
 import android.os.SystemClock;
 import android.platform.test.annotations.Presubmit;
 import android.tools.Tag;
+import android.tools.io.TraceType;
 import android.tools.traces.io.ResultReader;
 import android.tools.traces.io.ResultWriter;
 import android.tools.traces.monitors.PerfettoTraceMonitor;
@@ -1436,7 +1437,7 @@ public class ProcessedPerfettoProtoLogImplTest {
         }
 
         final ResultReader reader = new ResultReader(writer.write());
-        final var traceBytes = reader.readBytes(Tag.ALL);
+        final var traceBytes = reader.readBytes(TraceType.PERFETTO, Tag.ALL);
         final var trace = Trace.parseFrom(traceBytes);
         final var protoLogMessagePackets = trace.getPacketList().stream()
                 .filter(it -> it.hasProtologMessage()
@@ -1469,7 +1470,7 @@ public class ProcessedPerfettoProtoLogImplTest {
         }
 
         final ResultReader reader = new ResultReader(writer.write());
-        final var traceBytes = reader.readBytes(Tag.ALL);
+        final var traceBytes = reader.readBytes(TraceType.PERFETTO, Tag.ALL);
         final var trace = Trace.parseFrom(traceBytes);
         final var protoLogMessagePackets = trace.getPacketList().stream()
                 .filter(it -> it.hasProtologMessage()
@@ -1512,7 +1513,7 @@ public class ProcessedPerfettoProtoLogImplTest {
         }
 
         final ResultReader reader = new ResultReader(writer.write());
-        final var traceBytes = reader.readBytes(Tag.ALL);
+        final var traceBytes = reader.readBytes(TraceType.PERFETTO, Tag.ALL);
         final var trace = Trace.parseFrom(traceBytes);
 
         final var clearPackets = trace.getPacketList().stream()
