@@ -752,6 +752,8 @@ private fun CarrierTextWithSubscriptionId(
     textColor: Color,
     inverseTextColor: Color,
 ) {
+    val config = LocalConfiguration.current
+    val density = LocalDensity.current
     AndroidView(
         factory = { context ->
             ModernShadeCarrierGroupMobileView.constructAndBind(
@@ -771,6 +773,8 @@ private fun CarrierTextWithSubscriptionId(
                 }
         },
         update = { view ->
+            val newConfig = config
+            val newDensity = density
             view.setStyleAndTint(
                 R.style.TextAppearance_QS_Status,
                 textColor.toArgb(),
@@ -909,6 +913,8 @@ private fun CarrierTextWithSubscriptionIdKairos(
     textColor: Color,
     inverseTextColor: Color,
 ) {
+    val config = LocalConfiguration.current
+    val density = LocalDensity.current
     Spacer(modifier = Modifier.width(5.dp))
     val scope = rememberCoroutineScope()
     AndroidView(
@@ -932,6 +938,8 @@ private fun CarrierTextWithSubscriptionIdKairos(
                 }
         },
         update = { view ->
+            val newConfig = config
+            val newDensity = density
             view.setStyleAndTint(
                 R.style.TextAppearance_QS_Status,
                 textColor.toArgb(),
