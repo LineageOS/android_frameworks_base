@@ -339,7 +339,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         assertFalse(controller.shouldShowCaption())
         assertFalse(onCaptionVisibilityChangedCalled)
 
-        testScheduler.advanceTimeBy(FullscreenHeaderController.HEADER_GESTURE_DELAY_MS + 50)
+        testScheduler.advanceTimeBy(getHeaderGestureDelay() + 50)
         // After delay, caption is visible
         assertTrue(controller.shouldShowCaption())
         assertTrue(onCaptionVisibilityChangedCalled)
@@ -354,7 +354,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         assertTrue(controller.shouldShowCaption())
         assertFalse(onCaptionVisibilityChangedCalled)
 
-        testScheduler.advanceTimeBy(FullscreenHeaderController.HEADER_GESTURE_DELAY_MS + 50)
+        testScheduler.advanceTimeBy(getHeaderGestureDelay() + 50)
         // After delay, caption is hidden
         assertFalse(controller.shouldShowCaption())
         assertTrue(onCaptionVisibilityChangedCalled)
@@ -464,7 +464,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         assertFalse(controller.shouldShowCaption())
         verify(mockOnCaptionVisibilityChangedListener, never()).invoke()
 
-        testScheduler.advanceTimeBy(FullscreenHeaderController.HEADER_GESTURE_DELAY_MS + 50)
+        testScheduler.advanceTimeBy(getHeaderGestureDelay() + 50)
         // After delay, caption is visible
         assertTrue(controller.shouldShowCaption())
         verify(mockOnCaptionVisibilityChangedListener, atLeastOnce()).invoke()
@@ -479,7 +479,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         assertTrue(controller.shouldShowCaption())
         verify(mockOnCaptionVisibilityChangedListener, never()).invoke()
 
-        testScheduler.advanceTimeBy(FullscreenHeaderController.HEADER_GESTURE_DELAY_MS + 50)
+        testScheduler.advanceTimeBy(getHeaderGestureDelay() + 50)
         // After delay, caption is hidden
         assertFalse(controller.shouldShowCaption())
         verify(mockOnCaptionVisibilityChangedListener, atLeastOnce()).invoke()
@@ -686,7 +686,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         // 1. Hover to make it visible
         statusBarHovered = true
         controller.onStatusBarHoverChanged()
-        testScheduler.advanceTimeBy(HEADER_GESTURE_DELAY_MS + 50)
+        testScheduler.advanceTimeBy(getHeaderGestureDelay() + 50)
         assertTrue(controller.shouldShowCaption())
         assertTrue(onCaptionVisibilityChangedCalled)
 
@@ -719,7 +719,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         controller.onStatusBarHoverChanged()
 
         // Advance time by more than debounce delay
-        testScheduler.advanceTimeBy(HEADER_GESTURE_DELAY_MS + 50)
+        testScheduler.advanceTimeBy(getHeaderGestureDelay() + 50)
 
         // Verify it STAYS visible because menu is open
         assertTrue(controller.shouldShowCaption())
@@ -732,7 +732,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         // Immediately after close, still visible (due to debounce)
         assertTrue(controller.shouldShowCaption())
 
-        testScheduler.advanceTimeBy(HEADER_GESTURE_DELAY_MS + 50)
+        testScheduler.advanceTimeBy(getHeaderGestureDelay() + 50)
         // After delay, caption is finally hidden
         assertFalse(controller.shouldShowCaption())
         assertTrue(onCaptionVisibilityChangedCalled)
@@ -937,6 +937,14 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
             finishT = StubTransaction(),
             wct = WindowContainerTransaction(),
         )
+    }
+
+    private fun getHeaderGestureDelay(): Long {
+        return if (Flags.reduceHeaderAndTaskbarRevealDelay()) {
+            FullscreenHeaderController.NEW_HEADER_GESTURE_DELAY_MS
+        } else {
+            FullscreenHeaderController.HEADER_GESTURE_DELAY_MS
+        }
     }
 
     private fun createFullscreenHeaderController(

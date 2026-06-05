@@ -493,7 +493,11 @@ public class DisplayPolicy {
             SystemGesturesPointerEventListener.Callbacks gesturesPointerEventCallbacks =
                     new SystemGesturesPointerEventListener.Callbacks() {
 
-                        private static final long MOUSE_GESTURE_DELAY_MS = 500;
+                        private long getMouseGestureDelay() {
+                            return com.android.window.flags.Flags
+                                    .reduceHeaderAndTaskbarRevealDelay()
+                                    ? 200 : 500;
+                        }
 
                         private Runnable mOnSwipeFromLeft = this::onSwipeFromLeft;
                         private Runnable mOnSwipeFromTop = this::onSwipeFromTop;
@@ -608,25 +612,25 @@ public class DisplayPolicy {
                         @Override
                         public void onMouseHoverAtLeft() {
                             mHandler.removeCallbacks(mOnSwipeFromLeft);
-                            mHandler.postDelayed(mOnSwipeFromLeft, MOUSE_GESTURE_DELAY_MS);
+                            mHandler.postDelayed(mOnSwipeFromLeft, getMouseGestureDelay());
                         }
 
                         @Override
                         public void onMouseHoverAtTop() {
                             mHandler.removeCallbacks(mOnSwipeFromTop);
-                            mHandler.postDelayed(mOnSwipeFromTop, MOUSE_GESTURE_DELAY_MS);
+                            mHandler.postDelayed(mOnSwipeFromTop, getMouseGestureDelay());
                         }
 
                         @Override
                         public void onMouseHoverAtRight() {
                             mHandler.removeCallbacks(mOnSwipeFromRight);
-                            mHandler.postDelayed(mOnSwipeFromRight, MOUSE_GESTURE_DELAY_MS);
+                            mHandler.postDelayed(mOnSwipeFromRight, getMouseGestureDelay());
                         }
 
                         @Override
                         public void onMouseHoverAtBottom() {
                             mHandler.removeCallbacks(mOnSwipeFromBottom);
-                            mHandler.postDelayed(mOnSwipeFromBottom, MOUSE_GESTURE_DELAY_MS);
+                            mHandler.postDelayed(mOnSwipeFromBottom, getMouseGestureDelay());
                         }
 
                         @Override
