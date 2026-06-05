@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.util.ArrayMap;
 
@@ -31,9 +32,8 @@ import java.util.function.Function;
  * deduplicated.
  *
  * <p>Note: A new instance of {@link ParcelDedupHelper} must be used for each Parcel.
- *
- * @hide
  */
+@Hide
 public final class ParcelDedupHelper extends Parcel.ReadWriteHelper {
 
     @Nullable private final DedupCache<IBinder> mBinderCache;

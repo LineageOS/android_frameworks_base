@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.util.Slog;
 
@@ -30,9 +31,8 @@ import java.io.PrintWriter;
 
 /**
  * Contains power consumption data across the entire device.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class AggregateBatteryConsumer extends BatteryConsumer {
     private static final String TAG = "AggregateBatteryConsumer";

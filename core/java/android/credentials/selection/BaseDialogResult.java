@@ -19,6 +19,7 @@ package android.credentials.selection;
 import static android.credentials.flags.Flags.FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -64,7 +65,7 @@ public class BaseDialogResult implements Parcelable {
     private static final String EXTRA_BASE_RESULT =
             "android.credentials.selection.extra.BASE_RESULT";
 
-    /** @hide **/
+    @Hide
     @IntDef(prefix = {"RESULT_CODE_"}, value = {
             RESULT_CODE_DIALOG_USER_CANCELED,
             RESULT_CODE_CANCELED_AND_LAUNCHED_SETTINGS,

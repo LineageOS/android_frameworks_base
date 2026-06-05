@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.PowerManager.GoToSleepReason;
 import android.os.PowerManager.UserActivityEvent;
@@ -29,9 +30,8 @@ import java.util.function.Consumer;
 
 /**
  * Power manager local system service interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class PowerManagerInternal {
     /**
      * Wakefulness: The device is asleep.  It can only be awoken by a call to wakeUp().

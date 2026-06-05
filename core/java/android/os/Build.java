@@ -18,6 +18,7 @@ package android.os;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -550,8 +551,8 @@ public class Build {
          * The SDK version to use when accessing resources, with minor version encoded.
          * Use the current SDK version code.  For every active development codename
          * we are operating under, we bump the assumed resource platform major version by 1.
-         * @hide
          */
+        @Hide
         public static final int RESOURCES_SDK_INT_FULL = SDK_INT_FULL
                 + (ACTIVE_CODENAMES.length * VERSION_CODES_FULL.SDK_INT_MULTIPLIER);
 
@@ -559,9 +560,8 @@ public class Build {
          * The current lowest supported value of app target SDK. Applications targeting
          * lower values may not function on devices running this SDK version. Its possible
          * values are defined in {@link Build.VERSION_CODES}.
-         *
-         * @hide
          */
+        @Hide
         public static final int MIN_SUPPORTED_TARGET_SDK_INT = SystemProperties.getInt(
                 "ro.build.version.min_supported_target_sdk", 0);
     }
@@ -957,8 +957,8 @@ public class Build {
 
         /**
          * Temporary until we completely switch to {@link #LOLLIPOP}.
-         * @hide
          */
+        @Hide
         public static final int L = 21;
 
         /**
@@ -1301,7 +1301,7 @@ public class Build {
         public static final int CINNAMON_BUN = 37;
     }
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     public @interface SdkIntFull {}
 
@@ -1562,9 +1562,8 @@ public class Build {
      * @param version the String to parse
      * @return an int encoding the major and minor version
      * @throws IllegalArgumentException if the string could not be converted into an int
-     *
-     * @hide
      */
+    @Hide
     @SuppressWarnings("FlaggedApi") // SDK_INT_MULTIPLIER is defined in this file
     @SuppressLint("InlinedApi")
     public static @SdkIntFull int parseFullVersion(@NonNull String version) {
@@ -1606,9 +1605,8 @@ public class Build {
      * @param version the int to convert to a string
      * @return a String representing the same major.minor version as the int passed in
      * @throws IllegalArgumentException if {@code version} is negative
-     *
-     * @hide
      */
+    @Hide
     public static String fullVersionToString(@SdkIntFull int version) {
         if (version < 0) {
             throw new IllegalArgumentException("failed to convert '" + version
@@ -1625,8 +1623,8 @@ public class Build {
      *
      * @see <a href="https://preview.source.android.com/docs/core/architecture/api-flags">Vendor API
      *     level</a>
-     * @hide
      */
+    @Hide
     public static final int VENDOR_API_2024_Q2 = 202404;
 
     /** The type of build, like "user" or "eng". */
@@ -1658,9 +1656,8 @@ public class Build {
 
     /**
      * The status of the backported fix for a known issue on this device.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(
             prefix = {"BACKPORTED_FIX_STATUS_"},
             value = {
@@ -1732,9 +1729,8 @@ public class Build {
      * Ensure that raw fingerprint system property is defined. If it was derived
      * dynamically by {@link #deriveFingerprint()} this is where we push the
      * derived value into the property service.
-     *
-     * @hide
      */
+    @Hide
     public static void ensureFingerprintProperty() {
         if (TextUtils.isEmpty(SystemProperties.get("ro.build.fingerprint"))) {
             try {
@@ -1751,9 +1747,8 @@ public class Build {
      * The intent is that products targeting software emulators that are orders of magnitude slower
      * than real hardware may set this to a large number. On real devices and hardware-accelerated
      * virtualized devices this should not be set.
-     *
-     * @hide
      */
+    @Hide
     public static final int HW_TIMEOUT_MULTIPLIER =
         SystemProperties.getInt("ro.hw_timeout_multiplier", 1);
 
@@ -1767,9 +1762,8 @@ public class Build {
      * 1) Checks that device fingerprint is defined and that it matches across
      *    various partitions.
      * 2) Verifies radio and bootloader partitions are those expected in the build.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isBuildConsistent() {
         // Don't care on eng builds.  Incremental build may trigger false negative.
         if (IS_ENG) return true;
@@ -1787,17 +1781,23 @@ public class Build {
     public static class Partition {
         /** The name identifying the system partition. */
         public static final String PARTITION_NAME_SYSTEM = "system";
-        /** @hide */
+
+        @Hide
         public static final String PARTITION_NAME_BOOTIMAGE = "bootimage";
-        /** @hide */
+
+        @Hide
         public static final String PARTITION_NAME_ODM = "odm";
-        /** @hide */
+
+        @Hide
         public static final String PARTITION_NAME_OEM = "oem";
-        /** @hide */
+
+        @Hide
         public static final String PARTITION_NAME_PRODUCT = "product";
-        /** @hide */
+
+        @Hide
         public static final String PARTITION_NAME_SYSTEM_EXT = "system_ext";
-        /** @hide */
+
+        @Hide
         public static final String PARTITION_NAME_VENDOR = "vendor";
 
         private final String mName;
@@ -1887,8 +1887,8 @@ public class Build {
      * Debuggable builds allow users to gain root access via local shell, attach debuggers to any
      * application regardless of whether they have the "debuggable" attribute set, or downgrade
      * selinux into "permissive" mode in particular.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static final boolean IS_DEBUGGABLE =
             SystemProperties.getInt("ro.debuggable", 0) == 1;
@@ -1906,11 +1906,13 @@ public class Build {
         return IS_DEBUGGABLE;
     }
 
-    /** @hide */
+    @Hide
     public static final boolean IS_ENG = "eng".equals(TYPE);
-    /** @hide */
+
+    @Hide
     public static final boolean IS_USERDEBUG = "userdebug".equals(TYPE);
-    /** @hide */
+
+    @Hide
     public static final boolean IS_USER = "user".equals(TYPE);
 
     /**
@@ -1927,8 +1929,8 @@ public class Build {
      * system resources being restricted, and the fact that the host OS might
      * handle some features for us.
      * For higher-level behavior differences, other checks should be preferred.
-     * @hide
      */
+    @Hide
     public static final boolean IS_ARC =
             SystemProperties.getBoolean("ro.boot.container", false);
 

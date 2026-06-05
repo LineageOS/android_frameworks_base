@@ -16,11 +16,12 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 import java.util.ArrayList;
 
-/** @hide */
+@Hide
 public class RegistrantList
 {
     ArrayList   registrants = new ArrayList();      // of Registrant

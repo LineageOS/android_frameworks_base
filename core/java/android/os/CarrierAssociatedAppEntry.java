@@ -14,12 +14,13 @@
  * limitations under the License.
  */
 package android.os;
+import android.annotation.Hide;
+
 
 /**
  * Represents a carrier app entry for use with {@link SystemConfigService}.
- *
- * @hide
  */
+@Hide
 public final class CarrierAssociatedAppEntry implements Parcelable {
 
     /**

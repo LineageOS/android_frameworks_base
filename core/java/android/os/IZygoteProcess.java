@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.pm.ApplicationInfo;
@@ -25,7 +26,7 @@ import android.util.Pair;
 import java.io.IOException;
 import java.util.Map;
 
-/** @hide */
+@Hide
 public interface IZygoteProcess {
     /**
      * Start a new process.

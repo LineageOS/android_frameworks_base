@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -86,20 +87,20 @@ public class Binder implements IBinder {
      * of classes can potentially create leaks.
      */
     private static final boolean FIND_POTENTIAL_LEAKS = false;
-    /** @hide */
+
+    @Hide
     public static final boolean CHECK_PARCEL_SIZE = false;
     static final String TAG = "Binder";
 
-    /** @hide */
+    @Hide
     public static boolean LOG_RUNTIME_EXCEPTION = false; // DO NOT SUBMIT WITH TRUE
 
     /**
      * Value to represents that a calling work source is not set.
      *
      * <p>This constant needs to be kept in sync with IPCThreadState::kUnsetWorkSource.
-     *
-     * @hide
      */
+    @Hide
     public static final int UNSET_WORKSOURCE = -1;
 
     /**
@@ -152,36 +153,32 @@ public class Binder implements IBinder {
     /**
      * Enable Binder IPC stack tracking. If enabled, every binder transaction will be logged to
      * {@link TransactionTracker}.
-     *
-     * @hide
      */
+    @Hide
     public static void enableStackTracking() {
         sStackTrackingEnabled = true;
     }
 
     /**
      * Disable Binder IPC stack tracking.
-     *
-     * @hide
      */
+    @Hide
     public static void disableStackTracking() {
         sStackTrackingEnabled = false;
     }
 
     /**
      * Check if binder transaction stack tracking is enabled.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isStackTrackingEnabled() {
         return sStackTrackingEnabled;
     }
 
     /**
      * Get the binder transaction tracker for this process.
-     *
-     * @hide
      */
+    @Hide
     public synchronized static TransactionTracker getTransactionTracker() {
         if (sTransactionTracker == null)
             sTransactionTracker = new TransactionTracker();
@@ -192,14 +189,13 @@ public class Binder implements IBinder {
      * Get the binder transaction observer for this process.
      *
      * TODO(b/299356196): only applies to Java code, not C++/Rust
-     *
-     * @hide
      */
+    @Hide
     public static void setObserver(@Nullable BinderInternal.Observer observer) {
         sObserver = observer;
     }
 
-    /** @hide */
+    @Hide
     static volatile boolean sWarnOnBlocking = false;
 
     /**
@@ -210,9 +206,8 @@ public class Binder implements IBinder {
      * which deliver results through a callback interface.
      *
      * TODO(b/299355525): only applies to Java code, not C++/Rust
-     *
-     * @hide
      */
+    @Hide
     public static void setWarnOnBlocking(boolean warnOnBlocking) {
         sWarnOnBlocking = warnOnBlocking;
     }
@@ -228,9 +223,8 @@ public class Binder implements IBinder {
      * otherwise you risk system instability if that remote interface wedges.
      *
      * TODO(b/299355525): only applies to Java code, not C++/Rust
-     *
-     * @hide
      */
+    @Hide
     public static IBinder allowBlocking(IBinder binder) {
         try {
             if (binder instanceof BinderProxy) {
@@ -247,9 +241,8 @@ public class Binder implements IBinder {
     /**
      * Reset the given interface back to the default blocking behavior,
      * reverting any changes made by {@link #allowBlocking(IBinder)}.
-     *
-     * @hide
      */
+    @Hide
     public static IBinder defaultBlocking(IBinder binder) {
         if (binder instanceof BinderProxy) {
             ((BinderProxy) binder).mWarnOnBlocking = sWarnOnBlocking;
@@ -260,9 +253,8 @@ public class Binder implements IBinder {
     /**
      * Inherit the current {@link #allowBlocking(IBinder)} value from one given
      * interface to another.
-     *
-     * @hide
      */
+    @Hide
     public static void copyAllowBlocking(IBinder fromBinder, IBinder toBinder) {
         if (fromBinder instanceof BinderProxy && toBinder instanceof BinderProxy) {
             ((BinderProxy) toBinder).mWarnOnBlocking = ((BinderProxy) fromBinder).mWarnOnBlocking;
@@ -276,9 +268,8 @@ public class Binder implements IBinder {
      * Allow blocking calls for the current thread.
      *
      * @see {@link #allowBlocking}.
-     *
-     * @hide
      */
+    @Hide
     public static void allowBlockingForCurrentThread() {
         sWarnOnBlockingOnCurrentThread.set(false);
     }
@@ -287,9 +278,8 @@ public class Binder implements IBinder {
      * Reset the current thread to the default blocking behavior.
      *
      * @see {@link #defaultBlocking}.
-     *
-     * @hide
      */
+    @Hide
     public static void defaultBlockingForCurrentThread() {
         sWarnOnBlockingOnCurrentThread.set(sWarnOnBlocking);
     }
@@ -336,25 +326,22 @@ public class Binder implements IBinder {
     /**
      * Returns {@code true} if the current thread is currently executing an
      * incoming transaction.
-     *
-     * @hide
      */
+    @Hide
     @CriticalNative
     public static final native boolean isDirectlyHandlingTransactionNative();
 
     private static boolean sIsHandlingBinderTransaction = false;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final boolean isDirectlyHandlingTransaction() {
         return sIsHandlingBinderTransaction || isDirectlyHandlingTransactionNative();
     }
 
     /**
      * This is Test API which will be used to override output of isDirectlyHandlingTransactionNative
-     * @hide
      */
+    @Hide
     public static void setIsDirectlyHandlingTransactionOverride(boolean isInTransaction) {
         sIsHandlingBinderTransaction = isInTransaction;
     }
@@ -362,9 +349,8 @@ public class Binder implements IBinder {
     /**
     * Returns {@code true} if the current thread has had its identity
     * set explicitly via {@link #clearCallingIdentity()}
-    *
-    * @hide
     */
+    @Hide
     @CriticalNative
     private static native boolean hasExplicitIdentity();
 
@@ -393,9 +379,8 @@ public class Binder implements IBinder {
      * Slog.wtf if the current thread is not currently
      * executing an incoming transaction and the calling identity has not been
      * explicitly set with {@link #clearCallingIdentity()}
-     *
-     * @hide
      */
+    @Hide
     public static final int getCallingUidOrWtf(String message) {
         if (!isDirectlyHandlingTransaction() && !hasExplicitIdentity()) {
             Slog.wtf(TAG,
@@ -458,9 +443,8 @@ public class Binder implements IBinder {
      *
      * <p>Any exception thrown by the given action will be caught and
      * rethrown after the call to {@link #restoreCallingIdentity}.
-     *
-     * @hide
      */
+    @Hide
     public static final void withCleanCallingIdentity(@NonNull ThrowingRunnable action) {
         Throwable throwableToPropagate = null;
         final long callingIdentity = clearCallingIdentity();
@@ -482,9 +466,8 @@ public class Binder implements IBinder {
      *
      * <p>Any exception thrown by the given action will be caught and rethrown after
      * the call to {@link #restoreCallingIdentity}.
-     *
-     * @hide
      */
+    @Hide
     public static final <T> T withCleanCallingIdentity(@NonNull ThrowingSupplier<T> action) {
         Throwable throwableToPropagate = null;
         final long callingIdentity = clearCallingIdentity();
@@ -512,9 +495,8 @@ public class Binder implements IBinder {
      * native-only code on Dalvik.
      *
      * @see StrictMode
-     *
-     * @hide
      */
+    @Hide
     @CriticalNative
     public static final native void setThreadStrictModePolicy(int policyMask);
 
@@ -522,9 +504,8 @@ public class Binder implements IBinder {
      * Gets the current native thread-local StrictMode policy mask.
      *
      * @see #setThreadStrictModePolicy
-     *
-     * @hide
      */
+    @Hide
     @CriticalNative
     public static final native int getThreadStrictModePolicy();
 
@@ -632,9 +613,8 @@ public class Binder implements IBinder {
      * on a binder before it is sent out of process.
      *
      * <p>This must be called before the object is sent to another process.
-     *
-     * @hide
      */
+    @Hide
     public final native void forceDowngradeToSystemStability();
 
     /**
@@ -657,9 +637,8 @@ public class Binder implements IBinder {
 
     /**
      * Returns true if the specified interface is a proxy.
-     *
-     * @hide
      */
+    @Hide
     public static final boolean isProxy(IInterface iface) {
         return iface.asBinder() != iface;
     }
@@ -667,9 +646,8 @@ public class Binder implements IBinder {
     /**
      * Call blocks until the number of executing binder threads is less
      * than the maximum number of binder threads allowed for this process.
-     *
-     * @hide
      */
+    @Hide
     public static final native void blockUntilThreadAvailable();
 
 
@@ -680,18 +658,16 @@ public class Binder implements IBinder {
 
     /**
      * Set callback function for unexpected binder transaction errors.
-     *
-     * @hide
      */
+    @Hide
     public static final void setTransactionCallback(IBinderCallback callback) {
         sBinderCallback = callback;
     }
 
     /**
      * Execute the callback function if it's already set.
-     *
-     * @hide
      */
+    @Hide
     public static final void transactionCallback(int pid, int code, int flags, int err) {
         if (sBinderCallback != null) {
             sBinderCallback.onTransactionError(pid, code, flags, err);
@@ -791,9 +767,8 @@ public class Binder implements IBinder {
      *
      * @param msg The message to show instead of the dump; if null, dumps are
      * re-enabled.
-     *
-     * @hide
      */
+    @Hide
     public static void setDumpDisabled(String msg) {
         sDumpDisabled = msg;
     }
@@ -805,13 +780,13 @@ public class Binder implements IBinder {
      */
     @SystemApi
     public interface ProxyTransactListener {
+
         /**
          * Called before onTransact.
          *
          * @return an object that will be passed back to {@link #onTransactEnded} (or null).,
-         *
-         * @hide
          */
+        @Hide
         @Nullable
         default Object onTransactStarted(@NonNull IBinder binder, int transactionCode, int flags) {
             return onTransactStarted(binder, transactionCode);
@@ -839,9 +814,8 @@ public class Binder implements IBinder {
      * <li>By default, this listener will propagate the worksource if the outgoing call happens on
      * the same thread as the incoming binder call.
      * <li>Custom attribution can be done by calling {@link ThreadLocalWorkSource#setUid(int)}.
-     *
-     * @hide
      */
+    @Hide
     public static class PropagateWorkSourceTransactListener implements ProxyTransactListener {
         @Override
         public Object onTransactStarted(IBinder binder, int transactionCode) {
@@ -967,17 +941,16 @@ public class Binder implements IBinder {
      *
      * @param transactionCode The code to resolve.
      * @return A human readable name.
-     *
-     * @hide
      */
+    @Hide
     public @Nullable String getTransactionName(int transactionCode) {
         return null;
     }
 
     /**
      * @return The highest user-defined transaction id of all transactions.
-     * @hide
      */
+    @Hide
     public int getMaxTransactionId() {
         return -1;
     }
@@ -1059,8 +1032,8 @@ public class Binder implements IBinder {
      *
      * @param code The transaction code being handled
      * @param e The exception which was thrown.
-     * @hide
      */
+    @Hide
     protected void onUnhandledException(int code, int flags, Exception e) {
     }
 
@@ -1072,9 +1045,8 @@ public class Binder implements IBinder {
      * @param callback Callback through which to interact with the invoking shell.
      * @param resultReceiver Called when the command has finished executing, with the result code.
      * @throws RemoteException
-     *
-     * @hide
      */
+    @Hide
     public void shellCommand(@Nullable FileDescriptor in, @Nullable FileDescriptor out,
             @Nullable FileDescriptor err,
             @NonNull String[] args, @Nullable ShellCallback callback,
@@ -1091,9 +1063,8 @@ public class Binder implements IBinder {
      * <p class="caution">Note: no permission checking is done before calling this method; you must
      * apply any security checks as appropriate for the command being executed.
      * Consider using {@link ShellCommand} to help in the implementation.
-     *
-     * @hide
      */
+    @Hide
     public void onShellCommand(@Nullable FileDescriptor in, @Nullable FileDescriptor out,
             @Nullable FileDescriptor err,
             @NonNull String[] args, @Nullable ShellCallback callback,
@@ -1169,7 +1140,7 @@ public class Binder implements IBinder {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public final @Nullable IBinder getExtension() {
         return mExtension;
@@ -1178,9 +1149,8 @@ public class Binder implements IBinder {
     /**
      * Set the binder extension.
      * This should be called immediately when the object is created.
-     *
-     * @hide
      */
+    @Hide
     public final void setExtension(@Nullable IBinder extension) {
         mExtension = extension;
         setExtensionNative(extension);
@@ -1191,9 +1161,8 @@ public class Binder implements IBinder {
     /**
      * Set whether or not this binder node will inherit real-time priority.
      * This should be called immediately when the object is created.
-     *
-     * @hide
      */
+    @Hide
     public final native void setInheritRt(boolean inheritRt);
 
     /**
@@ -1202,9 +1171,8 @@ public class Binder implements IBinder {
      * Any binder objects sent out of the process before this is called will
      * not use the updated value. Can be overridden by setInheritRt. Defaults
      * to false if this function is not called.
-     *
-     * @hide
      */
+    @Hide
     @CriticalNative
     public static final native void setGlobalInheritRt(boolean enabled);
 
@@ -1281,9 +1249,8 @@ public class Binder implements IBinder {
      * <li>The callback is called on the critical path of the binder transaction so be careful about
      * performance.
      * <li>Never execute another binder transaction inside the callback.
-     *
-     * @hide
      */
+    @Hide
     public static void setWorkSourceProvider(BinderInternal.WorkSourceProvider workSourceProvider) {
         if (workSourceProvider == null) {
             throw new IllegalArgumentException("workSourceProvider cannot be null");
@@ -1408,9 +1375,8 @@ public class Binder implements IBinder {
 
     /**
      * Set the configuration for the heavy hitter watcher.
-     *
-     * @hide
      */
+    @Hide
     public static synchronized void setHeavyHitterWatcherConfig(final boolean enabled,
             final int batchSize, final float threshold,
             @Nullable final BinderCallHeavyHitterListener listener) {

@@ -15,13 +15,15 @@
  */
 package android.os.strictmode;
 
+import android.annotation.Hide;
 import android.os.StrictMode.ThreadPolicy.Builder;
 
 /**
  * See #{@link Builder#detectUnbufferedIo()}
  */
 public final class UnbufferedIoViolation extends Violation {
-    /** @hide */
+
+    @Hide
     public UnbufferedIoViolation() {
         super(null);
     }

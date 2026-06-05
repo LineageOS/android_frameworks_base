@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.database.Cursor;
@@ -58,9 +59,8 @@ import java.util.Map;
  * <p>
  * Power attributed to individual apps is returned as UidBatteryConsumers, see
  * {@link #getUidBatteryConsumers()}.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class BatteryUsageStats implements Parcelable, Closeable {
 
@@ -69,9 +69,8 @@ public final class BatteryUsageStats implements Parcelable, Closeable {
     /**
      * Scope of battery stats included in a BatteryConsumer: the entire device, just
      * the apps, etc.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"AGGREGATE_BATTERY_CONSUMER_SCOPE_"}, value = {
             AGGREGATE_BATTERY_CONSUMER_SCOPE_DEVICE,
             AGGREGATE_BATTERY_CONSUMER_SCOPE_ALL_APPS,

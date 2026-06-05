@@ -16,13 +16,13 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /**
  * Battery manager local system service interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class BatteryManagerInternal {
     /**
      * Returns true if the device is plugged into any of the specified plug types.

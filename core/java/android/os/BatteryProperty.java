@@ -15,6 +15,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -23,45 +24,33 @@ import android.os.Parcelable;
  * BatteryManager.getProperty()}
  */
 
-/**
- * @hide
- */
+@Hide
 public class BatteryProperty implements Parcelable {
     private long mValueLong;
     private String mValueString;
 
-    /**
-     * @hide
-     */
+    @Hide
     public BatteryProperty() {
         mValueLong = Long.MIN_VALUE;
         mValueString = null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public long getLong() {
         return mValueLong;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public String getString() {
         return mValueString;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setLong(long val) {
         mValueLong = val;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setString(String val) {
         mValueString = val;
     }

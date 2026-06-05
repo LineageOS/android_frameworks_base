@@ -41,6 +41,7 @@ import static android.system.OsConstants.S_ISREG;
 import static android.system.OsConstants.S_ISSOCK;
 import static android.system.OsConstants.W_OK;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -104,20 +105,29 @@ import java.util.zip.CheckedInputStream;
 public final class FileUtils {
     private static final String TAG = "FileUtils";
 
-    /** @hide */ public static final int S_IRWXU = 00700;
-    /** @hide */ public static final int S_IRUSR = 00400;
-    /** @hide */ public static final int S_IWUSR = 00200;
-    /** @hide */ public static final int S_IXUSR = 00100;
+    @Hide public static final int S_IRWXU = 00700;
 
-    /** @hide */ public static final int S_IRWXG = 00070;
-    /** @hide */ public static final int S_IRGRP = 00040;
-    /** @hide */ public static final int S_IWGRP = 00020;
-    /** @hide */ public static final int S_IXGRP = 00010;
+    @Hide public static final int S_IRUSR = 00400;
 
-    /** @hide */ public static final int S_IRWXO = 00007;
-    /** @hide */ public static final int S_IROTH = 00004;
-    /** @hide */ public static final int S_IWOTH = 00002;
-    /** @hide */ public static final int S_IXOTH = 00001;
+    @Hide public static final int S_IWUSR = 00200;
+
+    @Hide public static final int S_IXUSR = 00100;
+
+    @Hide public static final int S_IRWXG = 00070;
+
+    @Hide public static final int S_IRGRP = 00040;
+
+    @Hide public static final int S_IWGRP = 00020;
+
+    @Hide public static final int S_IXGRP = 00010;
+
+    @Hide public static final int S_IRWXO = 00007;
+
+    @Hide public static final int S_IROTH = 00004;
+
+    @Hide public static final int S_IWOTH = 00002;
+
+    @Hide public static final int S_IXOTH = 00001;
 
     @UnsupportedAppUsage
     private FileUtils() {
@@ -166,8 +176,8 @@ public final class FileUtils {
      * @param uid to apply through {@code chown}, or -1 to leave unchanged
      * @param gid to apply through {@code chown}, or -1 to leave unchanged
      * @return 0 on success, otherwise errno.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static int setPermissions(File path, int mode, int uid, int gid) {
         return setPermissions(path.getAbsolutePath(), mode, uid, gid);
@@ -180,8 +190,8 @@ public final class FileUtils {
      * @param uid to apply through {@code chown}, or -1 to leave unchanged
      * @param gid to apply through {@code chown}, or -1 to leave unchanged
      * @return 0 on success, otherwise errno.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @RavenwoodRedirect(comment = "uid and gid are ignored")
     public static int setPermissions(String path, int mode, int uid, int gid) {
@@ -211,8 +221,8 @@ public final class FileUtils {
      * @param uid to apply through {@code chown}, or -1 to leave unchanged
      * @param gid to apply through {@code chown}, or -1 to leave unchanged
      * @return 0 on success, otherwise errno.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @android.ravenwood.annotation.RavenwoodThrow(reason = "Requires kernel support")
     public static int setPermissions(FileDescriptor fd, int mode, int uid, int gid) {
@@ -240,8 +250,8 @@ public final class FileUtils {
      *
      * @param from File where attributes should be copied from.
      * @param to File where attributes should be copied to.
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodThrow(reason = "Requires kernel support")
     public static void copyPermissions(@NonNull File from, @NonNull File to) throws IOException {
         try {
@@ -255,8 +265,8 @@ public final class FileUtils {
 
     /**
      * @deprecated use {@link Os#stat(String)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     @android.ravenwood.annotation.RavenwoodThrow(reason = "Requires kernel support")
     public static int getUid(String path) {
@@ -270,9 +280,8 @@ public final class FileUtils {
     /**
      * Perform an fsync on the given FileOutputStream.  The stream at this
      * point must be flushed but not yet closed.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static boolean sync(FileOutputStream stream) {
         try {
@@ -287,8 +296,8 @@ public final class FileUtils {
 
     /**
      * @deprecated use {@link #copy(File, File)} instead.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @Deprecated
     public static boolean copyFile(File srcFile, File destFile) {
@@ -302,8 +311,8 @@ public final class FileUtils {
 
     /**
      * @deprecated use {@link #copy(File, File)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static void copyFileOrThrow(File srcFile, File destFile) throws IOException {
         try (InputStream in = new FileInputStream(srcFile)) {
@@ -313,8 +322,8 @@ public final class FileUtils {
 
     /**
      * @deprecated use {@link #copy(InputStream, OutputStream)} instead.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @Deprecated
     public static boolean copyToFile(InputStream inputStream, File destFile) {
@@ -328,8 +337,8 @@ public final class FileUtils {
 
     /**
      * @deprecated use {@link #copy(InputStream, OutputStream)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static void copyToFileOrThrow(InputStream in, File destFile) throws IOException {
         if (destFile.exists()) {
@@ -348,8 +357,8 @@ public final class FileUtils {
      * kernel before falling back to a userspace copy as a last resort.
      *
      * @return number of bytes copied.
-     * @hide
      */
+    @Hide
     public static long copy(@NonNull File from, @NonNull File to) throws IOException {
         return copy(from, to, null, null, null);
     }
@@ -364,8 +373,8 @@ public final class FileUtils {
      * @param executor that listener events should be delivered via.
      * @param listener to be periodically notified as the copy progresses.
      * @return number of bytes copied.
-     * @hide
      */
+    @Hide
     public static long copy(@NonNull File from, @NonNull File to,
             @Nullable CancellationSignal signal, @Nullable Executor executor,
             @Nullable ProgressListener listener) throws IOException {
@@ -453,8 +462,8 @@ public final class FileUtils {
      * @param executor that listener events should be delivered via.
      * @param listener to be periodically notified as the copy progresses.
      * @return number of bytes copied.
-     * @hide
      */
+    @Hide
     public static long copy(@NonNull FileDescriptor in, @NonNull FileDescriptor out, long count,
             @Nullable CancellationSignal signal, @Nullable Executor executor,
             @Nullable ProgressListener listener) throws IOException {
@@ -492,9 +501,8 @@ public final class FileUtils {
 
     /**
      * Requires one of input or output to be a pipe.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     @android.ravenwood.annotation.RavenwoodThrow(reason = "Requires kernel support")
     public static long copyInternalSplice(FileDescriptor in, FileDescriptor out, long count,
@@ -531,11 +539,11 @@ public final class FileUtils {
         }
         return progress;
     }
+
     /**
      * Requires one of input or output to be a socket file.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static long copyInternalSpliceSocket(FileDescriptor in, FileDescriptor out, long count,
             CancellationSignal signal, Executor executor, ProgressListener listener)
@@ -618,9 +626,8 @@ public final class FileUtils {
 
     /**
      * Requires both input and output to be a regular file.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     @android.ravenwood.annotation.RavenwoodThrow(reason = "Requires kernel support")
     public static long copyInternalSendfile(FileDescriptor in, FileDescriptor out, long count,
@@ -657,7 +664,7 @@ public final class FileUtils {
         return progress;
     }
 
-    /** @hide */
+    @Hide
     @Deprecated
     @VisibleForTesting
     public static long copyInternalUserspace(FileDescriptor in, FileDescriptor out,
@@ -666,7 +673,7 @@ public final class FileUtils {
         return copyInternalUserspace(in, out, count, signal, Runnable::run, listener);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static long copyInternalUserspace(FileDescriptor in, FileDescriptor out, long count,
             CancellationSignal signal, Executor executor, ProgressListener listener)
@@ -680,7 +687,7 @@ public final class FileUtils {
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static long copyInternalUserspace(InputStream in, OutputStream out,
             CancellationSignal signal, Executor executor, ProgressListener listener)
@@ -721,8 +728,8 @@ public final class FileUtils {
     /**
      * Check if a filename is "safe" (no metacharacters or spaces).
      * @param file  The file to check
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static boolean isFilenameSafe(File file) {
         // Note, we check whether it matches what's known to be safe,
@@ -738,8 +745,8 @@ public final class FileUtils {
      * @param ellipsis to add of the file was truncated (can be null)
      * @return the contents of the file, possibly truncated
      * @throws IOException if something goes wrong reading the file
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static String readTextFile(File file, int max, String ellipsis) throws IOException {
         InputStream input = new FileInputStream(file);
@@ -794,7 +801,7 @@ public final class FileUtils {
         }
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static void stringToFile(File file, String string) throws IOException {
         stringToFile(file.getAbsolutePath(), string);
@@ -803,9 +810,8 @@ public final class FileUtils {
     /**
      * Writes the bytes given in {@code content} to the file whose absolute path
      * is {@code filename}.
-     *
-     * @hide
      */
+    @Hide
     public static void bytesToFile(String filename, byte[] content) throws IOException {
         if (filename.startsWith("/proc/")) {
             final int oldMask = StrictMode.allowThreadDiskWritesMask();
@@ -827,8 +833,8 @@ public final class FileUtils {
      * @param filename
      * @param string
      * @throws IOException
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static void stringToFile(String filename, String string) throws IOException {
         bytesToFile(filename, string.getBytes(StandardCharsets.UTF_8));
@@ -842,8 +848,8 @@ public final class FileUtils {
      * @return the checksum value or an exception is thrown.
      * @deprecated this is a weak hashing algorithm, and should not be used due
      *             to its potential for collision.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @Deprecated
     public static long checksumCrc32(File file) throws FileNotFoundException, IOException {
@@ -901,8 +907,8 @@ public final class FileUtils {
      *
      * @param algorithm Any valid algorithm accepted by
      *            {@link MessageDigest#getInstance(String)}.
-     * @hide
      */
+    @Hide
     public static byte[] digest(FileDescriptor fd, String algorithm)
             throws IOException, NoSuchAlgorithmException {
         // TODO: implement kernel optimizations
@@ -927,8 +933,8 @@ public final class FileUtils {
      * @param minCount Always keep at least this many files.
      * @param minAgeMs Always keep files younger than this age, in milliseconds.
      * @return if any files were deleted.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static boolean deleteOlderFiles(File dir, int minCount, long minAgeMs) {
         if (minCount < 0 || minAgeMs < 0) {
@@ -970,9 +976,8 @@ public final class FileUtils {
      * Both files <em>must</em> have been resolved using
      * {@link File#getCanonicalFile()} to avoid symlink or path traversal
      * attacks.
-     *
-     * @hide
      */
+    @Hide
     public static boolean contains(File[] dirs, File file) {
         for (File dir : dirs) {
             if (contains(dir, file)) {
@@ -982,7 +987,7 @@ public final class FileUtils {
         return false;
     }
 
-    /** @hide */
+    @Hide
     public static boolean contains(Collection<File> dirs, File file) {
         for (File dir : dirs) {
             if (contains(dir, file)) {
@@ -1013,9 +1018,8 @@ public final class FileUtils {
      * Both files <em>must</em> have been resolved using
      * {@link File#getCanonicalFile()} to avoid symlink or path traversal
      * attacks.
-     *
-     * @hide
      */
+    @Hide
     public static boolean contains(String dirPath, String filePath) {
         if (dirPath.equals(filePath)) {
             return true;
@@ -1026,7 +1030,7 @@ public final class FileUtils {
         return filePath.startsWith(dirPath);
     }
 
-    /** @hide */
+    @Hide
     public static boolean deleteContentsAndDir(File dir) {
         if (deleteContents(dir)) {
             return dir.delete();
@@ -1035,7 +1039,7 @@ public final class FileUtils {
         }
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static boolean deleteContents(File dir) {
         File[] files = dir.listFiles();
@@ -1066,9 +1070,8 @@ public final class FileUtils {
 
     /**
      * Check if given filename is valid for an ext4 filesystem.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isValidExtFilename(String name) {
         return (name != null) && name.equals(buildValidExtFilename(name));
     }
@@ -1076,9 +1079,8 @@ public final class FileUtils {
     /**
      * Mutate the given filename to make it valid for an ext4 filesystem,
      * replacing any invalid characters with "_".
-     *
-     * @hide
      */
+    @Hide
     public static String buildValidExtFilename(String name) {
         if (TextUtils.isEmpty(name) || ".".equals(name) || "..".equals(name)) {
             return "(invalid)";
@@ -1119,9 +1121,8 @@ public final class FileUtils {
 
     /**
      * Check if given filename is valid for a FAT filesystem.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isValidFatFilename(String name) {
         return (name != null) && name.equals(buildValidFatFilename(name));
     }
@@ -1129,9 +1130,8 @@ public final class FileUtils {
     /**
      * Mutate the given filename to make it valid for a FAT filesystem,
      * replacing any invalid characters with "_".
-     *
-     * @hide
      */
+    @Hide
     public static String buildValidFatFilename(String name) {
         if (TextUtils.isEmpty(name) || ".".equals(name) || "..".equals(name)) {
             return "(invalid)";
@@ -1151,7 +1151,7 @@ public final class FileUtils {
         return res.toString();
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static String trimFilename(String str, int maxBytes) {
         final StringBuilder res = new StringBuilder(str);
@@ -1159,7 +1159,7 @@ public final class FileUtils {
         return res.toString();
     }
 
-    /** @hide */
+    @Hide
     private static void trimFilename(StringBuilder res, int maxBytes) {
         byte[] raw = res.toString().getBytes(StandardCharsets.UTF_8);
         if (raw.length > maxBytes) {
@@ -1172,14 +1172,14 @@ public final class FileUtils {
         }
     }
 
-    /** @hide */
+    @Hide
     public static String rewriteAfterRename(File beforeDir, File afterDir, String path) {
         if (path == null) return null;
         final File result = rewriteAfterRename(beforeDir, afterDir, new File(path));
         return (result != null) ? result.getAbsolutePath() : null;
     }
 
-    /** @hide */
+    @Hide
     public static String[] rewriteAfterRename(File beforeDir, File afterDir, String[] paths) {
         if (paths == null) return null;
         final String[] result = new String[paths.length];
@@ -1193,9 +1193,8 @@ public final class FileUtils {
      * Given a path under the "before" directory, rewrite it to live under the
      * "after" directory. For example, {@code /before/foo/bar.txt} would become
      * {@code /after/foo/bar.txt}.
-     *
-     * @hide
      */
+    @Hide
     public static File rewriteAfterRename(File beforeDir, File afterDir, File file) {
         if (file == null || beforeDir == null || afterDir == null) return null;
         if (contains(beforeDir, file)) {
@@ -1206,7 +1205,7 @@ public final class FileUtils {
         return null;
     }
 
-    /** @hide */
+    @Hide
     private static File buildUniqueFileWithExtension(File parent, String name, String ext)
             throws FileNotFoundException {
         File file = buildFile(parent, name, ext);
@@ -1233,15 +1232,15 @@ public final class FileUtils {
      * 'example.txt' or 'example (1).txt', etc.
      *
      * @throws FileNotFoundException
-     * @hide
      */
+    @Hide
     public static File buildUniqueFile(File parent, String mimeType, String displayName)
             throws FileNotFoundException {
         final String[] parts = splitFileName(mimeType, displayName);
         return buildUniqueFileWithExtension(parent, parts[0], parts[1]);
     }
 
-    /** @hide */
+    @Hide
     public static File buildNonUniqueFile(File parent, String mimeType, String displayName) {
         final String[] parts = splitFileName(mimeType, displayName);
         return buildFile(parent, parts[0], parts[1]);
@@ -1250,9 +1249,8 @@ public final class FileUtils {
     /**
      * Generates a unique file name under the given parent directory, keeping
      * any extension intact.
-     *
-     * @hide
      */
+    @Hide
     public static File buildUniqueFile(File parent, String displayName)
             throws FileNotFoundException {
         final String name;
@@ -1276,9 +1274,8 @@ public final class FileUtils {
      * If the display name doesn't have an extension that matches the requested MIME type, the
      * extension is regarded as a part of filename and default extension for that MIME type is
      * appended.
-     *
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodThrow(blockedBy = MimeTypeMap.class)
     public static String[] splitFileName(String mimeType, String displayName) {
         String name;
@@ -1330,7 +1327,7 @@ public final class FileUtils {
         return new String[] { name, ext };
     }
 
-    /** @hide */
+    @Hide
     private static File buildFile(File parent, String name, String ext) {
         if (TextUtils.isEmpty(ext)) {
             return new File(parent, name);
@@ -1339,25 +1336,25 @@ public final class FileUtils {
         }
     }
 
-    /** @hide */
+    @Hide
     public static @NonNull String[] listOrEmpty(@Nullable File dir) {
         return (dir != null) ? ArrayUtils.defeatNullable(dir.list())
                 : EmptyArray.STRING;
     }
 
-    /** @hide */
+    @Hide
     public static @NonNull File[] listFilesOrEmpty(@Nullable File dir) {
         return (dir != null) ? ArrayUtils.defeatNullable(dir.listFiles())
                 : ArrayUtils.EMPTY_FILE;
     }
 
-    /** @hide */
+    @Hide
     public static @NonNull File[] listFilesOrEmpty(@Nullable File dir, FilenameFilter filter) {
         return (dir != null) ? ArrayUtils.defeatNullable(dir.listFiles(filter))
                 : ArrayUtils.EMPTY_FILE;
     }
 
-    /** @hide */
+    @Hide
     public static @Nullable File newFileOrNull(@Nullable String path) {
         return (path != null) ? new File(path) : null;
     }
@@ -1366,9 +1363,8 @@ public final class FileUtils {
      * Creates a directory with name {@code name} under an existing directory {@code baseDir} if it
      * doesn't exist already. Returns a {@code File} object representing the directory if it exists
      * and {@code null} if not.
-     *
-     * @hide
      */
+    @Hide
     public static @Nullable File createDir(File baseDir, String name) {
         final File dir = new File(baseDir, name);
 
@@ -1379,9 +1375,8 @@ public final class FileUtils {
      * Ensure the given directory exists, creating it if needed. This method is threadsafe.
      *
      * @return false if the directory doesn't exist and couldn't be created
-     *
-     * @hide
      */
+    @Hide
     public static boolean createDir(File dir) {
         if (dir.mkdir()) {
             return true;
@@ -1406,9 +1401,8 @@ public final class FileUtils {
      * (1000 GB; 2000 GB] -> 2000 GB
      * ...
      * etc
-     *
-     * @hide
      */
+    @Hide
     public static long roundStorageSize(long size) {
         long val = 1;
         long pow = 1;
@@ -1468,8 +1462,8 @@ public final class FileUtils {
      *
      * @return the size in bytes. If {@code fmtSize} has invalid format, it
      *   returns {@link Long#MIN_VALUE}.
-     * @hide
      */
+    @Hide
     public static long parseSize(@Nullable String fmtSize) {
         if (fmtSize == null || fmtSize.isBlank()) {
             return Long.MIN_VALUE;
@@ -1532,7 +1526,7 @@ public final class FileUtils {
         IoUtils.closeQuietly(fd);
     }
 
-    /** @hide */
+    @Hide
     public static int translateModeStringToPosix(String mode) {
         // Note: since the list of supported modes have been documented already in
         // ParcelFileDescriptor#parseMode(), this change is not protected by a compat change.
@@ -1549,7 +1543,7 @@ public final class FileUtils {
         };
     }
 
-    /** @hide */
+    @Hide
     public static String translateModePosixToString(int mode) {
         String res = "";
         if ((mode & O_ACCMODE) == O_RDWR) {
@@ -1570,7 +1564,7 @@ public final class FileUtils {
         return res;
     }
 
-    /** @hide */
+    @Hide
     public static int translateModePosixToPfd(int mode) {
         int res = 0;
         if ((mode & O_ACCMODE) == O_RDWR) {
@@ -1594,7 +1588,7 @@ public final class FileUtils {
         return res;
     }
 
-    /** @hide */
+    @Hide
     public static int translateModePfdToPosix(int mode) {
         int res = 0;
         if ((mode & MODE_READ_WRITE) == MODE_READ_WRITE) {
@@ -1618,7 +1612,7 @@ public final class FileUtils {
         return res;
     }
 
-    /** @hide */
+    @Hide
     public static int translateModeAccessToPosix(int mode) {
         if (mode == F_OK) {
             // There's not an exact mapping, so we attempt a read-only open to
@@ -1635,7 +1629,7 @@ public final class FileUtils {
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     @android.ravenwood.annotation.RavenwoodThrow(reason = "Requires kernel support")
     public static ParcelFileDescriptor convertToModernFd(FileDescriptor fd) {
@@ -1672,7 +1666,7 @@ public final class FileUtils {
         return sMediaProviderAppId;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static class MemoryPipe extends Thread implements AutoCloseable {
         private final FileDescriptor[] pipe;

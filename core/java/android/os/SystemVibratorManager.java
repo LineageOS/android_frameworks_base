@@ -19,6 +19,7 @@ package android.os;
 import static android.os.Trace.TRACE_TAG_VIBRATOR;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -40,9 +41,8 @@ import java.util.concurrent.Executor;
 
 /**
  * VibratorManager implementation that controls the system vibrators.
- *
- * @hide
  */
+@Hide
 public class SystemVibratorManager extends VibratorManager {
     private static final String TAG = "VibratorManager";
 
@@ -63,8 +63,9 @@ public class SystemVibratorManager extends VibratorManager {
             OnVibratorStateChangedListenerDelegate> mListeners = new ArrayMap<>();
 
     /**
-     * @hide to prevent subclassing from outside of the framework
+     * to prevent subclassing from outside of the framework
      */
+    @Hide
     public SystemVibratorManager(Context context) {
         super(context);
         mContext = context;

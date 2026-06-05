@@ -19,6 +19,7 @@ package android.credentials.selection;
 import static android.credentials.flags.Flags.FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.IBinder;
@@ -43,9 +44,8 @@ public final class CancelSelectionRequest implements Parcelable {
     /**
      * The intent extra key for the {@code CancelUiRequest} object when launching the UX
      * activities.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static final String EXTRA_CANCEL_UI_REQUEST =
             "android.credentials.selection.extra.CANCEL_UI_REQUEST";
@@ -63,9 +63,8 @@ public final class CancelSelectionRequest implements Parcelable {
      *
      * The request token for the current UI can be found from the UI launch intent, mapping to
      * {@link RequestInfo#getToken()}.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public IBinder getToken() {
         return mToken;

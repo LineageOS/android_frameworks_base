@@ -16,11 +16,12 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 import java.lang.ref.WeakReference;
 
-/** @hide */
+@Hide
 public class Registrant
 {
     @UnsupportedAppUsage

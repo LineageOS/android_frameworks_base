@@ -15,6 +15,7 @@
  */
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -28,9 +29,8 @@ import android.annotation.SystemApi.Client;
  */
 @SystemApi(client = Client.MODULE_LIBRARIES)
 public class StatsServiceManager {
-    /**
-     * @hide
-     */
+
+    @Hide
     public StatsServiceManager() {}
 
     /**
@@ -39,9 +39,7 @@ public class StatsServiceManager {
     public static final class ServiceRegisterer {
         private final String mServiceName;
 
-        /**
-         * @hide
-         */
+        @Hide
         public ServiceRegisterer(String serviceName) {
             mServiceName = serviceName;
         }

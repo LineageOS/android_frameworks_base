@@ -18,6 +18,7 @@ package android.os;
 
 import static android.system.OsConstants.SOCK_STREAM;
 
+import android.annotation.Hide;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.util.Log;
@@ -40,10 +41,9 @@ import java.nio.ByteOrder;
  * returning the underlying {@link FileDescriptor}. This is useful when the
  * server side needs to strongly assert that a client side is completely
  * hands-off.
- *
- * @hide
  * @deprecated replaced by {@link RevocableFileDescriptor}
  */
+@Hide
 @Deprecated
 public class FileBridge extends Thread {
     private static final String TAG = "FileBridge";

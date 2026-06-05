@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.GameManager;
@@ -52,9 +53,8 @@ import java.util.List;
  * GraphicsEnvironment uses a bunch of settings global variables to determine the setup,
  * the change of settings global variables will only take effect before setup() is called,
  * and any subsequent change will not impact the current running processes.
- *
- * @hide
  */
+@Hide
 public class GraphicsEnvironment {
 
     private static final GraphicsEnvironment sInstance = new GraphicsEnvironment();

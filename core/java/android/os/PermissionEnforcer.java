@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemService;
 import android.app.AppOpsManager;
@@ -69,9 +70,8 @@ import android.ravenwood.annotation.RavenwoodSupported.SupportType;
  * }</pre>
  *
  * @see android.permission.PermissionManager
- *
- * @hide
  */
+@Hide
 @SystemService(Context.PERMISSION_ENFORCER_SERVICE)
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class PermissionEnforcer {
@@ -208,9 +208,8 @@ public class PermissionEnforcer {
 
     /**
      * Returns a new PermissionEnforcer based on a Context.
-     *
-     * @hide
      */
+    @Hide
     public static PermissionEnforcer fromContext(@NonNull Context context) {
         return (PermissionEnforcer) context.getSystemService(Context.PERMISSION_ENFORCER_SERVICE);
     }

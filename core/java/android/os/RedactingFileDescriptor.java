@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.os.storage.StorageManager;
 import android.system.ErrnoException;
@@ -36,9 +37,8 @@ import java.util.Arrays;
 /**
  * Variant of {@link FileDescriptor} that allows its creator to specify regions
  * that should be redacted.
- *
- * @hide
  */
+@Hide
 public class RedactingFileDescriptor {
     private static final String TAG = "RedactingFileDescriptor";
     private static final boolean DEBUG = false;

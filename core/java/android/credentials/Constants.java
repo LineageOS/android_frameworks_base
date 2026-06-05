@@ -15,12 +15,13 @@
  */
 
 package android.credentials;
+import android.annotation.Hide;
+
 
 /**
  * Constants for credential manager service that doesn't fit into other structures
- *
- * @hide
  */
+@Hide
 public class Constants {
     /**
      * The request is success and user selected an entry

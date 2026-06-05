@@ -16,6 +16,7 @@
 
 package android.os.strictmode;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.PendingIntent;
@@ -56,7 +57,7 @@ public final class UnsafeIntentLaunchViolation extends Violation {
         mIntent = Objects.requireNonNull(intent);
     }
 
-    /** @hide */
+    @Hide
     public UnsafeIntentLaunchViolation(@NonNull Intent intent, @NonNull String message) {
         super(message);
         mIntent = Objects.requireNonNull(intent);

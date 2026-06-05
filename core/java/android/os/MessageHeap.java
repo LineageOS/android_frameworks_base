@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.os.Message;
 
 import android.util.Log;
@@ -29,8 +30,8 @@ import java.util.Arrays;
 
 /**
  * A min-heap of Message objects. Used by MessageQueue.
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class MessageHeap {
     static final int INITIAL_SIZE = 16;

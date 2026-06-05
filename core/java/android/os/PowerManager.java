@@ -25,6 +25,7 @@ import android.Manifest.permission;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -173,9 +174,8 @@ public final class PowerManager {
      * </p><p>
      * Requires the {@link android.Manifest.permission#DEVICE_POWER} permission.
      * </p>
-     *
-     * @hide
      */
+    @Hide
     public static final int DOZE_WAKE_LOCK = OsProtoEnums.DOZE_WAKE_LOCK; // 0x00000040
 
     /**
@@ -187,9 +187,8 @@ public final class PowerManager {
      * </p><p>
      * Requires the {@link android.Manifest.permission#DEVICE_POWER} permission.
      * </p>
-     *
-     * @hide
      */
+    @Hide
     public static final int DRAW_WAKE_LOCK = OsProtoEnums.DRAW_WAKE_LOCK; // 0x00000080
 
     /**
@@ -202,9 +201,8 @@ public final class PowerManager {
      * </p><p>
      * Requires the {@link android.Manifest.permission#SCREEN_TIMEOUT_OVERRIDE} permission.
      * </p>
-     *
-     * @hide
      */
+    @Hide
     public static final int SCREEN_TIMEOUT_OVERRIDE_WAKE_LOCK =
             OsProtoEnums.SCREEN_TIMEOUT_OVERRIDE_WAKE_LOCK; // 0x00000100
 
@@ -213,16 +211,15 @@ public final class PowerManager {
      * remains awake.
      * This level supersedes all other wake locks, suppressing all standard wake triggers
      * (e.g., power button, notifications).
-     * @hide
      */
+    @Hide
     public static final int PARTIAL_SLEEP_WAKE_LOCK =
             OsProtoEnums.PARTIAL_SLEEP_WAKE_LOCK; // 0x00000200
 
     /**
      * Mask for the wake lock level component of a combined wake lock level and flags integer.
-     *
-     * @hide
      */
+    @Hide
     public static final int WAKE_LOCK_LEVEL_MASK = 0x0000ffff;
 
     /**
@@ -262,8 +259,8 @@ public final class PowerManager {
     /**
      * Wake lock flag: This wake lock is not important for logging events.  If a later
      * wake lock is acquired that is important, it will be considered the one to log.
-     * @hide
      */
+    @Hide
     public static final int UNIMPORTANT_FOR_LOGGING = 0x40000000;
 
     /**
@@ -284,58 +281,59 @@ public final class PowerManager {
 
     /**
      * Flag for {@link WakeLock#release(int)} when called due to timeout.
-     * @hide
      */
+    @Hide
     public static final int RELEASE_FLAG_TIMEOUT = 1 << 16;
 
     /**
      * Brightness value for fully on.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static final int BRIGHTNESS_ON = 255;
 
     /**
      * Brightness value for fully off.
-     * @hide
      */
+    @Hide
     public static final int BRIGHTNESS_OFF = 0;
 
     /**
      * Brightness value for default policy handling by the system.
-     * @hide
      */
+    @Hide
     public static final int BRIGHTNESS_DEFAULT = -1;
 
     /**
      * Brightness value for an invalid value having been stored.
-     * @hide
      */
+    @Hide
     public static final int BRIGHTNESS_INVALID = -1;
 
     //Brightness values for new float implementation:
+
     /**
      * Brightness value for fully on as float.
-     * @hide
      */
+    @Hide
     public static final float BRIGHTNESS_MAX = 1.0f;
 
     /**
      * Brightness value for minimum valid brightness as float.
-     * @hide
      */
+    @Hide
     public static final float BRIGHTNESS_MIN = 0.0f;
 
     /**
      * Brightness value for fully off in float.
-     * @hide
      */
+    @Hide
     public static final float BRIGHTNESS_OFF_FLOAT = -1.0f;
 
     /**
      * Invalid brightness value.
-     * @hide
      */
+    @Hide
     public static final float BRIGHTNESS_INVALID_FLOAT = Float.NaN;
 
     // Note: Be sure to update android.os.BatteryStats and PowerManager.h
@@ -368,26 +366,24 @@ public final class PowerManager {
     /**
      * User activity event type: {@link android.service.attention.AttentionService} taking action
      * on behalf of user.
-     * @hide
      */
+    @Hide
     public static final int USER_ACTIVITY_EVENT_ATTENTION = 4;
 
     /**
      * User activity event type: {@link com.android.server.power.FaceDownDetector} taking action
      * on behalf of user.
-     * @hide
      */
+    @Hide
     public static final int USER_ACTIVITY_EVENT_FACE_DOWN = 5;
 
     /**
      * User activity event type: There is a change in the device state.
-     * @hide
      */
+    @Hide
     public static final int USER_ACTIVITY_EVENT_DEVICE_STATE = 6;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = { "USER_ACTIVITY_EVENT_" }, value = {
             USER_ACTIVITY_EVENT_OTHER,
             USER_ACTIVITY_EVENT_BUTTON,
@@ -402,41 +398,35 @@ public final class PowerManager {
 
     /**
      * Flag to represent no suppression
-     *
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_LOW_LIGHT_DREAM_BEHAVIOR)
     public static final int FLAG_AMBIENT_SUPPRESSION_NONE = 0;
 
     /**
      * Flag to represent dream suppression
-     *
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_LOW_LIGHT_DREAM_BEHAVIOR)
     public static final int FLAG_AMBIENT_SUPPRESSION_DREAM = 1;
 
     /**
      * Flag to represent AOD suppression
-     *
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_LOW_LIGHT_DREAM_BEHAVIOR)
     public static final int FLAG_AMBIENT_SUPPRESSION_AOD = 1 << 1;
 
     /**
      * Flag to represent suppressing everything
-     *
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_LOW_LIGHT_DREAM_BEHAVIOR)
     public static final int FLAG_AMBIENT_SUPPRESSION_ALL =
             FLAG_AMBIENT_SUPPRESSION_DREAM
                     | FLAG_AMBIENT_SUPPRESSION_AOD;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(flag = true, prefix = {"FLAG_AMBIENT_SUPPRESSION_"}, value = {
             FLAG_AMBIENT_SUPPRESSION_NONE,
             FLAG_AMBIENT_SUPPRESSION_DREAM,
@@ -447,7 +437,7 @@ public final class PowerManager {
     @FlaggedApi(Flags.FLAG_LOW_LIGHT_DREAM_BEHAVIOR)
     public @interface FlagAmbientSuppression{}
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = {"USER_ACTIVITY_FLAG_"}, value = {
             USER_ACTIVITY_FLAG_INDIRECT,
             USER_ACTIVITY_FLAG_NO_CHANGE_LIGHTS,
@@ -458,8 +448,8 @@ public final class PowerManager {
     /**
      *
      * Convert the user activity event to a string for debugging purposes.
-     * @hide
      */
+    @Hide
     public static String userActivityEventToString(@UserActivityEvent int userActivityEvent) {
         switch (userActivityEvent) {
             case USER_ACTIVITY_EVENT_OTHER: return "other";
@@ -491,117 +481,111 @@ public final class PowerManager {
     @SystemApi
     public static final int USER_ACTIVITY_FLAG_INDIRECT = 1 << 1;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int GO_TO_SLEEP_REASON_MIN = 0;
 
     /**
      * Go to sleep reason code: Going to sleep due by application request.
-     * @hide
      */
+    @Hide
     public static final int GO_TO_SLEEP_REASON_APPLICATION = GO_TO_SLEEP_REASON_MIN;
 
     /**
      * Go to sleep reason code: Going to sleep due by request of the
      * device administration policy.
-     * @hide
      */
+    @Hide
     public static final int GO_TO_SLEEP_REASON_DEVICE_ADMIN = 1;
 
     /**
      * Go to sleep reason code: Going to sleep due to a screen timeout.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static final int GO_TO_SLEEP_REASON_TIMEOUT = 2;
 
     /**
      * Go to sleep reason code: Going to sleep due to the lid switch being closed.
-     * @hide
      */
+    @Hide
     public static final int GO_TO_SLEEP_REASON_LID_SWITCH = 3;
 
     /**
      * Go to sleep reason code: Going to sleep due to the power button being pressed.
-     * @hide
      */
+    @Hide
     public static final int GO_TO_SLEEP_REASON_POWER_BUTTON = 4;
 
     /**
      * Go to sleep reason code: Going to sleep due to HDMI.
-     * @hide
      */
+    @Hide
     public static final int GO_TO_SLEEP_REASON_HDMI = 5;
 
     /**
      * Go to sleep reason code: Going to sleep due to the sleep button being pressed.
-     * @hide
      */
+    @Hide
     public static final int GO_TO_SLEEP_REASON_SLEEP_BUTTON = 6;
 
     /**
      * Go to sleep reason code: Going to sleep by request of an accessibility service
-     * @hide
      */
+    @Hide
     public static final int GO_TO_SLEEP_REASON_ACCESSIBILITY = 7;
 
     /**
      * Go to sleep reason code: Going to sleep due to force-suspend.
-     * @hide
      */
+    @Hide
     public static final int GO_TO_SLEEP_REASON_FORCE_SUSPEND = 8;
 
     /**
      * Go to sleep reason code: Going to sleep due to user inattentiveness.
-     * @hide
      */
+    @Hide
     public static final int GO_TO_SLEEP_REASON_INATTENTIVE = 9;
 
     /**
      * Go to sleep reason code: Going to sleep due to quiescent boot.
-     * @hide
      */
+    @Hide
     public static final int GO_TO_SLEEP_REASON_QUIESCENT = 10;
 
     /**
      * Go to sleep reason code: The last powered on display group has been removed.
-     * @hide
      */
+    @Hide
     public static final int GO_TO_SLEEP_REASON_DISPLAY_GROUP_REMOVED = 11;
 
     /**
      * Go to sleep reason code: Every display group has been turned off.
-     * @hide
      */
+    @Hide
     public static final int GO_TO_SLEEP_REASON_DISPLAY_GROUPS_TURNED_OFF = 12;
 
     /**
      * Go to sleep reason code: A foldable device has been folded.
-     * @hide
      */
+    @Hide
     public static final int GO_TO_SLEEP_REASON_DEVICE_FOLD = 13;
 
     /**
      * Go to sleep reason code: reason unknown.
-     * @hide
      */
+    @Hide
     public static final int GO_TO_SLEEP_REASON_UNKNOWN = 14;
 
     /**
      * Go to sleep reason code: Going to sleep due to a dream failure.
-     * @hide
      */
+    @Hide
     public static final int GO_TO_SLEEP_REASON_DREAM_FAILED = 15;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int GO_TO_SLEEP_REASON_MAX = GO_TO_SLEEP_REASON_DREAM_FAILED;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static String sleepReasonToString(@GoToSleepReason int sleepReason) {
         switch (sleepReason) {
             case GO_TO_SLEEP_REASON_ACCESSIBILITY: return "accessibility";
@@ -626,20 +610,18 @@ public final class PowerManager {
 
     /**
      * Go to sleep flag: Skip dozing state and directly go to full sleep.
-     * @hide
      */
+    @Hide
     public static final int GO_TO_SLEEP_FLAG_NO_DOZE = 1 << 0;
 
     /**
      * Go to sleep flag: Sleep softly, go to sleep only if there's no wakelock explicitly keeping
      * the device awake.
-     * @hide
      */
+    @Hide
     public static final int GO_TO_SLEEP_FLAG_SOFT_SLEEP = 1 << 1;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = { "BRIGHTNESS_CONSTRAINT_TYPE" }, value = {
             BRIGHTNESS_CONSTRAINT_TYPE_MINIMUM,
             BRIGHTNESS_CONSTRAINT_TYPE_MAXIMUM,
@@ -651,30 +633,29 @@ public final class PowerManager {
 
     /**
      * Brightness constraint type: minimum allowed value.
-     * @hide
      */
+    @Hide
     public static final int BRIGHTNESS_CONSTRAINT_TYPE_MINIMUM = 0;
+
     /**
      * Brightness constraint type: minimum allowed value.
-     * @hide
      */
+    @Hide
     public static final int BRIGHTNESS_CONSTRAINT_TYPE_MAXIMUM = 1;
 
     /**
      * Brightness constraint type: minimum allowed value.
-     * @hide
      */
+    @Hide
     public static final int BRIGHTNESS_CONSTRAINT_TYPE_DEFAULT = 2;
 
     /**
      * Brightness constraint type: minimum allowed value.
-     * @hide
      */
+    @Hide
     public static final int BRIGHTNESS_CONSTRAINT_TYPE_DIM = 3;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = { "WAKE_REASON_" }, value = {
             WAKE_REASON_UNKNOWN,
             WAKE_REASON_POWER_BUTTON,
@@ -700,9 +681,7 @@ public final class PowerManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface WakeReason{}
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = { "GO_TO_SLEEP_REASON_" }, value = {
             GO_TO_SLEEP_REASON_ACCESSIBILITY,
             GO_TO_SLEEP_REASON_APPLICATION,
@@ -726,134 +705,135 @@ public final class PowerManager {
 
     /**
      * Wake up reason code: Waking for an unknown reason.
-     * @hide
      */
+    @Hide
     public static final int WAKE_REASON_UNKNOWN = 0;
 
     /**
      * Wake up reason code: Waking up due to power button press.
-     * @hide
      */
+    @Hide
     public static final int WAKE_REASON_POWER_BUTTON = 1;
 
     /**
      * Wake up reason code: Waking up because an application requested it.
-     * @hide
      */
+    @Hide
     public static final int WAKE_REASON_APPLICATION = 2;
 
     /**
      * Wake up reason code: Waking up due to being plugged in or docked on a wireless charger.
-     * @hide
      */
+    @Hide
     public static final int WAKE_REASON_PLUGGED_IN = 3;
 
     /**
      * Wake up reason code: Waking up due to a user performed gesture. This includes user
      * interactions with UI on the screen such as the notification shade. This does not include
      * {@link WAKE_REASON_TAP} or {@link WAKE_REASON_LIFT}.
-     * @hide
      */
+    @Hide
     public static final int WAKE_REASON_GESTURE = 4;
 
     /**
      * Wake up reason code: Waking up due to the camera being launched.
-     * @hide
      */
+    @Hide
     public static final int WAKE_REASON_CAMERA_LAUNCH = 5;
 
     /**
      * Wake up reason code: Waking up because a wake key other than power was pressed.
-     * @hide
      */
+    @Hide
     public static final int WAKE_REASON_WAKE_KEY = 6;
 
     /**
      * Wake up reason code: Waking up because a wake motion was performed.
      *
      * For example, a trackball that was set to wake the device up was spun.
-     * @hide
      */
+    @Hide
     public static final int WAKE_REASON_WAKE_MOTION = 7;
 
     /**
      * Wake up reason code: Waking due to HDMI.
-     * @hide
      */
+    @Hide
     public static final int WAKE_REASON_HDMI = 8;
 
     /**
      * Wake up reason code: Waking due to the lid being opened.
-     * @hide
      */
+    @Hide
     public static final int WAKE_REASON_LID = 9;
 
     /**
      * Wake up reason code: Waking due to display group being added.
-     * @hide
      */
+    @Hide
     public static final int WAKE_REASON_DISPLAY_GROUP_ADDED = 10;
 
     /**
      * Wake up reason code: Waking due to display group being powered on.
-     * @hide
      */
+    @Hide
     public static final int WAKE_REASON_DISPLAY_GROUP_TURNED_ON = 11;
 
     /**
      * Wake up reason code: Waking the device due to unfolding of a foldable device.
-     * @hide
      */
+    @Hide
     public static final int WAKE_REASON_UNFOLD_DEVICE = 12;
 
     /**
      * Wake up reason code: Waking the device due to the dream finishing.
-     * @hide
      */
+    @Hide
     public static final int WAKE_REASON_DREAM_FINISHED = 13;
 
     /**
      * Wake up reason code: Waking due to tilt.
-     * @hide
      */
+    @Hide
     public static final int WAKE_REASON_TILT = 14;
+
     /**
      * Wake up reason code: Waking up due to the user single or double tapping on the screen. This
      * wake reason is used when the user is not tapping on a specific UI element; rather, the device
      * wakes up due to a generic tap on the screen.
-     * @hide
      */
+    @Hide
     public static final int WAKE_REASON_TAP = 15;
 
     /**
      * Wake up reason code: Waking up due to a user performed lift gesture.
-     * @hide
      */
+    @Hide
     public static final int WAKE_REASON_LIFT = 16;
 
     /**
      * Wake up reason code: Waking up due to a user interacting with a biometric.
-     * @hide
      */
+    @Hide
     public static final int WAKE_REASON_BIOMETRIC = 17;
 
     /**
      * Wake up reason code: Waking up due to a user docking the device.
-     * @hide
      */
+    @Hide
     public static final int WAKE_REASON_DOCK = 18;
 
     /**
      * Wake up reason code: Waking the dream because the dozing was stopped directly through dream
      * APIs rather than some other more specific reason.
-     * @hide
      */
+    @Hide
     public static final int WAKE_REASON_DOZE_STOPPED = 19;
 
     /**
      * Convert the wake reason to a string for debugging purposes.
-     * @hide
      */
+    @Hide
     public static String wakeReasonToString(@WakeReason int wakeReason) {
         switch (wakeReason) {
             case WAKE_REASON_UNKNOWN: return "WAKE_REASON_UNKNOWN";
@@ -882,9 +862,8 @@ public final class PowerManager {
 
     /**
      * Information related to the device waking up, triggered by {@link #wakeUp}.
-     *
-     * @hide
      */
+    @Hide
     public static class WakeData {
         public WakeData(long wakeTime, @WakeReason int wakeReason, long sleepDurationRealtime) {
             this.wakeTime = wakeTime;
@@ -913,9 +892,8 @@ public final class PowerManager {
 
     /**
      * Information related to the device going to sleep, triggered by {@link #goToSleep}.
-     *
-     * @hide
      */
+    @Hide
     public static class SleepData {
         public SleepData(long goToSleepUptimeMillis, @GoToSleepReason int goToSleepReason) {
             this.goToSleepUptimeMillis = goToSleepUptimeMillis;
@@ -949,8 +927,8 @@ public final class PowerManager {
      * permission (in addition to
      * {@link android.Manifest.permission#REBOOT}).
      * </p>
-     * @hide
      */
+    @Hide
     public static final String REBOOT_RECOVERY = "recovery";
 
     /**
@@ -961,21 +939,21 @@ public final class PowerManager {
      * permission (in addition to
      * {@link android.Manifest.permission#REBOOT}).
      * </p>
-     * @hide
      */
+    @Hide
     public static final String REBOOT_RECOVERY_UPDATE = "recovery-update";
 
     /**
      * The value to pass as the 'reason' argument to reboot() when device owner requests a reboot on
      * the device.
-     * @hide
      */
+    @Hide
     public static final String REBOOT_REQUESTED_BY_DEVICE_OWNER = "deviceowner";
 
     /**
      * The 'reason' value used when rebooting in safe mode
-     * @hide
      */
+    @Hide
     public static final String REBOOT_SAFE_MODE = "safemode";
 
     /**
@@ -988,47 +966,45 @@ public final class PowerManager {
 
     /**
      * The 'reason' value used when rebooting the device without turning on the screen.
-     * @hide
      */
+    @Hide
     public static final String REBOOT_QUIESCENT = "quiescent";
 
     /**
      * The value to pass as the 'reason' argument to android_reboot().
-     * @hide
      */
+    @Hide
     public static final String SHUTDOWN_USER_REQUESTED = "userrequested";
 
     /**
      * The value to pass as the 'reason' argument to android_reboot() when battery temperature
      * is too high.
-     * @hide
      */
+    @Hide
     public static final String SHUTDOWN_BATTERY_THERMAL_STATE = "thermal,battery";
 
     /**
      * The value to pass as the 'reason' argument to android_reboot() when device temperature
      * is too high.
-     * @hide
      */
+    @Hide
     public static final String SHUTDOWN_THERMAL_STATE = "thermal";
 
     /**
      * The value to pass as the 'reason' argument to android_reboot() when device is running
      * critically low on battery.
-     * @hide
      */
+    @Hide
     public static final String SHUTDOWN_LOW_BATTERY = "battery";
 
     /**
      * The value to pass as the 'reason' argument to android_reboot() when the device shutdown is
      * being requested by a call to {@link PowerManager#shutdown(boolean)}
-     * @hide
      */
+    @Hide
     public static final String SHUTDOWN_SERVICE_CALL = "service";
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "SHUTDOWN_REASON_" }, value = {
             SHUTDOWN_REASON_UNKNOWN,
@@ -1043,49 +1019,47 @@ public final class PowerManager {
 
     /**
      * constant for shutdown reason being unknown.
-     * @hide
      */
+    @Hide
     public static final int SHUTDOWN_REASON_UNKNOWN = 0;
 
     /**
      * constant for shutdown reason being normal shutdown.
-     * @hide
      */
+    @Hide
     public static final int SHUTDOWN_REASON_SHUTDOWN = 1;
 
     /**
      * constant for shutdown reason being reboot.
-     * @hide
      */
+    @Hide
     public static final int SHUTDOWN_REASON_REBOOT = 2;
 
     /**
      * constant for shutdown reason being user requested.
-     * @hide
      */
+    @Hide
     public static final int SHUTDOWN_REASON_USER_REQUESTED = 3;
 
     /**
      * constant for shutdown reason being overheating.
-     * @hide
      */
+    @Hide
     public static final int SHUTDOWN_REASON_THERMAL_SHUTDOWN = 4;
 
     /**
      * constant for shutdown reason being low battery.
-     * @hide
      */
+    @Hide
     public static final int SHUTDOWN_REASON_LOW_BATTERY = 5;
 
     /**
      * constant for shutdown reason being critical battery thermal state.
-     * @hide
      */
+    @Hide
     public static final int SHUTDOWN_REASON_BATTERY_THERMAL = 6;
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({ServiceType.LOCATION,
             ServiceType.VIBRATION,
@@ -1146,19 +1120,17 @@ public final class PowerManager {
 
     /**
      * Screen timeout policy type: the screen turns off after a timeout
-     * @hide
      */
+    @Hide
     public static final int SCREEN_TIMEOUT_ACTIVE = 0;
 
     /**
      * Screen timeout policy type: the screen is kept 'on' (no timeout)
-     * @hide
      */
+    @Hide
     public static final int SCREEN_TIMEOUT_KEEP_DISPLAY_ON = 1;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = { "SCREEN_TIMEOUT_" }, value = {
             SCREEN_TIMEOUT_ACTIVE,
             SCREEN_TIMEOUT_KEEP_DISPLAY_ON
@@ -1197,14 +1169,13 @@ public final class PowerManager {
      */
     public static final int LOCATION_MODE_THROTTLE_REQUESTS_WHEN_SCREEN_OFF = 4;
 
-    /** @hide */
+    @Hide
     public static final int MIN_LOCATION_MODE = LOCATION_MODE_NO_CHANGE;
-    /** @hide */
+
+    @Hide
     public static final int MAX_LOCATION_MODE = LOCATION_MODE_THROTTLE_REQUESTS_WHEN_SCREEN_OFF;
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"LOCATION_MODE_"}, value = {
             LOCATION_MODE_NO_CHANGE,
@@ -1237,14 +1208,13 @@ public final class PowerManager {
     @SystemApi
     public static final int SOUND_TRIGGER_MODE_ALL_DISABLED = 2;
 
-    /** @hide */
+    @Hide
     public static final int MIN_SOUND_TRIGGER_MODE = SOUND_TRIGGER_MODE_ALL_ENABLED;
-    /** @hide */
+
+    @Hide
     public static final int MAX_SOUND_TRIGGER_MODE = SOUND_TRIGGER_MODE_ALL_DISABLED;
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"SOUND_TRIGGER_MODE_"}, value = {
             SOUND_TRIGGER_MODE_ALL_ENABLED,
@@ -1253,7 +1223,7 @@ public final class PowerManager {
     })
     public @interface SoundTriggerPowerSaveMode {}
 
-    /** @hide */
+    @Hide
     public static String locationPowerSaveModeToString(@LocationPowerSaveMode int mode) {
         switch (mode) {
             case LOCATION_MODE_NO_CHANGE:
@@ -1336,9 +1306,7 @@ public final class PowerManager {
     private final ArrayMap<ScreenTimeoutPolicyListener, IScreenTimeoutPolicyListener>
             mScreenTimeoutPolicyListeners = new ArrayMap<>();
 
-    /**
-     * @hide
-     */
+    @Hide
     public PowerManager(Context context, IPowerManager service, IThermalService thermalService,
             Handler handler) {
         mContext = context;
@@ -1359,8 +1327,8 @@ public final class PowerManager {
      * Gets the minimum supported screen brightness setting.
      * The screen may be allowed to become dimmer than this value but
      * this is the minimum value that can be set by the user.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public int getMinimumScreenBrightnessSetting() {
         return mContext.getResources().getInteger(
@@ -1371,8 +1339,8 @@ public final class PowerManager {
      * Gets the maximum supported screen brightness setting.
      * The screen may be allowed to become dimmer than this value but
      * this is the maximum value that can be set by the user.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public int getMaximumScreenBrightnessSetting() {
         return mContext.getResources().getInteger(
@@ -1381,8 +1349,8 @@ public final class PowerManager {
 
     /**
      * Gets the default screen brightness setting.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public int getDefaultScreenBrightnessSetting() {
         return mContext.getResources().getInteger(
@@ -1391,8 +1359,8 @@ public final class PowerManager {
 
     /**
      * Gets a float screen brightness setting.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public float getBrightnessConstraint(@BrightnessConstraint int constraint) {
         return getBrightnessConstraint(Display.DEFAULT_DISPLAY, constraint);
@@ -1400,8 +1368,8 @@ public final class PowerManager {
 
     /**
      * Gets a float screen brightness setting for a specific display.
-     * @hide
      */
+    @Hide
     public float getBrightnessConstraint(int displayId, @BrightnessConstraint int constraint) {
         try {
             return mService.getBrightnessConstraint(displayId, constraint);
@@ -1506,15 +1474,14 @@ public final class PowerManager {
      * the requested behavior of the WakeLock.
      * @param tag Your class name (or other tag) for debugging purposes.
      * @param displayId The display id to which this wake lock is tied.
-     *
-     * @hide
      */
+    @Hide
     public WakeLock newWakeLock(int levelAndFlags, String tag, int displayId) {
         validateWakeLockParameters(levelAndFlags, tag);
         return new WakeLock(levelAndFlags, tag, mContext.getOpPackageName(), displayId);
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public static void validateWakeLockParameters(int levelAndFlags, String tag) {
         switch (levelAndFlags & WAKE_LOCK_LEVEL_MASK) {
@@ -1705,9 +1672,8 @@ public final class PowerManager {
      *
      * @see #userActivity
      * @see #wakeUp
-     *
-     * @hide Requires signature permission.
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.DEVICE_POWER)
     public void goToSleep(int displayId, long time, @GoToSleepReason int reason, int flags) {
         try {
@@ -1736,8 +1702,8 @@ public final class PowerManager {
      * @see #wakeUp(long, int, String, int)
      *
      * @deprecated Use {@link #wakeUp(long, int, String)} instead.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @Deprecated
     public void wakeUp(long time, String details) {
@@ -1748,8 +1714,8 @@ public final class PowerManager {
      * Forces the {@link android.view.Display#DEFAULT_DISPLAY default display} to turn on.
      *
      * @see #wakeUp(long, int, String, int)
-     * @hide
      */
+    @Hide
     public void wakeUp(long time, @WakeReason int reason, String details) {
         try {
             mService.wakeUp(time, reason, details, mContext.getOpPackageName());
@@ -1788,8 +1754,8 @@ public final class PowerManager {
      *
      * @see #userActivity
      * @see #goToSleep
-     * @hide
      */
+    @Hide
     public void wakeUp(long time, @WakeReason int reason, String details, int displayId) {
         try {
             mService.wakeUpWithDisplayId(time, reason, details, mContext.getOpPackageName(),
@@ -1817,9 +1783,8 @@ public final class PowerManager {
      *
      * @see #wakeUp
      * @see #goToSleep
-     *
-     * @hide Requires signature permission.
      */
+    @Hide
     public void nap(long time) {
         try {
             mService.nap(time);
@@ -1864,9 +1829,8 @@ public final class PowerManager {
      * {@link SystemClock#uptimeMillis()} time base.  This timestamp is used to correctly
      * order the boost request with other power management functions.  It should be set
      * to the timestamp of the input event that caused the request to boost.
-     *
-     * @hide Requires signature permission.
      */
+    @Hide
     public void boostScreenBrightness(long time) {
         try {
             mService.boostScreenBrightness(time);
@@ -1894,8 +1858,8 @@ public final class PowerManager {
      * @param displayId display id for which to be notified about screen timeout policy changes
      * @param executor executor on which to execute ScreenTimeoutPolicyListener methods
      * @param listener listener that will be fired on screem timeout policy updates
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.DEVICE_POWER)
     public void addScreenTimeoutPolicyListener(int displayId,
             @NonNull @CallbackExecutor Executor executor,
@@ -1929,8 +1893,8 @@ public final class PowerManager {
      * Removes a listener that is used to listen for screen timeout policy changes.
      * @see PowerManager#addScreenTimeoutPolicyListener(int, ScreenTimeoutPolicyListener)
      * @param displayId display id for which to be notified about screen timeout changes
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.DEVICE_POWER)
     public void removeScreenTimeoutPolicyListener(int displayId,
             @NonNull ScreenTimeoutPolicyListener listener) {
@@ -2040,8 +2004,8 @@ public final class PowerManager {
      * and {@code PowerManagerService}.
      *
      * @deprecated TODO(b/292469129): remove this method.
-     * @hide
      */
+    @Hide
     public static boolean isRebootingUserspaceSupportedImpl() {
         return false;
     }
@@ -2161,9 +2125,8 @@ public final class PowerManager {
          *                  {@link android.view.Display#DEFAULT_DISPLAY} for the default display.
          * @param tag A tag for debugging purposes. Follow the naming conventions described in
          *            {@link #newWakeLock(int, String)}.
-         *
-         * @hide
          */
+        @Hide
         public SleepLock(int displayId, @NonNull String tag) {
             mDisplayId = displayId;
             mTag = tag;
@@ -2228,8 +2191,8 @@ public final class PowerManager {
      * <p>
      * Requires the {@link android.Manifest.permission#REBOOT} permission.
      * </p>
-     * @hide
      */
+    @Hide
     @RequiresPermission(permission.REBOOT)
     public void rebootSafeMode() {
         try {
@@ -2446,7 +2409,7 @@ public final class PowerManager {
     @SystemApi
     public static final int POWER_SAVE_MODE_TRIGGER_DYNAMIC = 1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(value = {
         POWER_SAVE_MODE_TRIGGER_PERCENTAGE,
@@ -2549,11 +2512,10 @@ public final class PowerManager {
      * Get data about the battery saver mode for a specific service
      * @param serviceType unique key for the service, one of {@link ServiceType}
      * @return Battery saver state data.
-     *
-     * @hide
      * @see com.android.server.power.batterysaver.BatterySaverPolicy
      * @see PowerSaveState
      */
+    @Hide
     public PowerSaveState getPowerSaveState(@ServiceType int serviceType) {
         try {
             return mService.getPowerSaveState(serviceType);
@@ -2588,9 +2550,8 @@ public final class PowerManager {
      *
      * @see #isPowerSaveMode()
      * @see #ACTION_POWER_SAVE_MODE_CHANGED
-     *
-     * @hide
      */
+    @Hide
     @SoundTriggerPowerSaveMode
     public int getSoundTriggerPowerSaveMode() {
         final PowerSaveState powerSaveState = getPowerSaveState(ServiceType.SOUND);
@@ -2642,8 +2603,8 @@ public final class PowerManager {
     /**
      * @see #isDeviceLightIdleMode()
      * @deprecated
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.S,
             publicAlternatives = "Use {@link #isDeviceLightIdleMode()} instead.")
@@ -2886,9 +2847,8 @@ public final class PowerManager {
      * @param confirm If true, shows a shutdown confirmation dialog.
      * @param reason code to pass to android_reboot() (e.g. "userrequested"), or null.
      * @param wait If true, this call waits for the shutdown to complete and does not return.
-     *
-     * @hide
      */
+    @Hide
     public void shutdown(boolean confirm, String reason, boolean wait) {
         try {
             mService.shutdown(confirm, reason, wait);
@@ -2937,8 +2897,8 @@ public final class PowerManager {
 
     /**
      * Invalid thermal status.
-     * @hide
      */
+    @Hide
     public static final int THERMAL_STATUS_INVALID = -1;
 
     /**
@@ -2977,7 +2937,7 @@ public final class PowerManager {
      */
     public static final int THERMAL_STATUS_SHUTDOWN = Temperature.THROTTLING_SHUTDOWN;
 
-    /** @hide */
+    @Hide
     @Target(ElementType.TYPE_USE)
     @IntDef(prefix = { "THERMAL_STATUS_" }, value = {
             THERMAL_STATUS_INVALID,
@@ -3355,8 +3315,8 @@ public final class PowerManager {
     /**
      * If true, the doze component is not started until after the screen has been
      * turned off and the screen off animation has been performed.
-     * @hide
      */
+    @Hide
     public void setDozeAfterScreenOff(boolean dozeAfterScreenOf) {
         try {
             mService.setDozeAfterScreenOff(dozeAfterScreenOf);
@@ -3407,8 +3367,8 @@ public final class PowerManager {
      * @param token A persistable identifier for the ambient display suppression that is unique
      *              within the calling application.
      * @param suppressionFlags Flags that describe how the ambient display should be suppressed.
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_LOW_LIGHT_DREAM_BEHAVIOR)
     @RequiresPermission(android.Manifest.permission.WRITE_DREAM_STATE)
     public void suppressAmbientDisplay(@NonNull String token,
@@ -3461,8 +3421,8 @@ public final class PowerManager {
      *
      * @param token The identifier of the ambient display suppression.
      * @param appUid The uid of the app that suppressed ambient display.
-     * @hide
      */
+    @Hide
     @RequiresPermission(allOf = {
             android.Manifest.permission.READ_DREAM_STATE,
             android.Manifest.permission.READ_DREAM_SUPPRESSION })
@@ -3479,8 +3439,8 @@ public final class PowerManager {
      * {@link android.Manifest.permission#DEVICE_POWER} permission to request this information.
      * @return Reason for shutdown as an int, {@link #SHUTDOWN_REASON_UNKNOWN} if the file could
      * not be accessed.
-     * @hide
      */
+    @Hide
     @ShutdownReason
     public int getLastShutdownReason() {
         try {
@@ -3495,9 +3455,8 @@ public final class PowerManager {
      * the second argument of {@link #goToSleep(long, int, int) goToSleep}).
      *
      * @return One of the {@code GO_TO_SLEEP_REASON_*} constants.
-     *
-     * @hide
      */
+    @Hide
     @GoToSleepReason
     public int getLastSleepReason() {
         try {
@@ -3552,8 +3511,8 @@ public final class PowerManager {
 
     /**
      * Intent that is broadcast when the state of {@link #isPowerSaveMode()} changes.
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstant.SdkConstantType.BROADCAST_INTENT_ACTION)
     public static final String ACTION_POWER_SAVE_MODE_CHANGED_INTERNAL
             = "android.os.action.POWER_SAVE_MODE_CHANGED_INTERNAL";
@@ -3579,8 +3538,8 @@ public final class PowerManager {
     /**
      * @see #ACTION_DEVICE_LIGHT_IDLE_MODE_CHANGED
      * @deprecated
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553,
             publicAlternatives = "Use {@link #ACTION_DEVICE_LIGHT_IDLE_MODE_CHANGED} instead")
@@ -3589,9 +3548,10 @@ public final class PowerManager {
             ACTION_DEVICE_LIGHT_IDLE_MODE_CHANGED;
 
     /**
-     * @hide Intent that is broadcast when the set of power save allowlist apps has changed.
+     * Intent that is broadcast when the set of power save allowlist apps has changed.
      * This broadcast is only sent to registered receivers.
      */
+    @Hide
     @SdkConstant(SdkConstant.SdkConstantType.BROADCAST_INTENT_ACTION)
     public static final String ACTION_POWER_SAVE_WHITELIST_CHANGED
             = "android.os.action.POWER_SAVE_WHITELIST_CHANGED";
@@ -3645,9 +3605,7 @@ public final class PowerManager {
     public static final String FEATURE_WAKE_ON_LAN_IN_LOW_POWER_STANDBY =
             "com.android.lowpowerstandby.WAKE_ON_LAN";
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = { "LOW_POWER_STANDBY_ALLOWED_REASON_" }, flag = true, value = {
             LOW_POWER_STANDBY_ALLOWED_REASON_VOICE_INTERACTION,
             LOW_POWER_STANDBY_ALLOWED_REASON_TEMP_POWER_SAVE_ALLOWLIST,
@@ -3680,7 +3638,7 @@ public final class PowerManager {
      */
     public static final int LOW_POWER_STANDBY_ALLOWED_REASON_ONGOING_CALL = 1 << 2;
 
-    /** @hide */
+    @Hide
     public static String lowPowerStandbyAllowedReasonsToString(
             @LowPowerStandbyAllowedReason int allowedReasons) {
         ArrayList<String> allowedStrings = new ArrayList<>();
@@ -3801,7 +3759,7 @@ public final class PowerManager {
                     mAllowedFeatures);
         }
 
-        /** @hide */
+        @Hide
         public static IPowerManager.LowPowerStandbyPolicy toParcelable(
                 LowPowerStandbyPolicy policy) {
             if (policy == null) {
@@ -3817,7 +3775,7 @@ public final class PowerManager {
             return parcelablePolicy;
         }
 
-        /** @hide */
+        @Hide
         public static LowPowerStandbyPolicy fromParcelable(
                 IPowerManager.LowPowerStandbyPolicy parcelablePolicy) {
             if (parcelablePolicy == null) {
@@ -3837,7 +3795,8 @@ public final class PowerManager {
      */
     @SystemApi
     public static final class LowPowerStandbyPortDescription {
-        /** @hide */
+
+        @Hide
         @IntDef(prefix = { "PROTOCOL_" }, value = {
                 PROTOCOL_TCP,
                 PROTOCOL_UDP,
@@ -3855,7 +3814,7 @@ public final class PowerManager {
          */
         public static final int PROTOCOL_UDP = 17;
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = { "MATCH_PORT_" }, value = {
                 MATCH_PORT_LOCAL,
                 MATCH_PORT_REMOTE,
@@ -4017,7 +3976,7 @@ public final class PowerManager {
             return Objects.hash(mProtocol, mPortMatcher, mPortNumber, mLocalAddress);
         }
 
-        /** @hide */
+        @Hide
         public static IPowerManager.LowPowerStandbyPortDescription toParcelable(
                 LowPowerStandbyPortDescription portDescription) {
             if (portDescription == null) {
@@ -4035,7 +3994,7 @@ public final class PowerManager {
             return parcelablePortDescription;
         }
 
-        /** @hide */
+        @Hide
         public static List<IPowerManager.LowPowerStandbyPortDescription> toParcelable(
                 List<LowPowerStandbyPortDescription> portDescriptions) {
             if (portDescriptions == null) {
@@ -4049,7 +4008,7 @@ public final class PowerManager {
             return result;
         }
 
-        /** @hide */
+        @Hide
         public static LowPowerStandbyPortDescription fromParcelable(
                 IPowerManager.LowPowerStandbyPortDescription parcelablePortDescription) {
             if (parcelablePortDescription == null) {
@@ -4071,7 +4030,7 @@ public final class PowerManager {
                     localAddress);
         }
 
-        /** @hide */
+        @Hide
         public static List<LowPowerStandbyPortDescription> fromParcelable(
                 List<IPowerManager.LowPowerStandbyPortDescription> portDescriptions) {
             if (portDescriptions == null) {
@@ -4168,8 +4127,8 @@ public final class PowerManager {
     /**
      * Listener for screen timeout policy changes
      * @see PowerManager#addScreenTimeoutPolicyListener(int, ScreenTimeoutPolicyListener)
-     * @hide
      */
+    @Hide
     public interface ScreenTimeoutPolicyListener {
         /**
          * Invoked on changes in screen timeout policy.
@@ -4425,29 +4384,29 @@ public final class PowerManager {
             }
         }
 
-        /** @hide */
+        @Hide
         public void setTag(String tag) {
             mTag = tag;
             mTagHash = mTag.hashCode();
         }
 
-        /** @hide */
+        @Hide
         public String getTag() {
             return mTag;
         }
 
-        /** @hide */
+        @Hide
         public void setHistoryTag(String tag) {
             mHistoryTag = tag;
         }
 
-        /** @hide */
+        @Hide
         public void setUnimportantForLogging(boolean state) {
             if (state) mFlags |= UNIMPORTANT_FOR_LOGGING;
             else mFlags &= ~UNIMPORTANT_FOR_LOGGING;
         }
 
-        /** @hide */
+        @Hide
         public void updateUids(int[] uids) {
             synchronized (mToken) {
                 try {
@@ -4467,7 +4426,7 @@ public final class PowerManager {
             }
         }
 
-        /** @hide */
+        @Hide
         public void dumpDebug(ProtoOutputStream proto, long fieldId) {
             synchronized (mToken) {
                 final long token = proto.start(fieldId);
@@ -4497,9 +4456,8 @@ public final class PowerManager {
          *
          * <p>Note: you must make sure that the Runnable eventually gets executed, otherwise you'll
          *    leak the wakelock!
-         *
-         * @hide
          */
+        @Hide
         @SuppressLint("WakelockTimeout")
         public Runnable wrap(Runnable r) {
             acquire();
@@ -4552,16 +4510,12 @@ public final class PowerManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void invalidatePowerSaveModeCaches() {
         PropertyInvalidatedCache.invalidateCache(MODULE_SYSTEM, CACHE_KEY_IS_POWER_SAVE_MODE_API);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void invalidateIsInteractiveCaches() {
         PropertyInvalidatedCache.invalidateCache(MODULE_SYSTEM, CACHE_KEY_IS_INTERACTIVE_API);
     }

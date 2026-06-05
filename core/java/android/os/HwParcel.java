@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -36,7 +37,7 @@ import java.util.NoSuchElementException;
 public class HwParcel {
     private static final String TAG = "HwParcel";
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "STATUS_" }, value = {
         STATUS_SUCCESS,
     })

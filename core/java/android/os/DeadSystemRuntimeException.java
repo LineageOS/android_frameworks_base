@@ -15,6 +15,8 @@
  */
 
 package android.os;
+import android.annotation.Hide;
+
 
 /**
  * Exception thrown when a call into system_server resulted in a
@@ -24,9 +26,8 @@ package android.os;
  * there's no point in catching this.
  *
  * See {@link android.os.DeadObjectException}.
- *
- * @hide
  */
+@Hide
 public class DeadSystemRuntimeException extends RuntimeException {
     public DeadSystemRuntimeException() {
         super(new DeadSystemException());

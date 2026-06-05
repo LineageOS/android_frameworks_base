@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 /**
@@ -136,9 +137,8 @@ public final class CancellationSignal {
      * has been removed.
      *
      * @param remote The remote transport, or null to remove.
-     *
-     * @hide
      */
+    @Hide
     public void setRemote(ICancellationSignal remote) {
         synchronized (this) {
             waitForCancelFinishedLocked();
@@ -172,9 +172,8 @@ public final class CancellationSignal {
      * a Binder function and subsequently used to dispatch a cancellation signal.
      *
      * @return The new cancellation signal transport.
-     *
-     * @hide
      */
+    @Hide
     public static ICancellationSignal createTransport() {
         return new Transport();
     }
@@ -184,9 +183,8 @@ public final class CancellationSignal {
      *
      * @param transport The locally created transport, or null if none.
      * @return The associated cancellation signal, or null if none.
-     *
-     * @hide
      */
+    @Hide
     public static CancellationSignal fromTransport(ICancellationSignal transport) {
         if (transport instanceof Transport) {
             return ((Transport)transport).mCancellationSignal;

@@ -16,14 +16,14 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 /**
  * Native implementation of the service manager.  Most clients will only
  * care about asInterface().
- *
- * @hide
  */
+@Hide
 public final class ServiceManagerNative {
     private ServiceManagerNative() {}
 

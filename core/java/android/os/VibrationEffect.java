@@ -19,6 +19,7 @@ package android.os;
 import android.annotation.DurationMillisLong;
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -82,8 +83,8 @@ public abstract class VibrationEffect implements Parcelable {
 
     /**
      * The maximum amplitude value
-     * @hide
      */
+    @Hide
     public static final int MAX_AMPLITUDE = 255;
 
     /**
@@ -170,7 +171,7 @@ public abstract class VibrationEffect implements Parcelable {
     @FlaggedApi(Flags.FLAG_BEATING_EFFECT_API)
     public static final float RESONANT_FREQUENCY_SHARPNESS = 0.7f;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "EFFECT_" }, value = {
             EFFECT_TICK,
             EFFECT_CLICK,
@@ -180,7 +181,10 @@ public abstract class VibrationEffect implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface EffectType {}
 
-    /** @hide to prevent subclassing from outside of the framework */
+    /**
+     * to prevent subclassing from outside of the framework
+     */
+    @Hide
     public VibrationEffect() { }
 
     /**
@@ -464,7 +468,7 @@ public abstract class VibrationEffect implements Parcelable {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     public abstract void validate();
 
 
@@ -473,8 +477,8 @@ public abstract class VibrationEffect implements Parcelable {
      * the result. Will always return null for repeating effects.
      *
      * @return The desired effect, or {@code null} if truncation is not applicable.
-     * @hide
      */
+    @Hide
     @Nullable
     public abstract VibrationEffect cropToLengthOrNull(int length);
 
@@ -494,9 +498,8 @@ public abstract class VibrationEffect implements Parcelable {
      * <p>For effects with hardware-dependent constants (e.g. primitive compositions), this returns
      * the estimated duration based on the given {@link VibratorInfo}. For all other effects this
      * will return the same as {@link #getDuration()}.
-     *
-     * @hide
      */
+    @Hide
     public long getDuration(@Nullable VibratorInfo vibratorInfo) {
         return getDuration();
     }
@@ -519,9 +522,8 @@ public abstract class VibrationEffect implements Parcelable {
      *
      * <p>See {@link VibratorInfo#areVibrationFeaturesSupported(VibrationEffect)} for more
      * information about what counts as supported by a vibrator, and what counts as not.
-     *
-     * @hide
      */
+    @Hide
     public abstract boolean areVibrationFeaturesSupported(@NonNull VibratorInfo vibratorInfo);
 
     /**
@@ -562,9 +564,8 @@ public abstract class VibrationEffect implements Parcelable {
      *
      * <p>Timeline-anchored effects are those where at least the first segment has an absolute
      * start time defined.
-     *
-     * @hide
      */
+    @Hide
     public boolean isTimelineAnchored() {
         return false;
     }
@@ -576,9 +577,8 @@ public abstract class VibrationEffect implements Parcelable {
      * for each vibration, with the correct usage. When a vibration is played with usage UNKNOWN,
      * then this method will be used to classify the most common use case and make sure they are
      * covered by the user settings for "Touch feedback".
-     *
-     * @hide
      */
+    @Hide
     public boolean isHapticFeedbackCandidate() {
         return false;
     }
@@ -590,9 +590,8 @@ public abstract class VibrationEffect implements Parcelable {
      *                         MAX_AMPLITUDE
      * @return this if amplitude value is already set, or a copy of this effect with given default
      *         amplitude otherwise
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public abstract VibrationEffect resolve(int defaultAmplitude);
 
@@ -602,8 +601,8 @@ public abstract class VibrationEffect implements Parcelable {
      * @param effectStrength new effect strength to be applied, one of
      *                       VibrationEffect.EFFECT_STRENGTH_*.
      * @return this if there is no change, or a copy of this effect with new strength otherwise
-     * @hide
      */
+    @Hide
     @NonNull
     public abstract VibrationEffect applyEffectStrength(int effectStrength);
 
@@ -614,9 +613,8 @@ public abstract class VibrationEffect implements Parcelable {
      *                    scale down the intensity, values larger than 1 will scale up
      * @return this if there is no scaling to be done, or a copy of this effect with scaled
      *         vibration intensity otherwise
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public abstract VibrationEffect scale(float scaleFactor);
 
@@ -627,8 +625,8 @@ public abstract class VibrationEffect implements Parcelable {
      *                    scale down the intensity, values larger than 1 will scale up
      * @return this if there is no scaling to be done, or a copy of this effect with scaled
      *         vibration intensity otherwise
-     * @hide
      */
+    @Hide
     @NonNull
     public abstract VibrationEffect applyAdaptiveScale(float scaleFactor);
 
@@ -650,8 +648,8 @@ public abstract class VibrationEffect implements Parcelable {
      *                    repeating itself. No delay is added if <= 0.
      * @return this if the effect already satisfies the repeating requirement, or a copy of this
      *         adjusted to repeat or not repeat as appropriate.
-     * @hide
      */
+    @Hide
     @NonNull
     public abstract VibrationEffect applyRepeatingIndefinitely(
             boolean wantRepeating, int loopDelayMs);
@@ -666,9 +664,8 @@ public abstract class VibrationEffect implements Parcelable {
      * @param scaleFactor scale factor to be applied to the intensity. Values within [0,1) will
      *                    scale down the intensity, values larger than 1 will scale up
      * @return the scaled intensity which will be values within [0, 1].
-     *
-     * @hide
      */
+    @Hide
     public static float scale(float intensity, float scaleFactor) {
         if (scaleFactor < 0 || Float.compare(scaleFactor, 1f) == 0) {
             return intensity;
@@ -682,12 +679,11 @@ public abstract class VibrationEffect implements Parcelable {
 
     /**
      * Returns a compact version of the {@link #toString()} result for debugging purposes.
-     *
-     * @hide
      */
+    @Hide
     public abstract String toDebugString();
 
-    /** @hide */
+    @Hide
     public static String effectIdToString(int effectId) {
         return switch (effectId) {
             case EFFECT_CLICK -> "CLICK";
@@ -701,7 +697,7 @@ public abstract class VibrationEffect implements Parcelable {
         };
     }
 
-    /** @hide */
+    @Hide
     public static String effectStrengthToString(int effectStrength) {
         return switch (effectStrength) {
             case EFFECT_STRENGTH_LIGHT -> "LIGHT";
@@ -717,9 +713,8 @@ public abstract class VibrationEffect implements Parcelable {
      * <p>These estimates are based on the recommended primitive duration targets from <a
      * href="https://source.android.com/docs/core/interaction/haptics/haptics-constants-primitives">
      * Android Haptics Constants</a>.
-     *
-     * @hide
      */
+    @Hide
     public static long getEstimatedPrimitiveDuration(int primitiveId) {
         return switch (primitiveId) {
             case Composition.PRIMITIVE_NOOP -> 0;
@@ -737,9 +732,8 @@ public abstract class VibrationEffect implements Parcelable {
 
     /**
      * Returns an estimated duration for a given predefined effect.
-     *
-     * @hide
      */
+    @Hide
     public static long getEstimatedPredefinedDuration(int effectId) {
         // TODO: Revisit the duration estimation for predefined effects here.
         return switch (effectId) {
@@ -788,8 +782,8 @@ public abstract class VibrationEffect implements Parcelable {
      * capabilities of a specific device vibrator.
      *
      * @param <ParamT> The type of parameter to be used on the effect by this transformation
-     * @hide
      */
+    @Hide
     public interface Transformation<ParamT> {
 
         /** Transforms given effect by applying the given parameter. */
@@ -833,7 +827,7 @@ public abstract class VibrationEffect implements Parcelable {
         // 0 indicates uninitialized, as valid durations are positive or -1.
         private volatile long mCachedDuration = 0;
 
-        /** @hide */
+        @Hide
         Composed(@NonNull Parcel in) {
             this(Objects.requireNonNull(in.readArrayList(
                             VibrationEffectSegment.class.getClassLoader(),
@@ -842,7 +836,7 @@ public abstract class VibrationEffect implements Parcelable {
                     in.readLong());
         }
 
-        /** @hide */
+        @Hide
         Composed(@NonNull VibrationEffectSegment segment) {
             // A composed effect initialized with a single segment is not repeating.
             // When an effect is not repeating (repeatIndex = -1), the repeating duration is
@@ -850,14 +844,14 @@ public abstract class VibrationEffect implements Parcelable {
             this(Arrays.asList(segment), /* repeatIndex= */ -1, /* repeatingDurationMillis= */ 0);
         }
 
-        /** @hide */
+        @Hide
         public Composed(@NonNull List<? extends VibrationEffectSegment> segments, int repeatIndex) {
             // When repeating duration is not provided, the effect was created using the legacy API
             // and the repeating duration is unknown/ignored. Therefore, a value of 0 is safe here.
             this(segments, repeatIndex, /* repeatingDurationMillis= */ 0);
         }
 
-        /** @hide */
+        @Hide
         public Composed(@NonNull List<? extends VibrationEffectSegment> segments, int repeatIndex,
                 long repeatingDurationMillis) {
             super();
@@ -900,7 +894,7 @@ public abstract class VibrationEffect implements Parcelable {
             return mRepeatingDurationMillis;
         }
 
-        /** @hide */
+        @Hide
         @Override
         public boolean isTimelineAnchored() {
             return !mSegments.isEmpty() && mSegments.get(0).getStartTimeMillis() >= 0;
@@ -1024,7 +1018,7 @@ public abstract class VibrationEffect implements Parcelable {
             return new Event(new Composed(segmentsForEvent, -1), eventStartTime);
         }
 
-        /** @hide */
+        @Hide
         @Override
         @Nullable
         public long[] computeCreateWaveformOffOnTimingsOrNull() {
@@ -1069,7 +1063,7 @@ public abstract class VibrationEffect implements Parcelable {
             return Arrays.copyOf(patternBuffer, patternIndex + 1);
         }
 
-        /** @hide */
+        @Hide
         @Override
         public void validate() {
             int segmentCount = mSegments.size();
@@ -1091,7 +1085,7 @@ public abstract class VibrationEffect implements Parcelable {
             }
         }
 
-        /** @hide */
+        @Hide
         @Override
         @Nullable
         public VibrationEffect cropToLengthOrNull(int length) {
@@ -1120,7 +1114,7 @@ public abstract class VibrationEffect implements Parcelable {
             return getDuration(DEFAULT_DURATION_FN);
         }
 
-        /** @hide */
+        @Hide
         @Override
         public long getDuration(@Nullable VibratorInfo vibratorInfo) {
             return getDuration(segment -> segment.getDuration(vibratorInfo));
@@ -1133,8 +1127,8 @@ public abstract class VibrationEffect implements Parcelable {
          * effects.
          *
          * @return The estimated duration in milliseconds.
-         * @hide
          */
+        @Hide
         public long getEstimatedDuration() {
             if (isTimelineAnchored() && Flags.compositionApi()) {
                 return getTimelineAnchoredDuration(
@@ -1260,7 +1254,7 @@ public abstract class VibrationEffect implements Parcelable {
             return previousSegmentEndTime;
         }
 
-        /** @hide */
+        @Hide
         @Override
         public boolean areVibrationFeaturesSupported(@NonNull VibratorInfo vibratorInfo) {
             for (VibrationEffectSegment segment : mSegments) {
@@ -1271,7 +1265,7 @@ public abstract class VibrationEffect implements Parcelable {
             return true;
         }
 
-        /** @hide */
+        @Hide
         @Override
         public boolean isHapticFeedbackCandidate() {
             long totalDuration = getDuration();
@@ -1301,35 +1295,35 @@ public abstract class VibrationEffect implements Parcelable {
             return totalDuration <= MAX_HAPTIC_FEEDBACK_DURATION;
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         @Override
         public Composed resolve(int defaultAmplitude) {
             return applyToSegments(VibrationEffectSegment::resolve, defaultAmplitude);
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         @Override
         public VibrationEffect applyEffectStrength(int effectStrength) {
             return applyToSegments(VibrationEffectSegment::applyEffectStrength, effectStrength);
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         @Override
         public Composed scale(float scaleFactor) {
             return applyToSegments(VibrationEffectSegment::scale, scaleFactor);
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         @Override
         public Composed applyAdaptiveScale(float scaleFactor) {
             return applyToSegments(VibrationEffectSegment::applyAdaptiveScale, scaleFactor);
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         @Override
         public Composed applyRepeatingIndefinitely(boolean wantRepeating, int loopDelayMs) {
@@ -1389,7 +1383,7 @@ public abstract class VibrationEffect implements Parcelable {
                     + "}";
         }
 
-        /** @hide */
+        @Hide
         @Override
         public String toDebugString() {
             if (mSegments.size() == 1 && mRepeatIndex < 0) {
@@ -1830,9 +1824,11 @@ public abstract class VibrationEffect implements Parcelable {
      */
     @TestApi
     public static final class VendorEffect extends VibrationEffect {
-        /** @hide */
+
+        @Hide
         public static final int DEFAULT_STRENGTH = VibrationEffect.EFFECT_STRENGTH_MEDIUM;
-        /** @hide */
+
+        @Hide
         public static final float DEFAULT_SCALE = 1.0f;
 
         private final PersistableBundle mVendorData;
@@ -1840,14 +1836,14 @@ public abstract class VibrationEffect implements Parcelable {
         private final float mScale;
         private final float mAdaptiveScale;
 
-        /** @hide */
+        @Hide
         VendorEffect(@NonNull Parcel in) {
             this(Objects.requireNonNull(
                     in.readPersistableBundle(VibrationEffect.class.getClassLoader())),
                     in.readInt(), in.readFloat(), in.readFloat());
         }
 
-        /** @hide */
+        @Hide
         public VendorEffect(@NonNull PersistableBundle vendorData, int effectStrength,
                 float scale, float adaptiveScale) {
             mVendorData = vendorData;
@@ -1881,21 +1877,21 @@ public abstract class VibrationEffect implements Parcelable {
                     "VendorEffect do not support being represented as a sequence of events.");
         }
 
-        /** @hide */
+        @Hide
         @Override
         @Nullable
         public long[] computeCreateWaveformOffOnTimingsOrNull() {
             return null;
         }
 
-        /** @hide */
+        @Hide
         @Override
         public void validate() {
             Preconditions.checkArgument(!mVendorData.isEmpty(),
                     "Vendor effect bundle must be non-empty");
         }
 
-        /** @hide */
+        @Hide
         @Override
         @Nullable
         public VibrationEffect cropToLengthOrNull(int length) {
@@ -1907,26 +1903,26 @@ public abstract class VibrationEffect implements Parcelable {
             return -1; // UNKNOWN
         }
 
-        /** @hide */
+        @Hide
         @Override
         public boolean areVibrationFeaturesSupported(@NonNull VibratorInfo vibratorInfo) {
             return vibratorInfo.hasCapability(IVibrator.CAP_PERFORM_VENDOR_EFFECTS);
         }
 
-        /** @hide */
+        @Hide
         @Override
         public boolean isHapticFeedbackCandidate() {
             return false;
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         @Override
         public VendorEffect resolve(int defaultAmplitude) {
             return this;
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         @Override
         public VibrationEffect applyEffectStrength(int effectStrength) {
@@ -1939,7 +1935,7 @@ public abstract class VibrationEffect implements Parcelable {
             return updated;
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         @Override
         public VendorEffect scale(float scaleFactor) {
@@ -1952,7 +1948,7 @@ public abstract class VibrationEffect implements Parcelable {
             return updated;
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         @Override
         public VibrationEffect applyAdaptiveScale(float scaleFactor) {
@@ -1965,7 +1961,7 @@ public abstract class VibrationEffect implements Parcelable {
             return updated;
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         @Override
         public VendorEffect applyRepeatingIndefinitely(boolean wantRepeating, int loopDelayMs) {
@@ -1999,7 +1995,7 @@ public abstract class VibrationEffect implements Parcelable {
                     mVendorData, effectStrengthToString(mEffectStrength), mScale, mAdaptiveScale);
         }
 
-        /** @hide */
+        @Hide
         @Override
         public String toDebugString() {
             return String.format(Locale.ROOT,
@@ -2188,7 +2184,8 @@ public abstract class VibrationEffect implements Parcelable {
      * @see VibrationEffect#startComposition()
      */
     public static final class Composition {
-        /** @hide */
+
+        @Hide
         @IntDef(prefix = { "PRIMITIVE_" }, value = {
                 PRIMITIVE_CLICK,
                 PRIMITIVE_THUD,
@@ -2203,7 +2200,7 @@ public abstract class VibrationEffect implements Parcelable {
         public @interface PrimitiveType {
         }
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = { "DELAY_TYPE_" }, value = {
                 DELAY_TYPE_PAUSE,
                 DELAY_TYPE_RELATIVE_START_OFFSET,
@@ -2214,9 +2211,8 @@ public abstract class VibrationEffect implements Parcelable {
 
         /**
          * No haptic effect. Used to generate extended delays between primitives.
-         *
-         * @hide
          */
+        @Hide
         // Internally this maps to the HAL constant CompositePrimitive::NOOP
         public static final int PRIMITIVE_NOOP = 0;
         /**
@@ -2326,9 +2322,8 @@ public abstract class VibrationEffect implements Parcelable {
          *
          * @param effect The effect to add to the end of this composition.
          * @return This {@link Composition} object to enable adding multiple elements in one chain.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Composition addEffect(@NonNull VibrationEffect effect) {
             return addSegments(effect);
@@ -2448,8 +2443,8 @@ public abstract class VibrationEffect implements Parcelable {
          * Convert the primitive ID to a human readable string for debugging.
          * @param id The ID to convert
          * @return The ID in a human readable format.
-         * @hide
          */
+        @Hide
         public static String primitiveToString(@PrimitiveType int id) {
             return switch (id) {
                 case PRIMITIVE_NOOP -> "NOOP";
@@ -2469,8 +2464,8 @@ public abstract class VibrationEffect implements Parcelable {
          * Convert the delay type to a human readable string for debugging.
          * @param type The delay type to convert
          * @return The delay type in a human readable format.
-         * @hide
          */
+        @Hide
         public static String delayTypeToString(@DelayType int type) {
             return switch (type) {
                 case DELAY_TYPE_PAUSE -> "PAUSE";
@@ -2878,7 +2873,8 @@ public abstract class VibrationEffect implements Parcelable {
     public static final class Preset {
         // LINT.IfChange
         // Internally mapped to Composition.PRIMITIVE_*
-        /** @hide */
+
+        @Hide
         @IntDef(prefix = { "PRESET_" }, value = {
                 PRESET_NOOP,
                 PRESET_CLICK,
@@ -2915,51 +2911,45 @@ public abstract class VibrationEffect implements Parcelable {
 
         /**
          * No-op effect, mapped to {@link Composition#PRIMITIVE_NOOP} for unified use.
-         *
-         * @hide
          */
+        @Hide
         // Internally this maps to the HAL constant CompositePrimitive::NOOP
         public static final int PRESET_NOOP = Composition.PRIMITIVE_NOOP;
 
         /**
          * A thud sensation, mapped to {@link Composition#PRIMITIVE_THUD} for unified use.
-         *
-         * @hide
          */
+        @Hide
         // Internally this maps to the HAL constant CompositePrimitive::THUD
         public static final int PRESET_THUD = Composition.PRIMITIVE_THUD;
 
         /**
          * A spin sensation, mapped to {@link Composition#PRIMITIVE_SPIN} for unified use.
-         *
-         * @hide
          */
+        @Hide
         // Internally this maps to the HAL constant CompositePrimitive::SPIN
         public static final int PRESET_SPIN = Composition.PRIMITIVE_SPIN;
 
         /**
          * A quick rise sensation, mapped to {@link Composition#PRIMITIVE_QUICK_RISE} for unified
          * use.
-         *
-         * @hide
          */
+        @Hide
         // Internally this maps to the HAL constant CompositePrimitive::QUICK_RISE
         public static final int PRESET_QUICK_RISE = Composition.PRIMITIVE_QUICK_RISE;
 
         /**
          * A slow rise sensation, mapped to {@link Composition#PRIMITIVE_SLOW_RISE} for unified use.
-         *
-         * @hide
          */
+        @Hide
         // Internally this maps to the HAL constant CompositePrimitive::SLOW_RISE
         public static final int PRESET_SLOW_RISE = Composition.PRIMITIVE_SLOW_RISE;
 
         /**
          * A quick fall sensation, mapped to {@link Composition#PRIMITIVE_QUICK_FALL} for unified
          * use.
-         *
-         * @hide
          */
+        @Hide
         // Internally this maps to the HAL constant CompositePrimitive::QUICK_FALL
         public static final int PRESET_QUICK_FALL = Composition.PRIMITIVE_QUICK_FALL;
 
@@ -3010,9 +3000,8 @@ public abstract class VibrationEffect implements Parcelable {
 
         /**
          * Returns true if the preset ID is a primitive that is supported by the vibrator.
-         *
-         * @hide
          */
+        @Hide
         public static boolean isPrimitive(@PresetType int id) {
             return switch (id) {
                 case PRESET_NOOP,
@@ -3032,8 +3021,8 @@ public abstract class VibrationEffect implements Parcelable {
          * Convert the preset ID to a human readable string for debugging.
          * @param id The ID to convert
          * @return The ID in a human readable format.
-         * @hide
          */
+        @Hide
         public static String presetToString(@PresetType int id) {
             return switch (id) {
                 case PRESET_NOOP -> "NOOP";
@@ -3141,18 +3130,18 @@ public abstract class VibrationEffect implements Parcelable {
                 private final float mIntensity;
                 private final long mDurationMillis;
 
-                /** @hide */
+                @Hide
                 ControlPoint(float intensity, long durationMillis) {
                     mIntensity = intensity;
                     mDurationMillis = durationMillis;
                 }
 
-                /** @hide */
+                @Hide
                 public float getIntensity() {
                     return mIntensity;
                 }
 
-                /** @hide */
+                @Hide
                 public long getDurationMillis() {
                     return mDurationMillis;
                 }

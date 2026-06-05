@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -50,7 +51,8 @@ import java.util.List;
  * keep a reference to the FileObserver instance from some other live object.</p>
  */
 public abstract class FileObserver {
-    /** @hide */
+
+    @Hide
     @IntDef(flag = true, value = {
             ACCESS,
             MODIFY,

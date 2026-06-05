@@ -26,6 +26,7 @@ import android.accounts.AccountManager;
 import android.annotation.ColorInt;
 import android.annotation.DrawableRes;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -124,19 +125,22 @@ public class UserManager {
     /** Generated class containing IpcDataCaches. */
     private final Object mIpcDataCache = new UserManagerCache();
 
-    /** Maximum length of username.
-     * @hide
+    /**
+     * Maximum length of username.
      */
+    @Hide
     public static final int MAX_USER_NAME_LENGTH = 100;
 
-    /** Maximum length of user property String value.
-     * @hide
+    /**
+     * Maximum length of user property String value.
      */
+    @Hide
     public static final int MAX_ACCOUNT_STRING_LENGTH = 500;
 
-    /** Maximum length of account options String values.
-     * @hide
+    /**
+     * Maximum length of account options String values.
      */
+    @Hide
     public static final int MAX_ACCOUNT_OPTIONS_LENGTH = 1000;
 
     /**
@@ -162,21 +166,21 @@ public class UserManager {
 
     /**
      * User type representing a user for demo purposes only, which can be removed at any time.
-     * @hide
      */
+    @Hide
     public static final String USER_TYPE_FULL_DEMO = "android.os.usertype.full.DEMO";
 
     /**
      * User type representing a kiosk user, which is a full user.
-     * @hide
      */
+    @Hide
     public static final String USER_TYPE_FULL_KIOSK = "android.os.usertype.full.KIOSK";
 
     /**
      * User type representing a "restricted profile" user, which is a full user that is subject to
      * certain restrictions from a parent user. Note, however, that it is NOT technically a profile.
-     * @hide
      */
+    @Hide
     public static final String USER_TYPE_FULL_RESTRICTED = "android.os.usertype.full.RESTRICTED";
 
     /**
@@ -208,14 +212,14 @@ public class UserManager {
 
     /**
      * User type representing a generic profile for testing purposes. Only on debuggable builds.
-     * @hide
      */
+    @Hide
     public static final String USER_TYPE_PROFILE_TEST = "android.os.usertype.profile.TEST";
 
     /**
      * User type representing a communal profile, which is shared by all users of the device.
-     * @hide
      */
+    @Hide
     public static final String USER_TYPE_PROFILE_COMMUNAL = "android.os.usertype.profile.COMMUNAL";
 
     /**
@@ -256,14 +260,14 @@ public class UserManager {
      * {@link #QUIET_MODE_DISABLE_ONLY_IF_CREDENTIAL_NOT_REQUIRED} or an exception will be thrown.
      * This flag is currently only allowed for {@link #isManagedProfile() managed profiles};
      * usage on other profiles may result in an Exception.
-     * @hide
      */
+    @Hide
     public static final int QUIET_MODE_DISABLE_DONT_ASK_CREDENTIAL = 0x2;
 
     /**
      * List of flags available for the {@link #requestQuietModeEnabled} method.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "QUIET_MODE_" }, value = {
             QUIET_MODE_DISABLE_ONLY_IF_CREDENTIAL_NOT_REQUIRED,
@@ -734,8 +738,8 @@ public class UserManager {
      * @see DevicePolicyManager#addUserRestriction(ComponentName, String)
      * @see DevicePolicyManager#clearUserRestriction(ComponentName, String)
      * @see #getUserRestrictions()
-     * @hide
      */
+    @Hide
     public static final String DISALLOW_NON_TOOL_ACCESSIBILITY_SERVICE =
             "no_non_tool_accessibility_service";
 
@@ -1084,8 +1088,8 @@ public class UserManager {
      * @see DevicePolicyManager#addUserRestriction(ComponentName, String)
      * @see DevicePolicyManager#clearUserRestriction(ComponentName, String)
      * @see #getUserRestrictions()
-     * @hide
      */
+    @Hide
     @FlaggedApi(android.os.Flags.FLAG_DISALLOW_ADD_GUEST)
     public static final String DISALLOW_ADD_GUEST = "no_add_guest";
 
@@ -1139,8 +1143,8 @@ public class UserManager {
      * @see DevicePolicyManager#addUserRestriction(ComponentName, String)
      * @see DevicePolicyManager#clearUserRestriction(ComponentName, String)
      * @see #getUserRestrictions()
-     * @hide
      */
+    @Hide
     public static final String DISALLOW_ADD_CLONE_PROFILE = "no_add_clone_profile";
 
     /**
@@ -1513,12 +1517,12 @@ public class UserManager {
      * Hidden user restriction to disallow access to wallpaper manager APIs. This restriction
      * generally means that wallpapers are not supported for the particular user. This user
      * restriction is always set for managed profiles, because such profiles don't have wallpapers.
-     * @hide
      * @see #DISALLOW_SET_WALLPAPER
      * @see DevicePolicyManager#addUserRestriction(ComponentName, String)
      * @see DevicePolicyManager#clearUserRestriction(ComponentName, String)
      * @see #getUserRestrictions()
      */
+    @Hide
     public static final String DISALLOW_WALLPAPER = "no_wallpaper";
 
     /**
@@ -1574,8 +1578,8 @@ public class UserManager {
      * @see DevicePolicyManager#addUserRestriction(ComponentName, String)
      * @see DevicePolicyManager#clearUserRestriction(ComponentName, String)
      * @see #getUserRestrictions()
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final String DISALLOW_RECORD_AUDIO = "no_record_audio";
 
@@ -1614,8 +1618,8 @@ public class UserManager {
      * @see DevicePolicyManager#addUserRestriction(ComponentName, String)
      * @see DevicePolicyManager#clearUserRestriction(ComponentName, String)
      * @see #getUserRestrictions()
-     * @hide
      */
+    @Hide
     public static final String DISALLOW_CAMERA = "no_camera";
 
     /**
@@ -1628,8 +1632,8 @@ public class UserManager {
      * @see DevicePolicyManager#setMasterVolumeMuted(ComponentName, boolean)
      * @see DevicePolicyManager#clearUserRestriction(ComponentName, String)
      * @see #getUserRestrictions()
-     * @hide
      */
+    @Hide
     public static final String DISALLOW_UNMUTE_DEVICE = "disallow_unmute_device";
 
     /**
@@ -1936,9 +1940,8 @@ public class UserManager {
      *
      * @see {@link android.hardware.biometrics.ParentalControlsUtilsInternal}
      * @see {@link com.android.settings.biometrics.ParentalControlsUtils}
-     *
-     * @hide
      */
+    @Hide
     public static final String DISALLOW_BIOMETRIC = "disallow_biometric";
 
     /**
@@ -2170,8 +2173,8 @@ public class UserManager {
      * com.android.server.pm.UserRestrictionsUtils#USER_RESTRICTIONS}. For example
      * {@link #KEY_RESTRICTIONS_PENDING} is not a real user restriction, but is a legitimate
      * value that can be passed into {@link #hasUserRestriction(String)}.
-     * @hide
      */
+    @Hide
     @StringDef(value = {
             ALLOW_PARENT_PROFILE_APP_LINKING,
             DISALLOW_ADD_CLONE_PROFILE,
@@ -2269,17 +2272,18 @@ public class UserManager {
      * <p><b>NOTE: </b>setting this variable directly won't properly change the headless system user
      * mode behavior and might put the device in a bad state; the system user mode should be changed
      * using {@code cmd user set-system-user-mode-emulation} instead.
-     *
-     * @hide
      */
+    @Hide
     public static final String SYSTEM_USER_MODE_EMULATION_PROPERTY =
             "persist.debug.user_mode_emulation";
 
-    /** @hide */
+    @Hide
     public static final String SYSTEM_USER_MODE_EMULATION_DEFAULT = "default";
-    /** @hide */
+
+    @Hide
     public static final String SYSTEM_USER_MODE_EMULATION_FULL = "full";
-    /** @hide */
+
+    @Hide
     public static final String SYSTEM_USER_MODE_EMULATION_HEADLESS = "headless";
 
     /**
@@ -2287,9 +2291,8 @@ public class UserManager {
      * or their limit is reached. Set value to 1 to enable.
      *
      * <p>Only used on non-user builds.
-     *
-     * @hide
      */
+    @Hide
     public static final String DEV_CREATE_OVERRIDE_PROPERTY = "debug.user.creation_override";
 
     private static final String ACTION_CREATE_USER = "android.os.action.CREATE_USER";
@@ -2306,37 +2309,39 @@ public class UserManager {
     /**
      * Extra containing a name for the user being created. Optional parameter passed to
      * ACTION_CREATE_USER activity.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_USER_NAME = "android.os.extra.USER_NAME";
 
     /**
      * Extra containing account name for the user being created. Optional parameter passed to
      * ACTION_CREATE_USER activity.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_USER_ACCOUNT_NAME = "android.os.extra.USER_ACCOUNT_NAME";
 
     /**
      * Extra containing account type for the user being created. Optional parameter passed to
      * ACTION_CREATE_USER activity.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_USER_ACCOUNT_TYPE = "android.os.extra.USER_ACCOUNT_TYPE";
 
     /**
      * Extra containing account-specific data for the user being created. Optional parameter passed
      * to ACTION_CREATE_USER activity.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_USER_ACCOUNT_OPTIONS
             = "android.os.extra.USER_ACCOUNT_OPTIONS";
 
-    /** @hide */
+    @Hide
     public static final int PIN_VERIFICATION_FAILED_INCORRECT = -3;
-    /** @hide */
+
+    @Hide
     public static final int PIN_VERIFICATION_FAILED_NOT_SET = -2;
-    /** @hide */
+
+    @Hide
     public static final int PIN_VERIFICATION_SUCCESS = -1;
 
     /**
@@ -2401,8 +2406,8 @@ public class UserManager {
 
     /**
      * Result returned in {@link #getUserSwitchability()} indicating user switchability.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "SWITCHABILITY_STATUS_" }, value = {
             SWITCHABILITY_STATUS_OK,
@@ -2414,32 +2419,32 @@ public class UserManager {
 
     /**
      * Indicates that user can logout.
-     * @hide
      */
+    @Hide
     public static final int LOGOUTABILITY_STATUS_OK = 0;
 
     /**
      * Indicates that user cannot logout because it is the system user.
-     * @hide
      */
+    @Hide
     public static final int LOGOUTABILITY_STATUS_CANNOT_LOGOUT_SYSTEM_USER = 1;
 
     /**
      * Indicates that user cannot logout because user switch cannot happen.
-     * @hide
      */
+    @Hide
     public static final int LOGOUTABILITY_STATUS_CANNOT_SWITCH = 2;
 
     /**
      * Indicates that user cannot logout because logout is not supported on the device.
-     * @hide
      */
+    @Hide
     public static final int LOGOUTABILITY_STATUS_DEVICE_NOT_SUPPORTED = 3;
 
     /**
      * Result returned in {@link #getUserLogoutability()} indicating user logoutability.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = false, prefix = { "LOGOUTABILITY_STATUS_" }, value = {
             LOGOUTABILITY_STATUS_OK,
@@ -2541,9 +2546,8 @@ public class UserManager {
      * {@code getUserRemovability()} doesn't return {@code REMOVE_RESULT_REMOVED}. We could use
      * 2 distinct {@code IntDefs} (like {@code RemoveResult} and {@code UserRemovability}), but it
      * would over-complicate these methods.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "REMOVE_RESULT_" }, value = {
             REMOVE_RESULT_REMOVED,
             REMOVE_RESULT_DEFERRED,
@@ -2606,25 +2610,26 @@ public class UserManager {
 
     /**
      * Indicates user operation failed because user is disabled on the device.
-     * @hide
      */
+    @Hide
     public static final int USER_OPERATION_ERROR_DISABLED_USER = 8;
+
     /**
      * Indicates user operation failed because the system features do not support this user type.
-     * @hide
      */
+    @Hide
     public static final int USER_OPERATION_ERROR_FEATURE_UNSUPPORTED = 9;
+
     /**
      * Indicates user operation failed because user is restricted on the device.
-     * @hide
      */
+    @Hide
     public static final int USER_OPERATION_ERROR_USER_RESTRICTED = 10;
 
     /**
      * Result returned from various user operations.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "USER_OPERATION_" }, value = {
             USER_OPERATION_SUCCESS,
@@ -2652,8 +2657,8 @@ public class UserManager {
          *
          * @param message the detail message
          * @param userOperationResult the result code
-         * @hide
          */
+        @Hide
         public UserOperationException(String message,
                 @UserOperationResult int userOperationResult) {
             super(message);
@@ -2669,8 +2674,8 @@ public class UserManager {
 
         /**
          * Returns a UserOperationException containing the same message and error code.
-         * @hide
          */
+        @Hide
         public static UserOperationException from(ServiceSpecificException exception) {
             return new UserOperationException(exception.getMessage(), exception.errorCode);
         }
@@ -2695,8 +2700,8 @@ public class UserManager {
 
     /**
      * Thrown to indicate user operation failed. (Checked exception)
-     * @hide
      */
+    @Hide
     public static class CheckedUserOperationException extends AndroidException {
         private final @UserOperationResult int mUserOperationResult;
 
@@ -2705,8 +2710,8 @@ public class UserManager {
          *
          * @param message the detail message
          * @param userOperationResult the result code
-         * @hide
          */
+        @Hide
         public CheckedUserOperationException(String message,
                 @UserOperationResult int userOperationResult) {
             super(message);
@@ -2752,9 +2757,8 @@ public class UserManager {
      * {@link  android.annotation.UserHandleAware#enabledSinceTargetSdkVersion} is run
      * on a device whose OS predates that version, the calling user will be used, since on such a
      * device, the API is not {@literal @}UserHandleAware yet.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.TIRAMISU)
     public static final long ALWAYS_USE_CONTEXT_USER = 183155436L;
@@ -2779,13 +2783,13 @@ public class UserManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public static UserManager get(Context context) {
         return (UserManager) context.getSystemService(Context.USER_SERVICE);
     }
 
-    /** @hide */
+    @Hide
     public UserManager(Context context, IUserManager service) {
         mService = service;
         Context appContext = context.getApplicationContext();
@@ -2808,8 +2812,8 @@ public class UserManager {
 
     /**
      * @return Whether guest user is always ephemeral
-     * @hide
      */
+    @Hide
     public static boolean isGuestUserAlwaysEphemeral() {
         return Resources.getSystem()
                 .getBoolean(com.android.internal.R.bool.config_guestUserEphemeral);
@@ -2818,8 +2822,8 @@ public class UserManager {
     /**
      * @return true, when we want to enable user manager API and UX to allow
      *           guest user ephemeral state change based on user input
-     * @hide
      */
+    @Hide
     public static boolean isGuestUserAllowEphemeralStateChange() {
         return Resources.getSystem()
                 .getBoolean(com.android.internal.R.bool.config_guestUserAllowEphemeralStateChange);
@@ -2827,8 +2831,8 @@ public class UserManager {
 
     /**
      * Returns whether the device is configured to support a Communal Profile.
-     * @hide
      */
+    @Hide
     public static boolean isCommunalProfileEnabled() {
         return SystemProperties.getBoolean("persist.fw.omnipresent_communal_user",
                 Resources.getSystem()
@@ -2837,8 +2841,8 @@ public class UserManager {
 
     /**
      * Returns whether multiple admins are enabled on the device
-     * @hide
      */
+    @Hide
     public static boolean isMultipleAdminEnabled() {
         return Resources.getSystem()
                 .getBoolean(com.android.internal.R.bool.config_enableMultipleAdmins);
@@ -2881,9 +2885,8 @@ public class UserManager {
      * @param activities list of activities that are allowed, or empty to allow any activity, or
      *        {@code null} to reset the temporary list (in which case the allowlist would be defined
      *        by the device's config).
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {android.Manifest.permission.MANAGE_USERS,
             android.Manifest.permission.MANAGE_HEADLESS_SYSTEM_USER_ALLOWLISTS})
     public void setTemporaryActivitiesAllowlist(String userType,
@@ -2900,8 +2903,8 @@ public class UserManager {
      * @deprecated use {@link #getUserSwitchability()} instead.
      *
      * @removed
-     * @hide
      */
+    @Hide
     @Deprecated
     @RequiresPermission(anyOf = {android.Manifest.permission.MANAGE_USERS,
             android.Manifest.permission.INTERACT_ACROSS_USERS})
@@ -2942,8 +2945,8 @@ public class UserManager {
      * <li>system user hasn't been unlocked yet</li>
      *
      * @return A {@link UserSwitchabilityResult} flag indicating if the user is switchable.
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {android.Manifest.permission.MANAGE_USERS,
             android.Manifest.permission.INTERACT_ACROSS_USERS})
     public @UserSwitchabilityResult int getUserSwitchability(UserHandle userHandle) {
@@ -2971,8 +2974,8 @@ public class UserManager {
      * {@link #LOGOUTABILITY_STATUS_CANNOT_LOGOUT_SYSTEM_USER},
      * {@link #LOGOUTABILITY_STATUS_CANNOT_SWITCH}.
      * {@link #LOGOUTABILITY_STATUS_DEVICE_NOT_SUPPORTED}.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_USERS)
     public @UserLogoutability int getUserLogoutability(@UserIdInt int userId) {
         try {
@@ -2989,9 +2992,8 @@ public class UserManager {
      *
      * @deprecated To get the <em>calling</em> user, use {@link UserHandle#myUserId()}.
      *             To get the <em>context</em> user, get it directly from the context.
-     *
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     @UserHandleAware(enabledSinceTargetSdkVersion = Build.VERSION_CODES.TIRAMISU)
@@ -3007,8 +3009,8 @@ public class UserManager {
      * @return the userId of <em>this process</em>.
      *
      * @deprecated Use {@link UserHandle#myUserId()}
-     * @hide
      */
+    @Hide
     @Deprecated
     // NOT @UserHandleAware
     public @UserIdInt int getProcessUserId() {
@@ -3250,8 +3252,8 @@ public class UserManager {
 
     /**
      * Returns {@code true} if the given user is the designated "communal profile" of the device.
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.MANAGE_USERS,
             android.Manifest.permission.QUERY_USERS,
@@ -3282,10 +3284,10 @@ public class UserManager {
     }
 
     /**
-     * @hide
      * Returns whether the provided user is an admin user. There can be more than one admin
      * user.
      */
+    @Hide
     @UnsupportedAppUsage
     @RequiresPermission(anyOf = {
             Manifest.permission.MANAGE_USERS,
@@ -3337,8 +3339,8 @@ public class UserManager {
     /**
      * Returns whether the user type is a
      * {@link UserManager#USER_TYPE_PROFILE_MANAGED managed profile}.
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public static boolean isUserTypeManagedProfile(@Nullable String userType) {
         return USER_TYPE_PROFILE_MANAGED.equals(userType);
@@ -3346,8 +3348,8 @@ public class UserManager {
 
     /**
      * Returns whether the user type is a {@link UserManager#USER_TYPE_FULL_GUEST guest user}.
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public static boolean isUserTypeGuest(@Nullable String userType) {
         return USER_TYPE_FULL_GUEST.equals(userType);
@@ -3356,8 +3358,8 @@ public class UserManager {
     /**
      * Returns whether the user type is a
      * {@link UserManager#USER_TYPE_FULL_RESTRICTED restricted user}.
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public static boolean isUserTypeRestricted(@Nullable String userType) {
         return USER_TYPE_FULL_RESTRICTED.equals(userType);
@@ -3365,8 +3367,8 @@ public class UserManager {
 
     /**
      * Returns whether the user type is a {@link UserManager#USER_TYPE_FULL_DEMO demo user}.
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public static boolean isUserTypeDemo(@Nullable String userType) {
         return USER_TYPE_FULL_DEMO.equals(userType);
@@ -3374,8 +3376,8 @@ public class UserManager {
 
     /**
      * Returns whether the user type is a {@link UserManager#USER_TYPE_PROFILE_CLONE clone user}.
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public static boolean isUserTypeCloneProfile(@Nullable String userType) {
         return USER_TYPE_PROFILE_CLONE.equals(userType);
@@ -3384,8 +3386,8 @@ public class UserManager {
     /**
      * Returns whether the user type is a
      * {@link UserManager#USER_TYPE_PROFILE_COMMUNAL communal profile}.
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public static boolean isUserTypeCommunalProfile(@Nullable String userType) {
         return USER_TYPE_PROFILE_COMMUNAL.equals(userType);
@@ -3394,9 +3396,8 @@ public class UserManager {
     /**
      * Returns whether the user type is a
      * {@link UserManager#USER_TYPE_PROFILE_PRIVATE private profile}.
-     *
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public static boolean isUserTypePrivateProfile(@Nullable String userType) {
         return USER_TYPE_PROFILE_PRIVATE.equals(userType);
@@ -3405,18 +3406,17 @@ public class UserManager {
     /**
      * Returns whether the user type is a
      * {@link UserManager#USER_TYPE_PROFILE_SUPERVISING supervising profile}.
-     *
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public static boolean isUserTypeSupervisingProfile(@Nullable String userType) {
         return USER_TYPE_PROFILE_SUPERVISING.equals(userType);
     }
 
     /**
-     * @hide
      * @deprecated Use {@link #isRestrictedProfile()}
      */
+    @Hide
     @UnsupportedAppUsage
     @Deprecated
     @UserHandleAware(
@@ -3564,8 +3564,8 @@ public class UserManager {
     /**
      * Checks if a user is a guest user.
      * @return whether user is a guest user.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @RequiresPermission(anyOf = {
             Manifest.permission.MANAGE_USERS,
@@ -3629,8 +3629,8 @@ public class UserManager {
 
     /**
      * Returns whether the specified user is a profile.
-     * @hide
      */
+    @Hide
     public boolean isProfile(@UserIdInt int userId) {
         final String profileType = getProfileType(userId);
         return profileType != null && !profileType.equals("");
@@ -3759,8 +3759,8 @@ public class UserManager {
      * Checks if the context user is an ephemeral user.
      *
      * @return whether the context user is an ephemeral user.
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             Manifest.permission.MANAGE_USERS,
             Manifest.permission.CREATE_USERS,
@@ -3772,8 +3772,8 @@ public class UserManager {
 
     /**
      * Returns whether the specified user is ephemeral.
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             Manifest.permission.MANAGE_USERS,
             Manifest.permission.CREATE_USERS,
@@ -3805,7 +3805,7 @@ public class UserManager {
         return isUserRunning(user.getIdentifier());
     }
 
-    /** @hide */
+    @Hide
     @RequiresPermission(anyOf = {Manifest.permission.MANAGE_USERS,
             Manifest.permission.INTERACT_ACROSS_USERS}, conditional = true)
     public boolean isUserRunning(@UserIdInt int userId) {
@@ -3862,8 +3862,8 @@ public class UserManager {
 
     /**
      * @see #isVisibleBackgroundUsersSupported()
-     * @hide
      */
+    @Hide
     public static boolean isVisibleBackgroundUsersEnabled() {
         return SystemProperties.getBoolean("fw.visible_bg_users",
                 Resources.getSystem()
@@ -3889,9 +3889,7 @@ public class UserManager {
         return isVisibleBackgroundUsersEnabled();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static boolean isVisibleBackgroundUsersOnDefaultDisplayEnabled() {
         return SystemProperties.getBoolean("fw.visible_bg_users_on_default_display",
                 Resources.getSystem()
@@ -4030,7 +4028,7 @@ public class UserManager {
         return isUserUnlocked(user.getIdentifier());
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     @RequiresPermission(anyOf = {Manifest.permission.MANAGE_USERS,
             Manifest.permission.INTERACT_ACROSS_USERS}, conditional = true)
@@ -4039,7 +4037,7 @@ public class UserManager {
         return UserManagerCache.isUserUnlocked(mService::isUserUnlocked, userId);
     }
 
-    /** @hide */
+    @Hide
     public static final void invalidateIsUserUnlockedCache() {
         UserManagerCache.invalidateUserUnlocked();
     }
@@ -4067,7 +4065,7 @@ public class UserManager {
         return isUserUnlockingOrUnlocked(user.getIdentifier());
     }
 
-    /** @hide */
+    @Hide
     @RequiresPermission(anyOf = {Manifest.permission.MANAGE_USERS,
             Manifest.permission.INTERACT_ACROSS_USERS}, conditional = true)
     @CachedProperty(api = "is_user_unlocked")
@@ -4079,9 +4077,8 @@ public class UserManager {
     /**
      * Return the time when the calling user started in elapsed milliseconds since boot,
      * or 0 if not started.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     // NOT @UserHandleAware
     public long getUserStartRealtime() {
@@ -4101,9 +4098,8 @@ public class UserManager {
     /**
      * Return the time when the calling user was unlocked elapsed milliseconds since boot,
      * or 0 if not unlocked.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     // NOT @UserHandleAware
     public long getUserUnlockRealtime() {
@@ -4124,8 +4120,8 @@ public class UserManager {
      * Returns the UserInfo object describing a specific user.
      * @param userId the user handle of the user whose information is being requested.
      * @return the UserInfo object for a specific user.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @RequiresPermission(anyOf = {
             Manifest.permission.MANAGE_USERS,
@@ -4179,7 +4175,7 @@ public class UserManager {
         return getUserPropertiesFromQuery(new QueryUserId(userId));
     }
 
-    /** @hide */
+    @Hide
     public static final void invalidateUserPropertiesCache() {
         UserManagerCache.invalidateUserPropertiesFromQuery();
     }
@@ -4196,7 +4192,8 @@ public class UserManager {
     }
 
     /** Class keeping track of a userId, as well as the callingUid that is asking about it. */
-    /** @hide */
+
+    @Hide
     static final class QueryUserId extends Pair<Integer, Integer> {
         public QueryUserId(@UserIdInt int userId) {
             super(Binder.getCallingUid(), userId);
@@ -4350,7 +4347,6 @@ public class UserManager {
     }
 
     /**
-     * @hide
      * Sets the value of a specific restriction on a specific user.
      * @param key the key of the restriction
      * @param value the value for the restriction
@@ -4360,6 +4356,7 @@ public class UserManager {
      * {@link android.app.admin.DevicePolicyManager#clearUserRestriction(
      * android.content.ComponentName, String)} instead.
      */
+    @Hide
     @Deprecated
     @RequiresPermission(Manifest.permission.MANAGE_USERS)
     public void setUserRestriction(String key, boolean value, UserHandle userHandle) {
@@ -4388,13 +4385,13 @@ public class UserManager {
     }
 
     /**
-     * @hide
      * Returns whether the given user has been disallowed from performing certain actions
      * or setting certain settings.
      * @param restrictionKey the string key representing the restriction
      * @param userHandle the UserHandle of the user for whom to retrieve the restrictions.
      * @deprecated Use {@link #hasUserRestrictionForUser(String, UserHandle)} instead.
      */
+    @Hide
     @UnsupportedAppUsage
     @RequiresPermission(anyOf = {
             android.Manifest.permission.MANAGE_USERS,
@@ -4432,7 +4429,7 @@ public class UserManager {
         return getUserRestrictionFromQuery(new Pair(restrictionKey, userId));
     }
 
-    /** @hide */
+    @Hide
     @CachedProperty()
     private boolean getUserRestrictionFromQuery(@NonNull Pair<String, Integer> restrictionPerUser) {
         return UserManagerCache.getUserRestrictionFromQuery(
@@ -4442,7 +4439,7 @@ public class UserManager {
                 restrictionPerUser);
     }
 
-    /** @hide */
+    @Hide
     public static final void invalidateUserRestriction() {
         if (android.multiuser.Flags.cacheUserRestrictionsReadOnly()) {
             UserManagerCache.invalidateUserRestrictionFromQuery();
@@ -4450,9 +4447,9 @@ public class UserManager {
     }
 
     /**
-     * @hide
      * Returns whether any user on the device has the given user restriction set.
      */
+    @Hide
     public boolean hasUserRestrictionOnAnyUser(@UserRestrictionKey String restrictionKey) {
         try {
             return mService.hasUserRestrictionOnAnyUser(restrictionKey);
@@ -4462,7 +4459,6 @@ public class UserManager {
     }
 
     /**
-     * @hide
      *
      * Checks whether changing the given setting to the given value is prohibited
      * by the corresponding user restriction in the given user.
@@ -4471,6 +4467,7 @@ public class UserManager {
      *
      * @return {@code true} if the change is prohibited, {@code false} if the change is allowed.
      */
+    @Hide
     public boolean isSettingRestrictedForUser(String setting, @UserIdInt int userId,
             String value, int callingUid) {
         try {
@@ -4481,10 +4478,10 @@ public class UserManager {
     }
 
     /**
-     * @hide
      * Register a binder callback for user restrictions changes.
      * May only be called by the OS itself.
      */
+    @Hide
     public void addUserRestrictionsListener(final IUserRestrictionsListener listener) {
         try {
             mService.addUserRestrictionsListener(listener);
@@ -4532,8 +4529,8 @@ public class UserManager {
      * @return the UserInfo object for the created user, or null if the user could not be created.
      * @throws IllegalArgumentException if flags do not correspond to a valid user type.
      * @deprecated Use {@link #createUser(String, String, int)} instead.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @Deprecated
     public @Nullable UserInfo createUser(@Nullable String name, @UserInfoFlag int flags) {
@@ -4648,9 +4645,8 @@ public class UserManager {
      * @param context an application context
      * @return the {@link UserInfo} object for the created user, or {@code null} if the user
      *         could not be created.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {Manifest.permission.MANAGE_USERS,
             Manifest.permission.CREATE_USERS})
     public @Nullable UserInfo createGuest(Context context) {
@@ -4681,13 +4677,14 @@ public class UserManager {
     }
 
     // TODO(b/256690588): Remove this after removing its callsites.
+
     /**
      * Gets the existing guest user if it exists.  This does not include guest users that are dying.
      * @return The existing guest user if it exists. Null otherwise.
-     * @hide
      *
      * @deprecated Use {@link #getGuestUsers()}
      */
+    @Hide
     @Deprecated
     @RequiresPermission(android.Manifest.permission.MANAGE_USERS)
     public UserInfo findCurrentGuestUser() {
@@ -4704,8 +4701,8 @@ public class UserManager {
 
     /**
      * Returns the existing guest users.  This does not include guest users that are dying.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_USERS)
     public @NonNull List<UserInfo> getGuestUsers() {
         try {
@@ -4760,8 +4757,8 @@ public class UserManager {
      *         could not be created.
      * @throws IllegalArgumentException if flags do not correspond to a valid user type.
      * @deprecated Use {@link #createProfileForUser(String, String, int, int)} instead.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @RequiresPermission(anyOf = {Manifest.permission.MANAGE_USERS,
             Manifest.permission.CREATE_USERS})
@@ -4782,8 +4779,8 @@ public class UserManager {
      *
      * @return the {@link UserInfo} object for the created user, or null if the user
      *         could not be created.
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {Manifest.permission.MANAGE_USERS,
             Manifest.permission.CREATE_USERS})
     public @Nullable UserInfo createProfileForUser(String name, @NonNull String userType,
@@ -4825,8 +4822,8 @@ public class UserManager {
      * except bypassing the checking of {@link UserManager#DISALLOW_ADD_MANAGED_PROFILE}.
      *
      * @see #createProfileForUser(String, String, int, int, String[])
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {Manifest.permission.MANAGE_USERS,
             Manifest.permission.CREATE_USERS})
     public @Nullable UserInfo createProfileForUserEvenWhenDisallowed(String name,
@@ -4998,7 +4995,6 @@ public class UserManager {
     }
 
     /**
-     * @hide
      *
      * Called by a system activity to set the seed account information of a user created
      * through the user creation intent.
@@ -5008,6 +5004,7 @@ public class UserManager {
      * @param accountOptions
      * @see #createUserCreationIntent(String, String, String, PersistableBundle)
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_USERS)
     public void setSeedAccountData(int userId, String accountName, String accountType,
             PersistableBundle accountOptions) {
@@ -5034,12 +5031,12 @@ public class UserManager {
     }
 
     /**
-     * @hide
      * Marks the guest user for deletion to allow a new guest to be created before deleting
      * the current user who is a guest.
      * @param userId
      * @return
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_USERS)
     public boolean markGuestForDeletion(@UserIdInt int userId) {
         try {
@@ -5060,8 +5057,8 @@ public class UserManager {
      * shouldn't be re-entered. Therefore ephemeral users should not be re-enabled once disabled.
      *
      * @param userId the id of the profile to enable
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_USERS)
     public void setUserEnabled(@UserIdInt int userId) {
         try {
@@ -5117,9 +5114,8 @@ public class UserManager {
 
     /**
      * Evicts the user's credential encryption key from memory by stopping and restarting the user.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_USERS)
     public void evictCredentialEncryptionKey(@UserIdInt int userId) {
         try {
@@ -5179,9 +5175,8 @@ public class UserManager {
     /**
      * @deprecated use {@link #getAliveUsers()} for {@code getUsers(true)}, or
      * {@link #getUsers()} for @code getUsers(false)}.
-     *
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     @RequiresPermission(anyOf = {
@@ -5255,8 +5250,8 @@ public class UserManager {
 
     /**
      * @return the user's account name, null if not found.
-     * @hide
      */
+    @Hide
     @RequiresPermission( allOf = {
             Manifest.permission.INTERACT_ACROSS_USERS_FULL,
             Manifest.permission.MANAGE_USERS
@@ -5271,8 +5266,8 @@ public class UserManager {
 
     /**
      * Set account name for the given user.
-     * @hide
      */
+    @Hide
     @RequiresPermission( allOf = {
             Manifest.permission.INTERACT_ACROSS_USERS_FULL,
             Manifest.permission.MANAGE_USERS
@@ -5292,9 +5287,8 @@ public class UserManager {
      * @deprecated For the system user, call {@link #getUserInfo} on {@link UserHandle#USER_SYSTEM},
      *             or just use {@link UserHandle#SYSTEM} or {@link UserHandle#USER_SYSTEM}.
      *             For the designated MainUser, use {@link #getMainUser()}.
-     *
-     * @hide
      */
+    @Hide
     @Deprecated
     @RequiresPermission(android.Manifest.permission.MANAGE_USERS)
     public @Nullable UserInfo getPrimaryUser() {
@@ -5349,8 +5343,8 @@ public class UserManager {
      *
      * @param userType the type of user, such as {@link UserManager#USER_TYPE_FULL_SECONDARY}.
      * @return true if more users of the given type can be added, otherwise false.
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.MANAGE_USERS,
             android.Manifest.permission.CREATE_USERS
@@ -5419,8 +5413,8 @@ public class UserManager {
      * It is consistent with {@link #getRemainingCreatableProfileCount(String)}.
      *
      * @return true if more managed profiles can be added, false if limit has been reached.
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.MANAGE_USERS,
             android.Manifest.permission.CREATE_USERS,
@@ -5444,8 +5438,8 @@ public class UserManager {
      *
      * @param userType the type of user, such as {@link UserManager#USER_TYPE_PROFILE_MANAGED}.
      * @return true if more profiles can be added, false if limit has been reached.
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.MANAGE_USERS,
             android.Manifest.permission.CREATE_USERS,
@@ -5478,8 +5472,8 @@ public class UserManager {
      * that value exceeds the maximum allowed, for whatever reason).
      *
      * @return a value greater than or equal to 0
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.MANAGE_USERS,
             android.Manifest.permission.CREATE_USERS
@@ -5546,8 +5540,8 @@ public class UserManager {
      * {@link android.Manifest.permission#QUERY_USERS} if userId is not the calling user.
      * @param userId profiles associated with this user (including itself) will be returned.
      * @return the list of profiles.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @RequiresPermission(anyOf = {
             Manifest.permission.MANAGE_USERS,
@@ -5568,8 +5562,8 @@ public class UserManager {
      * <p>Note that this includes all profile types (not including Restricted profiles).
      *
      * @see #getProfiles(int)
-     * @hide
      */
+    @Hide
     @FlaggedApi(android.multiuser.Flags.FLAG_SUPPORT_COMMUNAL_PROFILE)
     @RequiresPermission(anyOf = {
             Manifest.permission.MANAGE_USERS,
@@ -5607,8 +5601,8 @@ public class UserManager {
      * @param userId one of the two user ids to check.
      * @param otherUserId one of the two user ids to check.
      * @return true if the two user ids are in the same profile group.
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.MANAGE_USERS,
             android.Manifest.permission.QUERY_USERS})
@@ -5634,9 +5628,8 @@ public class UserManager {
      * @param userId profiles of this user will be returned.
      * @return the list of profiles.
      * @deprecated use {@link #getUserProfiles()} instead.
-     *
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     @RequiresPermission(anyOf = {
@@ -5748,9 +5741,8 @@ public class UserManager {
      * @param userId      id of the user to return profiles for
      * @param enabledOnly whether return only {@link UserInfo#isEnabled() enabled} profiles
      * @return A non-empty list of ids of profiles associated with the specified user.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             Manifest.permission.MANAGE_USERS,
             Manifest.permission.CREATE_USERS,
@@ -5761,8 +5753,8 @@ public class UserManager {
 
     /**
      * @see #getProfileIds(int, boolean)
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @RequiresPermission(anyOf = {
             Manifest.permission.MANAGE_USERS,
@@ -5776,8 +5768,8 @@ public class UserManager {
 
     /**
      * @see #getProfileIds(int, boolean)
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             Manifest.permission.MANAGE_USERS,
             Manifest.permission.CREATE_USERS,
@@ -5788,7 +5780,7 @@ public class UserManager {
                 (Integer userIdentifier) -> mService.getProfileIds(userIdentifier, true), userId);
     }
 
-    /** @hide */
+    @Hide
     public static final void invalidateEnabledProfileIds() {
         UserManagerCache.invalidateEnabledProfileIds();
     }
@@ -5797,9 +5789,9 @@ public class UserManager {
      * @return A list of ids of profiles associated with the specified user excluding those with
      * {@link UserProperties#getProfileApiVisibility()} set to hidden. The returned list includes
      * the user itself.
-     * @hide
      * @see #getProfileIds(int, boolean)
      */
+    @Hide
     @RequiresPermission(anyOf = {
             Manifest.permission.MANAGE_USERS,
             Manifest.permission.CREATE_USERS,
@@ -5816,9 +5808,8 @@ public class UserManager {
      * Returns the device credential owner id of the profile from
      * which this method is called, or userId if called from a user that
      * is not a profile.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_USERS)
     public int getCredentialOwnerProfile(@UserIdInt int userId) {
         try {
@@ -5831,9 +5822,8 @@ public class UserManager {
     /**
      * Returns the parent of the profile which this method is called from
      * or null if it has no parent (e.g. if it is not a profile).
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @RequiresPermission(anyOf = {
             android.Manifest.permission.MANAGE_USERS,
@@ -5936,8 +5926,8 @@ public class UserManager {
      * the {@link android.Manifest.permission#MANAGE_USERS} permission.
      *
      * @see {@link #requestQuietModeEnabled(boolean, UserHandle)}
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_USERS)
     public boolean requestQuietModeEnabled(
             boolean enableQuietMode, @NonNull UserHandle userHandle, IntentSender target) {
@@ -5950,8 +5940,8 @@ public class UserManager {
      * the {@link android.Manifest.permission#MANAGE_USERS} permission.
      *
      * @see #requestQuietModeEnabled(boolean, UserHandle)
-     * @hide
      */
+    @Hide
     public boolean requestQuietModeEnabled(
             boolean enableQuietMode, @NonNull UserHandle userHandle, IntentSender target,
             int flags) {
@@ -5964,7 +5954,7 @@ public class UserManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public static final void invalidateQuietModeEnabledCache() {
         UserManagerCache.invalidateQuietModeEnabled();
     }
@@ -5992,8 +5982,8 @@ public class UserManager {
      * @return true if the user's icons should display a badge; false otherwise.
      *
      * @see #getBadgedIconForUser more information about badging in general
-     * @hide
      */
+    @Hide
     public boolean hasBadge(@UserIdInt int userId) {
         final boolean isHsu = android.multiuser.Flags.hsuAppManagement()
                 && isHeadlessSystemUserMode() && userId == UserHandle.USER_SYSTEM;
@@ -6015,8 +6005,8 @@ public class UserManager {
      *
      * @return true if the user's icons should display a badge; false otherwise.
      * @see #getBadgedIconForUser more information about badging in general
-     * @hide
      */
+    @Hide
     @UserHandleAware
     public boolean hasBadge() {
         return hasBadge(mUserId);
@@ -6032,8 +6022,8 @@ public class UserManager {
      * @throws Resources.NotFoundException if no valid badge color exists for this user
      *
      * @see #getBadgedIconForUser more information about badging in general
-     * @hide
      */
+    @Hide
     public @ColorInt int getUserBadgeColor(@UserIdInt int userId) {
         try {
             final int resourceId = mService.getUserBadgeColorResId(userId);
@@ -6053,8 +6043,8 @@ public class UserManager {
      * @throws Resources.NotFoundException if no valid badge color exists for this user
      *
      * @see #getBadgedIconForUser more information about badging in general
-     * @hide
      */
+    @Hide
     public @ColorInt int getUserBadgeDarkColor(@UserIdInt int userId) {
         try {
             final int resourceId = mService.getUserBadgeDarkColorResId(userId);
@@ -6071,8 +6061,8 @@ public class UserManager {
      *         {@link Resources#ID_NULL}.
      *
      * @see #getBadgedIconForUser more information about badging in general
-     * @hide
      */
+    @Hide
     public @DrawableRes int getUserIconBadgeResId(@UserIdInt int userId) {
         try {
             return mService.getUserIconBadgeResId(userId);
@@ -6088,8 +6078,8 @@ public class UserManager {
      *         {@link Resources#ID_NULL}.
      *
      * @see #getBadgedIconForUser more information about badging in general
-     * @hide
      */
+    @Hide
     public @DrawableRes int getUserBadgeResId(@UserIdInt int userId) {
         try {
             return mService.getUserBadgeResId(userId);
@@ -6105,8 +6095,8 @@ public class UserManager {
      *         {@link Resources#ID_NULL}.
      *
      * @see #getBadgedIconForUser more information about badging in general
-     * @hide
      */
+    @Hide
     public @DrawableRes int getUserBadgeNoBackgroundResId(@UserIdInt int userId) {
         try {
             return mService.getUserBadgeNoBackgroundResId(userId);
@@ -6120,8 +6110,8 @@ public class UserManager {
      *
      * @return the Resource ID of the user's status bar icon if it has one; otherwise
      *         {@link Resources#ID_NULL}.
-     * @hide
      */
+    @Hide
     public @DrawableRes int getUserStatusBarIconResId(@UserIdInt int userId) {
         try {
             return mService.getUserStatusBarIconResId(userId);
@@ -6301,9 +6291,8 @@ public class UserManager {
      * defined.
      *
      * @see #getBadgedLabelForUser(CharSequence, UserHandle)
-     *
-     * @hide
      */
+    @Hide
     @UserHandleAware(
             requiresAnyOfPermissionsIfNotCallerProfileGroup = {
                     Manifest.permission.MANAGE_USERS,
@@ -6387,8 +6376,8 @@ public class UserManager {
     /**
      * Removes a user and its profiles along with their associated data.
      * @param userId the integer handle of the user.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @RequiresPermission(anyOf = {Manifest.permission.MANAGE_USERS,
             Manifest.permission.CREATE_USERS})
@@ -6424,8 +6413,8 @@ public class UserManager {
      * or {@link UserManager#DISALLOW_REMOVE_MANAGED_PROFILE}.
      *
      * @see {@link #removeUser(int)}
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {Manifest.permission.MANAGE_USERS,
             Manifest.permission.CREATE_USERS})
     public boolean removeUserEvenWhenDisallowed(@UserIdInt int userId) {
@@ -6516,8 +6505,8 @@ public class UserManager {
      *
      * @param userId the user's integer id
      * @param name the new name for the user
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_USERS)
     public void setUserName(@UserIdInt int userId, String name) {
         try {
@@ -6538,9 +6527,8 @@ public class UserManager {
      *                        false: change user state to non-ephemeral
      * @return true: user now has the desired ephemeral state,
      *         false: desired user ephemeral state could not be set
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.MANAGE_USERS,
             android.Manifest.permission.CREATE_USERS})
@@ -6568,9 +6556,8 @@ public class UserManager {
      * Sets the user's photo.
      * @param userId the user for whom to change the photo.
      * @param icon the bitmap to set as the photo.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_USERS)
     public void setUserIcon(@UserIdInt int userId, @NonNull Bitmap icon) {
         try {
@@ -6602,8 +6589,8 @@ public class UserManager {
      * @param userId the user whose photo we want to read.
      * @return a {@link Bitmap} of the user's photo, or null if there's no photo.
      * @see com.android.internal.util.UserIcons#getDefaultUserIcon for a default.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @RequiresPermission(anyOf = {android.Manifest.permission.MANAGE_USERS,
             android.Manifest.permission.GET_ACCOUNTS_PRIVILEGED})
@@ -6644,8 +6631,8 @@ public class UserManager {
      * @deprecated There is no longer a device-wide maximum number of users that includes all user
      *             types. This will instead return {@link #getMaxSwitchableUsers()}, which is a
      *             special combined limit set for switchable users.
-     * @hide
      */
+    @Hide
     // TODO(b/394178333): Switch all callers to getMaxSwitchableUsers().
     @Deprecated
     @UnsupportedAppUsage
@@ -6669,8 +6656,8 @@ public class UserManager {
      * amount (such as if it were decreased during an OTA but more users had already been created).
      *
      * @return a value greater than or equal to 1
-     * @hide
      */
+    @Hide
     public static int getMaxSwitchableUsers() {
         return Math.max(1, SystemProperties.getInt("fw.max_users",
                 Resources.getSystem().getInteger(R.integer.config_multiuserMaximumUsers)));
@@ -6681,8 +6668,8 @@ public class UserManager {
      * interesting for it to show).
      *
      * @return true if user switcher is enabled
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.MANAGE_USERS,
             android.Manifest.permission.CREATE_USERS // And INTERACT_ if diff profile group
@@ -6698,8 +6685,8 @@ public class UserManager {
      * @param showEvenIfNotActionable value to return if the feature is enabled but there is nothing
      *                                actionable for the user to do anyway
      * @return true if user switcher should be shown.
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.MANAGE_USERS,
             android.Manifest.permission.CREATE_USERS // And INTERACT_ if diff profile group
@@ -6714,9 +6701,7 @@ public class UserManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static boolean isDeviceInDemoMode(Context context) {
         return Settings.Global.getInt(context.getContentResolver(),
@@ -6726,8 +6711,8 @@ public class UserManager {
 
     /**
      * This method is used to invalidate caches, when user was added or removed.
-     * @hide
      */
+    @Hide
     public static final void invalidateCacheOnUserListChange() {
         UserManagerCache.invalidateUserSerialNumber();
         UserManagerCache.invalidateProfileParent();
@@ -6742,8 +6727,8 @@ public class UserManager {
      * @param flag a combination of FLAG_ constants, from the list in
      *        {@link UserInfo#UserInfoFlag}, whose value has changed and the associated
      *        invalidations must therefore be performed.
-     * @hide
      */
+    @Hide
     public static final void invalidateOnUserInfoFlagChange(@UserInfoFlag int flags) {
         if ((flags & UserInfo.FLAG_DISABLED) > 0) {
             invalidateEnabledProfileIds();
@@ -6755,8 +6740,8 @@ public class UserManager {
      * {@link UserManagerService.UserData} is modified, including changes to {@link UserInfo}.
      * In practice we determine modification by when that data is persisted, or scheduled to be
      * presisted, to xml.
-     * @hide
      */
+    @Hide
     public static final void invalidateCacheOnUserDataChanged() {
         // TODO(b/383175685): Rename the invalidation call to make it clearer that it
         // invalidates the caches for both getProfiles and getUserInfo (since they both use the
@@ -6770,8 +6755,8 @@ public class UserManager {
      * wiped.
      * @param userId
      * @return a serial number associated with that user, or -1 if the userId is not valid.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @CachedProperty(mods = {}, api = "user_manager_users")
     public int getUserSerialNumber(@UserIdInt int userId) {
@@ -6791,8 +6776,8 @@ public class UserManager {
      * @param userSerialNumber
      * @return the userId associated with that user serial number, or -1 if the serial number
      * is not valid.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public @UserIdInt int getUserHandle(int userSerialNumber) {
         try {
@@ -6859,8 +6844,8 @@ public class UserManager {
      * @deprecated Retrieve restrictions set by all agents using
      * {@link android.content.RestrictionsManager#getApplicationRestrictionsPerAdmin} and merge the
      * result.
-     * @hide
      */
+    @Hide
     @WorkerThread
     public Bundle getApplicationRestrictions(String packageName, UserHandle user) {
         try {
@@ -6870,9 +6855,7 @@ public class UserManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @WorkerThread
     public void setApplicationRestrictions(String packageName, Bundle restrictions,
             UserHandle user) {
@@ -6897,9 +6880,9 @@ public class UserManager {
     }
 
     /**
-     * @hide
      * Set restrictions that should apply to any future guest user that's created.
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_USERS)
     public void setDefaultGuestRestrictions(Bundle restrictions) {
         try {
@@ -6910,9 +6893,9 @@ public class UserManager {
     }
 
     /**
-     * @hide
      * Gets the default guest restrictions.
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_USERS)
     public Bundle getDefaultGuestRestrictions() {
         try {
@@ -6943,8 +6926,8 @@ public class UserManager {
      * @param accountName The account name to check for
      * @param accountType The account type of the account to check for
      * @return whether the seed account was found
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_USERS)
     public boolean someUserHasSeedAccount(String accountName, String accountType) {
         try {
@@ -7011,9 +6994,8 @@ public class UserManager {
      *
      * <p>NOTE: it's a no-op if build is not debuggable or log level of
      * {@value #DEPRECATION_LOG_TAG} is not verbose.
-     *
-     * @hide
      */
+    @Hide
     public void logDeprecation() {
         if (!DEBUG_LOG_DEPRECATION) {
             return;
@@ -7027,9 +7009,8 @@ public class UserManager {
      * Same as {@link #logDeprecation()}, but for cases where the caller doesn't have a reference
      * to a {@link UserManager} (like methods from system server components or POJOs like
      * {@code UserInfo}.
-     *
-     * @hide
      */
+    @Hide
     public static void logStaticDeprecation() {
         if (!DEBUG_LOG_DEPRECATION) {
             return;
@@ -7040,17 +7021,23 @@ public class UserManager {
 
     // Error codes below represent I/O exception accessing the respective directories.
     // Typical case is app trying to access CE-storage before the user is unlocked.
-    /** @hide */
+
+    @Hide
     public static final int CONTEXT_ISSUE_STORAGE_ACCESS_FILES = 1;
-    /** @hide */
+
+    @Hide
     public static final int CONTEXT_ISSUE_STORAGE_ACCESS_PREFS = 2;
-    /** @hide */
+
+    @Hide
     public static final int CONTEXT_ISSUE_STORAGE_ACCESS_CACHE = 3;
-    /** @hide */
+
+    @Hide
     public static final int CONTEXT_ISSUE_STORAGE_ACCESS_DATABASE = 4;
-    /** @hide */
+
+    @Hide
     public static final int CONTEXT_ISSUE_STORAGE_ACCESS_BACKUP = 5;
-    /** @hide */
+
+    @Hide
     public static final int CONTEXT_ISSUE_STORAGE_ACCESS_CRATES = 6;
 
     // Issue types 7-10 are reserved for new storage issues (for example, Context.getCrateDir() was
@@ -7059,16 +7046,14 @@ public class UserManager {
     /**
      * Called by {@code ContextImpl.warnIfCallingFromSystemProcess()} when a call originated from
      * the system was made by a {@code Context} object without explicitly passing a user.
-     *
-     * @hide
      */
+    @Hide
     public static final int CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM = 11;
 
     /**
      * Type of user-related issue reported by {@code ContextImpl}.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "CONTEXT_ISSUE" }, value = {
             CONTEXT_ISSUE_STORAGE_ACCESS_FILES,
             CONTEXT_ISSUE_STORAGE_ACCESS_PREFS,
@@ -7087,9 +7072,8 @@ public class UserManager {
      * @param userId context user
      * @param packageName context package
      * @param caller representation of the caller of that method (typically "FQCN:line")
-     *
-     * @hide
      */
+    @Hide
     public void logContextIssue(@ContextIssueType int issueType,
             @UserLockLoggingStatus int userLockLoggingStatus, @UserIdInt int userId,
             String packageName, String caller) {
@@ -7103,13 +7087,16 @@ public class UserManager {
         });
     }
 
-    /** @hide */
+    @Hide
     public static final int USER_LOCK_LOGGING_STATUS_UNKNOWN = 0;
-    /** @hide */
+
+    @Hide
     public static final int USER_LOCK_LOGGING_STATUS_LOCKED = 1;
-    /** @hide */
+
+    @Hide
     public static final int USER_LOCK_LOGGING_STATUS_UNLOCKING = 2;
-    /** @hide */
+
+    @Hide
     public static final int USER_LOCK_LOGGING_STATUS_UNLOCKED = 3;
 
     /**
@@ -7118,9 +7105,8 @@ public class UserManager {
      * <p>Note: the status doesn't take in consideration if the user is running or not. If the user
      * is not running the status would typically be {@code USER_LOCK_LOGGING_STATUS_LOCKED}, but
      * it's possible (based on config) that an unlocked user remains unlocked after it stopped.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "USER_LOCK_LOGGING_STATUS_" }, value = {
             USER_LOCK_LOGGING_STATUS_UNKNOWN,
             USER_LOCK_LOGGING_STATUS_LOCKED,
@@ -7134,9 +7120,8 @@ public class UserManager {
      * <p>Used for logging purposes only.
      *
      * <p>Note: the return value in the case of a non-running user is currently undefined.
-     *
-     * @hide
      */
+    @Hide
     @SuppressWarnings("AndroidFrameworkRequiresPermission")
     public @UserLockLoggingStatus int getUserLockLoggingStatus() {
         try {
@@ -7158,7 +7143,7 @@ public class UserManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public static String userLockLoggingStatusToString(@UserLockLoggingStatus int status) {
         return DebugUtils.constantToString(UserManager.class, "USER_LOCK_LOGGING_STATUS_", status);
     }
@@ -7187,7 +7172,7 @@ public class UserManager {
                 }
             };
 
-    /** @hide */
+    @Hide
     public static final void invalidateStaticUserProperties() {
         PropertyInvalidatedCache.invalidateCache(CACHE_KEY_STATIC_USER_PROPERTIES);
     }
@@ -7202,9 +7187,7 @@ public class UserManager {
         private final @CanBeALL @CanBeNULL @UserIdInt int userId;
         private final @UserRestrictionSource int userRestrictionSource;
 
-        /**
-         * @hide
-         */
+        @Hide
         public EnforcingUser(@CanBeALL @CanBeNULL @UserIdInt int userId,
                 @UserRestrictionSource int userRestrictionSource) {
             this.userId = userId;

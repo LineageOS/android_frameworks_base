@@ -22,6 +22,7 @@ import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidMes
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidMessageQueue.SENDING_THREAD_NAME;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.FrameworksBaseTrackEvent.MESSAGE_QUEUE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.compat.CompatChanges;
@@ -130,9 +131,8 @@ public final class Looper {
      * When enabled, tasks don't propagate and pollute each other's interrupted state.
      * When disabled, the backwards-compatible behavior is kept,
      * preserving the legacy behavior and any associated app bugs.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = android.os.Build.VERSION_CODES.CINNAMON_BUN)
     @Overridable // Can be overridden on user builds
@@ -185,9 +185,8 @@ public final class Looper {
     /**
      * Force the application's main looper to the given value.  The main looper is typically
      * configured automatically by the OS, so this capability is only intended to enable testing.
-     *
-     * @hide
      */
+    @Hide
     public static void setMainLooperForTest(@NonNull Looper looper) {
         synchronized (Looper.class) {
             sMainLooper = Objects.requireNonNull(looper);
@@ -197,9 +196,8 @@ public final class Looper {
     /**
      * Clear the application's main looper to be undefined.  The main looper is typically
      * configured automatically by the OS, so this capability is only intended to enable testing.
-     *
-     * @hide
      */
+    @Hide
     public static void clearMainLooperForTest() {
         synchronized (Looper.class) {
             sMainLooper = null;
@@ -208,9 +206,8 @@ public final class Looper {
 
     /**
      * Set the transaction observer for all Loopers in this process.
-     *
-     * @hide
      */
+    @Hide
     public static void setObserver(@Nullable Observer observer) {
         sObserver = observer;
     }
@@ -525,7 +522,7 @@ public final class Looper {
         mLogging = printer;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public void setTraceTag(long traceTag) {
         mTraceTag = traceTag;
@@ -533,8 +530,8 @@ public final class Looper {
 
     /**
      * Set a thresholds for slow dispatch/delivery log.
-     * @hide
      */
+    @Hide
     public void setSlowLogThresholdMs(long slowDispatchThresholdMs, long slowDeliveryThresholdMs) {
         mSlowDispatchThresholdMs = slowDispatchThresholdMs;
         mSlowDeliveryThresholdMs = slowDeliveryThresholdMs;
@@ -620,9 +617,8 @@ public final class Looper {
      *
      * This method is NOT thread-safe. It must be called ideally at most once, and never
      * concurrently on the same looper instance.
-     *
-     * @hide
      */
+    @Hide
     public void setLooperDoctor(LooperDoctor d) {
         if (mLooperDoctor == null) {
             mAlarm = d.notifyLooperStartedLooping(mThread);
@@ -633,9 +629,8 @@ public final class Looper {
 
     /**
      * Clear the Looper Doctor for this Looper.
-     *
-     * @hide
      */
+    @Hide
     public void clearLooperDoctor() {
         LooperDoctor doctor = mLooperDoctor;
         if (doctor != null && sLooperDoctor.compareAndSet(this, doctor, null)) {
@@ -661,14 +656,14 @@ public final class Looper {
      * @param pw A printer to receive the contents of the dump.
      * @param prefix A prefix to prepend to each line which is printed.
      * @param handler Only dump messages for this Handler.
-     * @hide
      */
+    @Hide
     public void dump(@NonNull Printer pw, @NonNull String prefix, Handler handler) {
         pw.println(prefix + toString());
         mQueue.dump(pw, prefix + "  ", handler);
     }
 
-    /** @hide */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto, long fieldId) {
         final long looperToken = proto.start(fieldId);
         proto.write(LooperProto.THREAD_NAME, mThread.getName());
@@ -685,7 +680,7 @@ public final class Looper {
                 + ") {" + Integer.toHexString(System.identityHashCode(this)) + "}";
     }
 
-    /** @hide */
+    @Hide
     public interface Observer {
         /**
          * Called right before a message is dispatched.

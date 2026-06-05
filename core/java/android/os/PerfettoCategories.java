@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
@@ -32,9 +33,8 @@ import java.util.List;
  *
  * These categories are used to group trace events and allow users to enable or disable
  * specific groups of events when collecting a trace.
- *
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public final class PerfettoCategories {
     private PerfettoCategories() {}

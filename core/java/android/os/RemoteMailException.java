@@ -15,8 +15,10 @@
  */
 
 package android.os;
+import android.annotation.Hide;
 
-/** @hide */
+
+@Hide
 public class RemoteMailException extends Exception
 {
     public RemoteMailException()

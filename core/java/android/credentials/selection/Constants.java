@@ -15,12 +15,13 @@
  */
 
 package android.credentials.selection;
+import android.annotation.Hide;
+
 
 /**
  * Constants for the ui protocol that doesn't fit into other individual data structures.
- *
- * @hide
  */
+@Hide
 public class Constants {
 
     /**

@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -39,19 +40,21 @@ import java.util.concurrent.Executor;
 public abstract class VibratorManager {
     private static final String TAG = "VibratorManager";
 
-    /** @hide */
+    @Hide
     protected final String mPackageName;
 
     /**
-     * @hide to prevent subclassing from outside of the framework
+     * to prevent subclassing from outside of the framework
      */
+    @Hide
     public VibratorManager() {
         mPackageName = ActivityThread.currentPackageName();
     }
 
     /**
-     * @hide to prevent subclassing from outside of the framework
+     * to prevent subclassing from outside of the framework
      */
+    @Hide
     protected VibratorManager(Context context) {
         mPackageName = context.getOpPackageName();
     }
@@ -66,8 +69,8 @@ public abstract class VibratorManager {
 
     /**
      * Return true if the vibrator manager has all capabilities, false otherwise.
-     * @hide
      */
+    @Hide
     public boolean hasCapabilities(int capabilities) {
         return false;
     }
@@ -89,9 +92,8 @@ public abstract class VibratorManager {
 
     /**
      * Configure an always-on haptics effect.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.VIBRATE_ALWAYS_ON)
     public boolean setAlwaysOnEffect(int uid, String opPkg, int alwaysOnId,
             @Nullable CombinedVibration effect, @Nullable VibrationAttributes attributes) {
@@ -142,9 +144,8 @@ public abstract class VibratorManager {
     /**
      * Like {@link #vibrate(CombinedVibration, VibrationAttributes)}, but allows the
      * caller to specify the vibration is owned by someone else and set reason for vibration.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.VIBRATE)
     public abstract void vibrate(int uid, String opPkg, @NonNull CombinedVibration effect,
             String reason, @Nullable VibrationAttributes attributes);
@@ -161,8 +162,8 @@ public abstract class VibratorManager {
      * @param reason the reason for this haptic feedback.
      * @param flags Additional flags as per {@link HapticFeedbackConstants}.
      * @param privFlags Additional private flags as per {@link HapticFeedbackConstants}.
-     * @hide
      */
+    @Hide
     public void performHapticFeedback(int constant, @VibrationAttributes.Usage int usage,
             String reason, @HapticFeedbackConstants.Flags int flags,
             @HapticFeedbackConstants.PrivateFlags int privFlags) {
@@ -182,8 +183,8 @@ public abstract class VibratorManager {
      * @param reason        the reason for this haptic feedback.
      * @param flags         Additional flags as per {@link HapticFeedbackConstants}.
      * @param privFlags     Additional private flags as per {@link HapticFeedbackConstants}.
-     * @hide
      */
+    @Hide
     public void performHapticFeedbackForInputDevice(int constant, int inputDeviceId,
             int inputSource, String reason, @HapticFeedbackConstants.Flags int flags,
             @HapticFeedbackConstants.PrivateFlags int privFlags) {
@@ -201,8 +202,8 @@ public abstract class VibratorManager {
      *
      * @param usageFilter The type of vibration to be cancelled, represented as a bitwise
      *                    combination of {@link VibrationAttributes.Usage} values.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.VIBRATE)
     public abstract void cancel(int usageFilter);
 
@@ -219,8 +220,8 @@ public abstract class VibratorManager {
      * @param executor    The executor for the session callbacks.
      * @param callback    The {@link VendorVibrationSession.Callback} for the started session.
      * @see Vibrator#startVendorSession
-     * @hide
      */
+    @Hide
     @RequiresPermission(allOf = {
             android.Manifest.permission.VIBRATE,
             android.Manifest.permission.VIBRATE_VENDOR_EFFECTS,
@@ -244,8 +245,8 @@ public abstract class VibratorManager {
      * @param callback The callback that will receive the
      *                 {@link android.os.vibrator.HapticGeneratorSession} on success,
      *                 or an {@link Exception} on failure.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.USE_VIBRATOR_HAPTIC_GENERATOR)
     public void startHapticGeneratorSession(
             int vibratorId,

@@ -14,15 +14,18 @@
  * limitations under the License.
  */
 package android.os.strictmode;
+import android.annotation.Hide;
+
 
 public final class LeakedClosableViolation extends Violation {
-    /** @hide */
+
+    @Hide
     public LeakedClosableViolation(String message, Throwable allocationSite) {
         super(message);
         initCause(allocationSite);
     }
 
-    /** @hide */
+    @Hide
     public LeakedClosableViolation(String message) {
         super(message);
     }

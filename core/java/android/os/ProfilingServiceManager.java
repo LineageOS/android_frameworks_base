@@ -16,6 +16,7 @@
 package android.os;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -31,7 +32,7 @@ import android.annotation.SystemApi.Client;
 @SystemApi(client = Client.MODULE_LIBRARIES)
 public class ProfilingServiceManager {
 
-    /** @hide */
+    @Hide
     public ProfilingServiceManager() {}
 
     /**
@@ -40,7 +41,7 @@ public class ProfilingServiceManager {
     public static final class ServiceRegisterer {
         private final String mServiceName;
 
-        /** @hide */
+        @Hide
         public ServiceRegisterer(String serviceName) {
             mServiceName = serviceName;
         }

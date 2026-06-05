@@ -18,6 +18,7 @@ package android.credentials;
 
 import static java.util.Objects.requireNonNull;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -62,9 +63,7 @@ public final class GetCredentialResponse implements Parcelable {
         return "GetCredentialResponse {" + "credential=" + mCredential + "}";
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public AutofillId getAutofillId() {
         return mCredential.getData().getParcelable(
                 CredentialProviderService.EXTRA_AUTOFILL_ID,

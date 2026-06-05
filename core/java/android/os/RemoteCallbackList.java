@@ -18,6 +18,7 @@ package android.os;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -69,9 +70,7 @@ public class RemoteCallbackList<E extends IInterface> {
     private static final int DEFAULT_MAX_QUEUE_SIZE = 1000;
 
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = {"FROZEN_CALLEE_POLICY_"}, value = {
             FROZEN_CALLEE_POLICY_UNSET,
             FROZEN_CALLEE_POLICY_ENQUEUE_ALL,
@@ -682,9 +681,8 @@ public class RemoteCallbackList<E extends IInterface> {
     /**
      * Performs {@code callback} for each cookie associated with an interface, calling
      * {@link #beginBroadcast()}/{@link #finishBroadcast()} before/after looping
-     *
-     * @hide
      */
+    @Hide
     public <C> void broadcastForEachCookie(Consumer<C> callback) {
         int itemCount = beginBroadcast();
         try {
@@ -699,9 +697,8 @@ public class RemoteCallbackList<E extends IInterface> {
     /**
      * Performs {@code callback} on each interface and associated cookie, calling {@link
      * #beginBroadcast()}/{@link #finishBroadcast()} before/after looping.
-     *
-     * @hide
      */
+    @Hide
     public <C> void broadcast(BiConsumer<E, C> callback) {
         int itemCount = beginBroadcast();
         try {
@@ -780,7 +777,7 @@ public class RemoteCallbackList<E extends IInterface> {
         }
     }
 
-    /** @hide */
+    @Hide
     public void dump(PrintWriter pw, String prefix) {
         synchronized (mInterfaces) {
             pw.print(prefix); pw.print("callbacks: "); pw.println(mInterfaces.size());

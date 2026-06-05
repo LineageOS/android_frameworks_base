@@ -19,6 +19,7 @@ package android.os;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -106,7 +107,7 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int STATUS_BINDERS_UNKNOWN = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = {"STATUS_BINDERS_"}, value = {
             STATUS_BINDERS_PRESENT,
             STATUS_BINDERS_UNKNOWN,
@@ -119,15 +120,13 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
     /** An unmodifiable {@code Bundle} that is always {@link #isEmpty() empty}. */
     public static final Bundle EMPTY;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static Class<?> intentClass;
 
     /**
      * Special extras used to denote extras have been stripped off.
-     * @hide
      */
+    @Hide
     public static final Bundle STRIPPED;
 
     static {
@@ -153,9 +152,8 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
      * will be unparcelled on first contact, using the assigned ClassLoader.
      *
      * @param parcelledData a Parcel containing a Bundle
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public Bundle(Parcel parcelledData) {
         super(parcelledData);
@@ -166,9 +164,8 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
     /**
      * Constructor from a parcel for when the length is known *and is not stored in the parcel.*
      * The other constructor that takes a parcel assumes the length is in the parcel.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public Bundle(Parcel parcelledData, int length) {
         super(parcelledData, length);
@@ -181,8 +178,8 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
      *
      * @param from The bundle to be copied.
      * @param deep Whether is a deep or shallow copy.
-     * @hide
      */
+    @Hide
     Bundle(Bundle from, boolean deep) {
         super(from, deep);
     }
@@ -254,9 +251,8 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
 
     /**
      * Make a Bundle for a single key/value pair.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static Bundle forPair(String key, String value) {
         Bundle b = new Bundle(1);
@@ -283,7 +279,7 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
         return super.getClassLoader();
     }
 
-    /** @hide */
+    @Hide
     public boolean setAllowFds(boolean allowFds) {
         final boolean orig = (mFlags & FLAG_ALLOW_FDS) != 0;
         if (allowFds) {
@@ -294,7 +290,7 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
         return orig;
     }
 
-    /** @hide */
+    @Hide
     public void enableTokenVerification() {
         mFlags |= FLAG_VERIFY_TOKENS_PRESENT;
     }
@@ -307,9 +303,8 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
      * This should <em>only</em> be set when the Bundle reaches its final
      * destination, otherwise a system process may clobber contents that were
      * destined for an app that could have unparceled them.
-     *
-     * @hide
      */
+    @Hide
     public void setDefusable(boolean defusable) {
         if (defusable) {
             mFlags |= FLAG_DEFUSABLE;
@@ -318,7 +313,7 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public static Bundle setDefusable(Bundle bundle, boolean defusable) {
         if (bundle != null) {
@@ -410,9 +405,8 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
 
     /**
      * Return the size of {@link #mParcelledData} in bytes if available, otherwise {@code 0}.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public int getSize() {
         if (mParcelledData != null) {
@@ -468,13 +462,13 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
      * Returns if the bundle definitely contains at least an intent. This method returns false does
      * not guarantee the bundle does not contain a nested intent. An intent could still exist in a
      * ParcelableArrayList, ParcelableArray, ParcelableList, a bundle in this bundle, etc.
-     * @hide
      */
+    @Hide
     public boolean hasIntent() {
         return super.hasIntent();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void putObject(@Nullable String key, @Nullable Object value) {
         if (value instanceof Byte) {
@@ -658,7 +652,7 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
         mFlags &= ~FLAG_HAS_BINDERS_KNOWN;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public void putParcelableList(String key, List<? extends Parcelable> value) {
         unparcel();
@@ -835,8 +829,8 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
      * @param value an IBinder object, or null
      *
      * @deprecated
-     * @hide This is the old name of the function.
      */
+    @Hide
     @UnsupportedAppUsage
     @Deprecated
     public void putIBinder(@Nullable String key, @Nullable IBinder value) {
@@ -1497,8 +1491,8 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
      * @return an IBinder value, or null
      *
      * @deprecated
-     * @hide This is the old name of the function.
      */
+    @Hide
     @UnsupportedAppUsage
     @Deprecated
     @Nullable
@@ -1584,9 +1578,7 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
         return "Bundle[" + mMap.toString() + "]";
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public synchronized String toShortString() {
         if (mParcelledData != null) {
             if (isEmptyParcel()) {
@@ -1598,7 +1590,7 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
         return mMap.toString();
     }
 
-    /** @hide */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto, long fieldId) {
         final long token = proto.start(fieldId);
 

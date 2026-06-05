@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.util.Log;
 import android.util.proto.ProtoOutputStream;
@@ -72,7 +73,7 @@ public class PatternMatcher implements Parcelable {
      */
     public static final int PATTERN_SUFFIX = 4;
 
-    /** @hide */
+    @Hide
     @IntDef(value = {
             PATTERN_LITERAL,
             PATTERN_PREFIX,
@@ -157,7 +158,7 @@ public class PatternMatcher implements Parcelable {
         return "PatternMatcher{" + type + mPattern + "}";
     }
 
-    /** @hide */
+    @Hide
     public String toPrettyString() {
         String type = "";
         switch (mType) {
@@ -170,7 +171,7 @@ public class PatternMatcher implements Parcelable {
         return type + "=\"" + getPath() + "\"";
     }
 
-    /** @hide */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto, long fieldId) {
         long token = proto.start(fieldId);
         proto.write(PatternMatcherProto.PATTERN, mPattern);
@@ -183,8 +184,8 @@ public class PatternMatcher implements Parcelable {
     /**
      * Perform a check on the matcher for the pattern type of {@link #PATTERN_ADVANCED_GLOB}.
      * Return true if it passed.
-     * @hide
      */
+    @Hide
     public boolean check() {
         try {
             if (mType == PATTERN_ADVANCED_GLOB) {

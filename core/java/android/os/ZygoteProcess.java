@@ -19,6 +19,7 @@ package android.os;
 import static android.os.Process.ZYGOTE_POLICY_FLAG_LATENCY_SENSITIVE;
 import static android.os.Process.ZYGOTE_POLICY_FLAG_SYSTEM_PROCESS;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -66,9 +67,8 @@ import java.util.UUID;
  * Maintains communication state with the zygote processes. This class is responsible
  * for the sockets opened to the zygotes and for starting processes on behalf of the
  * {@link android.os.Process} class.
- *
- * @hide
  */
+@Hide
 public class ZygoteProcess implements IZygoteProcess {
 
     private static final int ZYGOTE_CONNECT_TIMEOUT_MS = 60000;

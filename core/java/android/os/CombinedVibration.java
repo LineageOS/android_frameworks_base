@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -101,9 +102,8 @@ public abstract class CombinedVibration implements Parcelable {
      * <p>For effects with hardware-dependent constants (e.g. primitive compositions), this returns
      * the estimated duration based on the {@link VibratorInfo}. For all other effects this will
      * return the same as {@link #getDuration()}.
-     *
-     * @hide
      */
+    @Hide
     public abstract long getDuration(@Nullable SparseArray<VibratorInfo> vibratorInfos);
 
     /**
@@ -113,9 +113,8 @@ public abstract class CombinedVibration implements Parcelable {
      * for each vibration, with the correct usage. When a vibration is played with usage UNKNOWN,
      * then this method will be used to classify the most common use case and make sure they are
      * covered by the user settings for "Touch feedback".
-     *
-     * @hide
      */
+    @Hide
     public boolean isHapticFeedbackCandidate() {
         return false;
     }
@@ -127,12 +126,11 @@ public abstract class CombinedVibration implements Parcelable {
      * <p>A combined vibration is timeline anchored if all its effects are timeline anchored.
      * Parallel combinations require that all effects be either all timeline anchored or all not
      * timeline anchored.
-     *
-     * @hide
      */
+    @Hide
     public abstract boolean isTimelineAnchored();
 
-    /** @hide */
+    @Hide
     public abstract void validate();
 
     /**
@@ -141,8 +139,8 @@ public abstract class CombinedVibration implements Parcelable {
      * @param transformation The vibration effect transformation to be applied to all effects
      * @param param          The fixed parameter to be applied in all effect transformations
      * @return the result of running the given transformation on all effects of this vibration
-     * @hide
      */
+    @Hide
     public abstract <ParamT> CombinedVibration transform(
             VibrationEffect.Transformation<ParamT> transformation, ParamT param);
 
@@ -151,21 +149,20 @@ public abstract class CombinedVibration implements Parcelable {
      *
      * @param adapter The vibrator adapter to be used on this vibration
      * @return the result of running the given adapter on all effects of this vibration
-     * @hide
      */
+    @Hide
     public abstract CombinedVibration adapt(VibratorAdapter adapter);
 
-    /** @hide */
+    @Hide
     public abstract boolean hasVibrator(int vibratorId);
 
-    /** @hide */
+    @Hide
     public abstract boolean hasVendorEffects();
 
     /**
      * Returns a compact version of the {@link #toString()} result for debugging purposes.
-     *
-     * @hide
      */
+    @Hide
     public abstract String toDebugString();
 
     /**
@@ -173,9 +170,8 @@ public abstract class CombinedVibration implements Parcelable {
      *
      * <p>This can be used for adapting effects to the capabilities of the specific device vibrator
      * it's been mapped to by the combined vibration.
-     *
-     * @hide
      */
+    @Hide
     public interface VibratorAdapter {
 
         /**
@@ -287,7 +283,7 @@ public abstract class CombinedVibration implements Parcelable {
             return mEffect.getDuration();
         }
 
-        /** @hide */
+        @Hide
         @Override
         public long getDuration(@Nullable SparseArray<VibratorInfo> vibratorInfos) {
             if (vibratorInfos == null) {
@@ -304,25 +300,25 @@ public abstract class CombinedVibration implements Parcelable {
             return maxDuration;
         }
 
-        /** @hide */
+        @Hide
         @Override
         public boolean isHapticFeedbackCandidate() {
             return mEffect.isHapticFeedbackCandidate();
         }
 
-        /** @hide */
+        @Hide
         @Override
         public boolean isTimelineAnchored() {
             return mEffect.isTimelineAnchored();
         }
 
-        /** @hide */
+        @Hide
         @Override
         public void validate() {
             mEffect.validate();
         }
 
-        /** @hide */
+        @Hide
         @Override
         public <ParamT> CombinedVibration transform(
                 VibrationEffect.Transformation<ParamT> transformation, ParamT param) {
@@ -334,7 +330,7 @@ public abstract class CombinedVibration implements Parcelable {
             return CombinedVibration.createParallel(newEffect);
         }
 
-        /** @hide */
+        @Hide
         @Override
         public CombinedVibration adapt(VibratorAdapter adapter) {
             ParallelCombination combination = CombinedVibration.startParallel();
@@ -355,13 +351,13 @@ public abstract class CombinedVibration implements Parcelable {
             return combination.combine();
         }
 
-        /** @hide */
+        @Hide
         @Override
         public boolean hasVibrator(int vibratorId) {
             return true;
         }
 
-        /** @hide */
+        @Hide
         @Override
         public boolean hasVendorEffects() {
             return mEffect instanceof VibrationEffect.VendorEffect;
@@ -389,7 +385,7 @@ public abstract class CombinedVibration implements Parcelable {
             return "Mono{mEffect=" + mEffect + '}';
         }
 
-        /** @hide */
+        @Hide
         @Override
         public String toDebugString() {
             // Simplify vibration string, use the single effect to represent it.
@@ -462,7 +458,7 @@ public abstract class CombinedVibration implements Parcelable {
             return getDuration(idx -> mEffects.valueAt(idx).getDuration());
         }
 
-        /** @hide */
+        @Hide
         @Override
         public long getDuration(@Nullable SparseArray<VibratorInfo> vibratorInfos) {
             if (vibratorInfos == null) {
@@ -497,7 +493,7 @@ public abstract class CombinedVibration implements Parcelable {
             return maxDuration;
         }
 
-        /** @hide */
+        @Hide
         @Override
         public boolean isHapticFeedbackCandidate() {
             for (int i = 0; i < mEffects.size(); i++) {
@@ -508,13 +504,13 @@ public abstract class CombinedVibration implements Parcelable {
             return true;
         }
 
-        /** @hide */
+        @Hide
         @Override
         public boolean isTimelineAnchored() {
             return mEffects.size() > 0 && mEffects.valueAt(0).isTimelineAnchored();
         }
 
-        /** @hide */
+        @Hide
         @Override
         public void validate() {
             Preconditions.checkArgument(mEffects.size() > 0,
@@ -524,7 +520,7 @@ public abstract class CombinedVibration implements Parcelable {
             }
         }
 
-        /** @hide */
+        @Hide
         @Override
         public <ParamT> CombinedVibration transform(
                 VibrationEffect.Transformation<ParamT> transformation, ParamT param) {
@@ -544,7 +540,7 @@ public abstract class CombinedVibration implements Parcelable {
             return combination.combine();
         }
 
-        /** @hide */
+        @Hide
         @Override
         public CombinedVibration adapt(VibratorAdapter adapter) {
             ParallelCombination combination = CombinedVibration.startParallel();
@@ -567,13 +563,13 @@ public abstract class CombinedVibration implements Parcelable {
             return combination.combine();
         }
 
-        /** @hide */
+        @Hide
         @Override
         public boolean hasVibrator(int vibratorId) {
             return mEffects.indexOfKey(vibratorId) >= 0;
         }
 
-        /** @hide */
+        @Hide
         @Override
         public boolean hasVendorEffects() {
             for (int i = 0; i < mEffects.size(); i++) {
@@ -614,7 +610,7 @@ public abstract class CombinedVibration implements Parcelable {
             return "Stereo{mEffects=" + mEffects + '}';
         }
 
-        /** @hide */
+        @Hide
         @Override
         public String toDebugString() {
             StringJoiner sj = new StringJoiner(",", "Stereo{", "}");

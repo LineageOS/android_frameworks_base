@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.net.LocalSocketAddress;
 import android.system.ErrnoException;
 import android.system.Os;
@@ -25,9 +26,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /**
  * Represents a connection to a child-zygote process. A child-zygote is spawend from another
  * zygote process using {@link startChildZygote()}.
- *
- * @hide
  */
+@Hide
 public class ChildZygoteProcess {
     /**
      * The underlying ZygoteProcess.

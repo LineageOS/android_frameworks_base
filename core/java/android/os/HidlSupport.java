@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 
 import java.util.Arrays;
@@ -95,8 +96,8 @@ public class HidlSupport {
      * and should be avoided).
      *
      * @param <E> Inner object type.
-     * @hide
      */
+    @Hide
     public static final class Mutable<E> {
         public E value;
 
@@ -139,7 +140,7 @@ public class HidlSupport {
         return o.hashCode();
     }
 
-    /** @hide */
+    @Hide
     private static void throwErrorIfUnsupportedType(Object o) {
         if (o instanceof Collection<?> && !(o instanceof List<?>)) {
             throw new UnsupportedOperationException(
@@ -153,7 +154,7 @@ public class HidlSupport {
         }
     }
 
-    /** @hide */
+    @Hide
     private static int primitiveArrayHashCode(Object o) {
         Class<?> elementType = o.getClass().getComponentType();
         if (elementType == boolean.class) {
@@ -216,11 +217,10 @@ public class HidlSupport {
 
     /**
      * Return true if HIDL is supported on this device and false if not.
-     *
-     * @hide
      */
+    @Hide
     public static native boolean isHidlSupported();
 
-    /** @hide */
+    @Hide
     public HidlSupport() {}
 }

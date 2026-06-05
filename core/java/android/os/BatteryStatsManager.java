@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -84,10 +85,10 @@ public final class BatteryStatsManager {
      */
     public static final int WIFI_STATE_SOFT_AP = 7;
 
-    /** @hide */
+    @Hide
     public static final int NUM_WIFI_STATES = WIFI_STATE_SOFT_AP + 1;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "WIFI_STATE_" }, value = {
             WIFI_STATE_OFF,
             WIFI_STATE_OFF_SCANNING,
@@ -134,10 +135,10 @@ public final class BatteryStatsManager {
     /** @see android.net.wifi.SupplicantState#UNINITIALIZED */
     public static final int WIFI_SUPPL_STATE_UNINITIALIZED = 12;
 
-    /** @hide */
+    @Hide
     public static final int NUM_WIFI_SUPPL_STATES = WIFI_SUPPL_STATE_UNINITIALIZED + 1;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "WIFI_SUPPL_STATE_" }, value = {
             WIFI_SUPPL_STATE_INVALID,
             WIFI_SUPPL_STATE_DISCONNECTED,
@@ -159,7 +160,7 @@ public final class BatteryStatsManager {
 
     private final IBatteryStats mBatteryStats;
 
-    /** @hide */
+    @Hide
     public BatteryStatsManager(IBatteryStats batteryStats) {
         mBatteryStats = batteryStats;
     }
@@ -168,9 +169,8 @@ public final class BatteryStatsManager {
     /**
      * Returns BatteryUsageStats, which contains power attribution data on a per-subsystem
      * and per-UID basis.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.BATTERY_STATS)
     @NonNull
     public BatteryUsageStats getBatteryUsageStats() {
@@ -180,9 +180,8 @@ public final class BatteryStatsManager {
     /**
      * Returns BatteryUsageStats, which contains power attribution data on a per-subsystem
      * and per-UID basis.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.BATTERY_STATS)
     @NonNull
     public BatteryUsageStats getBatteryUsageStats(BatteryUsageStatsQuery query) {
@@ -192,9 +191,8 @@ public final class BatteryStatsManager {
     /**
      * Returns BatteryUsageStats, which contains power attribution data on a per-subsystem
      * and per-UID basis.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.BATTERY_STATS)
     @NonNull
     public List<BatteryUsageStats> getBatteryUsageStats(List<BatteryUsageStatsQuery> queries) {
@@ -353,9 +351,8 @@ public final class BatteryStatsManager {
 
     /**
      * Retrieves accumulate wake lock stats.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.BATTERY_STATS)
     @NonNull
     public WakeLockStats getWakeLockStats() {
@@ -368,9 +365,8 @@ public final class BatteryStatsManager {
 
     /**
      * Retrieves accumulated bluetooth stats.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.BATTERY_STATS)
     @NonNull
     public BluetoothBatteryStats getBluetoothBatteryStats() {

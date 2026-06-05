@@ -20,6 +20,7 @@ import static android.annotation.SystemApi.Client.MODULE_LIBRARIES;
 
 import android.annotation.ElapsedRealtimeLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -93,8 +94,8 @@ public class Process {
 
     /**
      * Defines the UID/GID for the log group.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int LOG_UID = 1007;
 
@@ -106,22 +107,22 @@ public class Process {
 
     /**
      * Defines the UID/GID for the mediaserver process.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int MEDIA_UID = 1013;
 
     /**
      * Defines the UID/GID for the DRM process.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int DRM_UID = 1019;
 
     /**
      * Defines the GID for the group that allows write access to the internal media storage.
-     * @hide
      */
+    @Hide
     public static final int SDCARD_RW_GID = 1015;
 
     /**
@@ -133,14 +134,14 @@ public class Process {
 
     /**
      * Defines the UID/GID for keystore.
-     * @hide
      */
+    @Hide
     public static final int KEYSTORE_UID = 1017;
 
     /**
      * Defines the UID/GID for credstore.
-     * @hide
      */
+    @Hide
     public static final int CREDSTORE_UID = 1076;
 
     /**
@@ -153,8 +154,8 @@ public class Process {
 
     /**
      * Defines the UID/GID for the clatd process.
-     * @hide
-     * */
+     */
+    @Hide
     public static final int CLAT_UID = 1029;
 
     /**
@@ -164,106 +165,106 @@ public class Process {
 
     /**
      * Defines the GID for the group that allows write access to the internal media storage.
-     * @hide
      */
+    @Hide
     public static final int MEDIA_RW_GID = 1023;
 
     /**
      * Access to installed package details
-     * @hide
      */
+    @Hide
     public static final int PACKAGE_INFO_GID = 1032;
 
     /**
      * Defines the UID/GID for the shared RELRO file updater process.
-     * @hide
      */
+    @Hide
     public static final int SHARED_RELRO_UID = 1037;
 
     /**
      * Defines the UID/GID for the audioserver process.
-     * @hide
      */
+    @Hide
     public static final int AUDIOSERVER_UID = 1041;
 
     /**
      * Defines the UID/GID for the cameraserver process
-     * @hide
      */
+    @Hide
     public static final int CAMERASERVER_UID = 1047;
 
     /**
      * Defines the UID/GID for the tethering DNS resolver (currently dnsmasq).
-     * @hide
      */
+    @Hide
     public static final int DNS_TETHER_UID = 1052;
 
     /**
      * Defines the UID/GID for the WebView zygote process.
-     * @hide
      */
+    @Hide
     public static final int WEBVIEW_ZYGOTE_UID = 1053;
 
     /**
      * Defines the UID used for resource tracking for OTA updates.
-     * @hide
      */
+    @Hide
     public static final int OTA_UPDATE_UID = 1061;
 
     /**
      * Defines the UID used for statsd
-     * @hide
      */
+    @Hide
     public static final int STATSD_UID = 1066;
 
     /**
      * Defines the UID used for incidentd.
-     * @hide
      */
+    @Hide
     public static final int INCIDENTD_UID = 1067;
 
     /**
      * Defines the UID/GID for the Secure Element service process.
-     * @hide
      */
+    @Hide
     public static final int SE_UID = 1068;
 
     /**
      * Defines the UID/GID for the NetworkStack app.
-     * @hide
      */
+    @Hide
     public static final int NETWORK_STACK_UID = 1073;
 
     /**
      * Defines the UID/GID for fs-verity certificate ownership in keystore.
-     * @hide
      */
+    @Hide
     public static final int FSVERITY_CERT_UID = 1075;
 
     /**
      * GID that gives access to USB OTG (unreliable) volumes on /mnt/media_rw/<vol name>
-     * @hide
      */
+    @Hide
     public static final int EXTERNAL_STORAGE_GID = 1077;
 
     /**
      * GID that gives write access to app-private data directories on external
      * storage (used on devices without sdcardfs only).
-     * @hide
      */
+    @Hide
     public static final int EXT_DATA_RW_GID = 1078;
 
     /**
      * GID that gives write access to app-private OBB directories on external
      * storage (used on devices without sdcardfs only).
-     * @hide
      */
+    @Hide
     public static final int EXT_OBB_RW_GID = 1079;
 
     /**
      * Defines the UID/GID for the Uwb service process.
-     * @hide
      */
+    @Hide
     public static final int UWB_UID = 1083;
 
     /**
@@ -276,11 +277,11 @@ public class Process {
     /**
      * GID that corresponds to the INTERNET permission.
      * Must match the value of AID_INET.
-     * @hide
      */
+    @Hide
     public static final int INET_GID = 3003;
 
-    /** @hide */
+    @Hide
     public static final int NOBODY_UID = 9999;
 
     /**
@@ -306,35 +307,35 @@ public class Process {
      *
      * Note that there are no GIDs associated with these processes; storage
      * attribution for them will be done using project IDs.
-     * @hide
      */
+    @Hide
     public static final int FIRST_SDK_SANDBOX_UID = 20000;
 
     /**
      * Last UID that is used for sdk sandbox processes.
-     * @hide
      */
+    @Hide
     public static final int LAST_SDK_SANDBOX_UID = 29999;
 
     /**
      * Defines the start of a range of UIDs going from this number to
      * {@link #LAST_PCC_UID} that are reserved for assigning to
      * processes that need to run in a Private Compute Core (PCC) sandbox.
-     * @hide
      */
+    @Hide
     public static final int FIRST_PCC_UID = 30000;
 
     /**
      * Last UID that is used for PCC processes.
-     * @hide
      */
+    @Hide
     public static final int LAST_PCC_UID = 39999;
 
     /**
      * Defines the start of range of GIDs for the cache directory of Private Compute Core (PCC)
      * sandbox storage.
-     * @hide
      */
+    @Hide
     public static final int FIRST_PCC_CACHE_GID = 60000;
 
     /**
@@ -371,27 +372,28 @@ public class Process {
 
     /**
      * Defines the gid shared by all applications running under the same profile.
-     * @hide
      */
+    @Hide
     public static final int SHARED_USER_GID = 9997;
 
     /**
      * First gid for applications to share resources. Used when forward-locking
      * is enabled but all UserHandles need to be able to read the resources.
-     * @hide
      */
+    @Hide
     public static final int FIRST_SHARED_APPLICATION_GID = 50000;
 
     /**
      * Last gid for applications to share resources. Used when forward-locking
      * is enabled but all UserHandles need to be able to read the resources.
-     * @hide
      */
+    @Hide
     public static final int LAST_SHARED_APPLICATION_GID = 59999;
 
-    /** @hide */
+    @Hide
     public static final int FIRST_APPLICATION_CACHE_GID = 20000;
-    /** @hide */
+
+    @Hide
     public static final int LAST_APPLICATION_CACHE_GID = 29999;
 
     /**
@@ -472,8 +474,8 @@ public class Process {
 
     /**
      * Priority we boost main thread and RT of top app to.
-     * @hide
      */
+    @Hide
     public static final int THREAD_PRIORITY_TOP_APP_BOOST = -10;
 
     /**
@@ -506,40 +508,40 @@ public class Process {
 
     /**
      * Default scheduling policy
-     * @hide
      */
+    @Hide
     public static final int SCHED_OTHER = 0;
 
     /**
      * First-In First-Out real-time scheduling policy.
      * Deadlock prone; use with extreme caution.
-     * @hide
      */
+    @Hide
     public static final int SCHED_FIFO = 1;
 
     /**
      * Round-Robin real-time scheduling policy.
      * Deadlock prone; use with extreme caution.
-     * @hide
      */
+    @Hide
     public static final int SCHED_RR = 2;
 
     /**
      * Batch scheduling policy
-     * @hide
      */
+    @Hide
     public static final int SCHED_BATCH = 3;
 
     /**
      * Idle scheduling policy
-     * @hide
      */
+    @Hide
     public static final int SCHED_IDLE = 5;
 
     /**
      * Reset scheduler choice on fork.
-     * @hide
      */
+    @Hide
     public static final int SCHED_RESET_ON_FORK = 0x40000000;
 
     // Keep in sync with SP_* constants of enum type SchedPolicy
@@ -553,70 +555,70 @@ public class Process {
      * is conditionally changed based on that thread's current priority, as follows:
      * threads with priority numerically less than THREAD_PRIORITY_BACKGROUND
      * are moved to foreground thread group.  All other threads are left unchanged.
-     * @hide
      */
+    @Hide
     public static final int THREAD_GROUP_DEFAULT = -1;
 
     /**
      * Background thread group - All threads in
      * this group are scheduled with a reduced share of the CPU.
      * Value is same as constant SP_BACKGROUND of enum SchedPolicy.
-     * @hide
      */
+    @Hide
     public static final int THREAD_GROUP_BACKGROUND = 0;
 
     /**
      * Foreground thread group - All threads in
      * this group are scheduled with a normal share of the CPU.
      * Value is same as constant SP_FOREGROUND of enum SchedPolicy.
-     * @hide
-     **/
+     */
+    @Hide
     public static final int THREAD_GROUP_FOREGROUND = 1;
 
     /**
      * System thread group.
-     * @hide
-     **/
+     */
+    @Hide
     public static final int THREAD_GROUP_SYSTEM = 2;
 
     /**
      * Application audio thread group.
-     * @hide
-     **/
+     */
+    @Hide
     public static final int THREAD_GROUP_AUDIO_APP = 3;
 
     /**
      * System audio thread group.
-     * @hide
-     **/
+     */
+    @Hide
     public static final int THREAD_GROUP_AUDIO_SYS = 4;
 
     /**
      * Thread group for top foreground app.
-     * @hide
-     **/
+     */
+    @Hide
     public static final int THREAD_GROUP_TOP_APP = 5;
 
     /**
      * Thread group for RT app.
-     * @hide
-     **/
+     */
+    @Hide
     public static final int THREAD_GROUP_RT_APP = 6;
 
     /**
      * Thread group for bound foreground services that should
      * have additional CPU restrictions during screen off
-     * @hide
-     **/
+     */
+    @Hide
     public static final int THREAD_GROUP_RESTRICTED = 7;
 
     /**
      * Thread group for foreground apps in multi-window mode
-     * @hide
-     **/
+     */
+    @Hide
     public static final int THREAD_GROUP_FOREGROUND_WINDOW = 8;
 
-    /** @hide */
+    @Hide
     public static final int SIGNAL_DEFAULT = 0;
     public static final int SIGNAL_QUIT = 3;
     public static final int SIGNAL_KILL = 9;
@@ -655,53 +657,48 @@ public class Process {
      * Value used to indicate that there is no special information about an application launch.  App
      * launches with this policy will occur through the primary or secondary Zygote with no special
      * treatment.
-     *
-     * @hide
      */
+    @Hide
     public static final int ZYGOTE_POLICY_FLAG_EMPTY = 0;
 
     /**
      * Flag used to indicate that an application launch is user-visible and latency sensitive.  Any
      * launch with this policy will use a Unspecialized App Process Pool if the target Zygote
      * supports it.
-     *
-     * @hide
      */
+    @Hide
     public static final int ZYGOTE_POLICY_FLAG_LATENCY_SENSITIVE = 1 << 0;
 
     /**
      * Flag used to indicate that the launch is one in a series of app launches that will be
      * performed in quick succession.  For future use.
-     *
-     * @hide
      */
+    @Hide
     public static final int ZYGOTE_POLICY_FLAG_BATCH_LAUNCH = 1 << 1;
 
     /**
      * Flag used to indicate that the current launch event is for a system process.  All system
      * processes are equally important, so none of them should be prioritized over the others.
-     *
-     * @hide
      */
+    @Hide
     public static final int ZYGOTE_POLICY_FLAG_SYSTEM_PROCESS = 1 << 2;
 
     /**
      * Flag used to indicate that the current launch event is for a native process.
-     *
-     * @hide
      */
+    @Hide
     public static final int ZYGOTE_POLICY_FLAG_NATIVE_PROCESS = 1 << 3;
 
     /**
      * State associated with the zygote process.
-     * @hide
      */
+    @Hide
     public static final ZygoteProcess ZYGOTE_PROCESS = new ZygoteProcess();
 
     /**
      * State associated with the native zygote process.
-     * @hide
      */
+    @Hide
     public static final NativeZygoteProcess NATIVE_ZYGOTE_PROCESS = new NativeZygoteProcess();
 
     /**
@@ -755,9 +752,8 @@ public class Process {
      * @param zygoteArgs Additional arguments to supply to the zygote process.
      * @return An object that describes the result of the attempt to start the process.
      * @throws RuntimeException on fatal start failure
-     *
-     * @hide
      */
+    @Hide
     public static ProcessStartResult start(@NonNull final String processClass,
                                            @Nullable final String niceName,
                                            int uid, int gid, @Nullable int[] gids,
@@ -796,7 +792,7 @@ public class Process {
                     bindMountAppStorageDirs, bindMountSystemOverrides, startSeq, zygoteArgs);
     }
 
-    /** @hide */
+    @Hide
     public static ProcessStartResult startWebView(@NonNull final String processClass,
                                                   @Nullable final String niceName,
                                                   int uid, int gid, @Nullable int[] gids,
@@ -897,7 +893,7 @@ public class Process {
         return sStartRequestedUptimeMillis;
     }
 
-    /** @hide */
+    @Hide
     public static final void setStartTimes(long elapsedRealtime, long uptimeMillis,
             long startRequestedElapsedRealtime, long startRequestedUptime) {
         sStartElapsedRealtime = elapsedRealtime;
@@ -925,8 +921,8 @@ public class Process {
 
     /**
      * Returns the identifier of this process' parent.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(trackingBug = 171962076)
     public static final int myPpid() {
         return Os.getppid();
@@ -965,8 +961,8 @@ public class Process {
 
     /**
      * Returns whether the given uid belongs to a system core component or not.
-     * @hide
      */
+    @Hide
     @RavenwoodKeep
     public static boolean isCoreUid(int uid) {
         return UserHandle.isCore(uid);
@@ -993,8 +989,8 @@ public class Process {
 
     /**
      * @deprecated Use {@link #isIsolatedUid(int)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.TIRAMISU,
             publicAlternatives = "Use {@link #isIsolatedUid(int)} instead.")
@@ -1048,8 +1044,8 @@ public class Process {
      * @param uid the Private Compute Core UID
      * @return the app UID for the given Private Compute Core UID
      * @throws IllegalArgumentException if input is not a Private Compute Core UID
-     * @hide
      */
+    @Hide
     @RavenwoodKeep
     public static final int getAppUidForPrivateComputeCoreUid(int uid) {
         if (!isPrivateComputeCoreUid(uid)) {
@@ -1064,8 +1060,8 @@ public class Process {
      * @param uid the app UID
      * @return the Private Compute Core UID for the given app UID
      * @throws IllegalArgumentException if input is not an app UID
-     * @hide
      */
+    @Hide
     @RavenwoodKeep
     public static final int getPrivateComputeCoreUidForAppUid(int uid) {
         if (!isApplicationUid(uid)) {
@@ -1142,8 +1138,8 @@ public class Process {
      * Returns a uid for a currently running process.
      * @param pid the process id
      * @return the uid of the process, or -1 if the process is not running.
-     * @hide pending API council review
      */
+    @Hide
     @UnsupportedAppUsage
     public static final int getUidForPid(int pid) {
         String[] procStatusLabels = { "Uid:" };
@@ -1157,8 +1153,8 @@ public class Process {
      * Returns the parent process id for a currently running process.
      * @param pid the process id
      * @return the parent process id of the process, or -1 if the process is not running.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static final int getParentPid(int pid) {
         String[] procStatusLabels = { "PPid:" };
@@ -1173,8 +1169,8 @@ public class Process {
      * @param tid the thread id
      * @return the thread group leader id of the thread, or -1 if the thread is not running.
      *         This is same as what getpid(2) would return if called by tid.
-     * @hide
      */
+    @Hide
     public static final int getThreadGroupLeader(int tid) {
         String[] procStatusLabels = { "Tgid:" };
         long[] procStatusValues = new long[1];
@@ -1239,15 +1235,13 @@ public class Process {
      * as a call to Thread.setPriority() or a native setpriority() call.
      *
      * @deprecated This method does nothing.  Do not use.
-     *
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final void setCanSelfBackground(boolean backgroundOk) {}
 
     /**
      * Sets the scheduling group for a thread.
-     * @hide
      * @param tid The identifier of the thread to change.
      * @param group The target group for this thread from THREAD_GROUP_*.
      *
@@ -1262,13 +1256,13 @@ public class Process {
      * Does not set cpuset for some historical reason, just calls
      * libcutils::set_sched_policy().
      */
+    @Hide
     @RavenwoodIgnore
     public static final native void setThreadGroup(int tid, int group)
             throws IllegalArgumentException, SecurityException;
 
     /**
      * Sets the scheduling group and the corresponding cpuset group
-     * @hide
      * @param tid The identifier of the thread to change.
      * @param group The target group for this thread from THREAD_GROUP_*.
      *
@@ -1278,12 +1272,12 @@ public class Process {
      * not have permission to modify the given thread, or to use the given
      * priority.
      */
+    @Hide
     public static final native void setThreadGroupAndCpuset(int tid, int group)
             throws IllegalArgumentException, SecurityException;
 
     /**
      * Sets the scheduling group for a process and all child threads
-     * @hide
      * @param pid The identifier of the process to change.
      * @param group The target group for this process from THREAD_GROUP_*.
      *
@@ -1301,6 +1295,7 @@ public class Process {
      *
      * Always sets cpusets.
      */
+    @Hide
     @UnsupportedAppUsage
     public static final native void setProcessGroup(int pid, int group)
             throws IllegalArgumentException, SecurityException;
@@ -1311,9 +1306,8 @@ public class Process {
      * @param pid Identifier of the process to freeze or unfreeze.
      * @param uid Identifier of the user the process is running under.
      * @param frozen Specify whether to free (true) or unfreeze (false).
-     *
-     * @hide
      */
+    @Hide
     public static final native void setProcessFrozen(int pid, int uid, boolean frozen);
 
     /**
@@ -1324,17 +1318,15 @@ public class Process {
      * @param uid Identifier of the user the process is running under.
      * @return true if the process is frozen, false otherwise.
      * @throws IllegalArgumentException if the uid is negative.
-     *
-     * @hide
      */
+    @Hide
     public static final native boolean isProcessFrozen(int pid, int uid)
             throws IllegalArgumentException;
 
     /**
      * Return the scheduling group of requested process.
-     *
-     * @hide
      */
+    @Hide
     public static final native int getProcessGroup(int pid)
             throws IllegalArgumentException, SecurityException;
 
@@ -1343,9 +1335,8 @@ public class Process {
      * Create a new process group in the cgroup uid/pid hierarchy
      *
      * @return <0 in case of error
-     *
-     * @hide
      */
+    @Hide
     public static final native int createProcessGroup(int uid, int pid);
 
     /**
@@ -1380,8 +1371,8 @@ public class Process {
      * @param tid The identifier of the thread/process to get the sched affinity.
      * @return an array of CPU affinity masks, of which the size will be dynamic and just enough to
      *         include all bit masks for all currently online and possible CPUs of the device.
-     * @hide
      */
+    @Hide
     public static final native long[] getSchedAffinity(int tid);
 
     /**
@@ -1483,9 +1474,8 @@ public class Process {
      * @throws SecurityException Throws SecurityException if your process does
      * not have permission to modify the given thread, or to use the given
      * scheduling policy or priority.
-     *
-     * @hide
      */
+    @Hide
 
     public static final native void setThreadScheduler(int tid, int policy, int priority)
             throws IllegalArgumentException;
@@ -1508,9 +1498,8 @@ public class Process {
      * more descriptive information in things like the 'ps' command.
      *
      * @param text The new name of this process.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = VERSION_CODES.S, publicAlternatives = "Do not try to "
             + "change the process name. (If you must, you could use {@code pthread_setname_np(3)}, "
             + "but this could confuse the system)")
@@ -1535,7 +1524,7 @@ public class Process {
         return sArgV0;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public static String myProcessName$ravenwood() {
         return "ravenwood";
@@ -1571,8 +1560,8 @@ public class Process {
      *                           internally uses tkill(2).
      * @throws NoSuchElementException if the Linux process with pid as the tid has exited or it
      *                                doesn't belong to the tgid.
-     * @hide
      */
+    @Hide
     public static final void checkTid(int tgid, int tid)
             throws IllegalArgumentException, SecurityException, NoSuchElementException {
         sendTgSignalThrows(tgid, tid, SIGNAL_DEFAULT);
@@ -1592,17 +1581,17 @@ public class Process {
      *                           to be used by system process with {@link #SYSTEM_UID} because it
      *                           internally uses kill(2).
      * @throws NoSuchElementException if the Linux process with the pid has exited.
-     * @hide
      */
+    @Hide
     public static final void checkPid(int pid)
             throws IllegalArgumentException, SecurityException, NoSuchElementException {
         sendSignalThrows(pid, SIGNAL_DEFAULT);
     }
 
-    /** @hide */
+    @Hide
     public static final native int setUid(int uid);
 
-    /** @hide */
+    @Hide
     public static final native int setGid(int uid);
 
     /**
@@ -1620,21 +1609,21 @@ public class Process {
             throws IllegalArgumentException, SecurityException, NoSuchElementException;
 
     /**
-     * @hide
      * Private impl for avoiding a log message...  DO NOT USE without doing
      * your own log, or the Android Illuminati will find you some night and
      * beat you up.
      */
+    @Hide
     public static final void killProcessQuiet(int pid) {
         sendSignalQuiet(pid, SIGNAL_KILL);
     }
 
     /**
-     * @hide
      * Private impl for avoiding a log message...  DO NOT USE without doing
      * your own log, or the Android Illuminati will find you some night and
      * beat you up.
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public static final native void sendSignalQuiet(int pid, int signal);
 
@@ -1642,9 +1631,8 @@ public class Process {
      * @return The advertised memory of the system, as the end user would encounter in a retail
      * display environment. If the advertised memory is not defined, it returns
      * {@code getTotalMemory()}.
-     *
-     * @hide
      */
+    @Hide
     public static final long getAdvertisedMem() {
         String formatSize = MemoryProperties.memory_ddr_size().orElse("0KB");
         long memSize = FileUtils.parseSize(formatSize);
@@ -1656,64 +1644,75 @@ public class Process {
         return memSize;
     }
 
-    /** @hide */
+    @Hide
     public static final native long getMemAvailable();
 
-    /** @hide */
+    @Hide
     public static final native long getMemFree();
 
     /**
      * This function returns available memory. Use getMemAvailable instead.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static final native long getFreeMemory();
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public static final native long getTotalMemory();
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public static final native void readProcLines(String path,
             String[] reqFields, long[] outSizes);
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public static final native int[] getPids(String path, int[] lastArray);
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int PROC_TERM_MASK = 0xff;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int PROC_ZERO_TERM = 0;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int PROC_SPACE_TERM = (int)' ';
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int PROC_TAB_TERM = (int)'\t';
-    /** @hide */
+
+    @Hide
     public static final int PROC_NEWLINE_TERM = (int) '\n';
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int PROC_COMBINE = 0x100;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int PROC_PARENS = 0x200;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int PROC_QUOTES = 0x400;
-    /** @hide */
+
+    @Hide
     public static final int PROC_CHAR = 0x800;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int PROC_OUT_STRING = 0x1000;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int PROC_OUT_LONG = 0x2000;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int PROC_OUT_FLOAT = 0x4000;
 
@@ -1744,18 +1743,18 @@ public class Process {
      * @param outStrings the parsed {@code String}s from the file
      * @param outLongs the parsed {@code long}s from the file
      * @param outFloats the parsed {@code float}s from the file
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static final native boolean readProcFile(String file, int[] format,
             String[] outStrings, long[] outLongs, float[] outFloats);
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public static final native boolean parseProcLine(byte[] buffer, int startIndex,
             int endIndex, int[] format, String[] outStrings, long[] outLongs, float[] outFloats);
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public static final native int[] getPidsForCommands(String[] cmds);
 
@@ -1765,8 +1764,8 @@ public class Process {
      * @param pid the process to the Pss for
      * @return the total Pss value for the given process in bytes,
      *  or -1 if the value cannot be determined
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static final native long getPss(int pid);
 
@@ -1777,14 +1776,14 @@ public class Process {
      * @return an ordered array containing multiple values, they are:
      *  [total_rss, file, anon, swap, shmem].
      *  or NULL if the value cannot be determined
-     * @hide
      */
+    @Hide
     public static final native long[] getRss(int pid);
 
     /**
      * Specifies the outcome of having started a process.
-     * @hide
      */
+    @Hide
     public static final class ProcessStartResult {
         /**
          * The PID of the newly started process.
@@ -1801,8 +1800,8 @@ public class Process {
     /**
      * Kill all processes in a process group started for the given
      * pid.
-     * @hide
      */
+    @Hide
     public static final native boolean killProcessGroup(int uid, int pid);
 
     /**
@@ -1810,8 +1809,8 @@ public class Process {
      * processes to be fully cleaned up, or for the cgroup to be removed before returning.
      * Callers should also ensure that killProcessGroup is called later to ensure the cgroup is
      * fully removed, otherwise system resources may leak.
-     * @hide
      */
+    @Hide
     public static final native boolean sendSignalToProcessGroup(int uid, int pid, int signal);
 
     /**
@@ -1822,23 +1821,23 @@ public class Process {
       *
       * @param uid The UID to be frozen
       * @param freeze true = freeze; false = unfreeze
-      * @hide
       */
+    @Hide
     public static final native void freezeCgroupUid(int uid, boolean freeze);
 
     /**
      * Remove all process groups.  Expected to be called when ActivityManager
      * is restarted.
-     * @hide
      */
+    @Hide
     public static final native void removeAllProcessGroups();
 
     /**
      * Check to see if a thread belongs to a given process. This may require
      * more permissions than apps generally have.
      * @return true if this thread belongs to a process
-     * @hide
      */
+    @Hide
     public static final boolean isThreadInProcess(int tid, int pid) {
         StrictMode.ThreadPolicy oldPolicy = StrictMode.allowThreadDiskReads();
         try {
@@ -1860,8 +1859,8 @@ public class Process {
      *
      * @param pid The process ID to be waited on
      * @param timeout The maximum time to wait in milliseconds, or -1 to wait forever
-     * @hide
      */
+    @Hide
     public static void waitForProcessDeath(int pid, int timeout)
             throws InterruptedException, TimeoutException {
         boolean fallback = supportsPidFd();
@@ -1926,8 +1925,8 @@ public class Process {
      * Determine whether the system supports pidfd APIs
      *
      * @return Returns true if the system supports pidfd APIs
-     * @hide
      */
+    @Hide
     public static boolean supportsPidFd() {
         if (sPidFdSupported == PIDFD_UNKNOWN) {
             int fd = -1;
@@ -1955,9 +1954,8 @@ public class Process {
      * @param flags Reserved, unused now, must be 0
      * @return The process file descriptor for given pid
      * @throws IOException if it can't be opened
-     *
-     * @hide
      */
+    @Hide
     public static @Nullable FileDescriptor openPidFd(int pid, int flags) throws IOException {
         if (!supportsPidFd()) {
             return null;

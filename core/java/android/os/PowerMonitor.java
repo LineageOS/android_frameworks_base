@@ -17,6 +17,7 @@
 package android.os;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 
@@ -57,7 +58,7 @@ public final class PowerMonitor implements Parcelable {
     @FlaggedApi("com.android.server.power.optimization.power_monitor_api")
     public static final int POWER_MONITOR_TYPE_MEASUREMENT = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = {"POWER_MONITOR_TYPE_"}, value = {
             POWER_MONITOR_TYPE_CONSUMER,
             POWER_MONITOR_TYPE_MEASUREMENT
@@ -69,9 +70,8 @@ public final class PowerMonitor implements Parcelable {
     /**
      * These indices are not guaranteed to be stable across reboots and should not
      * be persisted.
-     *
-     * @hide
      */
+    @Hide
     public final int index;
 
     @PowerMonitorType
@@ -79,9 +79,7 @@ public final class PowerMonitor implements Parcelable {
     @NonNull
     private final String mName;
 
-    /**
-     * @hide
-     */
+    @Hide
     public PowerMonitor(int index, int type, @NonNull String name) {
         this.index = index;
         this.mType = type;

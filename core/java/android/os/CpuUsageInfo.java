@@ -15,6 +15,8 @@
  */
 
 package android.os;
+import android.annotation.Hide;
+
 
 /**
  * CPU usage information per core.
@@ -34,7 +36,7 @@ public final class CpuUsageInfo implements Parcelable {
                     }
                 };
 
-    /** @hide */
+    @Hide
     public CpuUsageInfo(long activeTime, long totalTime) {
         mActive = activeTime;
         mTotal = totalTime;

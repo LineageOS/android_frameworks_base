@@ -15,6 +15,7 @@
  */
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
@@ -29,8 +30,8 @@ import java.util.concurrent.TimeoutException;
  * timeout and discard late results.
  *
  * NOTE: Can only be used for one response. Subsequent responses on the same instance are ignored.
- * @hide
  */
+@Hide
 public class SynchronousResultReceiver extends ResultReceiver {
     public static class Result {
         public int resultCode;

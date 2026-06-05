@@ -21,6 +21,7 @@ import static android.annotation.RestrictedForEnvironment.ENVIRONMENT_SDK_RUNTIM
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -66,7 +67,7 @@ public final class BugreportManager {
     private final Context mContext;
     private final IDumpstate mBinder;
 
-    /** @hide */
+    @Hide
     public BugreportManager(@NonNull Context context, IDumpstate binder) {
         mContext = context;
         mBinder = binder;
@@ -82,11 +83,11 @@ public final class BugreportManager {
      * receive an {@link #onError} call without any {@link #onProgress} callbacks.
      */
     public abstract static class BugreportCallback {
+
         /**
          * Possible error codes taking a bugreport can encounter.
-         *
-         * @hide
          */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(
                 prefix = {"BUGREPORT_ERROR_"},

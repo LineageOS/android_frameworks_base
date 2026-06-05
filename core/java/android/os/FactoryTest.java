@@ -16,6 +16,8 @@
 
 package android.os;
 
+import android.annotation.Hide;
+
 import com.android.internal.os.RoSystemProperties;
 
 /**
@@ -23,9 +25,8 @@ import com.android.internal.os.RoSystemProperties;
  *
  * This class provides a few properties that alter the normal operation of the system
  * during factory testing.
- *
- * @hide
  */
+@Hide
 public final class FactoryTest {
     public static final int FACTORY_TEST_OFF = 0;
     public static final int FACTORY_TEST_LOW_LEVEL = 1;

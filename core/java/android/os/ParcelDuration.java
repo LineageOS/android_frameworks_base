@@ -16,15 +16,15 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.time.Duration;
 
 /**
  * Parcelable version of {@link Duration} that can be used in binder calls.
- *
- * @hide
  */
+@Hide
 public final class ParcelDuration implements Parcelable {
 
     private final long mSeconds;
@@ -32,9 +32,8 @@ public final class ParcelDuration implements Parcelable {
 
     /**
      * Construct a Duration object using the given millisecond value.
-     *
-     * @hide
      */
+    @Hide
     public ParcelDuration(long ms) {
         this(Duration.ofMillis(ms));
     }

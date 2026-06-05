@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.LoadedApk;
@@ -38,9 +39,8 @@ import java.util.UUID;
  *
  * TODO(b/442732151): This class is still evolving and we plan to add more methods and achieve
  * closer parity with matching some of the provided arguments.
- *
- * @hide
  */
+@Hide
 public class NativeZygoteProcess implements IZygoteProcess {
     private static final String LOG_TAG = "NativeZygoteProcess";
 

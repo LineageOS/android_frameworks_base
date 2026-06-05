@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.util.AndroidRuntimeException;
 
 /**
@@ -33,7 +34,8 @@ public class BadParcelableException extends AndroidRuntimeException {
     public BadParcelableException(Exception cause) {
         super(cause);
     }
-    /** @hide */
+
+    @Hide
     public BadParcelableException(String msg, Throwable cause) {
         super(msg, cause);
     }

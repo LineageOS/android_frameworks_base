@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.util.Log;
@@ -24,9 +25,8 @@ import android.util.Log;
  * Advisory wakelock-like mechanism by which processes that should not be interrupted for
  * OTA/update purposes can so advise the OS.  This is particularly relevant for headless
  * or kiosk-like operation.
- *
- * @hide
  */
+@Hide
 public class UpdateLock {
     private static final boolean DEBUG = false;
     private static final String TAG = "UpdateLock";

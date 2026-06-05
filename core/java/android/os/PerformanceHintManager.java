@@ -17,6 +17,7 @@
 package android.os;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -39,7 +40,7 @@ import java.util.Objects;
 public final class PerformanceHintManager {
     private final long mNativeManagerPtr;
 
-    /** @hide */
+    @Hide
     public static PerformanceHintManager create() throws ServiceManager.ServiceNotFoundException {
         long nativeManagerPtr = nativeAcquireManager();
         if (nativeManagerPtr == 0) {
@@ -107,11 +108,12 @@ public final class PerformanceHintManager {
      * All timings should be in {@link SystemClock#uptimeNanos()}.
      */
     public static class Session implements Closeable {
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage
         public long mNativeSessionPtr;
 
-        /** @hide */
+        @Hide
         public Session(long nativeSessionPtr) {
             mNativeSessionPtr = nativeSessionPtr;
         }
@@ -173,7 +175,7 @@ public final class PerformanceHintManager {
         @FlaggedApi(Flags.FLAG_ADPF_GPU_REPORT_ACTUAL_WORK_DURATION)
         public static final int GPU_LOAD_RESET = 7;
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(prefix = {"CPU_LOAD_", "GPU_LOAD_"}, value = {
             CPU_LOAD_UP,
@@ -186,7 +188,7 @@ public final class PerformanceHintManager {
         })
         public @interface Hint {}
 
-        /** @hide */
+        @Hide
         @Override
         protected void finalize() throws Throwable {
             try {

@@ -20,6 +20,7 @@ import static android.annotation.SystemApi.Client.MODULE_LIBRARIES;
 import static com.android.internal.telephony.flags.Flags.FLAG_ENABLE_PHONE_NUMBER_PARSING_API;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -35,9 +36,7 @@ import android.content.Context;
 @FlaggedApi(FLAG_ENABLE_PHONE_NUMBER_PARSING_API)
 public final class TelephonyServiceManager {
 
-    /**
-     * @hide
-     */
+    @Hide
     public TelephonyServiceManager() {
     }
 
@@ -47,9 +46,7 @@ public final class TelephonyServiceManager {
     public static final class ServiceRegisterer {
         private final String mServiceName;
 
-        /**
-         * @hide
-         */
+        @Hide
         public ServiceRegisterer(String serviceName) {
             mServiceName = serviceName;
         }
@@ -58,10 +55,8 @@ public final class TelephonyServiceManager {
          * Publish the service so it is accessible to other services and apps.
          *
          * @param service the service object
-         *
-         * @hide
-         *
          */
+        @Hide
         // TODO: Replaced all callers to use publishBinderService().
         public void register(@NonNull IBinder service) {
             ServiceManager.addService(mServiceName, service);
@@ -94,9 +89,8 @@ public final class TelephonyServiceManager {
          *
          * <p>This blocks until the service instance is ready,
          * or a timeout happens, in which case it throws {@link ServiceNotFoundException}.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public IBinder getOrThrow() throws ServiceNotFoundException {
             try {
@@ -109,9 +103,8 @@ public final class TelephonyServiceManager {
         /**
          * Get the system server binding object for a service. If the specified service is
          * not available, it returns null.
-         *
-         * @hide
          */
+        @Hide
         @Nullable
         public IBinder tryGet() {
             return ServiceManager.checkService(mServiceName);
@@ -120,9 +113,8 @@ public final class TelephonyServiceManager {
 
     /**
      * See {@link ServiceRegisterer#getOrThrow}.
-     *
-     * @hide
      */
+    @Hide
     public static class ServiceNotFoundException extends ServiceManager.ServiceNotFoundException {
         /**
          * Constructor.
@@ -137,9 +129,8 @@ public final class TelephonyServiceManager {
 
     /**
      * Returns {@link ServiceRegisterer} for the "telephony" service.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public ServiceRegisterer getTelephonyServiceRegisterer() {
         return new ServiceRegisterer(Context.TELEPHONY_SERVICE);
@@ -147,9 +138,8 @@ public final class TelephonyServiceManager {
 
     /**
      * Returns {@link ServiceRegisterer} for the telephony IMS service.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public ServiceRegisterer getTelephonyImsServiceRegisterer() {
         return new ServiceRegisterer(Context.TELEPHONY_IMS_SERVICE);
@@ -157,9 +147,8 @@ public final class TelephonyServiceManager {
 
     /**
      * Returns {@link ServiceRegisterer} for the telephony RCS message service.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public ServiceRegisterer getTelephonyRcsMessageServiceRegisterer() {
         return new ServiceRegisterer(Context.TELEPHONY_RCS_MESSAGE_SERVICE);
@@ -167,9 +156,8 @@ public final class TelephonyServiceManager {
 
     /**
      * Returns {@link ServiceRegisterer} for the subscription service.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public ServiceRegisterer getSubscriptionServiceRegisterer() {
         return new ServiceRegisterer("isub");
@@ -177,9 +165,8 @@ public final class TelephonyServiceManager {
 
     /**
      * Returns {@link ServiceRegisterer} for the phone sub service.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public ServiceRegisterer getPhoneSubServiceRegisterer() {
         return new ServiceRegisterer("iphonesubinfo");
@@ -187,9 +174,8 @@ public final class TelephonyServiceManager {
 
     /**
      * Returns {@link ServiceRegisterer} for the opportunistic network service.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public ServiceRegisterer getOpportunisticNetworkServiceRegisterer() {
         return new ServiceRegisterer("ions");
@@ -197,9 +183,8 @@ public final class TelephonyServiceManager {
 
     /**
      * Returns {@link ServiceRegisterer} for the carrier config service.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public ServiceRegisterer getCarrierConfigServiceRegisterer() {
         return new ServiceRegisterer(Context.CARRIER_CONFIG_SERVICE);
@@ -207,9 +192,8 @@ public final class TelephonyServiceManager {
 
     /**
      * Returns {@link ServiceRegisterer} for the "SMS" service.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public ServiceRegisterer getSmsServiceRegisterer() {
         return new ServiceRegisterer("isms");
@@ -217,9 +201,8 @@ public final class TelephonyServiceManager {
 
     /**
      * Returns {@link ServiceRegisterer} for the eUICC controller service.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public ServiceRegisterer getEuiccControllerService() {
         return new ServiceRegisterer("econtroller");
@@ -227,9 +210,8 @@ public final class TelephonyServiceManager {
 
     /**
      * Returns {@link ServiceRegisterer} for the eUICC card controller service.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public ServiceRegisterer getEuiccCardControllerServiceRegisterer() {
         return new ServiceRegisterer("euicc_card_controller");
@@ -237,9 +219,8 @@ public final class TelephonyServiceManager {
 
     /**
      * Returns {@link ServiceRegisterer} for the ICC phone book service.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public ServiceRegisterer getIccPhoneBookServiceRegisterer() {
         return new ServiceRegisterer("simphonebook");

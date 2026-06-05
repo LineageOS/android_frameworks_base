@@ -19,6 +19,7 @@ package android.os;
 import static android.os.Flags.FLAG_BLUETOOTH_BUGREPORT_MODE;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
@@ -75,8 +76,8 @@ public final class BugreportParams {
 
     /**
      * Defines acceptable types of bugreports.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "BUGREPORT_MODE_" }, value = {
             BUGREPORT_MODE_FULL,
@@ -146,8 +147,8 @@ public final class BugreportParams {
 
     /**
      * Defines acceptable flags for customizing bugreport requests.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "BUGREPORT_FLAG_" }, value = {
             BUGREPORT_FLAG_USE_PREDUMPED_UI_DATA,
