@@ -16,10 +16,11 @@
 package com.android.wm.shell.windowdecor.dragresize
 
 import android.window.WindowContainerTransaction
+import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_WINDOW_DECORATION
 import com.android.wm.shell.shared.desktopmode.DesktopState
-import com.android.wm.shell.windowdecor.logD
 
 /** Implementation of [TaskResizer] for fluid resizing of tasks. */
 class FluidTaskResizer(
@@ -103,10 +104,10 @@ class FluidTaskResizer(
             changeBoundsResult,
         )
 
-        logD(
-            TAG,
+        ProtoLog.d(
+            WM_SHELL_WINDOW_DECORATION,
+            "(taskId=%d) onResizeEnd: isResizingOrAnimatingResize=%b, boundsChanged=%b, bounds=%s",
             session.windowDecoration.taskInfo.taskId,
-            "onResizeEnd: isResizingOrAnimatingResize=%b, boundsChanged=%b, bounds=%s",
             session.isResizingOrAnimatingResize,
             changeBoundsResult.boundsChanged,
             session.repositionTaskBounds,
@@ -126,7 +127,11 @@ class FluidTaskResizer(
     }
 
     override fun cleanup(session: DragSession) {
-        logD(TAG, session.windowDecoration.taskInfo.taskId, "cleanup")
+        ProtoLog.d(
+            WM_SHELL_WINDOW_DECORATION,
+            "(taskId=%d) cleanup",
+            session.windowDecoration.taskInfo.taskId,
+        )
         // No-op for fluid resize, as there are no visual artifacts to clean up.
     }
 

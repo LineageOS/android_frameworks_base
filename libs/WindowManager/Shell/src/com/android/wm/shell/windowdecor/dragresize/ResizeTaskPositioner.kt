@@ -28,6 +28,7 @@ import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
 import com.android.internal.jank.Cuj
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ResizeTrigger
@@ -35,14 +36,14 @@ import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.getInpu
 import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.isTaskMaximized
+import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_WINDOW_DECORATION
+import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_WINDOW_DECORATION_NOISY
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.WindowDecorationWrapper
 import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallback.CTRL_TYPE_BOTTOM
 import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallback.CTRL_TYPE_LEFT
 import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallback.CTRL_TYPE_RIGHT
 import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallback.CTRL_TYPE_TOP
-import com.android.wm.shell.windowdecor.logD
-import com.android.wm.shell.windowdecor.motionEventLogD
 import java.util.concurrent.TimeUnit
 
 /**
@@ -94,11 +95,11 @@ class ResizeTaskPositioner(
         inputMethodType: Int,
     ): Rect {
         val taskBounds = Rect(windowDecoration.taskInfo.configuration.windowConfiguration.bounds)
-        logD(
-            TAG,
+        ProtoLog.d(
+            WM_SHELL_WINDOW_DECORATION,
+            "(taskId=%d) onDragPositioningStart: taskId=%d, ctrlType=%d, displayId=%d, " +
+                "x=%f, y=%f, taskBounds=%s",
             windowDecoration.taskInfo.taskId,
-            "onDragPositioningStart: taskId=%d, ctrlType=%d, displayId=%d, x=%f, y=%f, " +
-                "taskBounds=%s",
             windowDecoration.taskInfo.taskId,
             ctrlType,
             displayId,
@@ -150,10 +151,10 @@ class ResizeTaskPositioner(
                     it.shouldRestoreBoundsOnMove =
                         profile.hasBoundsBeforeSnapOrMaximize(windowDecoration.taskInfo) ||
                             isMaximized
-                    logD(
-                        TAG,
+                    ProtoLog.d(
+                        WM_SHELL_WINDOW_DECORATION,
+                        "(taskId=%d) onDragPositioningStart: shouldRestoreBoundsOnMove=%b",
                         windowDecoration.taskInfo.taskId,
-                        "onDragPositioningStart: shouldRestoreBoundsOnMove=%b",
                         it.shouldRestoreBoundsOnMove,
                     )
                 }
@@ -184,10 +185,10 @@ class ResizeTaskPositioner(
         check(Looper.myLooper() == handler.looper) {
             "This method must run on the shell main thread."
         }
-        motionEventLogD(
-            TAG,
+        ProtoLog.d(
+            WM_SHELL_WINDOW_DECORATION_NOISY,
+            "(taskId=%d) onDragPositioningMove: displayId=%d, x=%f, y=%f",
             windowDecoration.taskInfo.taskId,
-            "onDragPositioningMove: displayId=%d, x=%f, y=%f",
             displayId,
             x,
             y,
@@ -195,10 +196,10 @@ class ResizeTaskPositioner(
         val session =
             dragSession
                 ?: run {
-                    logD(
-                        TAG,
+                    ProtoLog.d(
+                        WM_SHELL_WINDOW_DECORATION,
+                        "(taskId=%d) onDragPositioningMove: dragSession is null, ignoring move",
                         windowDecoration.taskInfo.taskId,
-                        "onDragPositioningMove: dragSession is null, ignoring move",
                     )
                     return onDragPositioningResult
                 }
@@ -214,10 +215,11 @@ class ResizeTaskPositioner(
         }
 
         if (!session.hasFirstMoveEventConsumed) {
-            logD(
-                TAG,
+            ProtoLog.d(
+                WM_SHELL_WINDOW_DECORATION,
+                "(taskId=%d) onDragPositioningMove: first move event, displayId=%d, " +
+                    "repositionTaskBounds=%s",
                 windowDecoration.taskInfo.taskId,
-                "onDragPositioningMove: first move event, displayId=%d, repositionTaskBounds=%s",
                 displayId,
                 session.repositionTaskBounds,
             )
@@ -247,10 +249,10 @@ class ResizeTaskPositioner(
     }
 
     override fun onDragPositioningEnd(displayId: Int, x: Float, y: Float): Rect {
-        logD(
-            TAG,
+        ProtoLog.d(
+            WM_SHELL_WINDOW_DECORATION,
+            "(taskId=%d) onDragPositioningEnd: taskId=%d, displayId=%d, x=%f, y=%f",
             windowDecoration.taskInfo.taskId,
-            "onDragPositioningEnd: taskId=%d, displayId=%d, x=%f, y=%f",
             windowDecoration.taskInfo.taskId,
             displayId,
             x,
@@ -264,10 +266,10 @@ class ResizeTaskPositioner(
         val session =
             dragSession
                 ?: run {
-                    logD(
-                        TAG,
+                    ProtoLog.d(
+                        WM_SHELL_WINDOW_DECORATION,
+                        "(taskId=%d) onDragPositioningEnd: dragSession is null, ignoring end",
                         windowDecoration.taskInfo.taskId,
-                        "onDragPositioningEnd: dragSession is null, ignoring end",
                     )
                     return Rect(taskBounds)
                 }
@@ -281,10 +283,10 @@ class ResizeTaskPositioner(
             }
                 ?: run {
                     // If no transition is started, clear the session now.
-                    logD(
-                        TAG,
+                    ProtoLog.d(
+                        WM_SHELL_WINDOW_DECORATION,
+                        "(taskId=%d) onDragPositioningEnd: no transition started, clearing session",
                         windowDecoration.taskInfo.taskId,
-                        "onDragPositioningEnd: no transition started, clearing session",
                     )
                     dragSession = null
                 }
