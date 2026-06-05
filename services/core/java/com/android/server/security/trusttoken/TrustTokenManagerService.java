@@ -41,7 +41,6 @@ import android.os.ParcelFileDescriptor;
 import android.os.PermissionEnforcer;
 import android.os.Trace;
 import android.security.trusttoken.ITrustTokenManager;
-import android.security.trusttoken.TrustAnchorUnavailableException;
 import android.security.trusttoken.TrustConfiguration;
 import android.security.trusttoken.TrustToken;
 import android.security.trusttoken.TrustTokenIdentitySet;
@@ -133,13 +132,15 @@ public class TrustTokenManagerService extends SystemService {
         mRefreshScheduler = new TrustTokenRefreshService.Scheduler(context);
         mCleanUpScheduler = new TrustTokenCleanUpService.Scheduler(context);
 
-        try {
-            updateTrustAnchor();
-        } catch (TrustAnchorUnavailableException | IllegalArgumentException e) {
-            // It's intended to be able to create the service when the TrustAnchor is not available.
-            // This can happen on freshly installed system. We need to the service in order to
-            // update the trust configuration.
-            Slog.w(TAG, "Trust anchor not available upon creation");
+        TrustConfiguration configuration = mDatabase.getTrustConfiguration();
+        if (configuration != null) {
+            try {
+                updateTrustAnchor(configuration);
+            } catch (IllegalArgumentException e) {
+                Slog.e(TAG, "invalid trust configuration: " + e);
+            }
+        } else {
+            Slog.w(TAG, "Trust anchor not available upon boot");
         }
     }
 
@@ -184,8 +185,7 @@ public class TrustTokenManagerService extends SystemService {
         }
     }
 
-    private void updateTrustAnchor() throws TrustAnchorUnavailableException {
-        TrustConfiguration configuration = mDatabase.getTrustConfiguration();
+    private void updateTrustAnchor(@NonNull TrustConfiguration configuration) {
         // Convert to ByteBuffer so that they are compared by the content.
         List<ByteBuffer> rootKeys = new ArrayList<>(configuration.getRootKeys().size());
         for (byte[] key : configuration.getRootKeys()) {
@@ -211,13 +211,14 @@ public class TrustTokenManagerService extends SystemService {
                         TAG,
                         "No common root keys between the device and the configuration."
                                 + " TrustTokenService won't function!");
+                return;
             }
         } else {
             mAuthorityFallback = true;
         }
 
         mNumRootKey = rootKeys.size();
-        var newAnchor =
+        TrustAnchor newAnchor =
                 new TrustAnchor(
                         rootKeys.stream().map(key -> key.array()).collect(Collectors.toList()),
                         configuration.getIntermediateCertificates());
@@ -232,9 +233,10 @@ public class TrustTokenManagerService extends SystemService {
 
     @NonNull
     @GuardedBy("mTrustAnchorReadLock")
-    private TrustAnchor getTrustAnchor() throws TrustAnchorUnavailableException {
+    private TrustAnchor getTrustAnchor() throws TrustTokenUnavailableException {
         if (mTrustAnchor == null) {
-            throw new TrustAnchorUnavailableException();
+            throw new TrustTokenUnavailableException(
+                    TrustTokenUnavailableException.ERROR_NO_VALID_ANCHOR, "missing trust anchor");
         }
         return mTrustAnchor;
     }
@@ -294,15 +296,8 @@ public class TrustTokenManagerService extends SystemService {
                             new com.google.android.security.trusttoken.TrustToken(
                                     getTrustAnchor(), setWithKey.getTokenSet().getTokenSet())) {
                         // No exception means the token is valid.
-                    } catch (TrustAnchorUnavailableException e) {
-                        logger.setOutcome(
-                                        MetricsLogger.AcquireTokenCalled.OUTCOME_ANCHOR_UNAVAILABLE)
-                                .log();
-                        throw e;
                     } catch (IllegalArgumentException e) {
                         Slog.e(TAG, "Fetched an invalid token: " + e.toString());
-                        logger.setOutcome(MetricsLogger.AcquireTokenCalled.OUTCOME_TOKEN_INVALID)
-                                .log();
                         // Since the tokens are fetched in a batch, we are likely to have a large
                         // amount of invalid tokens. We return immediately to avoid keeping the
                         // client waiting.
@@ -310,8 +305,21 @@ public class TrustTokenManagerService extends SystemService {
                         // Note that the database doesn't return expired tokens, so this only
                         // happens when something goes wrong.
                         throw new TrustTokenUnavailableException(
-                                "Cannot acquire valid tokens. Consider the service unavailable.");
+                                TrustTokenUnavailableException.ERROR_INVALID_TOKENS,
+                                "Cannot acquire valid tokens. Consider the service unavailable.",
+                                e);
                     }
+                } catch (TrustTokenUnavailableException e) {
+                    if (e.getErrorCode() == TrustTokenUnavailableException.ERROR_NO_VALID_ANCHOR) {
+                        logger.setOutcome(
+                                        MetricsLogger.AcquireTokenCalled.OUTCOME_ANCHOR_UNAVAILABLE)
+                                .log();
+                    } else if (e.getErrorCode()
+                            == TrustTokenUnavailableException.ERROR_INVALID_TOKENS) {
+                        logger.setOutcome(MetricsLogger.AcquireTokenCalled.OUTCOME_TOKEN_INVALID)
+                                .log();
+                    }
+                    throw e;
                 } finally {
                     mTrustAnchorReadLock.unlock();
                 }
@@ -380,12 +388,16 @@ public class TrustTokenManagerService extends SystemService {
                                 .log();
                         Slog.e(TAG, "Failed to verify the trust token: " + e.toString());
                         return VERIFICATION_FAILURE_UNKNOWN;
-                    } catch (TrustAnchorUnavailableException e) {
-                        logger.setOutcome(
-                                        MetricsLogger.VerifyTokenCalled.OUTCOME_ANCHOR_UNAVAILABLE)
-                                .log();
-                        if (mHasProvider) {
-                            mRefreshScheduler.scheduleUrgentRefresh();
+                    } catch (TrustTokenUnavailableException e) {
+                        if (e.getErrorCode()
+                                == TrustTokenUnavailableException.ERROR_NO_VALID_ANCHOR) {
+                            logger.setOutcome(
+                                            MetricsLogger.VerifyTokenCalled
+                                                    .OUTCOME_ANCHOR_UNAVAILABLE)
+                                    .log();
+                            if (mHasProvider) {
+                                mRefreshScheduler.scheduleUrgentRefresh();
+                            }
                         }
                         throw e;
                     }
@@ -533,7 +545,11 @@ public class TrustTokenManagerService extends SystemService {
                                         public void onResult(
                                                 Pair<TrustConfiguration, List<byte[]>> result) {
                                             try {
-                                                updateTrustConfiguration(result.first);
+                                                // Try updating the trust anchor before persisting
+                                                // the new configuration to ensure it's valid.
+                                                TrustConfiguration configuration = result.first;
+                                                updateTrustAnchor(configuration);
+                                                mDatabase.updateTrustConfiguration(configuration);
                                                 addTrustTokens(keys, result.second);
                                                 wrappedCallback.onResult(null);
                                             } catch (Exception e) {
@@ -574,7 +590,7 @@ public class TrustTokenManagerService extends SystemService {
 
                 private void addTrustTokens(
                         @NonNull List<TrustTokenKey> keys, @NonNull List<byte[]> tokens)
-                        throws TrustAnchorUnavailableException {
+                        throws TrustTokenUnavailableException {
                     // We only supported trusted device tokens at the moment, so there should be
                     // 1-to-1 mapping between the keys and the tokens
                     if (keys.size() != tokens.size()) {
@@ -625,11 +641,6 @@ public class TrustTokenManagerService extends SystemService {
                         validTokens.add(new TrustTokenSetWithKey(key, token));
                     }
                     mDatabase.addTrustTokenSets(validTokens);
-                }
-
-                private void updateTrustConfiguration(@NonNull TrustConfiguration configuration) {
-                    mDatabase.updateTrustConfiguration(configuration);
-                    updateTrustAnchor();
                 }
             };
 

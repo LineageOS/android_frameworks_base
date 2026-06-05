@@ -189,13 +189,12 @@ public class TrustTokenManager {
      * the {@link android.Manifest.permission#ACQUIRE_VERIFIED_DEVICE_TOKEN} permissions.
      *
      * @param challenge the challenge from the verifier.
-     * @throws TrustTokenUnavailableException if there's no token.
-     * @throws TrustAnchorUnavailableException if there's no trust anchor.
+     * @throws TrustTokenUnavailableException if tokens are unavailable.
      * @return a token with the challenge response.
      */
     // TODO(b/418280383): Add @RequiresPermission
     public TrustTokenWithChallenge acquireVerifiedDeviceToken(byte[] challenge)
-            throws TrustTokenUnavailableException, TrustAnchorUnavailableException {
+            throws TrustTokenUnavailableException {
         try {
             return mService.acquireVerifiedDeviceToken(challenge);
         } catch (RemoteException e) {
@@ -255,7 +254,7 @@ public class TrustTokenManager {
      * corresponding to the trust token's public key. That signature is provided as the {@code
      * remoteResponse}.
      *
-     * @throw TrustAnchorUnavailableException if there's no trust anchor.
+     * @throws TrustTokenUnavailableException if the service is unavailable.
      * @return a {@link VerificationResult} code.
      */
     @CheckResult
