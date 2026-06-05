@@ -180,12 +180,6 @@ private constructor(
                 }
             }
         }
-        if (!Flags.refactorCaptionSandboxingToCore()) {
-            appBoundsExclusion?.let { exclusion ->
-                val appBounds = Rect(exclusion.taskFrame).apply { top += frame.height }
-                wct.setAppBounds(token, appBounds)
-            }
-        }
     }
 
     /** Removes the caption insets. */
@@ -193,9 +187,6 @@ private constructor(
         logD(TAG, "removing insets with id=%d for wc=%s", insetsId, token)
         wct.removeInsetsSource(token, owner, INDEX, WindowInsets.Type.captionBar())
         wct.removeInsetsSource(token, owner, INDEX, WindowInsets.Type.mandatorySystemGestures())
-        if (!Flags.refactorCaptionSandboxingToCore()) {
-            appBoundsExclusion?.let { wct.setAppBounds(token, Rect()) }
-        }
     }
 
     companion object {

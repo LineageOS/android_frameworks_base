@@ -1962,7 +1962,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REFACTOR_CAPTION_SANDBOXING_TO_CORE)
     fun addMoveToDeskTaskChanges_excludeCaptionFromAppBounds_nonResizableLandscape() {
         setUpLandscapeDisplay()
         val task =
@@ -1987,7 +1986,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REFACTOR_CAPTION_SANDBOXING_TO_CORE)
     fun addMoveToDeskTaskChanges_excludeCaptionFromAppBounds_nonResizablePortrait() {
         setUpLandscapeDisplay()
         val task =
@@ -7376,7 +7374,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_REFACTOR_CAPTION_SANDBOXING_TO_CORE)
     fun onDesktopDragMove_endsOutsideValidDragArea_snapsToValidBounds() {
         val task = setUpFreeformTask()
         val spyController = spy(controller)
@@ -7410,14 +7407,12 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 motionEvent,
             )
         val rectAfterEnd = Rect(100, 50, 500, 1150)
-        val appBoundsAfterEnd = Rect(rectAfterEnd).apply { this.top += captionInsets }
         verify(transitions)
             .startTransition(
                 eq(TRANSIT_CHANGE),
                 Mockito.argThat { wct ->
                     return@argThat wct.changes.any { (token, change) ->
                         change.configuration.windowConfiguration.bounds == rectAfterEnd
-                        change.configuration.windowConfiguration.appBounds == appBoundsAfterEnd
                     }
                 },
                 eq(windowDragTransitionHandler),
@@ -7426,7 +7421,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_REFACTOR_CAPTION_SANDBOXING_TO_CORE)
     fun onDesktopDragEnd_noIndicator_updatesTaskBounds() {
         val task = setUpFreeformTask()
         val spyController = spy(controller)
@@ -7447,7 +7441,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
         )
 
         val currentDragBounds = Rect(100, 200, 500, 1000)
-        val appBounds = Rect(currentDragBounds).apply { this.top += captionInsets }
         whenever(spyController.getVisualIndicator()).thenReturn(desktopModeVisualIndicator)
         whenever(desktopModeVisualIndicator.updateIndicatorType(anyOrNull()))
             .thenReturn(DesktopModeVisualIndicator.IndicatorType.NO_INDICATOR)
@@ -7469,7 +7462,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 Mockito.argThat { wct ->
                     return@argThat wct.changes.any { (token, change) ->
                         change.configuration.windowConfiguration.bounds == currentDragBounds
-                        change.configuration.windowConfiguration.appBounds == appBounds
                     }
                 },
                 eq(windowDragTransitionHandler),
@@ -9970,8 +9962,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
             // Expect other desk is activated because the active desk was removed
             verify(desksOrganizer).removeDesk(any(), eq(oldDeskId), eq(taskRepository.userId))
-            verify(desksOrganizer)
-                .activateDesk(any(), eq(DEFAULT_DISPLAY), skipReorder = eq(false))
+            verify(desksOrganizer).activateDesk(any(), eq(DEFAULT_DISPLAY), skipReorder = eq(false))
         }
 
     @Test
@@ -10023,8 +10014,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
             // Expect other desk is activated because the active desk was removed
             verify(desksOrganizer).removeDesk(any(), eq(oldDeskId), eq(taskRepository.userId))
-            verify(desksOrganizer)
-                .activateDesk(any(), eq(DEFAULT_DISPLAY), skipReorder = eq(false))
+            verify(desksOrganizer).activateDesk(any(), eq(DEFAULT_DISPLAY), skipReorder = eq(false))
         }
 
     @Test

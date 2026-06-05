@@ -602,24 +602,11 @@ private fun positionInScreen(desiredSize: Size, stableBounds: Rect): Rect =
  * compatibility treatment. Returns 0 if no compatibility treatment was applied.
  */
 fun TaskInfo.freeformCaptionInsets(displayLayout: DisplayLayout): Int {
-    if (Flags.refactorCaptionSandboxingToCore()) {
-        if (appCompatTaskInfo.hasIsExcludeCaptionInsets()) {
-            return displayLayout.captionBarHeight()
-        }
-        return 0
+    if (appCompatTaskInfo.hasIsExcludeCaptionInsets()) {
+        return displayLayout.captionBarHeight()
     }
-    return this.freeformCaptionInsets
+    return 0
 }
-
-/**
- * Gets the freeform caption insets if task was eligible for exclude caption insets from app bounds
- * compatibility treatment. Returns 0 if no compatibility treatment was applied.
- */
-val TaskInfo.freeformCaptionInsets: Int
-    get() =
-        configuration.windowConfiguration.appBounds?.let {
-            it.top - configuration.windowConfiguration.bounds.top
-        } ?: 0
 
 /**
  * Whether the activity's aspect ratio can be changed or if it should be maintained as if it was

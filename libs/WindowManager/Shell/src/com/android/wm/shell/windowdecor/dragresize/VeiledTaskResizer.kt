@@ -19,7 +19,6 @@ package com.android.wm.shell.windowdecor.dragresize
 import android.window.DesktopExperienceFlags
 import android.window.WindowContainerTransaction
 import com.android.wm.shell.common.DisplayController
-import com.android.wm.shell.desktopmode.freeformCaptionInsets
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.windowdecor.logD
 
@@ -111,17 +110,7 @@ class VeiledTaskResizer(
         if (boundsChanged) {
             val wct = WindowContainerTransaction()
             wct.setBounds(session.windowDecoration.taskInfo.token, session.repositionTaskBounds)
-            val captionInsets = session.windowDecoration.taskInfo.freeformCaptionInsets
-            if (captionInsets != 0) {
-                logD(
-                    TAG,
-                    session.windowDecoration.taskInfo.taskId,
-                    "onResizeEnd: resetting app bounds for caption insets=%d",
-                    captionInsets,
-                )
-                // Reset app bounds if app bounds were overridden.
-                wct.setAppBounds(session.windowDecoration.taskInfo.token, null)
-            }
+
             return wct
         } else {
             endDragResizeSession(session)

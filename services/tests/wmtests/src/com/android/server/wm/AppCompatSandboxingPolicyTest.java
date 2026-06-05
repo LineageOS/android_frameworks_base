@@ -24,7 +24,6 @@ import static android.content.pm.ActivityInfo.OVERRIDE_EXCLUDE_CAPTION_INSETS_FR
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
-import static android.view.WindowManager.PROPERTY_COMPAT_ALLOW_EXCLUDE_CAPTION_INSETS;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.internal.policy.SystemBarUtils.getDesktopViewAppHeaderHeightPx;
@@ -36,13 +35,9 @@ import static org.junit.Assert.assertTrue;
 import android.compat.testing.PlatformCompatChangeRule;
 import android.content.res.Configuration;
 import android.graphics.Rect;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 
 import androidx.annotation.NonNull;
-
-import com.android.window.flags.Flags;
 
 import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
 import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
@@ -68,7 +63,6 @@ public class AppCompatSandboxingPolicyTest extends WindowTestsBase {
     public TestRule compatChangeRule = new PlatformCompatChangeRule();
 
     @Test
-    @EnableFlags(Flags.FLAG_REFACTOR_CAPTION_SANDBOXING_TO_CORE)
     public void testSandboxBoundsIfNeeded_notFreeform_boundsNotSandboxed() {
         runTestScenario((robot) -> {
             robot.applyOnActivity((a) -> {
@@ -85,7 +79,6 @@ public class AppCompatSandboxingPolicyTest extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REFACTOR_CAPTION_SANDBOXING_TO_CORE)
     public void testSandboxBoundsIfNeeded_freeform_boundsAreSandboxed() {
         runTestScenario((robot) -> {
             robot.conf().setCanEnterDesktopMode(true);
@@ -116,7 +109,6 @@ public class AppCompatSandboxingPolicyTest extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REFACTOR_CAPTION_SANDBOXING_TO_CORE)
     @DisableCompatChanges({OVERRIDE_EXCLUDE_CAPTION_INSETS_FROM_APP_BOUNDS})
     public void testSandboxBoundsIfNeeded_compatChangeDisabled_boundsNotSandboxed() {
         runTestScenario((robot) -> {
@@ -136,7 +128,6 @@ public class AppCompatSandboxingPolicyTest extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REFACTOR_CAPTION_SANDBOXING_TO_CORE)
     @EnableCompatChanges({OVERRIDE_EXCLUDE_CAPTION_INSETS_FROM_APP_BOUNDS})
     public void testSandboxBoundsIfNeeded_notResizable_boundsNotSandboxed() {
         runTestScenario((robot) -> {
@@ -156,38 +147,8 @@ public class AppCompatSandboxingPolicyTest extends WindowTestsBase {
         });
     }
 
-    @Test
-    @DisableFlags(Flags.FLAG_REFACTOR_CAPTION_SANDBOXING_TO_CORE)
-    @EnableCompatChanges({OVERRIDE_EXCLUDE_CAPTION_INSETS_FROM_APP_BOUNDS})
-    public void testIsCaptionExcludedFromAppBounds_flagDisabled_overrideAllowed() {
-        runTestScenario((robot) -> {
-            robot.applyOnActivity(AppCompatActivityRobot::createActivityWithComponent);
-
-            robot.checkIsCaptionExcludedFromAppBounds(/* expected */ true, /* isResizeable */
-                    true);
-        });
-    }
 
     @Test
-    @DisableFlags(Flags.FLAG_REFACTOR_CAPTION_SANDBOXING_TO_CORE)
-    @EnableCompatChanges({OVERRIDE_EXCLUDE_CAPTION_INSETS_FROM_APP_BOUNDS})
-    public void testIsCaptionExcludedFromAppBounds_flagDisabled_overrideNotAllowed() {
-        runTestScenario((robot) -> {
-            if (!Flags.updateAppCompatPropertiesOnRootChangeBugfix()) {
-                robot.applyOnActivity(AppCompatActivityRobot::createActivityWithComponent);
-                robot.prop().disable(PROPERTY_COMPAT_ALLOW_EXCLUDE_CAPTION_INSETS);
-            } else {
-                robot.prop().disable(PROPERTY_COMPAT_ALLOW_EXCLUDE_CAPTION_INSETS);
-                robot.applyOnActivity(AppCompatActivityRobot::createActivityWithComponent);
-            }
-
-            robot.checkIsCaptionExcludedFromAppBounds(/* expected */ false, /* isResizeable */
-                    false);
-        });
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_REFACTOR_CAPTION_SANDBOXING_TO_CORE)
     @EnableCompatChanges({OVERRIDE_EXCLUDE_CAPTION_INSETS_FROM_APP_BOUNDS})
     public void testIsCaptionExcludedFromAppBounds_compatChangeEnabled_desktopMode() {
         runTestScenario((robot) -> {
@@ -200,7 +161,6 @@ public class AppCompatSandboxingPolicyTest extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REFACTOR_CAPTION_SANDBOXING_TO_CORE)
     @DisableCompatChanges({OVERRIDE_EXCLUDE_CAPTION_INSETS_FROM_APP_BOUNDS})
     public void testIsCaptionExcludedFromAppBounds_compatChangeDisabled_desktopMode() {
         runTestScenario((robot) -> {
@@ -213,7 +173,6 @@ public class AppCompatSandboxingPolicyTest extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REFACTOR_CAPTION_SANDBOXING_TO_CORE)
     @EnableCompatChanges({OVERRIDE_EXCLUDE_CAPTION_INSETS_FROM_APP_BOUNDS})
     public void testIsCaptionExcludedFromAppBounds_compatChangeEnabled_notDesktopMode() {
         runTestScenario((robot) -> {
@@ -226,7 +185,6 @@ public class AppCompatSandboxingPolicyTest extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REFACTOR_CAPTION_SANDBOXING_TO_CORE)
     @EnableCompatChanges({OVERRIDE_EXCLUDE_CAPTION_INSETS_FROM_APP_BOUNDS,
             INSETS_DECOUPLED_CONFIGURATION_ENFORCED})
     public void testIsCaptionExcludedFromAppBounds_sdk35_overridden_notDesktopMode() {
@@ -240,7 +198,6 @@ public class AppCompatSandboxingPolicyTest extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REFACTOR_CAPTION_SANDBOXING_TO_CORE)
     @EnableCompatChanges({OVERRIDE_EXCLUDE_CAPTION_INSETS_FROM_APP_BOUNDS,
             INSETS_DECOUPLED_CONFIGURATION_ENFORCED})
     public void testIsCaptionExcludedFromAppBounds_sdk35_overridden_desktopMode() {
@@ -254,7 +211,6 @@ public class AppCompatSandboxingPolicyTest extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REFACTOR_CAPTION_SANDBOXING_TO_CORE)
     @DisableCompatChanges({INSETS_DECOUPLED_CONFIGURATION_ENFORCED})
     public void testIsCaptionExcludedFromAppBounds_notResizable_desktopMode() {
         runTestScenario((robot) -> {
@@ -328,7 +284,6 @@ public class AppCompatSandboxingPolicyTest extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REFACTOR_CAPTION_SANDBOXING_TO_CORE)
     public void testSandboxBoundsIfNeeded_freeform_shouldSandboxToAppBounds_configUpdated() {
         runTestScenario((robot) -> {
             robot.conf().setCanEnterDesktopMode(true);

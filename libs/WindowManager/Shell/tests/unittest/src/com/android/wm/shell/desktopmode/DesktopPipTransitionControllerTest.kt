@@ -155,7 +155,6 @@ class DesktopPipTransitionControllerTest : ShellTestCase() {
                 bounds = anyOrNull(),
                 transitionHandler = anyOrNull(),
                 enterReason = any(),
-                captionInsets = any(),
             )
     }
 
@@ -179,7 +178,6 @@ class DesktopPipTransitionControllerTest : ShellTestCase() {
                 displayId = eq(newDisplay),
                 bounds = anyOrNull(),
                 enterReason = eq(EnterReason.EXIT_PIP),
-                captionInsets = any(),
             )
     }
 

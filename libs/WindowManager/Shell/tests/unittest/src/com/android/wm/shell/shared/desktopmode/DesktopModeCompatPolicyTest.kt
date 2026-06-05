@@ -29,7 +29,6 @@ import android.content.pm.PackageManager
 import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.provider.Settings
 import android.testing.AndroidTestingRunner
@@ -45,8 +44,6 @@ import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFreeformTask
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFullscreenTask
 import com.android.wm.shell.windowdecor.DesktopModeWindowDecorViewModelTestsBase.Companion.HOME_LAUNCHER_PACKAGE_NAME
-import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges
-import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -630,61 +627,15 @@ class DesktopModeCompatPolicyTest : ShellTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_REFACTOR_CAPTION_SANDBOXING_TO_CORE)
-    @DisableCompatChanges(ActivityInfo.INSETS_DECOUPLED_CONFIGURATION_ENFORCED)
-    fun testShouldExcludeCaptionFromAppBounds_resizeable_false() {
-        assertFalse(
-            desktopModeCompatPolicy.shouldExcludeCaptionFromAppBounds(
-                setUpFreeformTask().apply { isResizeable = true }
-            )
-        )
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_REFACTOR_CAPTION_SANDBOXING_TO_CORE)
-    @DisableCompatChanges(ActivityInfo.INSETS_DECOUPLED_CONFIGURATION_ENFORCED)
-    fun testShouldExcludeCaptionFromAppBounds_nonResizeable_true() {
-        assertTrue(
-            desktopModeCompatPolicy.shouldExcludeCaptionFromAppBounds(
-                setUpFreeformTask().apply { isResizeable = false }
-            )
-        )
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_REFACTOR_CAPTION_SANDBOXING_TO_CORE)
-    @EnableCompatChanges(ActivityInfo.INSETS_DECOUPLED_CONFIGURATION_ENFORCED)
-    fun testShouldExcludeCaptionFromAppBounds_nonResizeable_sdk35_false() {
-        assertFalse(
-            desktopModeCompatPolicy.shouldExcludeCaptionFromAppBounds(
-                setUpFreeformTask().apply { isResizeable = false }
-            )
-        )
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_REFACTOR_CAPTION_SANDBOXING_TO_CORE)
-    @DisableCompatChanges(ActivityInfo.INSETS_DECOUPLED_CONFIGURATION_ENFORCED)
-    fun testShouldExcludeCaptionFromAppBounds_resizeable_overridden_true() {
-        val taskInfo = setUpFreeformTask().apply { isResizeable = true }
+    fun testShouldExcludeCaptionFromAppBounds_excludeCaptionInsetsTrue_returnsTrue() {
+        val taskInfo = setUpFreeformTask()
         taskInfo.appCompatTaskInfo.setIsExcludeCaptionInsets(true)
         assertTrue(desktopModeCompatPolicy.shouldExcludeCaptionFromAppBounds(taskInfo))
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_REFACTOR_CAPTION_SANDBOXING_TO_CORE)
-    @EnableCompatChanges(ActivityInfo.INSETS_DECOUPLED_CONFIGURATION_ENFORCED)
-    fun testShouldExcludeCaptionFromAppBounds_resizeable_sdk35_overridden_notOptOut_true() {
-        val taskInfo = setUpFreeformTask().apply { isResizeable = true }
-        taskInfo.appCompatTaskInfo.setIsExcludeCaptionInsets(true)
-        assertTrue(desktopModeCompatPolicy.shouldExcludeCaptionFromAppBounds(taskInfo))
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_REFACTOR_CAPTION_SANDBOXING_TO_CORE)
-    @EnableCompatChanges(ActivityInfo.INSETS_DECOUPLED_CONFIGURATION_ENFORCED)
-    fun testShouldExcludeCaptionFromAppBounds_resizeable_sdk35_overridden_optOut_false() {
-        val taskInfo = setUpFreeformTask().apply { isResizeable = true }
+    fun testShouldExcludeCaptionFromAppBounds_excludeCaptionInsetsFalse_returnsFalse() {
+        val taskInfo = setUpFreeformTask()
         taskInfo.appCompatTaskInfo.setIsExcludeCaptionInsets(false)
         assertFalse(desktopModeCompatPolicy.shouldExcludeCaptionFromAppBounds(taskInfo))
     }

@@ -137,11 +137,7 @@ public final class DesktopModeBoundsCalculator {
             logger.accept("respecting option bounds cascaded position="
                     + shouldRespectOptionPosition);
         }
-        if (!Flags.refactorCaptionSandboxingToCore() && captionHeight != 0) {
-            outParams.mAppBounds.set(outParams.mBounds);
-            outParams.mAppBounds.top += captionHeight;
-            logger.accept("exclude-caption-height-from-app-bounds");
-        }
+
     }
 
     /**
