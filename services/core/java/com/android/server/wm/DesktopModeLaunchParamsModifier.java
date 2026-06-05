@@ -43,6 +43,7 @@ import android.window.DesktopExperienceFlags;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.policy.DesktopModeCompatPolicy;
+import com.android.internal.policy.WindowingExemptionsInfo;
 import com.android.server.wm.LaunchParamsController.DefaultLaunchParamsModifier;
 import com.android.window.flags.Flags;
 
@@ -126,10 +127,17 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
         appendLog("inDesktopMode=" + inDesktopMode);
         if (task == null && (isRequestingFreeformWindowMode(null, options) || inDesktopMode)) {
             if (activity != null) {
+                WindowingExemptionsInfo exemptionsInfo = new WindowingExemptionsInfo.Builder()
+                        .setBaseActivity(activity.mActivityComponent)
+                        .setIsTopActivityNoDisplay(activity.isNoDisplay())
+                        .setIsActivityStackTransparent(!activity.occludesParent())
+                        .setNumActivities(1)
+                        .setUserId(activity.mUserId)
+                        .setTopActivityInfo(activity.info)
+                        .setTopActivityType(activity.getActivityType())
+                        .build();
                 if (mDesktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(
-                        activity.mActivityComponent, activity.isNoDisplay(),
-                        !activity.occludesParent(), /* numActivities */ 1, activity.mUserId,
-                        activity.info, activity.getActivityType())) {
+                        exemptionsInfo)) {
                     appendLog("activity exempt from desktop, launching in fullscreen");
                     outParams.mWindowingMode = WINDOWING_MODE_FULLSCREEN;
                     return RESULT_DONE;
@@ -204,10 +212,17 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             task.forAllActivities((r) -> {
                 numActivities.incrementAndGet();
             });
+            WindowingExemptionsInfo exemptionsInfo = new WindowingExemptionsInfo.Builder()
+                    .setBaseActivity(targetActivity.mActivityComponent)
+                    .setIsTopActivityNoDisplay(targetActivity.isNoDisplay())
+                    .setIsActivityStackTransparent(isActivityStackTransparent)
+                    .setNumActivities(numActivities.get())
+                    .setUserId(task.getUserId())
+                    .setTopActivityInfo(targetActivity.info)
+                    .setTopActivityType(targetActivity.getActivityType())
+                    .build();
             if (mDesktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(
-                    targetActivity.mActivityComponent, targetActivity.isNoDisplay(),
-                    isActivityStackTransparent, numActivities.get(), task.getUserId(),
-                    targetActivity.info, targetActivity.getActivityType())) {
+                    exemptionsInfo)) {
                 appendLog("activity exempt from desktop, launching in fullscreen");
                 outParams.mWindowingMode = WINDOWING_MODE_FULLSCREEN;
                 return RESULT_DONE;
@@ -439,11 +454,17 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
                 && source.getTask() == task
                 && (!Flags.enableDesktopFirstPolicyRelaunchBugfix() || activity != source);
         if (isFullscreenRelaunch) {
+            WindowingExemptionsInfo exemptionsInfo = new WindowingExemptionsInfo.Builder()
+                    .setBaseActivity(source.mActivityComponent)
+                    .setIsTopActivityNoDisplay(source.isNoDisplay())
+                    .setIsActivityStackTransparent(!source.occludesParent())
+                    .setNumActivities(task.getNonFinishingActivityCount())
+                    .setUserId(source.mUserId)
+                    .setTopActivityInfo(source.info)
+                    .setTopActivityType(source.getActivityType())
+                    .build();
             final boolean isSourceExempt = mDesktopModeCompatPolicy
-                    .isTopActivityExemptFromDesktopWindowing(source.mActivityComponent,
-                            source.isNoDisplay(), !source.occludesParent(),
-                            task.getNonFinishingActivityCount(), source.mUserId, source.info,
-                            source.getActivityType());
+                    .isTopActivityExemptFromDesktopWindowing(exemptionsInfo);
             if (!isSourceExempt) {
                 // Fullscreen relaunch is not a target of desktop-first policy.
                 appendLog("desktop-first-but-fullscreen-relaunch");
