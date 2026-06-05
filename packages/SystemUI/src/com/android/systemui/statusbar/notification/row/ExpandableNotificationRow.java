@@ -3888,7 +3888,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
             mAnimatedNotificationBackground.onAppearAnimationUpdate(
                     appearFraction, left, top, right, bottom);
-            scaleContentForAnimatedBackground(widthFraction);
+            scaleAndTranslateContentForAnimatedBackground(widthFraction, left, top, right, bottom);
             setOutlineRect(left, top, right, bottom);
 
         } else {
@@ -3896,21 +3896,57 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         }
     }
 
-    private void scaleContentForAnimatedBackground(float interpolatedFraction) {
+    @Nullable
+    private View getVisibleChildOfContent(View content) {
+        if (content instanceof NotificationContentView notifContent) {
+            return notifContent.getViewForVisibleType(notifContent.getVisibleType());
+        }
+        return null;
+    }
+
+    private void updateContentTranslationWithAnimatedBackground() {
+        if (usingAnimatedBackground() && !isDrawingAppearAnimation() && !mIsAppearing) {
+            View content = getContentView();
+            if (content == null) return;
+
+            View visibleChild = getVisibleChildOfContent(content);
+            if (visibleChild == null) {
+                content.setTranslationY(0f);
+                return;
+            }
+
+            float backgroundCenterY = getActualHeight() / 2f;
+            float visibleChildCenterY =
+                    content.getTop() + visibleChild.getTop() + visibleChild.getHeight() / 2f;
+            content.setTranslationY(backgroundCenterY - visibleChildCenterY);
+        }
+    }
+
+    private void scaleAndTranslateContentForAnimatedBackground(
+            float interpolatedFraction, int left, int top, int right, int bottom) {
         if (usingAnimatedBackground()) {
             View content = getContentView();
             if (content != null) {
                 content.setScaleX(interpolatedFraction);
                 content.setScaleY(interpolatedFraction);
+
+                float backgroundCenterY = (top + bottom) / 2f;
+                // At the beginning of the animation we must have already set pivotY to the center
+                // of the visible child of the content (see onAppearAnimationStarted)
+                float visibleChildCenterY = content.getTop() + content.getPivotY();
+                content.setTranslationY(backgroundCenterY - visibleChildCenterY);
             }
         }
     }
 
-    private void resetContentScale() {
+    private void resetContentScaleAndTranslation() {
         View content = getContentView();
         if (content != null) {
             content.setScaleX(1.0f);
             content.setScaleY(1.0f);
+            content.setTranslationY(0f);
+            content.setPivotX(content.getWidth() / 2f);
+            content.setPivotY(content.getHeight() / 2f);
         }
     }
 
@@ -3980,6 +4016,17 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
                 mAnimatedNotificationBackground.setRadii(getMaxRadius(), getMaxRadius());
                 mAnimatedNotificationBackground.onAppearAnimationStart(
                         getWidth(), getIntrinsicHeight(), clipSide);
+                View content = getContentView();
+                View visibleChild = getVisibleChildOfContent(content);
+                if (visibleChild != null && content != null) {
+                    int height =
+                            visibleChild.getHeight() > 0
+                                    ? visibleChild.getHeight()
+                                    : visibleChild.getMeasuredHeight();
+                    float pivotY = visibleChild.getTop() + height / 2f;
+                    content.setPivotX(content.getWidth() / 2f);
+                    content.setPivotY(pivotY);
+                }
             } else {
                 mAnimatedNotificationBackground.onDisappearAnimationStarted(clipSide);
             }
@@ -4051,7 +4098,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
                 // but for the animated background case we need to reset either way.
                 // Basically, these are in an else block so we don't call them twice.
                 resetAllContentAlphas();
-                scaleContentForAnimatedBackground(1.0f);
+                resetContentScaleAndTranslation();
             }
             updateBackgroundClippingBehavior();
         }
@@ -4060,7 +4107,8 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             // During the animation the visible view might have changed, so let's make sure all
             // alphas and the scale are reset
             resetAllContentAlphas();
-            resetContentScale();
+            resetContentScaleAndTranslation();
+            updateContentTranslationWithAnimatedBackground();
             if (FADE_LAYER_OPTIMIZATION_ENABLED) {
                 setNotificationFaded(false);
             } else {
@@ -4252,6 +4300,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         }
         if (mMenuRow != null && mMenuRow.getMenuView() != null) {
             mMenuRow.onParentHeightUpdate();
+        }
+        if (changed) {
+            updateContentTranslationWithAnimatedBackground();
         }
         handleIntrinsicHeightReached();
     }
