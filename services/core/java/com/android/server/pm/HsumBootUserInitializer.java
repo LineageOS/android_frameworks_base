@@ -34,7 +34,6 @@ import android.os.UserHandle;
 import android.os.UserManager;
 import android.provider.Settings;
 import android.util.Dumpable;
-import android.util.Log;
 
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
@@ -53,10 +52,8 @@ public final class HsumBootUserInitializer {
 
     private static final String TAG = HsumBootUserInitializer.class.getSimpleName();
 
-    // NOTE: this class is small enough that it's ok to set DEBUG dynamically (it doesn't increase
-    // the binary too much and they're only called during boot). But if the number of Slogf.d()
-    // calls grows too much, we should change it to false.
-    private static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);
+    // NOTE: this class is small enough (and short lived) that it's ok to call Slog.d without a
+    // DEBUG guard - the benefits of logging when debugging issues are higher than the costs.
 
     /**
      * Property used to override (for development purposes, on debuggable builds) the resource
@@ -118,13 +115,8 @@ public final class HsumBootUserInitializer {
                         @Override
                         public void onChange(boolean selfChange) {
                             boolean isDeviceProvisioned = isDeviceProvisioned();
-                            if (DEBUG) {
-                                Slogf.d(
-                                        TAG,
-                                        "onChange(%b): isDeviceProvisioned=%b",
-                                        selfChange,
+                                Slogf.d(TAG, "onChange(%b): isDeviceProvisioned=%b", selfChange,
                                         isDeviceProvisioned);
-                            }
                             // Set USER_SETUP_COMPLETE for the (headless) system user only when the
                             // device
                             // has been set up at least once.
@@ -141,9 +133,7 @@ public final class HsumBootUserInitializer {
 
     // TODO(b/409650316): remove after flag's completely pushed
     private void legacyInit(TimingsTraceAndSlog t) {
-        if (DEBUG) {
-            Slogf.d(TAG, "legacyInit())");
-        }
+        Slogf.d(TAG, "legacyInit())");
 
         if (mShouldDesignateMainUser) {
             t.traceBegin("createMainUserIfNeeded");
@@ -156,9 +146,7 @@ public final class HsumBootUserInitializer {
     private void legacyCreateMainUserIfNeeded() {
         final int mainUser = mUms.getMainUserId();
         if (mainUser != UserHandle.USER_NULL) {
-            if (DEBUG) {
-                Slogf.d(TAG, "Found existing MainUser, userId=%d", mainUser);
-            }
+            Slogf.d(TAG, "Found existing MainUser, userId=%d", mainUser);
             return;
         }
 
@@ -193,14 +181,10 @@ public final class HsumBootUserInitializer {
      * creation.
      */
     public void init(TimingsTraceAndSlog t) {
-        if (DEBUG) {
-            Slogf.d(TAG, "init(): mShouldDesignateMainUser=%b, shouldCreateInitialAdminUser=%b, "
-                    + "requiresAdmin=%b, Flags.createInitialAdminUser=%b",
-                    mShouldDesignateMainUser, mShouldCreateInitialAdminUser, mRequiresAdmin,
-                    Flags.createInitialUser());
-        } else {
-            Slogf.i(TAG, "Initializing");
-        }
+        Slogf.d(TAG, "init(): mShouldDesignateMainUser=%b, shouldCreateInitialAdminUser=%b, "
+                + "requiresAdmin=%b, Flags.createInitialAdminUser=%b",
+                mShouldDesignateMainUser, mShouldCreateInitialAdminUser, mRequiresAdmin,
+                Flags.createInitialUser());
 
         if (!Flags.createInitialUser()) {
             legacyInit(t);
@@ -211,10 +195,8 @@ public final class HsumBootUserInitializer {
             // There's no need to proceed: the device management is initiated and can result only in
             // device being managed by a DPC running on HSU (in which case it doesn't need any extra
             // user) or in factory resetting a device and re-creating an admin user on boot.
-            if (DEBUG) {
-                Slogf.d(TAG, "Initial user existence check is bypassed once the multiuser managed "
-                        + "device provisioning has started");
-            }
+            Slogf.d(TAG, "Initial user existence check is bypassed once the multiuser managed "
+                    + "device provisioning has started");
             return;
         }
 
@@ -231,9 +213,7 @@ public final class HsumBootUserInitializer {
             createAdminUserIfNeeded(t);
             return;
         }
-        if (DEBUG) {
-            Slogf.d(TAG, "Not checking if initial user exists (should be handled externally)");
-        }
+        Slogf.d(TAG, "Not checking if initial user exists (should be handled externally)");
     }
 
     private void designateMainUserIfNeeded(TimingsTraceAndSlog t, @UserIdInt int mainUserId) {
@@ -243,10 +223,7 @@ public final class HsumBootUserInitializer {
         t.traceBegin("createMainUserIfNeeded");
         try {
             if (mainUserId != UserHandle.USER_NULL) {
-                if (DEBUG) {
-                    Slogf.d(TAG, "designateMainUserIfNeeded(): found MainUser (userId=%d)",
-                            mainUserId);
-                }
+                Slogf.d(TAG, "designateMainUserIfNeeded(): found MainUser (userId=%d)", mainUserId);
                 return;
             }
             createInitialUser(/* isMainUser= */ true);
@@ -261,10 +238,8 @@ public final class HsumBootUserInitializer {
             var filter = getFullAdminFilter();
             int numberOfExistingAdmins = mUms.getNumberOfUsers(filter);
             if (numberOfExistingAdmins > 0) {
-                if (DEBUG) {
-                    Slogf.d(TAG, "createAdminUserIfNeeded(): already have %d admin(s)",
-                            numberOfExistingAdmins);
-                }
+                Slogf.d(TAG, "createAdminUserIfNeeded(): already have %d admin(s)",
+                        numberOfExistingAdmins);
                 return;
             }
             createInitialUser(/* isMainUser= */ false);
@@ -474,14 +449,11 @@ public final class HsumBootUserInitializer {
         var res = context.getResources();
         boolean defaultValue = res.getBoolean(R.bool.config_experimental_designateMainUser)
                 || res.getBoolean(R.bool.config_isMainUserPermanentAdmin);
-        if (DEBUG) {
-            Slogf.d(TAG, "designateMainUserOnBoot(): defaultValue=%b (because "
-                    + "config_experimental_designateMainUser=%b and "
-                    + "config_isMainUserPermanentAdmin=%b)",
-                    defaultValue,
-                    res.getBoolean(R.bool.config_experimental_designateMainUser),
-                    res.getBoolean(R.bool.config_isMainUserPermanentAdmin));
-        }
+        Slogf.d(TAG, "designateMainUserOnBoot(): defaultValue=%b (because "
+                + "config_experimental_designateMainUser=%b and "
+                + "config_isMainUserPermanentAdmin=%b)", defaultValue,
+                res.getBoolean(R.bool.config_experimental_designateMainUser),
+                res.getBoolean(R.bool.config_isMainUserPermanentAdmin));
         if (!Build.isDebuggable()) {
             return defaultValue;
         }
