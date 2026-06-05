@@ -18,6 +18,8 @@ package com.android.systemui.notifications.shared
 
 import android.app.Notification
 import android.content.Context
+import android.text.BidiFormatter
+import android.text.TextDirectionHeuristics.FIRSTSTRONG_LTR
 import android.text.TextUtils
 import com.android.internal.R
 import java.time.Duration
@@ -77,8 +79,8 @@ fun Notification.MetricStyle.extractMetrics(systemUiContext: Context): Sequence<
         val valueString = metricValue.toValueString(systemUiContext)
         val label =
             if (!TextUtils.isEmpty(valueString.subtext())) {
-                systemUiContext.getString(
-                    R.string.notification_metric_label_unit,
+                formatBidiMetricLabel(
+                    systemUiContext,
                     metric.label,
                     valueString.subtext(),
                 )
@@ -122,4 +124,20 @@ fun Notification.MetricStyle.extractMetrics(systemUiContext: Context): Sequence<
             else -> Metric.Text(valueString.textVariants, label)
         }
     }
+}
+
+private fun formatBidiMetricLabel(
+    context: Context,
+    label: CharSequence,
+    unit: String?,
+): CharSequence {
+    val bidi = BidiFormatter.getInstance()
+    return bidi.unicodeWrap(
+        context.getString(
+            R.string.notification_metric_label_unit,
+            label,
+            bidi.unicodeWrap(unit, FIRSTSTRONG_LTR)
+        ),
+        FIRSTSTRONG_LTR
+    )
 }
