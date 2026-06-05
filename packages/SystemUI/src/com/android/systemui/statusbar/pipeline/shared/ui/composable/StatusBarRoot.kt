@@ -30,6 +30,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -521,83 +522,92 @@ private fun addStartSideComposable(
                         )
                     }
 
-                if (ClockModernization.isEnabled) {
-                    val clockViewModel =
-                        rememberViewModel("HomeStatusBar.Clock") {
-                            clockViewModelFactory.create(AmPmStyle.Gone)
-                        }
+                val chips =
+                    @Composable {
+                        val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                        val density = context.resources.displayMetrics.density
 
-                    // TODO: b/509988259 - Investigate functional desktop mode test failures when
-                    // isClockVisible is a hydrated state instead of a Flow.
-                    val isClockVisible by
-                        statusBarViewModel.isClockVisible.collectAsStateWithLifecycle(
-                            initialValue = VisibilityModel(View.VISIBLE, false)
-                        )
-
-                    clockView.visibility = View.GONE
-
-                    ModelDrivenVisibility(isClockVisible) {
-                        WithAdaptiveTint(
-                            isDarkProvider = { bounds ->
-                                statusBarViewModel.areaDark.isDarkTheme(bounds)
+                        val chipsMaxWidth: Dp =
+                            remember(
+                                appHandlesViewModel.appHandleBounds,
+                                statusBarBoundsViewModel.startSideContainerBounds,
+                                statusBarBoundsViewModel.clockBounds,
+                                isRtl,
+                                density,
+                            ) {
+                                chipsMaxWidth(
+                                    appHandles = appHandlesViewModel.appHandleBounds,
+                                    startSideContainerBounds =
+                                        statusBarBoundsViewModel.startSideContainerBounds,
+                                    clockBounds = statusBarBoundsViewModel.clockBounds,
+                                    isRtl = isRtl,
+                                    density = density,
+                                )
                             }
-                        ) { tint ->
-                            Clock(
-                                clockViewModel = checkNotNull(clockViewModel),
-                                textColor = tint,
+
+                        val chipsVisibilityModel = statusBarViewModel.ongoingActivityChips
+                        if (chipsVisibilityModel.areChipsAllowed) {
+                            OngoingActivityChips(
+                                chips = chipsVisibilityModel.chips,
+                                iconViewStore = iconViewStore,
+                                onChipBoundsChanged = statusBarViewModel::onChipBoundsChanged,
                                 modifier =
-                                    Modifier.padding(end = 2.dp)
-                                        .wrapContentSize()
-                                        .onGloballyPositioned { coordinates ->
-                                            val boundsInWindow = coordinates.boundsInWindow()
-                                            val bounds =
-                                                Rect(
-                                                    boundsInWindow.left.toInt(),
-                                                    boundsInWindow.top.toInt(),
-                                                    boundsInWindow.right.toInt(),
-                                                    boundsInWindow.bottom.toInt(),
-                                                )
-                                            statusBarBoundsViewModel.updateComposeClockBounds(
-                                                bounds
-                                            )
-                                        },
+                                    Modifier.sysUiResTagContainer().widthIn(max = chipsMaxWidth),
                             )
                         }
                     }
-                }
 
-                val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-                val density = context.resources.displayMetrics.density
-
-                val chipsMaxWidth: Dp =
-                    remember(
-                        appHandlesViewModel.appHandleBounds,
-                        statusBarBoundsViewModel.startSideContainerBounds,
-                        statusBarBoundsViewModel.clockBounds,
-                        isRtl,
-                        density,
+                if (ClockModernization.isEnabled) {
+                    Row(
+                        modifier = Modifier.fillMaxHeight(),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        chipsMaxWidth(
-                            appHandles = appHandlesViewModel.appHandleBounds,
-                            startSideContainerBounds =
-                                statusBarBoundsViewModel.startSideContainerBounds,
-                            clockBounds = statusBarBoundsViewModel.clockBounds,
-                            isRtl = isRtl,
-                            density = density,
-                        )
-                    }
+                        val clockViewModel =
+                            rememberViewModel("HomeStatusBar.Clock") {
+                                clockViewModelFactory.create(AmPmStyle.Gone)
+                            }
 
-                val chipsVisibilityModel = statusBarViewModel.ongoingActivityChips
-                if (chipsVisibilityModel.areChipsAllowed) {
-                    OngoingActivityChips(
-                        chips = chipsVisibilityModel.chips,
-                        iconViewStore = iconViewStore,
-                        onChipBoundsChanged = statusBarViewModel::onChipBoundsChanged,
-                        // TODO(b/393581408): Now that we always enforce a max width on the chips,
-                        //  we should be able to convert the chips to a LazyRow and get some
-                        //  animations for free.
-                        modifier = Modifier.sysUiResTagContainer().widthIn(max = chipsMaxWidth),
-                    )
+                        // TODO: b/509988259 - Investigate functional desktop mode test failures
+                        // when isClockVisible is a hydrated state instead of a Flow.
+                        val isClockVisible by
+                            statusBarViewModel.isClockVisible.collectAsStateWithLifecycle(
+                                initialValue = VisibilityModel(View.VISIBLE, false)
+                            )
+
+                        clockView.visibility = View.GONE
+
+                        ModelDrivenVisibility(isClockVisible) {
+                            WithAdaptiveTint(
+                                isDarkProvider = { bounds ->
+                                    statusBarViewModel.areaDark.isDarkTheme(bounds)
+                                }
+                            ) { tint ->
+                                Clock(
+                                    clockViewModel = checkNotNull(clockViewModel),
+                                    textColor = tint,
+                                    modifier =
+                                        Modifier.padding(end = 2.dp)
+                                            .wrapContentSize()
+                                            .onGloballyPositioned { coordinates ->
+                                                val boundsInWindow = coordinates.boundsInWindow()
+                                                val bounds =
+                                                    Rect(
+                                                        boundsInWindow.left.toInt(),
+                                                        boundsInWindow.top.toInt(),
+                                                        boundsInWindow.right.toInt(),
+                                                        boundsInWindow.bottom.toInt(),
+                                                    )
+                                                statusBarBoundsViewModel.updateComposeClockBounds(
+                                                    bounds
+                                                )
+                                            },
+                                )
+                            }
+                        }
+                        chips()
+                    }
+                } else {
+                    chips()
                 }
             }
         }
