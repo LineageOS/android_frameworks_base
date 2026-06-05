@@ -537,8 +537,12 @@ public final class ActiveServices {
      */
     private ArrayMap<ServiceRecord, ArrayList<Runnable>> mPendingBringups = new ArrayMap<>();
 
-    /** Temporary list for holding the results of calls to {@link #collectPackageServicesLocked} */
-    private ArrayList<ServiceRecord> mTmpCollectionResults = null;
+    /**
+     * Temporary list used to collect services for teardown.
+     * WARNING: This list should only be used by {@link #bringDownDisabledPackageServicesLocked}.
+     */
+    private final ArrayList<ServiceRecord> mTmpCollectionResults = new ArrayList<>();
+
 
     /** Mapping from uid to their foreground service AppOpCallbacks (if they have one). */
     @GuardedBy("mAm")
@@ -7804,7 +7808,8 @@ public final class ActiveServices {
 
     private boolean collectPackageServicesLocked(String packageName, Set<String> filterByClasses,
             boolean evenPersistent, boolean doit, @OomAdjust int minOomAdj,
-            ArrayMap<ComponentName, ServiceRecord> services) {
+            ArrayMap<ComponentName, ServiceRecord> services,
+            ArrayList<ServiceRecord> collectionResult) {
         boolean didSomething = false;
         for (int i = services.size() - 1; i >= 0; i--) {
             ServiceRecord service = services.valueAt(i);
@@ -7831,10 +7836,7 @@ public final class ActiveServices {
                 }
                 service.setProcess(null, null, 0, null);
                 service.isolationHostProc = null;
-                if (mTmpCollectionResults == null) {
-                    mTmpCollectionResults = new ArrayList<>();
-                }
-                mTmpCollectionResults.add(service);
+                collectionResult.add(service);
             }
         }
         return didSomething;
@@ -7851,43 +7853,51 @@ public final class ActiveServices {
             @OomAdjust int minOomAdj) {
         boolean didSomething = false;
 
-        if (mTmpCollectionResults != null) {
-            mTmpCollectionResults.clear();
+        final ArrayList<ServiceRecord> tmpCollectionResults;
+        if (mTmpCollectionResults.isEmpty()) {
+            tmpCollectionResults = mTmpCollectionResults;
+        } else {
+            // This is a rare case where bringDownDisabledPackageServicesLocked has been reentered,
+            // create a separate list for the nested call.
+            Slog.wtfStack(TAG,
+                    "bringDownDisabledPackageServicesLocked reentered for " + packageName);
+            tmpCollectionResults = new ArrayList<>();
         }
 
-        if (userId == UserHandle.USER_ALL) {
-            for (int i = mServiceMap.size() - 1; i >= 0; i--) {
-                didSomething |= collectPackageServicesLocked(packageName, filterByClasses,
-                        evenPersistent, doit, minOomAdj,
-                        mServiceMap.valueAt(i).mServicesByInstanceName);
-                if (!doit && didSomething) {
-                    return true;
+        try {
+            if (userId == UserHandle.USER_ALL) {
+                for (int i = mServiceMap.size() - 1; i >= 0; i--) {
+                    didSomething |= collectPackageServicesLocked(packageName, filterByClasses,
+                            evenPersistent, doit, minOomAdj,
+                            mServiceMap.valueAt(i).mServicesByInstanceName,
+                            tmpCollectionResults);
+                    if (!doit && didSomething) {
+                        return true;
+                    }
+                    if (doit && filterByClasses == null) {
+                        forceStopPackageLocked(packageName, mServiceMap.valueAt(i).mUserId);
+                    }
+                }
+            } else {
+                ServiceMap smap = mServiceMap.get(userId);
+                if (smap != null) {
+                    ArrayMap<ComponentName, ServiceRecord> items = smap.mServicesByInstanceName;
+                    didSomething = collectPackageServicesLocked(packageName, filterByClasses,
+                            evenPersistent, doit, minOomAdj, items, tmpCollectionResults);
                 }
                 if (doit && filterByClasses == null) {
-                    forceStopPackageLocked(packageName, mServiceMap.valueAt(i).mUserId);
+                    forceStopPackageLocked(packageName, userId);
                 }
             }
-        } else {
-            ServiceMap smap = mServiceMap.get(userId);
-            if (smap != null) {
-                ArrayMap<ComponentName, ServiceRecord> items = smap.mServicesByInstanceName;
-                didSomething = collectPackageServicesLocked(packageName, filterByClasses,
-                        evenPersistent, doit, minOomAdj, items);
-            }
-            if (doit && filterByClasses == null) {
-                forceStopPackageLocked(packageName, userId);
-            }
-        }
 
-        if (mTmpCollectionResults != null) {
-            try (var unused = mAm.mProcessStateController.startServiceBatchSession(
-                    OOM_ADJ_REASON_COMPONENT_DISABLED)) {
-                final int size = mTmpCollectionResults.size();
-                for (int i = size - 1; i >= 0; i--) {
-                    bringDownServiceLocked(mTmpCollectionResults.get(i), true,
-                            SERVICE_BIND_OOMADJ_POLICY_LEGACY);
-                }
-                if (size > 0) {
+            if (!tmpCollectionResults.isEmpty()) {
+                try (var unused = mAm.mProcessStateController.startServiceBatchSession(
+                        OOM_ADJ_REASON_COMPONENT_DISABLED)) {
+                    final int size = tmpCollectionResults.size();
+                    for (int i = size - 1; i >= 0; i--) {
+                        bringDownServiceLocked(tmpCollectionResults.get(i), true,
+                                SERVICE_BIND_OOMADJ_POLICY_LEGACY);
+                    }
                     if (Flags.pscBatchServiceUpdates()) {
                         // Do nothing. The ProcessStateController BatchSession close
                         // would have triggered the update.
@@ -7895,22 +7905,22 @@ public final class ActiveServices {
                         mAm.updateOomAdjPendingTargetsLocked(OOM_ADJ_REASON_COMPONENT_DISABLED);
                     }
                 }
+                if (fullStop) {
+                    // if we're tearing down the app's entire service state, account for possible
+                    // races around FGS notifications by explicitly tidying up in a separate
+                    // pass post-shutdown
+                    final ArrayList<ServiceRecord> allServices =
+                            (ArrayList<ServiceRecord>) tmpCollectionResults.clone();
+                    mAm.mHandler.postDelayed(() -> {
+                        for (int i = 0; i < allServices.size(); i++) {
+                            allServices.get(i).cancelNotification();
+                        }
+                    }, 250L);
+                }
             }
-            if (fullStop && !mTmpCollectionResults.isEmpty()) {
-                // if we're tearing down the app's entire service state, account for possible
-                // races around FGS notifications by explicitly tidying up in a separate
-                // pass post-shutdown
-                final ArrayList<ServiceRecord> allServices =
-                        (ArrayList<ServiceRecord>) mTmpCollectionResults.clone();
-                mAm.mHandler.postDelayed(() -> {
-                    for (int i = 0; i < allServices.size(); i++) {
-                        allServices.get(i).cancelNotification();
-                    }
-                }, 250L);
-            }
-            mTmpCollectionResults.clear();
+        } finally {
+            tmpCollectionResults.clear();
         }
-
         return didSomething;
     }
 
