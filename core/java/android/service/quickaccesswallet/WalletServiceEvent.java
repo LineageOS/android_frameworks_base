@@ -16,6 +16,7 @@
 
 package android.service.quickaccesswallet;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Parcel;
@@ -41,13 +42,11 @@ public final class WalletServiceEvent implements Parcelable {
 
     /**
      * Indicates that the wallet cards have changed and should be refreshed.
-     * @hide
      */
+    @Hide
     public static final int TYPE_WALLET_CARDS_UPDATED = 2;
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({TYPE_NFC_PAYMENT_STARTED, TYPE_WALLET_CARDS_UPDATED})
     public @interface EventType {

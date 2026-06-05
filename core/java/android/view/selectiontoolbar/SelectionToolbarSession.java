@@ -16,6 +16,7 @@
 
 package android.view.selectiontoolbar;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.Rect;
 
@@ -23,9 +24,8 @@ import java.util.List;
 
 /**
  * This interface defines selection toolbar session.
- *
- * @hide
  */
+@Hide
 public interface SelectionToolbarSession extends AutoCloseable {
 
     /**

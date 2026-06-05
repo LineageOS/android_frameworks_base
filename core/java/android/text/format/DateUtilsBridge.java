@@ -32,6 +32,7 @@ import static android.text.format.DateUtils.FORMAT_SHOW_YEAR;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PACKAGE;
 
+import android.annotation.Hide;
 import android.icu.util.Calendar;
 import android.icu.util.GregorianCalendar;
 import android.icu.util.TimeZone;
@@ -42,9 +43,8 @@ import com.android.internal.annotations.VisibleForTesting;
 /**
  * Common methods and constants for the various ICU formatters used to support {@link
  * android.text.format.DateUtils}.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = PACKAGE)
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class DateUtilsBridge {

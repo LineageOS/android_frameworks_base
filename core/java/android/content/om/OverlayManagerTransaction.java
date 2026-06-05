@@ -18,6 +18,7 @@ package android.content.om;
 
 import static android.annotation.SystemApi.Client.SYSTEM_SERVER;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -127,9 +128,8 @@ public final class OverlayManagerTransaction implements Parcelable {
 
     /**
      * {@inheritDoc}
-     *
-     * @hide
      */
+    @Hide
     @Override
     public String toString() {
         return String.format("OverlayManagerTransaction { mRequests = %s }", mRequests);
@@ -167,9 +167,7 @@ public final class OverlayManagerTransaction implements Parcelable {
         @Nullable
         public final Bundle extras;
 
-        /**
-         * @hide
-         */
+        @Hide
         @NonNull
         public final List<OverlayConstraint> constraints;
 
@@ -184,17 +182,13 @@ public final class OverlayManagerTransaction implements Parcelable {
             this(type, overlay, userId, extras, Collections.emptyList() /* constraints */);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public Request(@RequestType final int type, @NonNull final OverlayIdentifier overlay,
                 final int userId, @NonNull List<OverlayConstraint> constraints) {
             this(type, overlay, userId, null /* extras */, constraints);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public Request(@RequestType final int type, @NonNull final OverlayIdentifier overlay,
                 final int userId, @Nullable Bundle extras,
                 @NonNull List<OverlayConstraint> constraints) {
@@ -217,9 +211,8 @@ public final class OverlayManagerTransaction implements Parcelable {
         /**
          * Translate the request type into a human readable string. Only
          * intended for debugging.
-         *
-         * @hide
          */
+        @Hide
         public String typeToString() {
             switch (type) {
                 case TYPE_SET_ENABLED: return "TYPE_SET_ENABLED";
@@ -234,9 +227,8 @@ public final class OverlayManagerTransaction implements Parcelable {
     /**
      * Builder class for OverlayManagerTransaction objects.
      * TODO(b/269197647): mark the API used by the systemUI.
-     *
-     * @hide
      */
+    @Hide
     public static final class Builder {
         private final List<Request> mRequests = new ArrayList<>();
         private boolean mSelfTargeting = false;
@@ -265,24 +257,18 @@ public final class OverlayManagerTransaction implements Parcelable {
             return setEnabled(overlay, enable, UserHandle.myUserId());
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public Builder setEnabled(@NonNull OverlayIdentifier overlay, boolean enable,
                 @NonNull List<OverlayConstraint> constraints) {
             return setEnabled(overlay, enable, UserHandle.myUserId(), constraints);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public Builder setEnabled(@NonNull OverlayIdentifier overlay, boolean enable, int userId) {
             return setEnabled(overlay, enable, userId, Collections.emptyList() /* constraints */);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public Builder setEnabled(@NonNull OverlayIdentifier overlay, boolean enable, int userId,
                 @NonNull List<OverlayConstraint> constraints) {
             Objects.requireNonNull(overlay);
@@ -297,9 +283,8 @@ public final class OverlayManagerTransaction implements Parcelable {
          * applications to overlay on itself resources. The overlay target is itself, or the Android
          * package, and the work range is only in caller application.
          * @param selfTargeting whether the overlay is self-targeting, the default is false.
-         *
-         * @hide
          */
+        @Hide
         public Builder setSelfTargeting(boolean selfTargeting) {
             mSelfTargeting = selfTargeting;
             return this;
@@ -315,9 +300,8 @@ public final class OverlayManagerTransaction implements Parcelable {
          * have not changed.
          *
          * @param overlay the overlay to register with the overlay manager
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder registerFabricatedOverlay(@NonNull FabricatedOverlay overlay) {
             mRequests.add(generateRegisterFabricatedOverlayRequest(overlay));
@@ -328,9 +312,8 @@ public final class OverlayManagerTransaction implements Parcelable {
          * Disables and removes the overlay from the overlay manager for all users.
          *
          * @param overlay the overlay to disable and remove
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder unregisterFabricatedOverlay(@NonNull OverlayIdentifier overlay) {
             mRequests.add(generateUnRegisterFabricatedOverlayRequest(overlay));

@@ -17,6 +17,7 @@
 package android.app.contentsafety;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.contentsafety.flags.Flags;
@@ -132,9 +133,8 @@ public final class ClassifiableContent implements Parcelable {
 
     /**
      * Sets the package name of the app that requested the classification.
-     *
-     * @hide
      */
+    @Hide
     public void setOriginatingPackageName(@Nullable String originatingPackageName) {
         mOriginatingPackageName = originatingPackageName;
     }

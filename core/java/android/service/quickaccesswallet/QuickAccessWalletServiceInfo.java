@@ -21,6 +21,7 @@ import static android.permission.flags.Flags.walletRoleCrossUserEnabled;
 import static com.android.permission.flags.Flags.crossUserRoleEnabled;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.role.RoleManager;
@@ -54,9 +55,8 @@ import java.util.List;
 
 /**
  * {@link ServiceInfo} and meta-data about a {@link QuickAccessWalletService}.
- *
- * @hide
  */
+@Hide
 class QuickAccessWalletServiceInfo {
 
     private static final String TAG = "QAWalletSInfo";

@@ -16,6 +16,7 @@
 
 package android.app.timezonedetector;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.os.RemoteException;
@@ -25,9 +26,8 @@ import android.util.Log;
 
 /**
  * The real implementation of {@link TimeZoneDetector}.
- *
- * @hide
  */
+@Hide
 public final class TimeZoneDetectorImpl implements TimeZoneDetector {
     private static final String TAG = "timezonedetector.TimeZoneDetector";
     private static final boolean DEBUG = false;

@@ -16,6 +16,8 @@
 
 package android.app.slice;
 
+import android.annotation.Hide;
+
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
@@ -28,14 +30,12 @@ import java.util.stream.StreamSupport;
 
 /**
  * A bunch of utilities for searching the contents of a slice.
- * @hide
  */
+@Hide
 public class SliceQuery {
     private static final String TAG = "SliceQuery";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static SliceItem getPrimaryIcon(Slice slice) {
         for (SliceItem item : slice.getItems()) {
             if (Objects.equals(item.getFormat(), SliceItem.FORMAT_IMAGE)) {
@@ -55,9 +55,7 @@ public class SliceQuery {
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static SliceItem findNotContaining(SliceItem container, List<SliceItem> list) {
         SliceItem ret = null;
         while (ret == null && list.size() != 0) {
@@ -69,31 +67,23 @@ public class SliceQuery {
         return ret;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     private static boolean contains(SliceItem container, SliceItem item) {
         if (container == null || item == null) return false;
         return stream(container).filter(s -> (s == item)).findAny().isPresent();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static List<SliceItem> findAll(SliceItem s, String type) {
         return findAll(s, type, (String[]) null, null);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static List<SliceItem> findAll(SliceItem s, String type, String hints, String nonHints) {
         return findAll(s, type, new String[]{ hints }, new String[]{ nonHints });
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static List<SliceItem> findAll(SliceItem s, String type, String[] hints,
             String[] nonHints) {
         return stream(s).filter(item -> compareTypes(item, type)
@@ -101,54 +91,40 @@ public class SliceQuery {
                 .collect(Collectors.toList());
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static SliceItem find(Slice s, String type, String hints, String nonHints) {
         return find(s, type, new String[]{ hints }, new String[]{ nonHints });
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static SliceItem find(Slice s, String type) {
         return find(s, type, (String[]) null, null);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static SliceItem find(SliceItem s, String type) {
         return find(s, type, (String[]) null, null);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static SliceItem find(SliceItem s, String type, String hints, String nonHints) {
         return find(s, type, new String[]{ hints }, new String[]{ nonHints });
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static SliceItem find(Slice s, String type, String[] hints, String[] nonHints) {
         List<String> h = s.getHints();
         return find(new SliceItem(s, SliceItem.FORMAT_SLICE, null, h.toArray(new String[h.size()])),
                 type, hints, nonHints);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static SliceItem find(SliceItem s, String type, String[] hints, String[] nonHints) {
         return stream(s).filter(item -> compareTypes(item, type)
                 && (item.hasHints(hints) && !item.hasAnyHints(nonHints))).findFirst().orElse(null);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static Stream<SliceItem> stream(SliceItem slice) {
         Queue<SliceItem> items = new LinkedList();
         items.add(slice);
@@ -171,9 +147,7 @@ public class SliceQuery {
         return StreamSupport.stream(Spliterators.spliteratorUnknownSize(iterator, 0), false);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static boolean compareTypes(SliceItem item, String desiredType) {
         final int typeLength = desiredType.length();
         if (typeLength == 3 && desiredType.equals("*/*")) {

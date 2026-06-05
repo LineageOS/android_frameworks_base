@@ -18,6 +18,7 @@ package android.app.permissionui;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.Activity;
 import android.content.ComponentName;
@@ -255,9 +256,8 @@ public class LocationButtonProviderFactory {
         /**
          * Clean up resources when client close a session. This helps unbind location button service
          * when all sessions are closed.
-         *
-         * @hide
          */
+        @Hide
         void onSessionClosed(@NonNull LocationButtonClient client) {
             if (DEBUG) {
                 Log.d(TAG, "onSessionClosed received for client " + client);
@@ -268,9 +268,8 @@ public class LocationButtonProviderFactory {
         /**
          * Track opened sessions, we may need to clean up these sessions when button rendering
          * process dies or service becomes disconnected.
-         *
-         * @hide
          */
+        @Hide
         void addActiveSessionRecord(LocationButtonClient client,
                 LocationButtonSessionRecord session) {
             if (DEBUG) {
@@ -502,9 +501,7 @@ public class LocationButtonProviderFactory {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     record LocationButtonSessionRecord(ILocationButtonSession locationButtonSession,
                                        Executor clientExecutor) {
     }

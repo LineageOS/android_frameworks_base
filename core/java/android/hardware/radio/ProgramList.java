@@ -17,6 +17,7 @@
 package android.hardware.radio;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -370,8 +371,9 @@ public final class ProgramList implements AutoCloseable {
         }
 
         /**
-         * @hide for framework use only
+         * for framework use only
          */
+        @Hide
         public Filter() {
             mIdentifierTypes = Collections.emptySet();
             mIdentifiers = Collections.emptySet();
@@ -381,8 +383,9 @@ public final class ProgramList implements AutoCloseable {
         }
 
         /**
-         * @hide for framework use only
+         * for framework use only
          */
+        @Hide
         public Filter(@Nullable Map<String, String> vendorFilter) {
             mIdentifierTypes = Collections.emptySet();
             mIdentifiers = Collections.emptySet();
@@ -424,8 +427,9 @@ public final class ProgramList implements AutoCloseable {
         };
 
         /**
-         * @hide for framework use only
+         * for framework use only
          */
+        @Hide
         public Map<String, String> getVendorFilter() {
             return mVendorFilter;
         }
@@ -506,10 +510,11 @@ public final class ProgramList implements AutoCloseable {
     }
 
     /**
-     * @hide This is a transport class used for internal communication between
+     * This is a transport class used for internal communication between
      *       Broadcast Radio Service and RadioManager.
      *       Do not use it directly.
      */
+    @Hide
     public static final class Chunk implements Parcelable {
         private final boolean mPurge;
         private final boolean mComplete;

@@ -30,6 +30,7 @@ import static java.util.Objects.requireNonNull;
 
 import android.annotation.ElapsedRealtimeLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -81,27 +82,34 @@ public class SoundTrigger {
     /**
      * Model architecture associated with a fake STHAL which can be injected.
      * Used for testing purposes.
-     * @hide
      */
+    @Hide
     public static final String FAKE_HAL_ARCH = ISoundTriggerInjection.FAKE_HAL_ARCH;
 
     /**
      * Status code used when the operation succeeded
      */
     public static final int STATUS_OK = 0;
-    /** @hide */
+
+    @Hide
     public static final int STATUS_ERROR = Integer.MIN_VALUE;
-    /** @hide */
+
+    @Hide
     public static final int STATUS_PERMISSION_DENIED = -EPERM;
-    /** @hide */
+
+    @Hide
     public static final int STATUS_NO_INIT = -ENODEV;
-    /** @hide */
+
+    @Hide
     public static final int STATUS_BAD_VALUE = -EINVAL;
-    /** @hide */
+
+    @Hide
     public static final int STATUS_DEAD_OBJECT = -EPIPE;
-    /** @hide */
+
+    @Hide
     public static final int STATUS_INVALID_OPERATION = -ENOSYS;
-    /** @hide */
+
+    @Hide
     public static final int STATUS_BUSY = -EBUSY;
 
     /*****************************************************************************
@@ -116,8 +124,8 @@ public class SoundTrigger {
         /**
          * Bit field values of AudioCapabilities supported by the implemented HAL
          * driver.
-         * @hide
          */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(flag = true, prefix = { "AUDIO_CAPABILITY_" }, value = {
                 AUDIO_CAPABILITY_ECHO_CANCELLATION,
@@ -447,7 +455,7 @@ public class SoundTrigger {
      */
     public static class SoundModel {
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef({
                 TYPE_GENERIC_SOUND,
@@ -458,8 +466,8 @@ public class SoundTrigger {
 
         /**
          * Undefined sound model type
-         * @hide
          */
+        @Hide
         public static final int TYPE_UNKNOWN = -1;
 
         /** Keyphrase sound model */
@@ -481,7 +489,7 @@ public class SoundTrigger {
         @NonNull
         private final byte[] mData;
 
-        /** @hide */
+        @Hide
         public SoundModel(@NonNull UUID uuid, @Nullable UUID vendorUuid, @SoundModelType int type,
                 @Nullable byte[] data, int version) {
             this.mUuid = requireNonNull(uuid);
@@ -691,7 +699,7 @@ public class SoundTrigger {
             }
         }
 
-        /** @hide */
+        @Hide
         @Override
         public int describeContents() {
             return 0;
@@ -813,7 +821,7 @@ public class SoundTrigger {
             return new KeyphraseSoundModel(uuid, vendorUuid, data, keyphrases, version);
         }
 
-        /** @hide */
+        @Hide
         @Override
         public int describeContents() {
             return 0;
@@ -975,7 +983,7 @@ public class SoundTrigger {
             this.mEnd = end;
         }
 
-        /** @hide */
+        @Hide
         private ModelParamRange(@NonNull Parcel in) {
             this.mStart = in.readInt();
             this.mEnd = in.readInt();
@@ -1015,13 +1023,13 @@ public class SoundTrigger {
                     }
                 };
 
-        /** @hide */
+        @Hide
         @Override
         public int describeContents() {
             return 0;
         }
 
-        /** @hide */
+        @Hide
         @Override
         public int hashCode() {
             final int prime = 31;
@@ -1064,10 +1072,11 @@ public class SoundTrigger {
             return "ModelParamRange [start=" + mStart + ", end=" + mEnd + "]";
         }
     }
+
     /**
      * SoundTrigger model parameter types.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "MODEL_PARAM" }, value = {
             MODEL_PARAM_INVALID,
@@ -1089,8 +1098,8 @@ public class SoundTrigger {
 
     /**
      * Modes for key phrase recognition
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "RECOGNITION_MODE_" }, value = {
             RECOGNITION_MODE_VOICE_TRIGGER,
@@ -1120,30 +1129,30 @@ public class SoundTrigger {
     /**
      *  Status codes for {@link RecognitionEvent}
      */
+
     /**
      * Recognition success
-     *
-     * @hide
      */
+    @Hide
     public static final int RECOGNITION_STATUS_SUCCESS = 0;
+
     /**
      * Recognition aborted (e.g. capture preempted by anotehr use case
-     *
-     * @hide
      */
+    @Hide
     public static final int RECOGNITION_STATUS_ABORT = 1;
+
     /**
      * Recognition failure
-     *
-     * @hide
      */
+    @Hide
     public static final int RECOGNITION_STATUS_FAILURE = 2;
+
     /**
      * Recognition event was triggered by a getModelState request, not by the
      * DSP.
-     *
-     * @hide
      */
+    @Hide
     public static final int RECOGNITION_STATUS_GET_STATE_RESPONSE = 3;
 
     /**
@@ -1152,77 +1161,79 @@ public class SoundTrigger {
      *  callback upon recognition success or failure.
      */
     public static class RecognitionEvent {
+
         /**
          * Recognition status e.g RECOGNITION_STATUS_SUCCESS
-         *
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public final int status;
+
         /**
          *
          * Sound Model corresponding to this event callback
-         *
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public final int soundModelHandle;
+
         /**
          * True if it is possible to capture audio from this utterance buffered by the hardware
-         *
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public final boolean captureAvailable;
+
         /**
          * Audio session ID to be used when capturing the utterance with an AudioRecord
          * if captureAvailable() is true.
-         *
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public final int captureSession;
+
         /**
          * Delay in ms between end of model detection and start of audio available for capture.
          * A negative value is possible (e.g. if keyphrase is also available for capture)
-         *
-         * @hide
          */
+        @Hide
         public final int captureDelayMs;
+
         /**
          * Duration in ms of audio captured before the start of the trigger. 0 if none.
-         *
-         * @hide
          */
+        @Hide
         public final int capturePreambleMs;
+
         /**
          * True if  the trigger (key phrase capture is present in binary data
-         *
-         * @hide
          */
+        @Hide
         public final boolean triggerInData;
+
         /**
          * Audio format of either the trigger in event data or to use for capture of the
          * rest of the utterance
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public final AudioFormat captureFormat;
+
         /**
          * Opaque data for use by system applications who know about voice engine internals,
          * typically during enrollment.
-         *
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         @NonNull
         public final byte[] data;
+
         /**
          * Is recognition still active after this event.
-         * @hide
          */
+        @Hide
         public final boolean recognitionStillActive;
+
         /**
          * Timestamp of when the trigger event from SoundTriggerHal was received by the
          * framework.
@@ -1232,17 +1243,16 @@ public class SoundTrigger {
          *
          * <p>Value represents elapsed realtime in milliseconds when the event was received from the
          * HAL. The value will be -1 if the event was not generated from the HAL.
-         *
-         * @hide
          */
+        @Hide
         @ElapsedRealtimeLong
         public final long halEventReceivedMillis;
 
         /**
          * Binder token returned by {@link SoundTriggerModule#startRecognitionWithToken(
          * int soundModelHandle, SoundTrigger.RecognitionConfig config)}
-         * @hide
          */
+        @Hide
         public final IBinder token;
 
 
@@ -1258,7 +1268,7 @@ public class SoundTrigger {
                     null);
         }
 
-        /** @hide */
+        @Hide
         public RecognitionEvent(int status, int soundModelHandle, boolean captureAvailable,
                 int captureSession, int captureDelayMs, int capturePreambleMs,
                 boolean triggerInData, @NonNull AudioFormat captureFormat, @Nullable byte[] data,
@@ -1337,13 +1347,13 @@ public class SoundTrigger {
          * Get token associated with this recognition session returned by
          *{@link SoundTriggerModule#startRecognitionWithToken(
          * int soundModelHandle, SoundTrigger.RecognitionConfig config)}
-         * @hide
          */
+        @Hide
         public IBinder getToken() {
             return token;
         }
 
-        /** @hide */
+        @Hide
         public static final @android.annotation.NonNull Parcelable.Creator<RecognitionEvent> CREATOR
                 = new Parcelable.Creator<RecognitionEvent>() {
             public RecognitionEvent createFromParcel(Parcel in) {
@@ -1355,7 +1365,7 @@ public class SoundTrigger {
             }
         };
 
-        /** @hide */
+        @Hide
         protected static RecognitionEvent fromParcel(Parcel in) {
             int status = in.readInt();
             int soundModelHandle = in.readInt();
@@ -1384,12 +1394,12 @@ public class SoundTrigger {
                     recognitionStillActive, halEventReceivedMillis, token);
         }
 
-        /** @hide */
+        @Hide
         public int describeContents() {
             return 0;
         }
 
-        /** @hide */
+        @Hide
         public void writeToParcel(Parcel dest, int flags) {
             dest.writeInt(status);
             dest.writeInt(soundModelHandle);
@@ -1787,9 +1797,8 @@ public class SoundTrigger {
      * When used in a {@link RecognitionConfig} it indicates the minimum confidence level that
      * should trigger a recognition.
      * - The user ID is derived from the system ID {@link android.os.UserHandle#getIdentifier()}.
-     *
-     * @hide
      */
+    @Hide
     public static class ConfidenceLevel implements Parcelable {
         @UnsupportedAppUsage
         public final int userId;
@@ -1867,37 +1876,34 @@ public class SoundTrigger {
      * for a key phrase detection.
      */
     public static final class KeyphraseRecognitionExtra implements Parcelable {
+
         /**
          * The keyphrase ID
-         *
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public final int id;
 
         /**
          * Recognition modes matched for this event
-         *
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public final int recognitionModes;
 
         /**
          * Confidence level for mode RECOGNITION_MODE_VOICE_TRIGGER when user identification
          * is not performed
-         *
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public final int coarseConfidenceLevel;
 
         /**
          * Confidence levels for all users recognized (KeyphraseRecognitionEvent) or to
          * be recognized (RecognitionConfig)
-         *
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         @NonNull
         public final ConfidenceLevel[] confidenceLevels;
@@ -1909,9 +1915,7 @@ public class SoundTrigger {
             this(id, recognitionModes, coarseConfidenceLevel, new ConfidenceLevel[0]);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @UnsupportedAppUsage
         public KeyphraseRecognitionExtra(int id, int recognitionModes,
                 @IntRange(from = 0, to = 100) int coarseConfidenceLevel,
@@ -1956,9 +1960,8 @@ public class SoundTrigger {
          *
          * <p>The user ID is derived from the system ID
          * {@link android.os.UserHandle#getIdentifier()}.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Collection<ConfidenceLevel> getConfidenceLevels() {
             return Arrays.asList(confidenceLevels);
@@ -2045,9 +2048,8 @@ public class SoundTrigger {
 
     /**
      *  Specialized {@link RecognitionEvent} for a key phrase detection.
-     *
-     *  @hide
      */
+    @Hide
     public static class KeyphraseRecognitionEvent extends RecognitionEvent implements Parcelable {
         /** Indicates if the key phrase is present in the buffered audio available for capture */
         @UnsupportedAppUsage
@@ -2201,9 +2203,8 @@ public class SoundTrigger {
     /**
      * Sub-class of RecognitionEvent specifically for sound-trigger based sound
      * models(non-keyphrase). Currently does not contain any additional fields.
-     *
-     * @hide
      */
+    @Hide
     public static class GenericRecognitionEvent extends RecognitionEvent implements Parcelable {
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public GenericRecognitionEvent(int status, int soundModelHandle, boolean captureAvailable,
@@ -2271,9 +2272,8 @@ public class SoundTrigger {
      * Throws a runtime exception for unexpected conditions.
      * @param e The caught exception.
      * @return The error code.
-     *
-     * @hide
      */
+    @Hide
     public static int handleException(Exception e) {
         Log.w(TAG, "Exception caught", e);
         if (e instanceof RemoteException) {
@@ -2322,8 +2322,8 @@ public class SoundTrigger {
      * @removed Please use {@link #listModulesAsOriginator(ArrayList, Identity)} or
      * {@link #listModulesAsMiddleman(ArrayList, Identity, Identity)}, based on whether the
      * client is acting on behalf of its own identity or a separate identity.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static int listModules(@NonNull ArrayList<ModuleProperties> modules) {
         return STATUS_OK;
@@ -2342,8 +2342,8 @@ public class SoundTrigger {
      *         - {@link #STATUS_BAD_VALUE} if modules is null
      *         - {@link #STATUS_DEAD_OBJECT} if the binder transaction to the native service fails
      * @deprecated Use {@link android.media.soundtrigger.SoundTriggerManager} instead.
-     * @hide
      */
+    @Hide
     @RequiresPermission(allOf = {RECORD_AUDIO, CAPTURE_AUDIO_HOTWORD})
     @Deprecated
     public static int listModulesAsOriginator(@NonNull ArrayList<ModuleProperties> modules,
@@ -2374,8 +2374,8 @@ public class SoundTrigger {
      *         - {@link #STATUS_DEAD_OBJECT} if the binder transaction to the native service fails
      *
      * @deprecated Use {@link android.media.soundtrigger.SoundTriggerManager} instead.
-     * @hide
      */
+    @Hide
     @RequiresPermission(SOUNDTRIGGER_DELEGATE_IDENTITY)
     @Deprecated
     public static int listModulesAsMiddleman(@NonNull ArrayList<ModuleProperties> modules,
@@ -2417,8 +2417,8 @@ public class SoundTrigger {
      * @return a valid sound module in case of success or null in case of error.
      *
      * @removed Use {@link android.media.soundtrigger.SoundTriggerManager} instead.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     private static SoundTriggerModule attachModule(int moduleId,
             @NonNull StatusListener listener,
@@ -2440,8 +2440,8 @@ public class SoundTrigger {
      *                           purposes.
      * @return a valid sound module in case of success or null in case of error.
      * @deprecated Use {@link android.media.soundtrigger.SoundTriggerManager} instead.
-     * @hide
      */
+    @Hide
     @RequiresPermission(SOUNDTRIGGER_DELEGATE_IDENTITY)
     @Deprecated
     public static SoundTriggerModule attachModuleAsMiddleman(int moduleId,
@@ -2469,9 +2469,8 @@ public class SoundTrigger {
      * @param originatorIdentity The identity of the originator, which will be used for permission
      *                           purposes.
      * @return a valid sound module in case of success or null in case of error.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(allOf = {RECORD_AUDIO, CAPTURE_AUDIO_HOTWORD})
     public static SoundTriggerModule attachModuleAsOriginator(int moduleId,
             @NonNull SoundTrigger.StatusListener listener,
@@ -2505,9 +2504,8 @@ public class SoundTrigger {
     /**
      * Interface provided by the client application when attaching to a {@link SoundTriggerModule}
      * to received recognition and error notifications.
-     *
-     * @hide
      */
+    @Hide
     public interface StatusListener {
         /**
          * Called when recognition succeeds of fails

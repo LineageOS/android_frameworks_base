@@ -15,10 +15,13 @@
  */
 
 package android.uilatencystats;
+import android.annotation.Hide;
+
 
 /**
- * @hide {@link com.android.server.uilatencystats.UiLatencyStatsService} API for SystemServer.
+ * {@link com.android.server.uilatencystats.UiLatencyStatsService} API for SystemServer.
  */
+@Hide
 public abstract class UiLatencyStatsManagerInternal {
     /**
      * Registers a listener to subscribe to UI latency events. The listener will be notified of

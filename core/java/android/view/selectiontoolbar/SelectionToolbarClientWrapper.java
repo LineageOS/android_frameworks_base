@@ -16,6 +16,7 @@
 
 package android.view.selectiontoolbar;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.Rect;
 import android.graphics.Region;
@@ -27,9 +28,8 @@ import java.util.concurrent.Executor;
 /**
  * An internal binder adapter that bridges communication from the remote selection toolbar service
  * back to the application's {@link SelectionToolbarClient}.
- *
- * @hide
  */
+@Hide
 public class SelectionToolbarClientWrapper extends ISelectionToolbarClient.Stub {
     private final SelectionToolbarProviderFactory.SelectionToolbarProviderImpl mProvider;
     private final SelectionToolbarClient mClient;

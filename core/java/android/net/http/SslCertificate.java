@@ -16,6 +16,7 @@
 
 package android.net.http;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
@@ -456,9 +457,8 @@ public class SslCertificate {
      * Inflates the SSL certificate view (helper method).
      * @return The resultant certificate view with issued-to, issued-by,
      * issued-on, expires-on, and possibly other fields set.
-     *
-     * @hide Used by Browser and Settings
      */
+    @Hide
     @UnsupportedAppUsage
     public View inflateCertificateView(Context context) {
         LayoutInflater factory = LayoutInflater.from(context);

@@ -16,15 +16,15 @@
 
 package android.app.smartspace;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.smartspace.uitemplatedata.Text;
 import android.text.TextUtils;
 
 /**
  * Utilities for Smartspace data.
- *
- * @hide
  */
+@Hide
 public final class SmartspaceUtils {
 
     private SmartspaceUtils() {

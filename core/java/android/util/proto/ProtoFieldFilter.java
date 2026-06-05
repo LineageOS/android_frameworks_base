@@ -16,6 +16,8 @@
 
 package android.util.proto;
 
+import android.annotation.Hide;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -47,9 +49,8 @@ import java.util.function.Predicate;
  * fields (including nested messages), the entire contents are either copied or skipped
  * as a single unit. The class is not capable of nested filtering.
  * </p>
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class ProtoFieldFilter {
 

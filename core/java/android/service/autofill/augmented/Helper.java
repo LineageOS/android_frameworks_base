@@ -15,6 +15,7 @@
  */
 package android.service.autofill.augmented;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.ComponentName;
 import android.metrics.LogMaker;
@@ -22,7 +23,7 @@ import android.metrics.LogMaker;
 import com.android.internal.logging.MetricsLogger;
 import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
 
-/** @hide */
+@Hide
 public final class Helper {
 
     private static final MetricsLogger sMetricsLogger = new MetricsLogger();

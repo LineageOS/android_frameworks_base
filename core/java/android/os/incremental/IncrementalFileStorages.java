@@ -31,6 +31,7 @@ package android.os.incremental;
 
 import static android.content.pm.PackageInstaller.LOCATION_DATA_APP;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -46,8 +47,8 @@ import java.util.UUID;
 
 /**
  * This class manages storage instances used during a package installation session.
- * @hide
  */
+@Hide
 public final class IncrementalFileStorages {
     private static final String TAG = "IncrementalFileStorages";
 

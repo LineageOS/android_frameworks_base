@@ -16,6 +16,7 @@
 
 package android.content.om;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -52,7 +53,7 @@ import java.util.Objects;
  */
 public final class OverlayInfo implements CriticalOverlayInfo, Parcelable {
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "STATE_", value = {
             STATE_UNKNOWN,
             STATE_MISSING_TARGET,
@@ -71,46 +72,42 @@ public final class OverlayInfo implements CriticalOverlayInfo, Parcelable {
      * objects exposed outside the {@link
      * com.android.server.om.OverlayManagerService} should never have this
      * state.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_UNKNOWN = -1;
 
     /**
      * The target package of the overlay is not installed. The overlay cannot be enabled.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_MISSING_TARGET = 0;
 
     /**
      * Creation of idmap file failed (e.g. no matching resources). The overlay
      * cannot be enabled.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_NO_IDMAP = 1;
 
     /**
      * The overlay is currently disabled. It can be enabled.
      *
      * @see IOverlayManager#setEnabled
-     * @hide
      */
+    @Hide
     public static final int STATE_DISABLED = 2;
 
     /**
      * The overlay is currently enabled. It can be disabled.
      *
      * @see IOverlayManager#setEnabled
-     * @hide
      */
+    @Hide
     public static final int STATE_ENABLED = 3;
 
     /**
      * The target package is currently being upgraded or downgraded; the state
      * will change once the package installation has finished.
-     * @hide
      *
      * @deprecated No longer used. Caused invalid transitions from enabled -> upgrading -> enabled,
      * where an update is propagated when nothing has changed. Can occur during --dont-kill
@@ -118,22 +115,23 @@ public final class OverlayInfo implements CriticalOverlayInfo, Parcelable {
      * In all other cases, the process and therefore Activity is killed, so the state loop is
      * irrelevant.
      */
+    @Hide
     @Deprecated
     public static final int STATE_TARGET_IS_BEING_REPLACED = 4;
 
     /**
      * The overlay package is currently being upgraded or downgraded; the state
      * will change once the package installation has finished.
-     * @hide
      */
+    @Hide
     public static final int STATE_OVERLAY_IS_BEING_REPLACED = 5;
 
     /**
      * The overlay package is currently enabled because it is marked as
      * 'immutable'. It cannot be disabled but will change state if for instance
      * its target is uninstalled.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final int STATE_ENABLED_IMMUTABLE = 6;
 
@@ -141,104 +139,92 @@ public final class OverlayInfo implements CriticalOverlayInfo, Parcelable {
      * The target package needs to be refreshed as a result of a system update uninstall, which
      * must recalculate the state of overlays against the newly enabled system package, which may
      * differ in resources/policy from the /data variant that was uninstalled.
-     * @hide
      */
+    @Hide
     public static final int STATE_SYSTEM_UPDATE_UNINSTALL = 7;
 
     /**
      * Overlay category: theme.
      * <p>
      * Change how Android (including the status bar, dialogs, ...) looks.
-     *
-     * @hide
      */
+    @Hide
     public static final String CATEGORY_THEME = "android.theme";
 
     /**
      * Package name of the overlay package
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public final String packageName;
 
     /**
      * The unique name within the package of the overlay.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public final String overlayName;
 
     /**
      * Package name of the target package
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public final String targetPackageName;
 
     /**
      * Name of the target overlayable declaration.
-     *
-     * @hide
      */
+    @Hide
     @Nullable public final String targetOverlayableName;
 
     /**
      * Category of the overlay package
-     *
-     * @hide
      */
+    @Hide
     @Nullable public final String category;
 
     /**
      * Full path to the base APK for this overlay package
-     * @hide
      */
+    @Hide
     @NonNull
     public final String baseCodePath;
 
     /**
      * The state of this OverlayInfo as defined by the STATE_* constants in this class.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public final @State int state;
 
     /**
      * User handle for which this overlay applies
-     * @hide
      */
+    @Hide
     public final int userId;
 
     /**
      * Priority as configured by {@link com.android.internal.content.om.OverlayConfig}.
      * Not intended to be exposed to 3rd party.
-     *
-     * @hide
      */
+    @Hide
     public final int priority;
 
     /**
      * isMutable as configured by {@link com.android.internal.content.om.OverlayConfig}.
      * If false, the overlay is unconditionally loaded and cannot be unloaded. Not intended to be
      * exposed to 3rd party.
-     *
-     * @hide
      */
+    @Hide
     public final boolean isMutable;
 
     private OverlayIdentifier mIdentifierCached;
 
-    /**
-     * @hide
-     */
+    @Hide
     public final boolean isFabricated;
 
-    /**
-     * @hide
-     */
+    @Hide
     @NonNull
     public final List<OverlayConstraint> constraints;
 
@@ -247,9 +233,8 @@ public final class OverlayInfo implements CriticalOverlayInfo, Parcelable {
      *
      * @param source the source OverlayInfo to base the new instance on
      * @param state the new state for the source OverlayInfo
-     *
-     * @hide
      */
+    @Hide
     public OverlayInfo(@NonNull OverlayInfo source, @State int state) {
         this(source.packageName, source.overlayName, source.targetPackageName,
                 source.targetOverlayableName, source.category, source.baseCodePath, state,
@@ -257,7 +242,7 @@ public final class OverlayInfo implements CriticalOverlayInfo, Parcelable {
                 source.constraints);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public OverlayInfo(@NonNull String packageName, @NonNull String targetPackageName,
             @Nullable String targetOverlayableName, @Nullable String category,
@@ -267,7 +252,7 @@ public final class OverlayInfo implements CriticalOverlayInfo, Parcelable {
                 false /* isFabricated */);
     }
 
-    /** @hide */
+    @Hide
     public OverlayInfo(@NonNull String packageName, @Nullable String overlayName,
             @NonNull String targetPackageName, @Nullable String targetOverlayableName,
             @Nullable String category, @NonNull String baseCodePath, int state, int userId,
@@ -277,7 +262,7 @@ public final class OverlayInfo implements CriticalOverlayInfo, Parcelable {
                 Collections.emptyList() /* constraints */);
     }
 
-    /** @hide */
+    @Hide
     public OverlayInfo(@NonNull String packageName, @Nullable String overlayName,
             @NonNull String targetPackageName, @Nullable String targetOverlayableName,
             @Nullable String category, @NonNull String baseCodePath, int state, int userId,
@@ -298,7 +283,7 @@ public final class OverlayInfo implements CriticalOverlayInfo, Parcelable {
         ensureValidState();
     }
 
-    /** @hide */
+    @Hide
     public OverlayInfo(@NonNull Parcel source) {
         packageName = source.readString();
         overlayName = source.readString();
@@ -378,8 +363,8 @@ public final class OverlayInfo implements CriticalOverlayInfo, Parcelable {
 
     /**
      * {@inheritDoc}
-     * @hide
      */
+    @Hide
     @Override
     public boolean isFabricated() {
         return isFabricated;
@@ -387,9 +372,8 @@ public final class OverlayInfo implements CriticalOverlayInfo, Parcelable {
 
     /**
      * Full path to the base APK or fabricated overlay for this overlay package.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public String getBaseCodePath() {
         return baseCodePath;
@@ -414,9 +398,8 @@ public final class OverlayInfo implements CriticalOverlayInfo, Parcelable {
     /**
      * Returns the currently applied constraints (if any) for the overlay. An overlay
      * may have constraints only when it is enabled.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public List<OverlayConstraint> getConstraints() {
         return constraints;
@@ -509,9 +492,8 @@ public final class OverlayInfo implements CriticalOverlayInfo, Parcelable {
      * debugging purposes.
      *
      * @return a human readable String representing the state.
-     *
-     * @hide
      */
+    @Hide
     public static String stateToString(@State int state) {
         switch (state) {
             case STATE_UNKNOWN:
@@ -537,9 +519,8 @@ public final class OverlayInfo implements CriticalOverlayInfo, Parcelable {
 
     /**
      * {@inheritDoc}
-     *
-     * @hide
      */
+    @Hide
     @Override
     public int hashCode() {
         final int prime = 31;
@@ -559,9 +540,8 @@ public final class OverlayInfo implements CriticalOverlayInfo, Parcelable {
 
     /**
      * {@inheritDoc}
-     *
-     * @hide
      */
+    @Hide
     @Override
     public boolean equals(@Nullable Object obj) {
         if (this == obj) {
@@ -603,9 +583,8 @@ public final class OverlayInfo implements CriticalOverlayInfo, Parcelable {
 
     /**
      * {@inheritDoc}
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     @Override
     public String toString() {

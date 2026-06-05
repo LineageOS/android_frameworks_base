@@ -16,6 +16,7 @@
 
 package android.security.trusttoken;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -32,7 +33,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
-/** @hide */
+@Hide
 public final class TrustConfiguration implements Parcelable {
     private final List<byte[]> mRootKeys;
     private final List<byte[]> mIntermediateCertificates;
@@ -209,7 +210,7 @@ public final class TrustConfiguration implements Parcelable {
                 }
             };
 
-    /** @hide */
+    @Hide
     public static final class Builder {
         private List<byte[]> mRootKeys = new ArrayList<>();
         private List<byte[]> mIntermediateCertificates = new ArrayList<>();

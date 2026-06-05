@@ -19,6 +19,7 @@ package android.app.permissionui;
 import static android.app.permissionui.LocationButtonProviderFactory.LocationButtonProviderImpl;
 import static android.app.permissionui.LocationButtonProviderFactory.LocationButtonSessionRecord;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.Activity;
 import android.app.ActivityOptions;
@@ -36,10 +37,9 @@ import java.util.concurrent.Executor;
  * <p>This class implements the {@link ILocationButtonClient} AIDL interface, allowing it to
  * receive IPC calls from the system service. It then translates these low-level binder callbacks
  * into the high-level, developer-facing {@link LocationButtonClient} API.
- *
- * @hide
  * @see LocationButtonClient
  */
+@Hide
 public class LocationButtonClientWrapper extends ILocationButtonClient.Stub {
     private static final String LOG_TAG = "LocationButtonClientWrapper";
     private final LocationButtonProviderImpl mProvider;

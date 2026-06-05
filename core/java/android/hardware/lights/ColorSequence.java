@@ -19,6 +19,7 @@ package android.hardware.lights;
 import android.annotation.ColorInt;
 import android.annotation.DurationMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
@@ -74,7 +75,7 @@ public final class ColorSequence implements Parcelable {
      */
     public static final int INTERPOLATION_MODE_LINEAR = 1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"INTERPOLATION_MODE_"},
             value = {
@@ -98,9 +99,8 @@ public final class ColorSequence implements Parcelable {
 
     /**
      * Can only be constructed via {@link ColorSequence.Builder#build()} or MultiLightEffect.
-     *
-     * @hide
      */
+    @Hide
     ColorSequence(
             @InterpolationMode int interpolationMode,
             @NonNull long[] delaysMillis,

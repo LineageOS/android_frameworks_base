@@ -17,6 +17,7 @@
 package android.service.contentcapture;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -45,9 +46,8 @@ import java.io.PrintWriter;
 
 /**
  * {@link ServiceInfo} and meta-data about an {@link ContentCaptureService}.
- *
- * @hide
  */
+@Hide
 public class ContentCaptureServiceInfo {
 
     private static final String TAG = ContentCaptureServiceInfo.class.getSimpleName();

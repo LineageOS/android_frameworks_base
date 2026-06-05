@@ -16,6 +16,8 @@
 
 package android.net.http;
 
+import android.annotation.Hide;
+
 import com.android.okhttp.internalandroidapi.AndroidResponseCacheAdapter;
 import com.android.okhttp.internalandroidapi.HasCacheHolder;
 
@@ -294,7 +296,10 @@ public final class HttpResponseCache extends ResponseCache implements HasCacheHo
         mDelegate.delete();
     }
 
-    /** @hide Needed for OkHttp integration. */
+    /**
+     * Needed for OkHttp integration.
+     */
+    @Hide
     @Override
     public CacheHolder getCacheHolder() {
         return mDelegate.getCacheHolder();

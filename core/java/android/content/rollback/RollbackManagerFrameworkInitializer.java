@@ -15,14 +15,14 @@
  */
 package android.content.rollback;
 
+import android.annotation.Hide;
 import android.app.SystemServiceRegistry;
 import android.content.Context;
 
 /**
  * Class holding initialization code for the RollbackManager module.
- *
- * @hide
  */
+@Hide
 public class RollbackManagerFrameworkInitializer {
     private RollbackManagerFrameworkInitializer() {}
 

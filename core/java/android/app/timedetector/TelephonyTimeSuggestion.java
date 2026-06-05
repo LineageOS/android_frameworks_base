@@ -16,6 +16,7 @@
 
 package android.app.timedetector;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.time.UnixEpochTime;
@@ -49,12 +50,11 @@ import java.util.Objects;
  * to determine the time or its absence. This information exists only to aid in debugging and
  * therefore is used by {@link #toString()}, but it is not for use in detection logic and is not
  * considered in {@link #hashCode()} or {@link #equals(Object)}.
- *
- * @hide
  */
+@Hide
 public final class TelephonyTimeSuggestion implements Parcelable {
 
-    /** @hide */
+    @Hide
     public static final @NonNull Parcelable.Creator<TelephonyTimeSuggestion> CREATOR =
             new Parcelable.Creator<TelephonyTimeSuggestion>() {
                 public TelephonyTimeSuggestion createFromParcel(Parcel in) {
@@ -93,7 +93,7 @@ public final class TelephonyTimeSuggestion implements Parcelable {
         return suggestion;
     }
 
-    /** @hide */
+    @Hide
     public static TelephonyTimeSuggestion parseCommandLineArg(@NonNull ShellCommand cmd)
             throws IllegalArgumentException {
         Integer slotIndex = null;
@@ -131,7 +131,7 @@ public final class TelephonyTimeSuggestion implements Parcelable {
         return builder.build();
     }
 
-    /** @hide */
+    @Hide
     public static void printCommandLineOpts(PrintWriter pw) {
         pw.println("Telephony suggestion options:");
         pw.println("  --slot_index <number>");
@@ -240,9 +240,8 @@ public final class TelephonyTimeSuggestion implements Parcelable {
 
     /**
      * Builds {@link TelephonyTimeSuggestion} instances.
-     *
-     * @hide
      */
+    @Hide
     public static final class Builder {
         private final int mSlotIndex;
         @Nullable private UnixEpochTime mUnixEpochTime;

@@ -16,6 +16,7 @@
 package android.app.cloudsearch;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
@@ -53,7 +54,7 @@ public class CloudSearchManager {
         void onSearchFailed(@NonNull SearchRequest request, @NonNull SearchResponse response);
     }
 
-    /** @hide **/
+    @Hide
     public CloudSearchManager() {
 
     }

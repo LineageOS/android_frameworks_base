@@ -21,6 +21,7 @@ import static android.service.autofill.augmented.AugmentedAutofillService.sVerbo
 
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -159,7 +160,7 @@ public final class FillWindow implements AutoCloseable {
         }
     }
 
-    /** @hide */
+    @Hide
     void show() {
         // TODO(b/123100712): check if updated first / throw exception
         if (sDebug) Log.d(TAG, "show()");
@@ -287,7 +288,7 @@ public final class FillWindow implements AutoCloseable {
         }
     }
 
-    /** @hide */
+    @Hide
     public void dump(@NonNull String prefix, @NonNull PrintWriter pw) {
         synchronized (this) {
             pw.print(prefix); pw.print("destroyed: "); pw.println(mDestroyed);
@@ -305,7 +306,7 @@ public final class FillWindow implements AutoCloseable {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void close() {
         destroy();

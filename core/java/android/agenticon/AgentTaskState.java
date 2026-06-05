@@ -17,6 +17,7 @@
 package android.agenticon;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.Flags;
 import android.app.PendingIntent;
@@ -32,8 +33,8 @@ import java.util.Objects;
  * bar.
  *
  * <p>This icon can be clicked to open the agent application.
- * @hide
  */
+@Hide
 @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
 public final class AgentTaskState implements Parcelable {
     @NonNull

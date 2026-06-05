@@ -15,6 +15,8 @@
  */
 
 package android.os.health;
+import android.annotation.Hide;
+
 
 /**
  * Keys for {@link HealthStats} returned from
@@ -73,8 +75,6 @@ public final class PidHealthStats {
     @HealthKeys.Constant(type=HealthKeys.TYPE_MEASUREMENT)
     public static final int MEASUREMENT_WAKE_START_MS = HealthKeys.BASE_PID + 3;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final HealthKeys.Constants CONSTANTS = new HealthKeys.Constants(PidHealthStats.class);
 }

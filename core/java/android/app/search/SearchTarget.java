@@ -17,6 +17,7 @@ package android.app.search;
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -87,9 +88,7 @@ public final class SearchTarget implements Parcelable {
     //     ------
     public static final String LAYOUT_TYPE_SHORT_ICON_ROW = "short_icon_row";
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = {"RESULT_TYPE_"}, value = {
             RESULT_TYPE_APPLICATION,
             RESULT_TYPE_SHORTCUT,
@@ -100,9 +99,7 @@ public final class SearchTarget implements Parcelable {
     public @interface SearchResultType {}
     private final int mResultType;
 
-    /**
-     * @hide
-     */
+    @Hide
     @StringDef(prefix = {"LAYOUT_TYPE_"}, value = {
             LAYOUT_TYPE_ICON,
             LAYOUT_TYPE_ICON_ROW,

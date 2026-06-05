@@ -16,6 +16,7 @@
 
 package android.permission;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -35,9 +36,8 @@ import java.util.Objects;
  * class and we may fold its function in the PermissionManager once the
  * permission re-architecture starts falling into place. The main benefit
  * of this class is to allow context level caching.
- *
- * @hide
  */
+@Hide
 public class PermissionCheckerManager {
 
     /**
@@ -69,7 +69,7 @@ public class PermissionCheckerManager {
      */
     public static final int PERMISSION_HARD_DENIED = IPermissionChecker.PERMISSION_HARD_DENIED;
 
-    /** @hide */
+    @Hide
     @IntDef({PERMISSION_GRANTED,
             PERMISSION_SOFT_DENIED,
             PERMISSION_HARD_DENIED})

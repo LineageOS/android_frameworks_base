@@ -27,6 +27,7 @@ import static com.android.internal.util.Preconditions.checkStringNotEmpty;
 
 import android.Manifest;
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -93,7 +94,7 @@ public final class PermissionControllerManager {
     private static ArrayMap<Pair<Integer, Thread>, ServiceConnector<IPermissionController>>
             sRemoteServices = new ArrayMap<>(1);
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "REASON_" }, value = {
             REASON_MALWARE,
             REASON_INSTALLER_POLICY_VIOLATION,
@@ -113,7 +114,7 @@ public final class PermissionControllerManager {
      */
     public static final int REASON_INSTALLER_POLICY_VIOLATION = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "COUNT_" }, value = {
             COUNT_ONLY_WHEN_GRANTED,
             COUNT_WHEN_SYSTEM,
@@ -127,7 +128,7 @@ public final class PermissionControllerManager {
     /** Count and app even if it is a system app. */
     public static final int COUNT_WHEN_SYSTEM = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "HIBERNATION_ELIGIBILITY_"}, value = {
             HIBERNATION_ELIGIBILITY_UNKNOWN,
             HIBERNATION_ELIGIBILITY_ELIGIBLE,
@@ -207,9 +208,8 @@ public final class PermissionControllerManager {
 
     /**
      * Callback for delivering the result of {@link #getPermissionUsages}.
-     *
-     * @hide
      */
+    @Hide
     public interface OnPermissionUsageResultCallback {
         /**
          * The result for {@link #getPermissionUsages}.
@@ -228,9 +228,8 @@ public final class PermissionControllerManager {
      *
      * @param context to create the manager for
      * @param handler handler to schedule work
-     *
-     * @hide
      */
+    @Hide
     public PermissionControllerManager(@NonNull Context context, @NonNull Handler handler) {
         synchronized (sLock) {
             Pair<Integer, Thread> key = new Pair<>(context.getUserId(),
@@ -359,9 +358,8 @@ public final class PermissionControllerManager {
      * @param params Information about the permission being granted.
      * @param executor Executor to run the {@code callback} on
      * @param callback The callback
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(allOf = {Manifest.permission.GRANT_RUNTIME_PERMISSIONS,
             Manifest.permission.REVOKE_RUNTIME_PERMISSIONS,
             Manifest.permission.ADJUST_RUNTIME_PERMISSIONS_POLICY},
@@ -519,9 +517,8 @@ public final class PermissionControllerManager {
 
     /**
      * Dump permission controller state.
-     *
-     * @hide
      */
+    @Hide
     public void dump(@NonNull FileDescriptor fd, @Nullable String[] args) {
         try {
             mRemoteService.postAsync(service -> {
@@ -620,9 +617,8 @@ public final class PermissionControllerManager {
      * @param numMillis The number of milliseconds in the past to check for uses
      * @param executor Executor on which to invoke the callback
      * @param callback Callback to receive the result
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.GET_RUNTIME_PERMISSIONS)
     public void getPermissionUsages(boolean countSystem, long numMillis,
             @NonNull @CallbackExecutor Executor executor,
@@ -660,9 +656,8 @@ public final class PermissionControllerManager {
      *
      * @param executor Executor on which to invoke the callback
      * @param callback Callback to receive the result
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.ADJUST_RUNTIME_PERMISSIONS_POLICY)
     public void grantOrUpgradeDefaultRuntimePermissions(
             @NonNull @CallbackExecutor Executor executor, @NonNull Consumer<Boolean> callback) {
@@ -684,6 +679,7 @@ public final class PermissionControllerManager {
 
     // TODO(b/272129940): Remove this API and device profile role description when we drop T
     //  support.
+
     /**
      * Gets the description of the privileges associated with the given device profiles
      *
@@ -692,9 +688,8 @@ public final class PermissionControllerManager {
      * @param callback Callback to receive the result
      *
      * @deprecated Device profile privilege descriptions have been bundled in CDM APK since T.
-     *
-     * @hide
      */
+    @Hide
     @Deprecated
     @RequiresPermission(Manifest.permission.MANAGE_COMPANION_DEVICES)
     public void getPrivilegesDescriptionStringForProfile(
@@ -717,16 +712,16 @@ public final class PermissionControllerManager {
 
     /**
      * @see PermissionControllerManager#updateUserSensitiveForApp
-     * @hide
      */
+    @Hide
     public void updateUserSensitive() {
         updateUserSensitiveForApp(Process.INVALID_UID);
     }
 
     /**
      * @see PermissionControllerService#onUpdateUserSensitiveForApp
-     * @hide
      */
+    @Hide
     public void updateUserSensitiveForApp(int uid) {
         mRemoteService.postAsync(service -> {
             AndroidFuture<Void> future = new AndroidFuture<>();
@@ -746,8 +741,8 @@ public final class PermissionControllerManager {
      * @param packageName The package which became inactive
      * @param deviceId The device ID refers either the primary device i.e. the phone or
      *                 a virtual device. See {@link Context#DEVICE_ID_DEFAULT}
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.REVOKE_RUNTIME_PERMISSIONS)
     public void notifyOneTimePermissionSessionTimeout(@NonNull String packageName, int deviceId) {
         mRemoteService.run(service -> service.notifyOneTimePermissionSessionTimeout(
@@ -762,9 +757,8 @@ public final class PermissionControllerManager {
      * @param callback A callback which will receive a list of the platform permissions in the
      *                 group, or empty if the group is not a valid platform group, or there
      *                 was an exception.
-     *
-     * @hide
      */
+    @Hide
     public void getPlatformPermissionsForGroup(@NonNull String permissionGroupName,
             @NonNull @CallbackExecutor Executor executor,
             @NonNull Consumer<List<String>> callback) {
@@ -796,9 +790,8 @@ public final class PermissionControllerManager {
      * @param callback A callback which will receive the name of the permission group this
      *                 permission belongs to, or null if it has no group, is not a platform
      *                 permission, or there was an exception.
-     *
-     * @hide
      */
+    @Hide
     public void getGroupOfPlatformPermission(@NonNull String permissionName,
             @NonNull @CallbackExecutor Executor executor, @NonNull Consumer<String> callback) {
         mRemoteService.postAsync(service -> {
@@ -904,9 +897,8 @@ public final class PermissionControllerManager {
      * @param permissions List of permissions to be revoked.
      *
      * @see Context#revokeSelfPermissionsOnKill(java.util.Collection)
-     *
-     * @hide
      */
+    @Hide
     public void revokeSelfPermissionsOnKill(@NonNull String packageName,
             @NonNull List<String> permissions) {
         mRemoteService.postAsync(service -> {

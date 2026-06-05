@@ -17,6 +17,7 @@ package android.app.smartspace;
 
 import android.annotation.CurrentTimeMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -183,9 +184,7 @@ public final class SmartspaceTarget implements Parcelable {
     public static final int FEATURE_BLAZE_BUILD_PROGRESS = 40;
     public static final int FEATURE_EARTHQUAKE_OCCURRED = 41;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = {"FEATURE_"}, value = {
             FEATURE_UNDEFINED,
             FEATURE_WEATHER,
@@ -257,9 +256,8 @@ public final class SmartspaceTarget implements Parcelable {
 
     /**
      * The types of the Smartspace ui templates.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"UI_TEMPLATE_"}, value = {
             UI_TEMPLATE_UNDEFINED,
             UI_TEMPLATE_DEFAULT,

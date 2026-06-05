@@ -15,6 +15,8 @@
  */
 
 package android.os.health;
+import android.annotation.Hide;
+
 
 /**
  * Keys for {@link HealthStats} returned from
@@ -65,8 +67,6 @@ public final class ProcessHealthStats {
     @HealthKeys.Constant(type=HealthKeys.TYPE_MEASUREMENT)
     public static final int MEASUREMENT_FOREGROUND_MS = HealthKeys.BASE_PROCESS + 6;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final HealthKeys.Constants CONSTANTS = new HealthKeys.Constants(ProcessHealthStats.class);
 }

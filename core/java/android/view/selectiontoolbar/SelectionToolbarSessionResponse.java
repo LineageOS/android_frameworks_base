@@ -15,15 +15,15 @@
  */
 package android.view.selectiontoolbar;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 /**
  * A class that contains the information about the new Selection Toolbar session.
- *
- * @hide
  */
+@Hide
 public final class SelectionToolbarSessionResponse implements Parcelable {
     private final ISelectionToolbarSession mSession;
 

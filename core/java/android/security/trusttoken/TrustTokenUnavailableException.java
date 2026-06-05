@@ -16,6 +16,7 @@
 
 package android.security.trusttoken;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -23,9 +24,8 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * The exception is thrown when the TrustToken service is temporarily unavailable.
- *
- * @hide
  */
+@Hide
 public class TrustTokenUnavailableException extends IllegalStateException {
     /** @hide */
     @Retention(RetentionPolicy.SOURCE)

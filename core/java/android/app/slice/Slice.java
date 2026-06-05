@@ -16,6 +16,7 @@
 
 package android.app.slice;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StringDef;
@@ -49,9 +50,7 @@ import java.util.Objects;
 @Deprecated
 public final class Slice implements Parcelable {
 
-    /**
-     * @hide
-     */
+    @Hide
     @StringDef(prefix = { "HINT_" }, value = {
             HINT_TITLE,
             HINT_LIST,
@@ -73,9 +72,8 @@ public final class Slice implements Parcelable {
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface SliceHint {}
-    /**
-     * @hide
-     */
+
+    @Hide
     @StringDef(prefix = { "SUBTYPE_" }, value = {
             SUBTYPE_COLOR,
             SUBTYPE_CONTENT_DESCRIPTION,
@@ -137,13 +135,14 @@ public final class Slice implements Parcelable {
      * is in small format.
      */
     public static final String HINT_SUMMARY = "summary";
+
     /**
      * Hint to indicate that this content has a toggle action associated with it. To indicate that
      * the toggle is on, use {@link #HINT_SELECTED}. When the toggle state changes, the intent
      * associated with it will be sent along with an extra {@link #EXTRA_TOGGLE_STATE} which can be
      * retrieved to see the new state of the toggle.
-     * @hide
      */
+    @Hide
     public static final String HINT_TOGGLE = "toggle";
     /**
      * Hint that list items within this slice or subslice would appear better
@@ -161,10 +160,11 @@ public final class Slice implements Parcelable {
      * content associated with this slice.
      */
     public static final String HINT_SEE_MORE = "see_more";
+
     /**
      * @see Builder#setCallerNeeded
-     * @hide
      */
+    @Hide
     public static final String HINT_CALLER_NEEDED = "caller_needed";
     /**
      * A hint to indicate that the contents of this subslice represent a list of keywords
@@ -319,9 +319,7 @@ public final class Slice implements Parcelable {
         return 0;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean hasHint(@SliceHint String hint) {
         return ArrayUtils.contains(mHints, hint);
     }
@@ -516,9 +514,9 @@ public final class Slice implements Parcelable {
     };
 
     /**
-     * @hide
      * @return A string representation of this slice.
      */
+    @Hide
     public String toString() {
         return toString("");
     }

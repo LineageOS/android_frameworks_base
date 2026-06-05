@@ -16,6 +16,7 @@
 
 package android.view.selectiontoolbar;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.Rect;
 import android.graphics.Region;
@@ -23,9 +24,8 @@ import android.view.SurfaceControlViewHost;
 
 /**
  * A callback interface for receiving events about the selection toolbar.
- *
- * @hide
  */
+@Hide
 public interface SelectionToolbarClient {
 
     /**

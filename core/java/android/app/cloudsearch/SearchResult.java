@@ -15,6 +15,7 @@
  */
 package android.app.cloudsearch;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.StringDef;
 import android.annotation.SuppressLint;
@@ -35,9 +36,8 @@ public final class SearchResult implements Parcelable {
     /**
      * List of public static KEYS for Bundles in mExtraInfos.
      * mExtraInfos contains various information specified for different data types.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = {"EXTRAINFO_"},
             value = {EXTRAINFO_APP_DOMAIN_URL,

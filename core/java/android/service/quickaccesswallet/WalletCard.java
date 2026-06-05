@@ -16,6 +16,7 @@
 
 package android.service.quickaccesswallet;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -83,9 +84,7 @@ public final class WalletCard implements Parcelable {
         this.mCardLocations = builder.mCardLocations;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"CARD_TYPE_"}, value = {
             CARD_TYPE_UNKNOWN,
@@ -251,9 +250,8 @@ public final class WalletCard implements Parcelable {
     /**
      * Removes locations from card. Should be called if {@link
      * PackageManager.FEATURE_WALLET_LOCATION_BASED_SUGGESTIONS} is disabled.
-     *
-     * @hide
      */
+    @Hide
     public void removeCardLocations() {
         mCardLocations = new ArrayList<>();
     }

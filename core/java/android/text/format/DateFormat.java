@@ -16,6 +16,7 @@
 
 package android.text.format;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.compat.CompatChanges;
 import android.compat.annotation.ChangeId;
@@ -191,9 +192,8 @@ public class DateFormat {
      * @param context the context to use for the content resolver
      * @param userHandle the user handle of the user to query.
      * @return true if 24 hour time format is selected, false otherwise.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static boolean is24HourFormat(Context context, int userHandle) {
         final String value = Settings.System.getStringForUser(context.getContentResolver(),
@@ -210,8 +210,8 @@ public class DateFormat {
      * settings.
      * @param locale the locale to check
      * @return true if the locale uses a 24 hour time format by default, false otherwise
-     * @hide
      */
+    @Hide
     public static boolean is24HourLocale(@NonNull Locale locale) {
         synchronized (sLocaleLock) {
             if (sIs24HourLocale != null && sIs24HourLocale.equals(locale)) {
@@ -291,8 +291,8 @@ public class DateFormat {
      * Returns a String pattern that can be used to format the time according
      * to the context's locale and the user's 12-/24-hour clock preference.
      * @param context the application context
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static String getTimeFormatString(Context context) {
         return getTimeFormatString(context, context.getUserId());
@@ -303,8 +303,8 @@ public class DateFormat {
      * to the context's locale and the user's 12-/24-hour clock preference.
      * @param context the application context
      * @param userHandle the user handle of the user to query the format for
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static String getTimeFormatString(Context context, int userHandle) {
         ULocale uLocale = ULocale.forLocale(context.getResources().getConfiguration().locale);
@@ -362,8 +362,9 @@ public class DateFormat {
     }
 
     /**
-     * @hide Used by internal framework class {@link android.widget.DatePickerSpinnerDelegate}.
+     * Used by internal framework class {@link android.widget.DatePickerSpinnerDelegate}.
      */
+    @Hide
     public static char[] getDateFormatOrder(String pattern) {
         char[] result = new char[3];
         int resultIndex = 0;
@@ -449,9 +450,8 @@ public class DateFormat {
      * @param inFormat the format string, as described in {@link android.text.format.DateFormat}
      *
      * @return true if the format string contains {@link #SECONDS}, false otherwise
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static boolean hasSeconds(CharSequence inFormat) {
         return hasDesignator(inFormat, SECONDS);
@@ -463,9 +463,8 @@ public class DateFormat {
      *
      * Note that this is intended for searching for designators, not arbitrary
      * characters. So searching for a literal single quote would not work correctly.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static boolean hasDesignator(CharSequence inFormat, char designator) {
         if (inFormat == null) return false;
@@ -736,8 +735,8 @@ public class DateFormat {
      *                     {@link android.text.format.DateFormat}, to be modified
      * @param index        index of the first quote
      * @return the length of the quoted text that was appended.
-     * @hide
      */
+    @Hide
     public static int appendQuotedText(SpannableStringBuilder formatString, int index) {
         int length = formatString.length();
         if (index + 1 < length && formatString.charAt(index + 1) == QUOTE) {
@@ -781,9 +780,8 @@ public class DateFormat {
      * historically. It's a utility method to get an {@link DateFormatSymbols} instance. Note that
      * {@link DateFormatSymbols} has cache, and external cache is not needed unless same instance is
      * requested repeatedly in the performance critical code.
-     *
-     * @hide
      */
+    @Hide
     public static DateFormatSymbols getIcuDateFormatSymbols(Locale locale) {
         return new DateFormatSymbols(android.icu.util.GregorianCalendar.class, locale);
     }

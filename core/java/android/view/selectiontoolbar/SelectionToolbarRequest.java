@@ -17,6 +17,7 @@
 package android.view.selectiontoolbar;
 
 import android.annotation.Dimension;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.res.Configuration;
 import android.graphics.Rect;
@@ -28,7 +29,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
-/** @hide */
+@Hide
 public class SelectionToolbarRequest implements Parcelable {
     private boolean mLayoutRequired;
     @NonNull

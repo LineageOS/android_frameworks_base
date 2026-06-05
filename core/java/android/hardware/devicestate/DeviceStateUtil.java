@@ -18,6 +18,7 @@ package android.hardware.devicestate;
 
 import static android.hardware.devicestate.DeviceStateManager.INVALID_DEVICE_STATE_IDENTIFIER;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.util.Iterator;
@@ -26,8 +27,8 @@ import java.util.Set;
 
 /**
  * Utilities for {@link DeviceStateManager}.
- * @hide
  */
+@Hide
 public class DeviceStateUtil {
     private DeviceStateUtil() { }
 
@@ -38,8 +39,8 @@ public class DeviceStateUtil {
      *
      * Returns {@link INVALID_DEVICE_STATE_IDENTIFIER} if there is no {@link DeviceState} in the
      * provided list of {@code supportedStates} that matches.
-     * @hide
      */
+    @Hide
     public static int calculateBaseStateIdentifier(@NonNull DeviceState currentState,
             @NonNull List<DeviceState> supportedStates) {
         DeviceState.Configuration stateConfiguration = currentState.getConfiguration();

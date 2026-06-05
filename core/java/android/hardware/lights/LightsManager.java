@@ -17,6 +17,7 @@
 package android.hardware.lights;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -53,7 +54,7 @@ public abstract class LightsManager {
     @SystemApi
     public static final int LIGHT_TYPE_MICROPHONE = 8;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"LIGHT_TYPE_"},
         value = {
@@ -62,8 +63,9 @@ public abstract class LightsManager {
     public @interface LightType {}
 
     /**
-     * @hide to prevent subclassing from outside of the framework
+     * to prevent subclassing from outside of the framework
      */
+    @Hide
     public LightsManager() {}
 
     /**
@@ -120,8 +122,9 @@ public abstract class LightsManager {
         private final IBinder mToken = new Binder();
 
         /**
-         * @hide to prevent subclassing from outside of the framework
+         * to prevent subclassing from outside of the framework
          */
+        @Hide
         public LightsSession() {
         }
 
@@ -139,8 +142,8 @@ public abstract class LightsManager {
          * Get the token of a light session.
          *
          * @return Binder token of the light session.
-         * @hide
          */
+        @Hide
         public @NonNull IBinder getToken() {
             return mToken;
         }

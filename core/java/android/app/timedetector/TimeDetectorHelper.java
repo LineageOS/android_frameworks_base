@@ -16,6 +16,7 @@
 
 package android.app.timedetector;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Build;
 
@@ -27,9 +28,8 @@ import java.time.Instant;
  * permissions or singleton state. Putting logic here avoids the need to expose binder-based calls
  * or to duplicate code to share related logic (since android.app.timedetector classes are visible
  * to all processes).
- *
- * @hide
  */
+@Hide
 // Not final for easy replacement / mocking during tests.
 public class TimeDetectorHelper {
 

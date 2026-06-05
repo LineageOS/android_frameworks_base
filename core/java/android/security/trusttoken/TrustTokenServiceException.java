@@ -17,6 +17,7 @@
 package android.security.trusttoken;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -31,11 +32,11 @@ import java.lang.annotation.RetentionPolicy;
 @FlaggedApi(Flags.FLAG_TALISMAN_SERVICE_API)
 @SystemApi
 public final class TrustTokenServiceException extends Exception {
+
     /**
      * Error codes returned by the remote Trust Anchor server.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(
             prefix = {"ERROR_"},
             value = {ERROR_UNKNOWN, ERROR_INVALID_ARGUMENT, ERROR_INTERNAL, ERROR_UNAVAILABLE})

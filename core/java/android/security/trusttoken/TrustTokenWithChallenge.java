@@ -16,6 +16,7 @@
 
 package android.security.trusttoken;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -27,9 +28,8 @@ import java.util.Objects;
  * A trust token and the challenge response.
  *
  * <p>Instances of this class are obtained from {@link TrustTokenManager}.
- *
- * @hide
  */
+@Hide
 public final class TrustTokenWithChallenge implements Parcelable {
 
     private final @NonNull TrustToken mToken;

@@ -17,6 +17,7 @@
 package android.view.textservice;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemService;
@@ -113,8 +114,8 @@ public final class TextServicesManager {
      * @param context {@link Context} from which {@link TextServicesManager} should be instantiated.
      * @return {@link TextServicesManager} that is associated with {@link Context#getUserId()}.
      * @throws ServiceNotFoundException When {@link TextServicesManager} is not available.
-     * @hide
      */
+    @Hide
     @UserHandleAware
     @NonNull
     public static TextServicesManager createInstance(@NonNull Context context)
@@ -126,8 +127,8 @@ public final class TextServicesManager {
     /**
      * @deprecated Do not use. Just kept because of {@link UnsupportedAppUsage} in
      * {@link #getInstance()}.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static TextServicesManager getInstance() {
         synchronized (TextServicesManager.class) {
@@ -142,7 +143,7 @@ public final class TextServicesManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public InputMethodManager getInputMethodManager() {
         return mInputMethodManager;
@@ -283,8 +284,8 @@ public final class TextServicesManager {
 
     /**
      * Deprecated. Use {@link #getEnabledSpellCheckerInfos()} instead.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553,
             publicAlternatives = "Use {@link #getEnabledSpellCheckerInfos()} instead.")
     @UserHandleAware
@@ -335,8 +336,8 @@ public final class TextServicesManager {
 
     /**
      * Deprecated. Use {@link #getCurrentSpellCheckerInfo()} instead.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R,
             publicAlternatives = "Use {@link #getCurrentSpellCheckerInfo()} instead.")
     @UserHandleAware
@@ -351,9 +352,8 @@ public final class TextServicesManager {
      * @param allowImplicitlySelectedSubtype {@code true} to return the default language matching
      * system locale if there's no subtype selected explicitly, otherwise, returns null.
      * @return The meta information of the selected subtype of the selected spell checker.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @UserHandleAware
     @Nullable

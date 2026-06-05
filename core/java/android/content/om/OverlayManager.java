@@ -16,6 +16,7 @@
 
 package android.content.om;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.NonUiContext;
 import android.annotation.Nullable;
@@ -85,9 +86,8 @@ public class OverlayManager {
      * java.lang.NullPointerException} if the parameter is OverlayManager. if the self-targeting is
      * enabled, the caller application can get the OverlayManager instance to use self-targeting
      * functionality.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     public static final long SELF_TARGETING_OVERLAY = 205919743;
@@ -132,16 +132,15 @@ public class OverlayManager {
      *
      * @param context The current context in which to operate.
      * @param service The backing system service.
-     *
-     * @hide
      */
+    @Hide
     @SuppressLint("ReferencesHidden")
     public OverlayManager(@NonNull Context context, @Nullable IOverlayManager service) {
         mService = service;
         mOverlayManagerImpl = new OverlayManagerImpl(context);
     }
 
-    /** @hide */
+    @Hide
     @SuppressLint("ReferencesHidden")
     public OverlayManager(@NonNull Context context) {
         this(context, IOverlayManager.Stub.asInterface(
@@ -232,9 +231,8 @@ public class OverlayManager {
      * @throws IllegalStateException when enabling fails otherwise
      *
      * @see OverlayConstraint
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             "android.permission.INTERACT_ACROSS_USERS",
             "android.permission.INTERACT_ACROSS_USERS_FULL"
@@ -280,9 +278,8 @@ public class OverlayManager {
      * @param overlay the identifier representing the overlay
      * @param userHandle the user of which to get overlay state info
      * @return the overlay info or null if the overlay cannot be found
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public OverlayInfo getOverlayInfo(@NonNull final OverlayIdentifier overlay,
             final @NonNull @CanBeCURRENT UserHandle userHandle) {
@@ -324,9 +321,8 @@ public class OverlayManager {
      *
      * @param targetPackageName The name of the target package.
      * @param user The user to get the OverlayInfos for.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             "android.permission.INTERACT_ACROSS_USERS",
     })
@@ -351,9 +347,8 @@ public class OverlayManager {
      * @param transaction the series of overlay related requests to perform
      * @throws Exception if not all the requests could be successfully and
      *         atomically executed
-     *
-     * @hide
      */
+    @Hide
     private void commitToSystemServer(@NonNull final OverlayManagerTransaction transaction) {
         try {
             mService.commit(transaction);
@@ -421,8 +416,8 @@ public class OverlayManager {
      *
      * @throws IOException if there is a file operation error.
      * @throws PackageManager.NameNotFoundException if the package name is not found.
-     * @hide
      */
+    @Hide
     @NonUiContext
     void commitSelfTarget(@NonNull final OverlayManagerTransaction transaction)
             throws PackageManager.NameNotFoundException, IOException {

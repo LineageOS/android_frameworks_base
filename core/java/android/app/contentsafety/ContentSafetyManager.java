@@ -25,6 +25,7 @@ import static android.app.contentsafety.flags.Flags.FLAG_ENABLE_CONTENTSAFETY;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -118,7 +119,7 @@ public final class ContentSafetyManager {
     public static final String EXTRA_CONTENT_LOCUS_ID =
             "android.app.contentsafety.extra.CONTENT_LOCUS_ID";
 
-    /** @hide */
+    @Hide
     public ContentSafetyManager(
             Context context,
             IContentSafetyManager service,
@@ -192,23 +193,20 @@ public final class ContentSafetyManager {
 
     /**
      * Sensitive Content Warnings for images.
-     *
-     * @hide
      */
+    @Hide
     public static final int SENSITIVE_IMAGE = 0;
 
     /**
      * Sensitive Content Warnings for videos.
-     *
-     * @hide
      */
+    @Hide
     public static final int SENSITIVE_VIDEO = 1;
 
     /**
      * List of available Safety Features.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(value = {SENSITIVE_IMAGE, SENSITIVE_VIDEO})
     public @interface FeatureType { }
@@ -324,9 +322,7 @@ public final class ContentSafetyManager {
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_LOAD_FEATURE_INTERNAL_ERROR = 15;
 
-    /**
-     * @hide
-     */
+    @Hide
     @Target({ElementType.TYPE_USE, ElementType.METHOD, ElementType.PARAMETER, ElementType.FIELD})
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
@@ -582,9 +578,8 @@ public final class ContentSafetyManager {
 
     /**
      * Clears the in-process cache for supported MIME types.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static void clearCache() {
         IpcDataCache.invalidateCache(IpcDataCache.MODULE_SYSTEM, CACHE_MODULE);
@@ -612,9 +607,8 @@ public final class ContentSafetyManager {
      *
      * The system-server might throw a {@link android.os.BadParcelableException}
      * if the validation fails.
-     *
-     * @hide
      */
+    @Hide
     @Target({ElementType.PARAMETER, ElementType.FIELD})
     public @interface CheckContentParams {}
 
@@ -721,9 +715,8 @@ public final class ContentSafetyManager {
     /**
      * Returns the package name of the app that classified the content associated with the given
      * LocusId.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     @FlaggedApi(FLAG_CONTENT_RESTRICTION_API)
     public String getClassifyingPackage(

@@ -19,6 +19,7 @@ package android.content.pm.dex;
 import static android.content.pm.PackageManager.INSTALL_FAILED_BAD_DEX_METADATA;
 import static android.content.pm.parsing.ApkLiteParseUtils.APK_FILE_EXTENSION;
 
+import android.annotation.Hide;
 import android.content.pm.parsing.ApkLiteParseUtils;
 import android.content.pm.parsing.PackageLite;
 import android.content.pm.parsing.result.ParseInput;
@@ -38,9 +39,8 @@ import java.util.Map;
 
 /**
  * Helper class used to compute and validate the location of dex metadata files.
- *
- * @hide
  */
+@Hide
 public class DexMetadataHelper {
     public static final String TAG = "DexMetadataHelper";
     /** $> adb shell 'setprop log.tag.DexMetadataHelper VERBOSE' */

@@ -27,6 +27,7 @@ import static android.text.format.DateUtils.FORMAT_SHOW_YEAR;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PACKAGE;
 
+import android.annotation.Hide;
 import android.icu.text.DisplayContext;
 import android.icu.util.Calendar;
 import android.icu.util.ULocale;
@@ -38,9 +39,8 @@ import java.util.Locale;
 
 /**
  * Exposes icu4j's RelativeDateTimeFormatter.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = PACKAGE)
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class RelativeDateTimeFormatter {

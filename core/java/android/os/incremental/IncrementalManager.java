@@ -16,6 +16,7 @@
 
 package android.os.incremental;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -54,9 +55,8 @@ import java.util.Objects;
  * IncrementalManager manager = (IncrementalManager) getSystemService(Context.INCREMENTAL_SERVICE);
  * IncrementalStorage storage = manager.openStorage("/path/to/incremental/dir");
  * </pre></blockquote>
- *
- * @hide
  */
+@Hide
 @SystemService(Context.INCREMENTAL_SERVICE)
 public final class IncrementalManager {
     private static final String TAG = "IncrementalManager";

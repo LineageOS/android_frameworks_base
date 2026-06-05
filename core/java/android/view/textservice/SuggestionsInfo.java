@@ -16,6 +16,7 @@
 
 package android.view.textservice;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -34,9 +35,8 @@ public final class SuggestionsInfo implements Parcelable {
     /**
      * An internal annotation to indicate that one ore more combinations of
      * <code>RESULT_ATTR_</code> flags are expected.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "RESULT_ATTR_" }, value = {
             RESULT_ATTR_IN_THE_DICTIONARY,

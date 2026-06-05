@@ -16,6 +16,7 @@
 
 package android.util.proto;
 
+import android.annotation.Hide;
 import android.util.LongArray;
 
 import java.io.IOException;
@@ -62,9 +63,8 @@ import java.util.Objects;
  *         }
  *     }
  * }
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class ProtoInputStream extends ProtoStream {
 

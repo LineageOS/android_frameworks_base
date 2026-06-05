@@ -16,15 +16,15 @@
 
 package android.hardware.serial;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 /**
  * A class containing Serial port info.
- *
- * @hide
  */
+@Hide
 public class SerialPortInfo implements Parcelable {
 
     private final @NonNull String mName;

@@ -17,6 +17,7 @@
 package android.agenticon;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Flags;
@@ -37,9 +38,8 @@ import java.util.Objects;
  * <p>These events may not be shown in some cases, for example when many are sent in a short period
  * of time, or if the user's status bar is hidden, or if other critical information must be
  * displayed in the status bar instead.
- *
- * @hide
  */
+@Hide
 @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
 public final class AgentTaskEvent implements Parcelable {
 

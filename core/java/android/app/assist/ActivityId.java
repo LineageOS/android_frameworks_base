@@ -16,6 +16,7 @@
 
 package android.app.assist;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -55,9 +56,7 @@ public final class ActivityId implements Parcelable {
         mActivityId = activityId;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public ActivityId(@NonNull Parcel source) {
         mTaskId = source.readInt();
         mActivityId = source.readStrongBinder();

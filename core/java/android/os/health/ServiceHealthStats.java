@@ -15,6 +15,8 @@
  */
 
 package android.os.health;
+import android.annotation.Hide;
+
 
 /**
  * Keys for {@link HealthStats} returned from
@@ -43,9 +45,7 @@ public final class ServiceHealthStats {
     @HealthKeys.Constant(type=HealthKeys.TYPE_MEASUREMENT)
     public static final int MEASUREMENT_LAUNCH_COUNT = HealthKeys.BASE_SERVICE + 2;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final HealthKeys.Constants CONSTANTS
             = new HealthKeys.Constants(ServiceHealthStats.class);
 }

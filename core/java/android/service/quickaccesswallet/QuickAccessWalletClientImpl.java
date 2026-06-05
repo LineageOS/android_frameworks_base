@@ -21,6 +21,7 @@ import static android.service.quickaccesswallet.QuickAccessWalletService.ACTION_
 import static android.service.quickaccesswallet.QuickAccessWalletService.SERVICE_INTERFACE;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
@@ -56,9 +57,8 @@ import java.util.concurrent.Executor;
 /**
  * Implements {@link QuickAccessWalletClient}. The client connects, performs requests, waits for
  * responses, and disconnects automatically one minute after the last call is performed.
- *
- * @hide
  */
+@Hide
 public class QuickAccessWalletClientImpl implements QuickAccessWalletClient, ServiceConnection {
 
     private static final String TAG = "QAWalletSClient";

@@ -16,6 +16,7 @@
 
 package android.app.timedetector;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.time.UnixEpochTime;
@@ -45,9 +46,8 @@ import java.util.Objects;
  * record why the suggestion exists and how it was entered. This information exists only to aid in
  * debugging and therefore is used by {@link #toString()}, but it is not for use in detection logic
  * and is not considered in {@link #hashCode()} or {@link #equals(Object)}.
- *
- * @hide
  */
+@Hide
 public final class TimeSuggestionHelper {
 
     @NonNull private final Class<?> mHelpedClass;

@@ -15,6 +15,7 @@
  */
 package android.app.search;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -89,9 +90,7 @@ public final class SearchContext implements Parcelable {
         return mPackageName;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     void setPackageName(@Nullable String packageName) {
         mPackageName = packageName;
     }

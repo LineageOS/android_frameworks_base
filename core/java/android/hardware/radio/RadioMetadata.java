@@ -15,6 +15,7 @@
  */
 package android.hardware.radio;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -580,8 +581,8 @@ public final class RadioMetadata implements Parcelable {
      *
      * @param nativeKey The key used by the editor
      * @return the key used by this class or null if no mapping exists
-     * @hide
      */
+    @Hide
     public static String getKeyFromNativeKey(int nativeKey) {
         return NATIVE_KEY_MAPPING.get(nativeKey, null);
     }
@@ -632,8 +633,8 @@ public final class RadioMetadata implements Parcelable {
          * @param source The original meta data to copy.
          * @param maxBitmapSize The maximum height/width for bitmaps contained
          *            in the meta data.
-         * @hide
          */
+        @Hide
         public Builder(RadioMetadata source, int maxBitmapSize) {
             this(source);
             for (String key : mBundle.keySet()) {

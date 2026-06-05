@@ -16,6 +16,7 @@
 
 package android.view.textservice;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -76,9 +77,8 @@ public final class SpellCheckerSubtype implements Parcelable {
      * @param languageTag The BCP-47 Language Tag associated with this subtype.
      * @param extraValue The extra value of the subtype
      * @param subtypeId The subtype ID that is supposed to be stable during package update.
-     *
-     * @hide
      */
+    @Hide
     public SpellCheckerSubtype(int nameId, String locale, String languageTag, String extraValue,
             int subtypeId) {
         mSubtypeNameResId = nameId;
@@ -221,8 +221,8 @@ public final class SpellCheckerSubtype implements Parcelable {
      * specified, then try to construct from {@link #getLocale()}
      *
      * <p>TODO: Consider to make this a public API, or move this to support lib.</p>
-     * @hide
      */
+    @Hide
     @Nullable
     public Locale getLocaleObject() {
         if (!TextUtils.isEmpty(mSubtypeLanguageTag)) {
@@ -295,8 +295,8 @@ public final class SpellCheckerSubtype implements Parcelable {
      * @param sci SpellCheckerInfo of which subtypes are subject to be sorted
      * @param subtypeList List which will be sorted
      * @return Sorted list of subtypes
-     * @hide
      */
+    @Hide
     public static List<SpellCheckerSubtype> sort(Context context, int flags, SpellCheckerInfo sci,
             List<SpellCheckerSubtype> subtypeList) {
         if (sci == null) return subtypeList;

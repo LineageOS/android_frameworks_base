@@ -16,6 +16,7 @@
 
 package android.app.search;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -35,9 +36,8 @@ public final class SearchSessionId implements Parcelable {
 
     /**
      * Creates a new id for a search session.
-     *
-     * @hide
      */
+    @Hide
     public SearchSessionId(@NonNull final String id, final int userId) {
         mId = id;
         mUserId = userId;
@@ -48,9 +48,7 @@ public final class SearchSessionId implements Parcelable {
         mUserId = p.readInt();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int getUserId() {
         return mUserId;
     }

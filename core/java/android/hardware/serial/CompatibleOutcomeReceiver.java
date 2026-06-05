@@ -16,6 +16,7 @@
 
 package android.hardware.serial;
 
+import android.annotation.Hide;
 import android.os.OutcomeReceiver;
 
 import androidx.annotation.NonNull;
@@ -25,9 +26,8 @@ import java.util.concurrent.CountDownLatch;
 /**
  * The {@link OutcomeReceiver} used to provide backward compatibility to requests sent through
  * {@link android.hardware.SerialManager}.
- *
- * @hide
  */
+@Hide
 class CompatibleOutcomeReceiver implements OutcomeReceiver<SerialPortResponse, Exception> {
     private final CountDownLatch mLatch = new CountDownLatch(1);
     private SerialPortResponse mResponse;

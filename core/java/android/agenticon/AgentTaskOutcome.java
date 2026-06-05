@@ -17,6 +17,7 @@
 package android.agenticon;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.Flags;
 import android.os.Parcel;
@@ -24,9 +25,8 @@ import android.os.Parcelable;
 
 /**
  * Outcome of a call to {@link android.app.StatusBarManager#setAgentTask}.
- *
- * @hide
  */
+@Hide
 @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
 public final class AgentTaskOutcome implements Parcelable {
     private static final int FLAG_AGENT_TASK_RESULT_STATE_CHANGED = 1 << 0;

@@ -15,6 +15,7 @@
  */
 package android.service.autofill.augmented;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -57,7 +58,7 @@ public abstract class PresentationParams {
     @SystemApi
     public abstract static class Area {
 
-        /** @hide */
+        @Hide
         public final AutofillProxy proxy;
 
         private final Rect mBounds;
@@ -86,9 +87,8 @@ public abstract class PresentationParams {
      * System-provided poup window anchored to a view.
      *
      * <p>Used just for debugging purposes.
-     *
-     * @hide
      */
+    @Hide
     public static final class SystemPopupPresentationParams extends PresentationParams {
         private final Area mSuggestionArea;
 

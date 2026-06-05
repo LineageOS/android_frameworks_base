@@ -16,6 +16,7 @@
 
 package android.hardware.soundtrigger;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.media.AudioFormat;
 import android.media.audio.common.AidlConversion;
@@ -45,7 +46,7 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.UUID;
 
-/** @hide */
+@Hide
 public class ConversionUtil {
     public static SoundTrigger.ModuleProperties aidl2apiModuleDescriptor(
             SoundTriggerModuleDescriptor aidlDesc) {

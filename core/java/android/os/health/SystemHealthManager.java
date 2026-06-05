@@ -18,6 +18,7 @@ package android.os.health;
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -119,9 +120,8 @@ public class SystemHealthManager {
 
     /**
      * Construct a new SystemHealthManager object.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public SystemHealthManager() {
         this(IBatteryStats.Stub.asInterface(ServiceManager.getService(BatteryStats.SERVICE_NAME)),
@@ -131,7 +131,7 @@ public class SystemHealthManager {
                         ServiceManager.getService(Context.PERFORMANCE_HINT_SERVICE)));
     }
 
-    /** @hide */
+    @Hide
     public SystemHealthManager(@NonNull IBatteryStats batteryStats,
             @Nullable IPowerStatsService powerStats, @Nullable IHintManager hintManager) {
         mBatteryStats = batteryStats;
@@ -362,9 +362,8 @@ public class SystemHealthManager {
 
     /**
      * Obtain a SystemHealthManager object for the supplied context.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public static SystemHealthManager from(Context context) {
         return (SystemHealthManager) context.getSystemService(Context.SYSTEM_HEALTH_SERVICE);

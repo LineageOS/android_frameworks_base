@@ -16,6 +16,7 @@
 
 package android.os.incremental;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.pm.DataLoaderParams;
@@ -39,9 +40,8 @@ import java.util.UUID;
  * IncrementalStorage storage = manager.openStorage("/path/to/incremental/dir");
  * storage.makeDirectory("subdir");
  * </pre></blockquote>
- *
- * @hide
  */
+@Hide
 public final class IncrementalStorage {
     private static final String TAG = "IncrementalStorage";
     private final int mId;

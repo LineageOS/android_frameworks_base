@@ -19,6 +19,7 @@ package android.service.quickaccesswallet;
 import static android.service.quickaccesswallet.Flags.launchWalletOptionOnPowerDoubleTap;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SdkConstant;
@@ -205,9 +206,8 @@ public abstract class QuickAccessWalletService extends Service {
 
     /**
      * Name of the QuickAccessWallet tile service meta-data.
-     *
-     * @hide
      */
+    @Hide
     public static final String TILE_SERVICE_META_DATA = "android.quickaccesswallet.tile";
 
     private final Handler mHandler = new Handler(Looper.getMainLooper());

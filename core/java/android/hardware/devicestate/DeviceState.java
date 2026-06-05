@@ -20,6 +20,7 @@ import static android.hardware.devicestate.DeviceStateManager.MAXIMUM_DEVICE_STA
 import static android.hardware.devicestate.DeviceStateManager.MINIMUM_DEVICE_STATE_IDENTIFIER;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -73,8 +74,8 @@ public final class DeviceState {
     /**
      * Property that indicates override requests should be cancelled when the device is physically
      * put into this state.
-     * @hide
      */
+    @Hide
     public static final int PROPERTY_POLICY_CANCEL_OVERRIDE_REQUESTS = 4;
 
     /**
@@ -82,22 +83,22 @@ public final class DeviceState {
      * the requesting app is no longer on top. The app is considered not on top when (1) the top
      * activity in the system is from a different app, (2) the device is in sleep mode, or
      * (3) the keyguard shows up.
-     * @hide
      */
+    @Hide
     public static final int PROPERTY_POLICY_CANCEL_WHEN_REQUESTER_NOT_ON_TOP = 5;
 
     /**
      * This property indicates that the corresponding state should be disabled when the device is
      * overheating and reaching the critical status.
-     * @hide
      */
+    @Hide
     public static final int PROPERTY_POLICY_UNSUPPORTED_WHEN_THERMAL_STATUS_CRITICAL = 6;
 
     /**
      * This property indicates that the corresponding state should be disabled when power save mode
      * is enabled.
-     * @hide
      */
+    @Hide
     public static final int PROPERTY_POLICY_UNSUPPORTED_WHEN_POWER_SAVE_MODE = 7;
 
     /**
@@ -113,8 +114,8 @@ public final class DeviceState {
      * Property that indicates this device state is inaccessible for applications to be made
      * visible to the user. This could be a device-state where the {@link Display#DEFAULT_DISPLAY}
      * is not enabled.
-     * @hide
      */
+    @Hide
     public static final int PROPERTY_APP_INACCESSIBLE = 9;
 
     /**
@@ -220,7 +221,7 @@ public final class DeviceState {
     @FlaggedApi(Flags.FLAG_DEVICE_STATE_RDM_V2)
     public static final int PROPERTY_FEATURE_REAR_DISPLAY_OUTER_DEFAULT = 1001;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"PROPERTY_"}, flag = false, value = {
             PROPERTY_FOLDABLE_HARDWARE_CONFIGURATION_FOLD_IN_CLOSED,
             PROPERTY_FOLDABLE_HARDWARE_CONFIGURATION_FOLD_IN_HALF_OPEN,
@@ -249,7 +250,7 @@ public final class DeviceState {
     @Target({ElementType.TYPE_PARAMETER, ElementType.TYPE_USE})
     public @interface DeviceStateProperties {}
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"PROPERTY_"}, flag = false, value = {
             PROPERTY_FOLDABLE_HARDWARE_CONFIGURATION_FOLD_IN_CLOSED,
             PROPERTY_FOLDABLE_HARDWARE_CONFIGURATION_FOLD_IN_HALF_OPEN,
@@ -263,7 +264,7 @@ public final class DeviceState {
     @Target({ElementType.TYPE_PARAMETER, ElementType.TYPE_USE})
     public @interface PhysicalDeviceStateProperties {}
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"PROPERTY_"}, flag = false, value = {
             PROPERTY_POLICY_CANCEL_OVERRIDE_REQUESTS,
             PROPERTY_POLICY_CANCEL_WHEN_REQUESTER_NOT_ON_TOP,
@@ -353,8 +354,8 @@ public final class DeviceState {
     /**
      * Returns the underlying {@link DeviceState.Configuration} object used to model the
      * device state.
-     * @hide
      */
+    @Hide
     public Configuration getConfiguration() {
         return mDeviceStateConfiguration;
     }

@@ -15,6 +15,7 @@
  */
 package android.app.cloudsearch;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StringDef;
@@ -36,9 +37,8 @@ public final class SearchRequest implements Parcelable {
     /**
      * List of public static KEYS for the Bundle to  mSearchConstraints. mSearchConstraints
      * contains various constraints specifying the search intent.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = {"CONSTRAINT_"},
             value = {CONSTRAINT_IS_PRESUBMIT_SUGGESTION,
@@ -104,9 +104,8 @@ public final class SearchRequest implements Parcelable {
 
     /**
      * Sets the caller, and this will be set by the system server.
-     *
-     * @hide
      */
+    @Hide
     public void setCallerPackageName(@NonNull String callerPackageName) {
     }
 

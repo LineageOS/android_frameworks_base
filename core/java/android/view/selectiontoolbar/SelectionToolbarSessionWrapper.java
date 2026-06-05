@@ -16,6 +16,7 @@
 
 package android.view.selectiontoolbar;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.Rect;
 import android.os.IBinder;
@@ -26,9 +27,8 @@ import java.util.List;
 
 /**
  * The client-side implementation of {@link SelectionToolbarSession}.
- *
- * @hide
  */
+@Hide
 final class SelectionToolbarSessionWrapper implements SelectionToolbarSession,
         IBinder.DeathRecipient {
     private final SelectionToolbarProviderFactory.SelectionToolbarProviderImpl mProvider;

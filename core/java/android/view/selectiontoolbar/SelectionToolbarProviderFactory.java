@@ -16,6 +16,7 @@
 
 package android.view.selectiontoolbar;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.ComponentName;
 import android.content.Context;
@@ -37,9 +38,8 @@ import java.util.concurrent.Executor;
 
 /**
  * A factory for creating {@link SelectionToolbarProvider} instances.
- *
- * @hide
  */
+@Hide
 public class SelectionToolbarProviderFactory {
     private static final String LOG_TAG = "SelectionToolbar";
 

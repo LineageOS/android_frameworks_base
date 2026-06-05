@@ -30,6 +30,7 @@ import android.Manifest;
 import android.annotation.CheckResult;
 import android.annotation.DurationMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -122,7 +123,7 @@ public final class PermissionManager {
      */
     public static final int PERMISSION_HARD_DENIED = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "PERMISSION_" }, value = {
             PERMISSION_GRANTED,
             PERMISSION_SOFT_DENIED,
@@ -133,9 +134,8 @@ public final class PermissionManager {
 
     /**
      * The set of flags that indicate that a permission state has been explicitly set
-     *
-     * @hide
      */
+    @Hide
     public static final int EXPLICIT_SET_FLAGS = FLAG_PERMISSION_USER_SET
             | FLAG_PERMISSION_USER_FIXED | FLAG_PERMISSION_POLICY_FIXED
             | FLAG_PERMISSION_SYSTEM_FIXED | FLAG_PERMISSION_GRANTED_BY_DEFAULT
@@ -161,13 +161,14 @@ public final class PermissionManager {
             "android.permission.action.REVIEW_PERMISSION_DECISIONS";
 
 
-    /** @hide */
+    @Hide
     public static final String LOG_TAG_TRACE_GRANTS = "PermissionGrantTrace";
 
-    /** @hide */
+    @Hide
     public static final String KILL_APP_REASON_PERMISSIONS_REVOKED =
             "permissions revoked";
-    /** @hide */
+
+    @Hide
     public static final String KILL_APP_REASON_GIDS_CHANGED =
             "permission grant or revoke changed gids";
 
@@ -177,9 +178,8 @@ public final class PermissionManager {
      * Refuse to install package if groups of permissions are bad
      * - Permission groups should only be shared between apps sharing a certificate
      * - If a permission belongs to a group that group should be defined
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = S)
     public static final long CANNOT_INSTALL_WITH_BAD_PERMISSION_GROUPS = 146211400;
@@ -203,19 +203,17 @@ public final class PermissionManager {
      * {@link #shouldTraceGrant}.
      *
      * See log output for tag {@link #LOG_TAG_TRACE_GRANTS}
-     *
-     * @hide
      */
+    @Hide
     public static final boolean DEBUG_TRACE_GRANTS = false;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final boolean DEBUG_TRACE_PERMISSION_UPDATES = false;
 
     /**
      * Additional debug log for virtual device permissions.
-     * @hide
      */
+    @Hide
     public static final boolean DEBUG_DEVICE_PERMISSIONS = false;
 
     /**
@@ -231,8 +229,8 @@ public final class PermissionManager {
     /**
      * Specify what permissions are device aware. Only device aware permissions can be granted to
      * a remote device.
-     * @hide
      */
+    @Hide
     public static final Set<String> DEVICE_AWARE_PERMISSIONS =
             Flags.deviceAwarePermissionsEnabled()
                     ? Set.of(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
@@ -256,9 +254,8 @@ public final class PermissionManager {
      * Creates a new instance.
      *
      * @param context The current context in which to operate
-     *
-     * @hide
      */
+    @Hide
     public PermissionManager(@NonNull Context context)
             throws ServiceManager.ServiceNotFoundException {
         mContext = context;
@@ -423,9 +420,8 @@ public final class PermissionManager {
      * @param flags additional option flags to modify the data returned
      * @return a {@link PermissionInfo} containing information about the permission, or {@code null}
      *         if not found
-     *
-     * @hide Pending API
      */
+    @Hide
     @Nullable
     public PermissionInfo getPermissionInfo(@NonNull String permissionName,
             @PackageManager.PermissionInfoFlags int flags) {
@@ -446,9 +442,8 @@ public final class PermissionManager {
      * @param flags additional option flags to modify the data returned
      * @return a list of {@link PermissionInfo} containing information about all of the permissions
      *         in the given group, or {@code null} if the group is not found
-     *
-     * @hide Pending API
      */
+    @Hide
     @Nullable
     public List<PermissionInfo> queryPermissionsByGroup(@Nullable String groupName,
             @PackageManager.PermissionInfoFlags int flags) {
@@ -492,9 +487,8 @@ public final class PermissionManager {
      * @throws SecurityException if you are not allowed to add the given permission name
      *
      * @see #removePermission(String)
-     *
-     * @hide Pending API
      */
+    @Hide
     public boolean addPermission(@NonNull PermissionInfo permissionInfo, boolean async) {
         try {
             return mPermissionManager.addPermission(permissionInfo, async);
@@ -512,9 +506,8 @@ public final class PermissionManager {
      * @throws SecurityException if you are not allowed to remove the given permission name
      *
      * @see #addPermission(PermissionInfo, boolean)
-     *
-     * @hide Pending API
      */
+    @Hide
     public void removePermission(@NonNull String permissionName) {
         try {
             mPermissionManager.removePermission(permissionName);
@@ -531,9 +524,8 @@ public final class PermissionManager {
      * @param flags additional option flags to modify the data returned
      * @return a {@link PermissionGroupInfo} containing information about the permission, or
      *         {@code null} if not found
-     *
-     * @hide Pending API
      */
+    @Hide
     @Nullable
     public PermissionGroupInfo getPermissionGroupInfo(@NonNull String groupName,
             @PackageManager.PermissionGroupInfoFlags int flags) {
@@ -550,9 +542,8 @@ public final class PermissionManager {
      * @param flags additional option flags to modify the data returned
      * @return a list of {@link PermissionGroupInfo} containing information about all of the known
      *         permission groups
-     *
-     * @hide Pending API
      */
+    @Hide
     @NonNull
     public List<PermissionGroupInfo> getAllPermissionGroups(
             @PackageManager.PermissionGroupInfoFlags int flags) {
@@ -578,9 +569,8 @@ public final class PermissionManager {
      * @param permissionName the name of the permission you are checking for
      *
      * @return whether the permission is restricted by policy
-     *
-     * @hide Pending API
      */
+    @Hide
     @CheckResult
     public boolean isPermissionRevokedByPolicy(@NonNull String packageName,
             @NonNull String permissionName) {
@@ -592,7 +582,7 @@ public final class PermissionManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public static boolean shouldTraceGrant(
             @NonNull String packageName, @NonNull String permissionName, int userId) {
         // To be modified when debugging
@@ -615,9 +605,8 @@ public final class PermissionManager {
      * @param user the user for which to grant the permission
      *
      * @see #revokeRuntimePermission(String, String, android.os.UserHandle, String)
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.GRANT_RUNTIME_PERMISSIONS)
     //@SystemApi
     public void grantRuntimePermission(@NonNull String packageName,
@@ -686,9 +675,8 @@ public final class PermissionManager {
      * @param reason the reason for the revoke, or {@code null} for unspecified
      *
      * @see #grantRuntimePermission(String, String, android.os.UserHandle)
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.REVOKE_RUNTIME_PERMISSIONS)
     //@SystemApi
     public void revokeRuntimePermission(@NonNull String packageName,
@@ -752,9 +740,8 @@ public final class PermissionManager {
      * @param permissionName the permission for which to get the flags
      * @param user the user for which to get permission flags
      * @return the permission flags
-     *
-     * @hide
      */
+    @Hide
     @PackageManager.PermissionFlags
     @RequiresPermission(anyOf = {
             android.Manifest.permission.GRANT_RUNTIME_PERMISSIONS,
@@ -814,9 +801,8 @@ public final class PermissionManager {
      * @param flagMask The flags which to replace
      * @param flagValues The flags with which to replace
      * @param user The user for which to update the permission flags
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.GRANT_RUNTIME_PERMISSIONS,
             android.Manifest.permission.REVOKE_RUNTIME_PERMISSIONS
@@ -926,9 +912,8 @@ public final class PermissionManager {
      * @see PackageManager#FLAG_PERMISSION_WHITELIST_SYSTEM
      * @see PackageManager#FLAG_PERMISSION_WHITELIST_UPGRADE
      * @see PackageManager#FLAG_PERMISSION_WHITELIST_INSTALLER
-     *
-     * @hide Pending API
      */
+    @Hide
     @NonNull
     @RequiresPermission(value = Manifest.permission.WHITELIST_RESTRICTED_PERMISSIONS,
             conditional = true)
@@ -989,9 +974,8 @@ public final class PermissionManager {
      * @see PackageManager#FLAG_PERMISSION_WHITELIST_SYSTEM
      * @see PackageManager#FLAG_PERMISSION_WHITELIST_UPGRADE
      * @see PackageManager#FLAG_PERMISSION_WHITELIST_INSTALLER
-     *
-     * @hide Pending API
      */
+    @Hide
     @RequiresPermission(value = Manifest.permission.WHITELIST_RESTRICTED_PERMISSIONS,
             conditional = true)
     public boolean addAllowlistedRestrictedPermission(@NonNull String packageName,
@@ -1048,9 +1032,8 @@ public final class PermissionManager {
      * @see PackageManager#FLAG_PERMISSION_WHITELIST_SYSTEM
      * @see PackageManager#FLAG_PERMISSION_WHITELIST_UPGRADE
      * @see PackageManager#FLAG_PERMISSION_WHITELIST_INSTALLER
-     *
-     * @hide Pending API
      */
+    @Hide
     @RequiresPermission(value = Manifest.permission.WHITELIST_RESTRICTED_PERMISSIONS,
             conditional = true)
     public boolean removeAllowlistedRestrictedPermission(@NonNull String packageName,
@@ -1076,9 +1059,8 @@ public final class PermissionManager {
      * @throws SecurityException if you you have no access to this
      *
      * @see #setAutoRevokeExempted
-     *
-     * @hide Pending API
      */
+    @Hide
     @RequiresPermission(value = Manifest.permission.WHITELIST_AUTO_REVOKE_PERMISSIONS,
             conditional = true)
     public boolean isAutoRevokeExempted(@NonNull String packageName) {
@@ -1105,9 +1087,8 @@ public final class PermissionManager {
      * @throws SecurityException if you you have no access to modify this
      *
      * @see #isAutoRevokeExempted
-     *
-     * @hide Pending API
      */
+    @Hide
     @RequiresPermission(value = Manifest.permission.WHITELIST_AUTO_REVOKE_PERMISSIONS,
             conditional = true)
     public boolean setAutoRevokeExempted(@NonNull String packageName, boolean exempted) {
@@ -1127,9 +1108,8 @@ public final class PermissionManager {
      *
      * @param permissionName a permission your app wants to request
      * @return whether you can show permission rationale UI
-     *
-     * @hide
      */
+    @Hide
     //@SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public boolean shouldShowRequestPermissionRationale(@NonNull String permissionName) {
         try {
@@ -1145,9 +1125,8 @@ public final class PermissionManager {
      * Add a listener for permission changes for installed packages.
      *
      * @param listener the listener to add
-     *
-     * @hide
      */
+    @Hide
     //@SystemApi
     @RequiresPermission(Manifest.permission.OBSERVE_GRANT_REVOKE_PERMISSIONS)
     public void addOnPermissionsChangeListener(
@@ -1171,9 +1150,8 @@ public final class PermissionManager {
      * Remove a listener for permission changes for installed packages.
      *
      * @param listener the listener to remove
-     *
-     * @hide
      */
+    @Hide
     //@SystemApi
     @RequiresPermission(Manifest.permission.OBSERVE_GRANT_REVOKE_PERMISSIONS)
     public void removeOnPermissionsChangeListener(
@@ -1254,8 +1232,8 @@ public final class PermissionManager {
      * @param includeDisabled whether to include split permissions that are disabled by feature
      *                        flags
      * @return All permissions that are split.
-     * @hide
      */
+    @Hide
     public @NonNull List<SplitPermissionInfo> getSplitPermissions(boolean includeDisabled) {
         if (!includeDisabled && mEnabledSplitPermissionInfos != null) {
             return mEnabledSplitPermissionInfos;
@@ -1281,9 +1259,8 @@ public final class PermissionManager {
 
     /**
      * Initialize the PermissionUsageHelper, which will register active app op listeners
-     *
-     * @hide
      */
+    @Hide
     public void initializeUsageHelper() {
         if (mUsageHelper == null) {
             mUsageHelper = new PermissionUsageHelper(mContext);
@@ -1292,9 +1269,8 @@ public final class PermissionManager {
 
     /**
      * Teardown the PermissionUsageHelper, removing listeners
-     *
-     * @hide
      */
+    @Hide
     public void tearDownUsageHelper() {
         if (mUsageHelper != null) {
             mUsageHelper.tearDown();
@@ -1332,8 +1308,8 @@ public final class PermissionManager {
     /**
      * Determine if a package should be shown in indicators. Only a select few roles, and the
      * system app itself, are hidden. These values are updated at most every 15 seconds.
-     * @hide
      */
+    @Hide
     public static boolean shouldShowPackageForIndicatorCached(@NonNull Context context,
             @NonNull String packageName) {
         return !getIndicatorExemptedPackages(context).contains(packageName);
@@ -1342,8 +1318,8 @@ public final class PermissionManager {
     /**
      * Get the list of packages that are not shown by the indicators. Only a select few roles, and
      * the system app itself, are hidden. These values are updated at most every 15 seconds.
-     * @hide
      */
+    @Hide
     public static Set<String> getIndicatorExemptedPackages(@NonNull Context context) {
         updateIndicatorExemptedPackages(context);
         ArraySet<String> pkgNames = new ArraySet<>();
@@ -1359,8 +1335,8 @@ public final class PermissionManager {
 
     /**
      * Update the cached indicator exempted packages
-     * @hide
      */
+    @Hide
     public static void updateIndicatorExemptedPackages(@NonNull Context context) {
         long now = SystemClock.elapsedRealtime();
         if (sLastIndicatorUpdateTime == -1
@@ -1423,8 +1399,8 @@ public final class PermissionManager {
     /**
      * Converts a {@link List} of {@link SplitPermissionInfo} into a List of
      * {@link SplitPermissionInfoParcelable} and returns it.
-     * @hide
      */
+    @Hide
     public static List<SplitPermissionInfoParcelable> splitPermissionInfoListToParcelableList(
             List<SplitPermissionInfo> splitPermissionsList) {
         final int size = splitPermissionsList.size();
@@ -1482,16 +1458,16 @@ public final class PermissionManager {
 
         /**
          * Get the feature flag that gates this split permission.
-         * @hide
          */
+        @Hide
         public @Nullable String getFeatureFlag() {
             return mSplitPermissionInfoParcelable.getFeatureFlag();
         }
 
         /**
          * Whether the feature flag is negated.
-         * @hide
          */
+        @Hide
         public boolean isFeatureFlagNegated() {
             return mSplitPermissionInfoParcelable.isFeatureFlagNegated();
         }
@@ -1505,8 +1481,8 @@ public final class PermissionManager {
          * split into {@code newPerms}
          * @param featureFlag the feature flag that gates this split permission
          * @param isFeatureFlagNegated whether the feature flag is negated
-         * @hide
          */
+        @Hide
         public SplitPermissionInfo(@NonNull String splitPerm, @NonNull List<String> newPerms,
                 int targetSdk, @Nullable String featureFlag, boolean isFeatureFlagNegated) {
             this(new SplitPermissionInfoParcelable(splitPerm, newPerms, targetSdk, featureFlag,
@@ -1667,8 +1643,8 @@ public final class PermissionManager {
     /**
      * Gets the number of currently registered attribution sources for a particular UID. This should
      * only be used for testing purposes.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.UPDATE_APP_OPS_STATS)
     public int getRegisteredAttributionSourceCountForTest(int uid) {
         try {
@@ -1736,9 +1712,8 @@ public final class PermissionManager {
      * N.B. we include the checking pid for tracking purposes but don't include it in the equality
      * comparison: we use only uid for the actual security check, so comparing pid would result
      * in spurious misses.
-     *
-     * @hide
      */
+    @Hide
     @Immutable
     private static final class PermissionQuery {
         final String permission;
@@ -1831,12 +1806,12 @@ public final class PermissionManager {
 
     /**
      * The PropertyInvalidatedCache key for invalidating caches.
-     * @hide
      */
+    @Hide
     public static final String CACHE_KEY_PACKAGE_INFO_CACHE =
             PropertyInvalidatedCache.createSystemCacheKey("package_info_cache");
 
-    /** @hide */
+    @Hide
     private static final PropertyInvalidatedCache<PermissionQuery, Integer> sPermissionCache =
             new PropertyInvalidatedCache<PermissionQuery, Integer>(
                     2048, CACHE_KEY_PACKAGE_INFO_CACHE, "checkPermission") {
@@ -1847,7 +1822,7 @@ public final class PermissionManager {
                 }
             };
 
-    /** @hide */
+    @Hide
     private static final PropertyInvalidatedCache<PermissionRequestStateQuery, Integer>
             sPermissionRequestStateCache =
             new PropertyInvalidatedCache<>(
@@ -1859,7 +1834,7 @@ public final class PermissionManager {
                 }
             };
 
-    /** @hide */
+    @Hide
     public static int checkPermission(@Nullable String permission, int pid, int uid, int deviceId) {
         // Short-circuit the cache for unconditionally granted permissions. This was previously
         // behind the cache, but placing here avoids marginal cache query overhead in system server.
@@ -1870,7 +1845,7 @@ public final class PermissionManager {
         return sPermissionCache.query(new PermissionQuery(permission, pid, uid, deviceId));
     }
 
-    /** @hide */
+    @Hide
     @Context.PermissionRequestState
     public int getPermissionRequestState(@NonNull String packageName, @NonNull String permission,
             int deviceId) {
@@ -1909,9 +1884,8 @@ public final class PermissionManager {
 
     /**
      * Make checkPermission() above bypass the permission cache in this process.
-     *
-     * @hide
      */
+    @Hide
     public static void disablePermissionCache() {
         sPermissionCache.disableLocal();
     }
@@ -1996,9 +1970,8 @@ public final class PermissionManager {
 
     /**
      * Check whether a package has a permission for given device.
-     *
-     * @hide
      */
+    @Hide
     public int checkPackageNamePermission(String permName, String pkgName,
             int deviceId, @UserIdInt int userId) {
         int resolvedDeviceId = resolveDeviceIdForPermissionCheck(mContext, deviceId, permName);
@@ -2011,9 +1984,8 @@ public final class PermissionManager {
      * When checking a device-aware permission on a remote device, if the permission is CAMERA
      * or RECORD_AUDIO we need to check remote device's corresponding capability. If the remote
      * device doesn't have capability fall back to checking permission on the default device.
-     *
-     * @hide
      */
+    @Hide
     public static int resolveDeviceIdForPermissionCheck(@NonNull Context context, int deviceId,
             @Nullable String permission) {
         if (deviceId == Context.DEVICE_ID_DEFAULT || permission == null
@@ -2101,9 +2073,8 @@ public final class PermissionManager {
 
     /**
      * Make checkPackageNamePermission() bypass the cache in this process.
-     *
-     * @hide
      */
+    @Hide
     public static void disablePackageNamePermissionCache() {
         sPackageNamePermissionCache.disableLocal();
     }
@@ -2151,7 +2122,7 @@ public final class PermissionManager {
         private final boolean mGranted;
         private final int mFlags;
 
-        /** @hide */
+        @Hide
         @FlaggedApi(Flags.FLAG_DEVICE_AWARE_PERMISSION_APIS_ENABLED)
         public PermissionState(boolean granted, int flags) {
             mGranted = granted;
@@ -2203,7 +2174,7 @@ public final class PermissionManager {
             }
         };
 
-        /** @hide */
+        @Hide
         @Override
         public boolean equals(Object o) {
             if (this == o) return true;
@@ -2212,13 +2183,13 @@ public final class PermissionManager {
             return mGranted == that.mGranted && mFlags == that.mFlags;
         }
 
-        /** @hide */
+        @Hide
         @Override
         public int hashCode() {
             return Objects.hash(mGranted, mFlags);
         }
 
-        /** @hide */
+        @Hide
         @Override
         public String toString() {
             return "PermissionState{"

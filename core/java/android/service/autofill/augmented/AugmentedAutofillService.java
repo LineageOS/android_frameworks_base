@@ -21,6 +21,7 @@ import static android.util.TimeUtils.formatDuration;
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -134,7 +135,7 @@ public abstract class AugmentedAutofillService extends Service {
         BaseBundle.setShouldDefuse(true);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public final IBinder onBind(Intent intent) {
         mServiceComponentName = intent.getComponent();
@@ -383,7 +384,7 @@ public abstract class AugmentedAutofillService extends Service {
         }
     }
 
-    /** @hide */
+    @Hide
     static final class AutofillProxy {
 
         static final int REPORT_EVENT_NO_RESPONSE = 1;

@@ -15,6 +15,8 @@
  */
 
 package android.os.health;
+import android.annotation.Hide;
+
 
 /**
  * Keys for {@link HealthStats} returned from
@@ -42,9 +44,7 @@ public final class PackageHealthStats {
     @HealthKeys.Constant(type=HealthKeys.TYPE_MEASUREMENTS)
     public static final int MEASUREMENTS_WAKEUP_ALARMS_COUNT = HealthKeys.BASE_PACKAGE + 2;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final HealthKeys.Constants CONSTANTS
             = new HealthKeys.Constants(PackageHealthStats.class);
 }

@@ -16,6 +16,7 @@
 
 package android.service.quickaccesswallet;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -23,9 +24,8 @@ import android.os.Parcelable;
 /**
  * Register a dismiss request listener with the QuickAccessWalletService. This allows the service to
  * dismiss the wallet if it needs to show a payment activity in response to an NFC event.
- *
- * @hide
  */
+@Hide
 public final class WalletServiceEventListenerRequest implements Parcelable {
 
     private final String mListenerId;

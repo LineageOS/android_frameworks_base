@@ -16,6 +16,7 @@
 
 package android.os.incremental;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.ParcelFileDescriptor;
@@ -33,8 +34,8 @@ import java.util.ArrayList;
 /**
  * V4 signature fields.
  * Keep in sync with APKSig authoritative copy.
- * @hide
  */
+@Hide
 public class V4Signature {
     public static final String EXT = ".idsig";
     public static final int SUPPORTED_VERSION = 2;

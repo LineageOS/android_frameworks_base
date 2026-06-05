@@ -17,6 +17,7 @@
 package android.hardware.lights;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -35,9 +36,8 @@ import java.util.List;
 
 /**
  * The LightsManager class allows control over device lights.
- *
- * @hide
  */
+@Hide
 public final class SystemLightsManager extends LightsManager {
     private static final String TAG = "LightsManager";
 
@@ -45,9 +45,8 @@ public final class SystemLightsManager extends LightsManager {
 
     /**
      * Creates a SystemLightsManager.
-     *
-     * @hide
      */
+    @Hide
     public SystemLightsManager(@NonNull Context context) throws ServiceNotFoundException {
         this(context, ILightsManager.Stub.asInterface(
             ServiceManager.getServiceOrThrow(Context.LIGHTS_SERVICE)));
@@ -55,9 +54,8 @@ public final class SystemLightsManager extends LightsManager {
 
     /**
      * Creates a SystemLightsManager with a provided service implementation.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public SystemLightsManager(@NonNull Context context, @NonNull ILightsManager service) {
         mService = Preconditions.checkNotNull(service);
@@ -80,9 +78,8 @@ public final class SystemLightsManager extends LightsManager {
 
     /**
      * Returns the state of a specified light.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.CONTROL_DEVICE_LIGHTS)
     @Override
     public @NonNull LightState getLightState(@NonNull Light light) {
@@ -96,9 +93,8 @@ public final class SystemLightsManager extends LightsManager {
 
     /**
      * Returns the color sequence associated with a light if the light is playing an effect.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.CONTROL_DEVICE_LIGHTS)
     @Override
     public @Nullable ColorSequence getLightSequence(@NonNull Light light) {
@@ -131,9 +127,8 @@ public final class SystemLightsManager extends LightsManager {
      *
      * @param priority the larger this number, the higher the priority of this session when multiple
      *                 light state requests arrive simultaneously.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.CONTROL_DEVICE_LIGHTS)
     @Override
     public @NonNull LightsSession openSession(int priority) {
@@ -238,7 +233,7 @@ public final class SystemLightsManager extends LightsManager {
             Reference.reachabilityFence(this);
         }
 
-        /** @hide */
+        @Hide
         @Override
         protected void finalize() throws Throwable {
             try {

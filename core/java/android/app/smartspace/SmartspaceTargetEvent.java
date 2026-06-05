@@ -16,6 +16,7 @@
 package android.app.smartspace;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -152,9 +153,7 @@ public final class SmartspaceTargetEvent implements Parcelable {
                 + '}';
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = {"EVENT_"}, value = {
             EVENT_TARGET_INTERACTION,
             EVENT_TARGET_SHOWN,

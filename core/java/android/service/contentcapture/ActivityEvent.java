@@ -16,6 +16,7 @@
 
 package android.service.contentcapture;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -61,12 +62,11 @@ public final class ActivityEvent implements Parcelable {
      * <p>There are some reason, ACTIVITY_START cannot be added into UsageStats. We don't depend on
      * UsageEvents for Activity start.
      * </p>
-     *
-     * @hide
      */
+    @Hide
     public static final int TYPE_ACTIVITY_STARTED = 10000;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "TYPE_" }, value = {
             TYPE_ACTIVITY_RESUMED,
             TYPE_ACTIVITY_PAUSED,
@@ -81,7 +81,7 @@ public final class ActivityEvent implements Parcelable {
     private final @ActivityEventType int mType;
     private final @NonNull ActivityId mActivityId;
 
-    /** @hide */
+    @Hide
     public ActivityEvent(@NonNull ActivityId activityId,
             @NonNull ComponentName componentName, @ActivityEventType int type) {
         mActivityId = activityId;
@@ -117,7 +117,7 @@ public final class ActivityEvent implements Parcelable {
         return mType;
     }
 
-    /** @hide */
+    @Hide
     public static String getTypeAsString(@ActivityEventType int type) {
         switch (type) {
             case TYPE_ACTIVITY_RESUMED:

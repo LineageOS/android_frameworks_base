@@ -16,6 +16,7 @@
 
 package android.net.http;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 
@@ -140,8 +141,8 @@ public class SslError {
      * @param error The chromium error code
      * @param certificate The associated SSL certificate
      * @param url The associated URL.
-     * @hide  chromium error codes only available inside the framework
      */
+    @Hide
     public static SslError SslErrorFromChromiumErrorCode(
             int error, SslCertificate cert, String url) {
         // The chromium error codes are in:

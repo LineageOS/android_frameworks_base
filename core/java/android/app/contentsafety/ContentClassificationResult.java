@@ -17,6 +17,7 @@
 package android.app.contentsafety;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.app.contentsafety.flags.Flags;
@@ -33,7 +34,7 @@ import java.lang.annotation.RetentionPolicy;
 @FlaggedApi(Flags.FLAG_CONTENT_RESTRICTION_API)
 public final class ContentClassificationResult implements Parcelable {
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "TYPE_" }, value = {
             TYPE_UNCLASSIFIED,
