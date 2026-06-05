@@ -34,6 +34,8 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
+import static org.junit.Assume.assumeNotNull;
+import static org.junit.Assume.assumeTrue;
 
 import android.app.PropertyInvalidatedCache;
 import android.content.Context;
@@ -385,6 +387,81 @@ public class UserSystemPackageInstallerTest {
         }
         checkPackageDifferences(expectedPackages, actualPackages);
     }
+
+    /**
+     * Verify that preinstalled package allowlisting is actually working on the device, by verifying
+     * that a real allowlisted package is installed on the allowlisted user types but not others.
+     *
+     * We purposefully do NOT read in the xml file, but rely on the device's actual boot-time
+     * processing, since we want to catch cases in which the xml file itself doesn't exist.
+     */
+    @Test
+    public void testPreinstalledPackageAllowlistDoesSomething() {
+        setUserTypePackageAllowlistMode(USER_TYPE_PACKAGE_ALLOWLIST_MODE_ENFORCE);
+        final UserManager um = UserManager.get(mContext);
+
+        // We must choose a core package that is allowlisted on only certain user types.
+        // We purposefully do NOT read in the xml file, since we want to catch cases in which the
+        // xml file itself doesn't work (deleted, etc.). This means that if this package's allowlist
+        // changes in the xml file, this test will need to be updated accordingly.
+        final String targetPackageName = "com.android.egg";
+
+        // Only run the test if the package exists on the device.
+        try {
+            mContext.getPackageManager().getPackageInfo(targetPackageName,
+                    PackageManager.MATCH_ANY_USER
+                            | PackageManager.MATCH_UNINSTALLED_PACKAGES
+                            | PackageManager.MATCH_SYSTEM_ONLY);
+        } catch (PackageManager.NameNotFoundException e) {
+            assumeTrue("Package " + targetPackageName + " is not preinstalled on device", false);
+        }
+
+        // Create a secondary (FULL) user and verify the package is installed.
+        final UserInfo secondaryUser = um.createUser(
+                "Test Secondary User", USER_TYPE_FULL_SECONDARY, 0);
+        assumeNotNull("Device does not support creating a secondary user", secondaryUser);
+        mRemoveUsers.add(secondaryUser.id);
+
+        assertTrue("Package should be installed on FULL secondary user",
+                isPackageInstalledAsUser(targetPackageName, secondaryUser.id));
+
+        // Find a user that can have a profile, create a profile, and verify that the package
+        // is NOT installed on it.
+        int parentUserId = -1;
+        for (UserInfo u : um.getAliveUsers()) {
+            if (um.canAddMoreProfilesToUser(UserManager.USER_TYPE_PROFILE_PRIVATE, u.id)) {
+                parentUserId = u.id;
+                break;
+            }
+        }
+        assumeTrue("No user on the device can host a private profile", parentUserId != -1);
+
+        final UserInfo profile = um.createProfileForUser(
+                "Test Profile", UserManager.USER_TYPE_PROFILE_PRIVATE, 0, parentUserId);
+        assumeNotNull("Device does not support creating a private profile", profile);
+        mRemoveUsers.add(profile.id);
+
+        // Verify that the package is not installed on our PROFILE user.
+        assertFalse("Package should NOT be installed on PROFILE",
+                isPackageInstalledAsUser(targetPackageName, profile.id));
+    }
+
+    /** Checks whether the specified package is installed for a given user. */
+    private boolean isPackageInstalledAsUser(String packageName, int userId) {
+        final PackageManager pm = mContext.getPackageManager();
+        final List<PackageInfo> packages = pm.getInstalledPackagesAsUser(
+                PackageManager.MATCH_SYSTEM_ONLY
+                        | PackageManager.MATCH_DISABLED_COMPONENTS
+                        | PackageManager.MATCH_DISABLED_UNTIL_USED_COMPONENTS,
+                userId);
+        for (PackageInfo p : packages) {
+            if (packageName.equals(p.packageName)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
 
     /**
      * Test that static overlay package not in allowlist at all should be implicitly installed
