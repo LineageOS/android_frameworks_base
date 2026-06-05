@@ -153,16 +153,6 @@ flag {
 }
 
 flag {
-    name: "dynamic_instrumentation_app_classloader"
-    namespace: "responsible_apis"
-    description: "Use the app's classloader for dynamic instrumentation offset lookups in ActivityThread"
-    bug: "489140321"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_intent_matching_flags"
     is_exported: true
     namespace: "permissions"
