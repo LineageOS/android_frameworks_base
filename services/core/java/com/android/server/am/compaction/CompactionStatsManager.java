@@ -19,6 +19,7 @@ package com.android.server.am.compaction;
 import android.annotation.IntDef;
 import android.app.ActivityManagerInternal;
 import android.util.Slog;
+import android.util.SparseArray;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
@@ -60,9 +61,8 @@ public final class CompactionStatsManager {
 
     private final LinkedHashMap<String, AggregatedProcessCompactionStats> mPerProcessCompactStats =
             new LinkedHashMap<>(256);
-    private final EnumMap<CachedAppOptimizer.CompactSource, AggregatedSourceCompactionStats>
-            mPerSourceCompactStats =
-            new EnumMap<>(CachedAppOptimizer.CompactSource.class);
+    private final SparseArray<AggregatedSourceCompactionStats>
+            mPerSourceCompactStats = new SparseArray<>();
 
     private long mTotalCompactionDowngrades;
     private long mSystemCompactionsPerformed;
@@ -117,28 +117,28 @@ public final class CompactionStatsManager {
     }
 
 
-    public void logCompactionRequested(CachedAppOptimizer.CompactSource source,
-            CachedAppOptimizer.CompactProfile compactProfile, String processName) {
+    public void logCompactionRequested(@CachedAppOptimizer.CompactSource int source,
+            @CachedAppOptimizer.CompactProfile int compactProfile, String processName) {
         AggregatedSourceCompactionStats perSourceStats = getPerSourceAggregatedCompactStat(source);
         AggregatedCompactionStats perProcStats =
                 getPerProcessAggregatedCompactStat(processName);
 
         switch (compactProfile) {
-            case SOME:
+            case CachedAppOptimizer.COMPACT_PROFILE_SOME:
                 ++perProcStats.mSomeCompactRequested;
                 ++perSourceStats.mSomeCompactRequested;
                 break;
-            case FULL:
+            case CachedAppOptimizer.COMPACT_PROFILE_FULL:
                 ++perProcStats.mFullCompactRequested;
                 ++perSourceStats.mFullCompactRequested;
                 break;
             default:
-                Slog.e(TAG,
-                        "Stats cannot be logged for compaction type."+compactProfile);
+                Slog.e(TAG, "Stats cannot be logged for compaction type."
+                        + CachedAppOptimizer.compactProfileToString(compactProfile));
         }
     }
     public void logCompactionThrottled(@CompactThrottleReason int reason,
-            CachedAppOptimizer.CompactSource source, String processName) {
+            @CachedAppOptimizer.CompactSource int source, String processName) {
         AggregatedSourceCompactionStats perSourceStats =
                 getPerSourceAggregatedCompactStat(source);
         AggregatedProcessCompactionStats perProcessStats =
@@ -170,7 +170,7 @@ public final class CompactionStatsManager {
         }
     }
 
-    public void logSomeCompactionPerformed(CachedAppOptimizer.CompactSource source,
+    public void logSomeCompactionPerformed(@CachedAppOptimizer.CompactSource int source,
             String processName) {
         AggregatedSourceCompactionStats perSourceStats =
                 getPerSourceAggregatedCompactStat(source);
@@ -182,7 +182,7 @@ public final class CompactionStatsManager {
     }
 
     public void logFullCompactionPerformed(
-            CachedAppOptimizer.CompactSource source, String processName, long anonRssSavings,
+            @CachedAppOptimizer.CompactSource int source, String processName, long anonRssSavings,
             long zramConsumed, long memFreed, long origAnonRss, long totalCpuTimeMillis,
             long[] rssAfterCompact, int procState, int newOomAdj,
             @ActivityManagerInternal.OomAdjReason int oomAdjReason, int uid, int pid,
@@ -250,7 +250,7 @@ public final class CompactionStatsManager {
     }
 
     private AggregatedSourceCompactionStats getPerSourceAggregatedCompactStat(
-            CachedAppOptimizer.CompactSource source) {
+            @CachedAppOptimizer.CompactSource int source) {
         AggregatedSourceCompactionStats stats = mPerSourceCompactStats.get(source);
         if (stats == null) {
             stats = new AggregatedSourceCompactionStats(source);
@@ -273,7 +273,8 @@ public final class CompactionStatsManager {
         }
         pw.println();
         pw.println(" Per-Source Compaction Stats");
-        for (AggregatedSourceCompactionStats stats : mPerSourceCompactStats.values()) {
+        for (int i = 0; i < mPerSourceCompactStats.size(); i++) {
+            AggregatedSourceCompactionStats stats = mPerSourceCompactStats.valueAt(i);
             pw.println("-----" + stats.mSourceType + "-----");
             stats.dump(pw);
             pw.println();

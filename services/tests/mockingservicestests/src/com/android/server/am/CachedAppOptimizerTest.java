@@ -912,7 +912,8 @@ public final class CachedAppOptimizerTest {
         mProcessDependencies.setRss(rssBefore);
         mProcessDependencies.setRssAfterCompaction(rssAfter);
         mCachedAppOptimizerUnderTest.compactApp(processRecord,
-                CachedAppOptimizer.CompactProfile.FULL, CachedAppOptimizer.CompactSource.APP,
+                CachedAppOptimizer.COMPACT_PROFILE_FULL,
+                CachedAppOptimizer.COMPACT_SOURCE_APP,
                 false);
         waitForHandler();
         if (shouldBeCalled) {
@@ -967,7 +968,8 @@ public final class CachedAppOptimizerTest {
         mProcessDependencies.setRssAfterCompaction(rssAfter1); //
         // WHEN we try to run compaction
         mCachedAppOptimizerUnderTest.compactApp(processRecord,
-                CachedAppOptimizer.CompactProfile.FULL, CachedAppOptimizer.CompactSource.APP,
+                CachedAppOptimizer.COMPACT_PROFILE_FULL,
+                CachedAppOptimizer.COMPACT_SOURCE_APP,
                 false);
         waitForHandler();
         // THEN process IS compacted.
@@ -985,7 +987,8 @@ public final class CachedAppOptimizerTest {
                 processRecord.mOptRecord.getLastCompactTime() - 10_000);
         // WHEN we try to run compaction.
         mCachedAppOptimizerUnderTest.compactApp(processRecord,
-                CachedAppOptimizer.CompactProfile.FULL, CachedAppOptimizer.CompactSource.APP,
+                CachedAppOptimizer.COMPACT_PROFILE_FULL,
+                CachedAppOptimizer.COMPACT_SOURCE_APP,
                 false);
         waitForHandler();
         // THEN process IS NOT compacted - values after compaction for process 1 should remain the
@@ -1004,7 +1007,8 @@ public final class CachedAppOptimizerTest {
                 processRecord.mOptRecord.getLastCompactTime() - 10_000);
         // WHEN we try to run compaction
         mCachedAppOptimizerUnderTest.compactApp(processRecord,
-                CachedAppOptimizer.CompactProfile.FULL, CachedAppOptimizer.CompactSource.APP,
+                CachedAppOptimizer.COMPACT_PROFILE_FULL,
+                CachedAppOptimizer.COMPACT_SOURCE_APP,
                 false);
         waitForHandler();
         // THEN process IS compacted - values after compaction for process 1 should be updated.
@@ -1048,7 +1052,8 @@ public final class CachedAppOptimizerTest {
         mProcessDependencies.setRssAfterCompaction(rssBelowThresholdAfter);
         // WHEN we try to run compaction
         mCachedAppOptimizerUnderTest.compactApp(processRecord,
-                CachedAppOptimizer.CompactProfile.FULL, CachedAppOptimizer.CompactSource.APP,
+                CachedAppOptimizer.COMPACT_PROFILE_FULL,
+                CachedAppOptimizer.COMPACT_SOURCE_APP,
                 false);
         waitForHandler();
         // THEN process IS NOT compacted.
@@ -1060,7 +1065,8 @@ public final class CachedAppOptimizerTest {
         mProcessDependencies.setRssAfterCompaction(rssAboveThresholdAfter);
         // WHEN we try to run compaction
         mCachedAppOptimizerUnderTest.compactApp(processRecord,
-                CachedAppOptimizer.CompactProfile.FULL, CachedAppOptimizer.CompactSource.APP,
+                CachedAppOptimizer.COMPACT_PROFILE_FULL,
+                CachedAppOptimizer.COMPACT_SOURCE_APP,
                 false);
         waitForHandler();
         // THEN process IS compacted.
@@ -1132,7 +1138,8 @@ public final class CachedAppOptimizerTest {
 
         // Compact process full
         mCachedAppOptimizerUnderTest.compactApp(processRecord,
-                CachedAppOptimizer.CompactProfile.FULL, CachedAppOptimizer.CompactSource.APP,
+                CachedAppOptimizer.COMPACT_PROFILE_FULL,
+                CachedAppOptimizer.COMPACT_SOURCE_APP,
                 false);
         waitForHandler();
         // the process is not compacted
@@ -1141,7 +1148,8 @@ public final class CachedAppOptimizerTest {
 
         // Compact process some
         mCachedAppOptimizerUnderTest.compactApp(processRecord,
-                CachedAppOptimizer.CompactProfile.SOME, CachedAppOptimizer.CompactSource.APP,
+                CachedAppOptimizer.COMPACT_PROFILE_SOME,
+                CachedAppOptimizer.COMPACT_SOURCE_APP,
                 false);
         waitForHandler();
         // the process is not compacted
@@ -1153,7 +1161,8 @@ public final class CachedAppOptimizerTest {
 
         // We force a full compaction
         mCachedAppOptimizerUnderTest.compactApp(processRecord,
-                CachedAppOptimizer.CompactProfile.FULL, CachedAppOptimizer.CompactSource.APP,
+                CachedAppOptimizer.COMPACT_PROFILE_FULL,
+                CachedAppOptimizer.COMPACT_SOURCE_APP,
                 true);
         waitForHandler();
         // then process is compacted.
@@ -1165,13 +1174,14 @@ public final class CachedAppOptimizerTest {
         if (CachedAppOptimizer.ENABLE_SHARED_AND_CODE_COMPACT) {
             // We force a some compaction
             mCachedAppOptimizerUnderTest.compactApp(processRecord,
-                    CachedAppOptimizer.CompactProfile.SOME, CachedAppOptimizer.CompactSource.APP,
+                    CachedAppOptimizer.COMPACT_PROFILE_SOME,
+                    CachedAppOptimizer.COMPACT_SOURCE_APP,
                     true);
             waitForHandler();
             // then process is compacted.
-            CachedAppOptimizer.CompactProfile executedCompactProfile =
+            @CachedAppOptimizer.CompactProfile int executedCompactProfile =
                     processRecord.mOptRecord.getLastCompactProfile();
-            assertThat(executedCompactProfile).isEqualTo(CachedAppOptimizer.CompactProfile.SOME);
+            assertThat(executedCompactProfile).isEqualTo(CachedAppOptimizer.COMPACT_PROFILE_SOME);
         }
     }
 
@@ -1408,7 +1418,8 @@ public final class CachedAppOptimizerTest {
         // IllegalArgumentException.
         synchronized (mAms.mProcLock) {
             mCachedAppOptimizerUnderTest.compactApp(app,
-                    CachedAppOptimizer.CompactProfile.FULL, CachedAppOptimizer.CompactSource.APP,
+                    CachedAppOptimizer.COMPACT_PROFILE_FULL,
+                    CachedAppOptimizer.COMPACT_SOURCE_APP,
                     true);
         }
         waitForHandler();
@@ -1424,16 +1435,21 @@ public final class CachedAppOptimizerTest {
 
         // Call compactionFlagsValidForMemcg for all defined CompactProfile values
         // and ensure no native out-of-bounds exception is thrown.
-        for (CachedAppOptimizer.CompactProfile profile :
-                CachedAppOptimizer.CompactProfile.values()) {
+        int[] profiles = {
+            CachedAppOptimizer.COMPACT_PROFILE_NONE,
+            CachedAppOptimizer.COMPACT_PROFILE_SOME,
+            CachedAppOptimizer.COMPACT_PROFILE_ANON,
+            CachedAppOptimizer.COMPACT_PROFILE_FULL
+        };
+        for (int profile : profiles) {
             int pid = 9999;
             int uid = 10001;
             ProcessRecord app = makeProcessRecord(pid, uid, uid,
-                    "test_proc_" + profile.name(), "pkg1");
+                    "test_proc_" + CachedAppOptimizer.compactProfileToString(profile), "pkg1");
 
             synchronized (mAms.mProcLock) {
                 mCachedAppOptimizerUnderTest.compactApp(app,
-                        profile, CachedAppOptimizer.CompactSource.APP,
+                        profile, CachedAppOptimizer.COMPACT_SOURCE_APP,
                         true);
             }
             waitForHandler();
@@ -1479,20 +1495,20 @@ public final class CachedAppOptimizerTest {
         }
 
         @Override
-        public void performCompaction(CachedAppOptimizer.CompactProfile profile, int pid)
+        public void performCompaction(@CachedAppOptimizer.CompactProfile int profile, int pid)
                 throws IOException {
             mRss = mRssAfterCompaction;
         }
 
         @Override
         public void performMemcgCompaction(
-                CachedAppOptimizer.CompactProfile profile, int uid, int pid
+                @CachedAppOptimizer.CompactProfile int profile, int uid, int pid
         ) throws IOException {
             mRss = mRssAfterCompaction;
         }
 
         @Override
-        public void performNativeCompaction(CachedAppOptimizer.CompactProfile profile, int pid)
+        public void performNativeCompaction(@CachedAppOptimizer.CompactProfile int profile, int pid)
                 throws IOException {
             mRss = mRssAfterCompaction;
         }
