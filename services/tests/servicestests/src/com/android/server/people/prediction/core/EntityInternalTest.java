@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *      http://www.apache.org/licenses/LICENSE-2.0
+ *     http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -94,8 +94,8 @@ public class EntityInternalTest {
                         .addOrMergeFeature(Constants.CONTACT_DISPLAY_NAME, stringFeature2)
                         .addOrMergeFeature(Constants.CALL_DIALED_TIME_MILLIS, longFeature1)
                         .addOrMergeFeature(Constants.CALL_DIALED_TIME_MILLIS, longFeature2)
-                        .addOrMergeFeature(Constants.SHORTCUT_APP_POPULARITY, doubleFeature1)
-                        .addOrMergeFeature(Constants.SHORTCUT_APP_POPULARITY, doubleFeature2)
+                        .addOrMergeFeature(Constants.SHORTCUT_RANK, doubleFeature1)
+                        .addOrMergeFeature(Constants.SHORTCUT_RANK, doubleFeature2)
                         .addOrMergeFeature(Constants.CONTACT_IS_STARRED, booleanFeature1)
                         .addOrMergeFeature(Constants.CONTACT_IS_STARRED, booleanFeature2)
                         .addOrMergeFeature(Constants.CONTACT_PINNED_POSITION, bytesFeature1)
@@ -108,7 +108,7 @@ public class EntityInternalTest {
         assertThat(entityInternal.getFeature(Constants.CALL_DIALED_TIME_MILLIS).getLongValues())
                 .containsExactlyElementsIn(List.of(1L, 2L))
                 .inOrder();
-        assertThat(entityInternal.getFeature(Constants.SHORTCUT_APP_POPULARITY).getDoubleValues())
+        assertThat(entityInternal.getFeature(Constants.SHORTCUT_RANK).getDoubleValues())
                 .containsExactlyElementsIn(List.of(1.1, 2.2))
                 .inOrder();
         assertThat(entityInternal.getFeature(Constants.CONTACT_IS_STARRED).getBooleanValues())
