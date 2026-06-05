@@ -27,6 +27,7 @@ import static com.android.wm.shell.desktopmode.DesktopWallpaperActivity.isWallpa
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_RECENT_TASKS;
 
 import android.Manifest;
+import android.annotation.IntDef;
 import android.annotation.RequiresPermission;
 import android.app.ActivityManager;
 import android.app.ActivityManager.RecentTaskInfo;
@@ -103,6 +104,17 @@ public class RecentTasksController implements TaskStackListenerCallback,
         TaskStackTransitionObserver.TaskStackTransitionObserverListener, UserChangeListener,
         DesktopRepository.DeskChangeListener, FocusTransitionListener {
     private static final String TAG = RecentTasksController.class.getSimpleName();
+
+    /**
+     * Additive bitwise flags representing aspects of recent tasks that have changed.
+     */
+    @IntDef(flag = true, value = {
+            IRecentTasksListener.FLAG_TASK_ORDER,
+            IRecentTasksListener.FLAG_FOCUS,
+            IRecentTasksListener.FLAG_ROUNDED_CORNERS
+    })
+    @interface RecentTasksChangeFlags {}
+
     private final FocusTransitionObserver mFocusTransitionObserver;
 
     // When the multiple desktops feature is disabled, all freeform tasks are lumped together into
@@ -215,7 +227,8 @@ public class RecentTasksController implements TaskStackListenerCallback,
         mDeskLayerPropertyTargetHelper =
                 helperFactory.createHelper(
                         /* onTaskCornerRadiusChangeListener= */
-                        taskId -> onRecentTaskListUpdated());
+                        taskId -> notifyRecentTasksChanged(
+                            IRecentTasksListener.FLAG_ROUNDED_CORNERS));
         shellInit.addInitCallback(this::onInit, this);
     }
 
@@ -427,14 +440,31 @@ public class RecentTasksController implements TaskStackListenerCallback,
         notifyVisibleTasksChanged(mVisibleTasks);
     }
 
+    /**
+     * Notifies recent tasks changed with default task list order changes.
+     */
     @VisibleForTesting
     void notifyRecentTasksChanged() {
-        ProtoLog.v(WM_SHELL_RECENT_TASKS, "Notify recent tasks changed");
+        notifyRecentTasksChanged(IRecentTasksListener.FLAG_TASK_ORDER);
+    }
+
+    /**
+     * Notifies recent tasks changed with additive bitwise update flags.
+     * Callers combine flags using bitwise OR (|) to represent multiple properties changing.
+     *
+     * @param updatedFlags Additive bitwise flags representing what properties changed.
+     */
+    @VisibleForTesting
+    void notifyRecentTasksChanged(@RecentTasksChangeFlags int updatedFlags) {
+        if (!Flags.enableDesktopAlttabLastfocusedtime()) {
+            updatedFlags = IRecentTasksListener.FLAG_TASK_ORDER;
+        }
+        ProtoLog.v(WM_SHELL_RECENT_TASKS, "Notify recent tasks changed: %d", updatedFlags);
         if (mListener == null) {
             return;
         }
         try {
-            mListener.onRecentTasksChanged();
+            mListener.onRecentTasksChanged(updatedFlags);
         } catch (RemoteException e) {
             Slog.w(TAG, "Failed call notifyRecentTasksChanged", e);
         }
@@ -1155,7 +1185,7 @@ public class RecentTasksController implements TaskStackListenerCallback,
     public void onFocusedTaskChanged(ActivityManager.RunningTaskInfo taskInfo,
             boolean isFocusedOnDisplay, boolean isFocusedGlobally) {
         if (Flags.enableDesktopAlttabLastfocusedtime() && isFocusedOnDisplay) {
-            notifyRecentTasksChanged();
+            notifyRecentTasksChanged(IRecentTasksListener.FLAG_FOCUS);
         }
     }
 
@@ -1180,8 +1210,8 @@ public class RecentTasksController implements TaskStackListenerCallback,
                 IRecentTasksListener> mListener;
         private final IRecentTasksListener mRecentTasksListener = new IRecentTasksListener.Stub() {
             @Override
-            public void onRecentTasksChanged() throws RemoteException {
-                mListener.call(l -> l.onRecentTasksChanged());
+            public void onRecentTasksChanged(int updatedFlags) throws RemoteException {
+                mListener.call(l -> l.onRecentTasksChanged(updatedFlags));
             }
 
             @Override
