@@ -35,13 +35,6 @@ flag {
 }
 
 flag {
-    name: "bal_reduce_grace_period"
-    namespace: "responsible_apis"
-    description: "Changes to reduce or ideally remove the grace period exemption."
-    bug: "362575865"
-}
-
-flag {
     name: "bal_report_aborted_activity_starts"
     namespace: "responsible_apis"
     description: "Report aborted activity starts in the calling process."
