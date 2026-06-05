@@ -16,6 +16,7 @@
 
 package com.android.server;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.location.Country;
 import android.location.CountryListener;
@@ -46,9 +47,8 @@ import java.util.HashMap;
  * {@link ComprehensiveCountryDetector}. It is possible to overlay the detection algorithm by
  * overlaying the attribute R.string.config_customCountryDetector with the custom class name to use
  * instead. The custom class must extend {@link CountryDetectorBase}
- *
- * @hide
  */
+@Hide
 public class CountryDetectorService extends ICountryDetector.Stub {
 
     /**

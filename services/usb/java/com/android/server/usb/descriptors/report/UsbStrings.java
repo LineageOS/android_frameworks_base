@@ -15,6 +15,8 @@
  */
 package com.android.server.usb.descriptors.report;
 
+import android.annotation.Hide;
+
 import com.android.server.usb.descriptors.UsbACInterface;
 import com.android.server.usb.descriptors.UsbASFormat;
 import com.android.server.usb.descriptors.UsbDescriptor;
@@ -23,9 +25,9 @@ import com.android.server.usb.descriptors.UsbTerminalTypes;
 import java.util.HashMap;
 
 /**
- * @hide
  * A class to provide human-readable strings for various USB constants.
  */
+@Hide
 public final class UsbStrings {
     private static final String TAG = "UsbStrings";
 

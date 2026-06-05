@@ -16,6 +16,7 @@
 
 package com.android.server.pm.parsing.pkg;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.pm.ApplicationInfo;
@@ -50,7 +51,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/** @hide */
+@Hide
 public class AndroidPackageUtils {
 
     private AndroidPackageUtils() {

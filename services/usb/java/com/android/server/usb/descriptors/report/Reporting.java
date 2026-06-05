@@ -14,10 +14,10 @@
  * limitations under the License.
  */
 package com.android.server.usb.descriptors.report;
+import android.annotation.Hide;
 
-/**
- * @hide
- */
+
+@Hide
 public interface Reporting {
     /**
      * TBD

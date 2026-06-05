@@ -17,16 +17,17 @@ package com.android.server.usb.descriptors;
 
 // Framework builds and Android Studio builds use different imports for NonNull.
 // This one for Framework builds
+import android.annotation.Hide;
 import android.annotation.NonNull;
 // this one in the AndroidStudio project
 // import android.support.annotation.NonNull;
 
 /**
- * @hide
  * A stream interface wrapping a byte array. Very much like a java.io.ByteArrayInputStream
  * but with the capability to "back up" in situations where the parser discovers that a
  * UsbDescriptor has overrun its length.
  */
+@Hide
 public final class ByteStream {
     private static final String TAG = "ByteStream";
 

@@ -15,12 +15,14 @@
  */
 package com.android.server.usb.descriptors.report;
 
+import android.annotation.Hide;
+
 import com.android.server.usb.descriptors.UsbDescriptorParser;
 
 /**
- * @hide
  * Defines a class for generating report data in a variety of potential formats.
  */
+@Hide
 public abstract class ReportCanvas {
     private static final String TAG = "ReportCanvas";
 

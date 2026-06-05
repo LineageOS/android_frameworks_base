@@ -16,6 +16,7 @@
 
 package com.android.server;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -103,9 +104,7 @@ import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
 
-/**
- * @hide
- */
+@Hide
 public class BinaryTransparencyService extends SystemService {
     private static final String TAG = "TransparencyService";
 

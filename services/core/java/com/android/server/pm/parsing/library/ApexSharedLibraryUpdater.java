@@ -16,6 +16,7 @@
 
 package com.android.server.pm.parsing.library;
 
+import android.annotation.Hide;
 import android.util.ArrayMap;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -26,9 +27,8 @@ import com.android.server.SystemConfig;
 /**
  * Updates packages to add or remove dependencies on shared libraries as per attributes
  * in the library declaration
- *
- * @hide
  */
+@Hide
 @VisibleForTesting
 public class ApexSharedLibraryUpdater extends PackageSharedLibraryUpdater {
 

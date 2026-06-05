@@ -19,6 +19,7 @@ package com.android.server.pm;
 import static android.Manifest.permission.GET_BACKGROUND_INSTALLED_PACKAGES;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
@@ -75,9 +76,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 
-/**
- * @hide
- */
+@Hide
 public class BackgroundInstallControlService extends SystemService {
     public static final int INSTALL_EVENT_TYPE_UNKNOWN = 0;
     public static final int INSTALL_EVENT_TYPE_INSTALL = 1;

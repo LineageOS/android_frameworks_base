@@ -15,6 +15,7 @@
  */
 package com.android.server.vr;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.ActivityManager;
 import android.content.ComponentName;
@@ -44,9 +45,8 @@ import java.util.Set;
 /**
  * Detects changes in packages, settings, and current users that may affect whether components
  * implementing a given service can be run.
- *
- * @hide
  */
+@Hide
 public class EnabledComponentsObserver implements SettingChangeListener {
 
     private static final String TAG = EnabledComponentsObserver.class.getSimpleName();

@@ -18,6 +18,7 @@ package com.android.server.wm;
 
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_APP_LOCK;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.AppLockInternal;
 import android.content.Context;
@@ -39,9 +40,8 @@ import java.util.Set;
 /**
  * Manages the App Lock feature within {@link ActivityTaskManagerService} and
  * {@link WindowManagerService}.
- *
- * @hide
  */
+@Hide
 final class AppLockController {
 
     private static final String TAG = "AppLockController";

@@ -16,6 +16,7 @@
 
 package com.android.server.personalcontext;
 
+import android.annotation.Hide;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.PersonalContextManager;
 
@@ -28,9 +29,8 @@ import java.lang.annotation.Target;
 
 /**
  * {@link OperatingModeProvider} is responsible for storing the operating state for a given user.
- *
- * @hide
  */
+@Hide
 public class OperatingModeProvider {
 
     public static final int OPERATING_PROPERTY_FLAG_UNKNOWN = 0;

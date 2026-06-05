@@ -15,15 +15,17 @@
  */
 package com.android.server.usb.descriptors.tree;
 
+import android.annotation.Hide;
+
 import com.android.server.usb.descriptors.UsbDeviceDescriptor;
 import com.android.server.usb.descriptors.report.ReportCanvas;
 
 import java.util.ArrayList;
 
 /**
- * @hide
  * A class to contain THE device descriptor at the root of the tree.
  */
+@Hide
 public final class UsbDescriptorsDeviceNode extends UsbDescriptorsTreeNode {
     private static final String TAG = "UsbDescriptorsDeviceNode";
 

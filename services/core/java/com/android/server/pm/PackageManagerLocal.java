@@ -16,6 +16,7 @@
 
 package com.android.server.pm;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -56,9 +57,8 @@ public interface PackageManagerLocal {
     /**
      * Constants for use with {@link #reconcileSdkData} to specify which storage areas should be
      * included for operation.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = "FLAG_STORAGE_",  value = {
             FLAG_STORAGE_DE,
             FLAG_STORAGE_CE,
@@ -128,9 +128,8 @@ public interface PackageManagerLocal {
      * Same as {@link #withFilteredSnapshot()}, but from an existing snapshot computer. The created
      * object does not own the computer and is not responsible for releasing the resources that the
      * computer holds (if any).
-     *
-     * @hide
      */
+    @Hide
     @NonNull FilteredSnapshot withUnownedFilteredSnapshot(@NonNull PackageDataSnapshot computer);
 
     /**
@@ -197,9 +196,8 @@ public interface PackageManagerLocal {
          * Returns a map of all {@link SharedUserApi SharedUsers} on the device.
          *
          * @return Mapping of shared user name to {@link SharedUserApi}.
-         *
-         * @hide Pending API
          */
+        @Hide
         @NonNull
         Map<String, SharedUserApi> getSharedUsers();
 
@@ -207,9 +205,8 @@ public interface PackageManagerLocal {
          * Returns a map of all disabled system {@link PackageState PackageStates} on the device.
          *
          * @return Mapping of package name to disabled system {@link PackageState}.
-         *
-         * @hide Pending API
          */
+        @Hide
         @NonNull
         Map<String, PackageState> getDisabledSystemPackageStates();
 

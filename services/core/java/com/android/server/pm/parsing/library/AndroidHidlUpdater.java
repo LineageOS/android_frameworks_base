@@ -18,6 +18,7 @@ package com.android.server.pm.parsing.library;
 import static com.android.server.pm.parsing.library.SharedLibraryNames.ANDROID_HIDL_BASE;
 import static com.android.server.pm.parsing.library.SharedLibraryNames.ANDROID_HIDL_MANAGER;
 
+import android.annotation.Hide;
 import android.os.Build;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -28,9 +29,8 @@ import com.android.internal.pm.parsing.pkg.ParsedPackage;
  * and android.hidl.manager-V1.0-java libraries are included by default.
  *
  * TODO(b/135203078): See if this class can be removed, thus removing the isUpdatedSystemApp param
- *
- * @hide
  */
+@Hide
 @VisibleForTesting
 public class AndroidHidlUpdater extends PackageSharedLibraryUpdater {
 

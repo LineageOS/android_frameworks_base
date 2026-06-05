@@ -18,6 +18,7 @@ package com.android.server.personalcontext.embedded;
 
 import static android.service.personalcontext.embedded.InsightSurfaceSessionException.ERROR_FAILED_TO_CREATE_SESSION;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.os.RemoteException;
 import android.service.personalcontext.RenderToken;
@@ -40,7 +41,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 
-/** @hide */
+@Hide
 public class EmbeddedInsightRenderer implements Renderer {
     private static final String TAG = "EmbeddedInsightRenderer";
 

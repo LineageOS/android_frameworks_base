@@ -16,6 +16,7 @@
 
 package com.android.server.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SpecialUsers.CanBeALL;
@@ -40,9 +41,8 @@ import java.util.List;
 
 /**
  * Data structure that contains the mapping of users to user restrictions.
- *
- * @hide
  */
+@Hide
 public class RestrictionsSet {
 
     private static final String USER_ID = "user_id";

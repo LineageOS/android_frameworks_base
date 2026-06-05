@@ -16,6 +16,7 @@
 
 package com.android.server.pm.pkg;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -34,8 +35,8 @@ import java.util.UUID;
 
 /**
  * Exposes internal types for internal usage of {@link PackageState}.
- * @hide
  */
+@Hide
 public interface PackageStateInternal extends PackageState {
 
     @Nullable

@@ -16,6 +16,7 @@
 
 package com.android.server.wm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Binder;
@@ -112,8 +113,8 @@ public class ActivityInterceptorCallbackRegistry {
      * This hidden function is for unit tests as a way to behave like as if they are called from
      * system server process uid by mocking it and returning {@link Process#SYSTEM_UID}.
      * Do not make this {@code public} to apps as apps should not have a way to change the uid.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     int getCallingUid() {
         return Binder.getCallingUid();

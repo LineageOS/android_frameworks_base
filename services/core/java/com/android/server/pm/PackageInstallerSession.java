@@ -82,6 +82,7 @@ import static com.android.server.pm.PackageManagerShellCommandDataLoader.Metadat
 import android.Manifest;
 import android.annotation.AnyThread;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -1650,17 +1651,17 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         }
     }
 
-    /** @hide */
+    @Hide
     boolean isPreapprovalRequested() {
         return mPreapprovalRequested.get();
     }
 
-    /** @hide */
+    @Hide
     boolean isCommitted() {
         return mCommitted.get();
     }
 
-    /** @hide */
+    @Hide
     boolean isDestroyed() {
         mLock.lock();
         try {
@@ -6791,7 +6792,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         mCallback.onSessionChanged(this);
     }
 
-    /** @hide */
+    @Hide
     boolean isSessionReady() {
         mLock.lock();
         try {
@@ -6801,7 +6802,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         }
     }
 
-    /** @hide */
+    @Hide
     boolean isSessionApplied() {
         mLock.lock();
         try {
@@ -6811,7 +6812,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         }
     }
 
-    /** @hide */
+    @Hide
     boolean isSessionFailed() {
         mLock.lock();
         try {
@@ -6821,7 +6822,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         }
     }
 
-    /** @hide */
+    @Hide
     int getSessionErrorCode() {
         mLock.lock();
         try {
@@ -6831,7 +6832,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         }
     }
 
-    /** @hide */
+    @Hide
     String getSessionErrorMessage() {
         mLock.lock();
         try {

@@ -15,6 +15,7 @@
  */
 package com.android.server;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.FileUtils;
@@ -28,8 +29,8 @@ import java.io.IOException;
  * #updateState(ExtconInfo, String, S)} with the value of{@link #parseState(ExtconInfo, String)}.
  *
  * @param <S> the type of state to parse and update
- * @hide
  */
+@Hide
 public abstract class ExtconStateObserver<S> extends ExtconUEventObserver {
     private static final String TAG = "ExtconStateObserver";
     private static final boolean LOG = false;

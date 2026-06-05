@@ -16,6 +16,7 @@
 
 package com.android.server;
 
+import android.annotation.Hide;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -31,9 +32,8 @@ import com.android.internal.os.CachedDeviceState;
 /**
  * Tracks changes to the device state (e.g. charging/on battery, screen on/off) to share it with
  * the System Server telemetry services.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public class CachedDeviceStateService extends SystemService {
     private static final String TAG = "CachedDeviceStateService";
     private final CachedDeviceState mDeviceState = new CachedDeviceState();

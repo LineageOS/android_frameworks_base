@@ -16,6 +16,7 @@
 
 package com.android.server.pm.pkg;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.pm.ComponentInfo;
@@ -24,7 +25,7 @@ import android.util.SparseArray;
 
 import com.android.internal.pm.pkg.component.ParsedMainComponent;
 
-/** @hide */
+@Hide
 public class PackageStateUtils {
 
     public static boolean isMatch(PackageState packageState, long flags) {

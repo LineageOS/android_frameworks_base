@@ -16,6 +16,7 @@
 
 package com.android.server.personalcontext.embedded;
 
+import android.annotation.Hide;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 
@@ -30,9 +31,8 @@ import java.util.UUID;
 
 /**
  * A registry of insight surface clients.
- *
- * @hide
  */
+@Hide
 class ClientRegistry {
     private final Map<UUID, InsightSurfaceClientInfo> mClients = new HashMap<>();
     private final Map<UUID, RenderToken> mRenderTokensByClientId = new HashMap<>();

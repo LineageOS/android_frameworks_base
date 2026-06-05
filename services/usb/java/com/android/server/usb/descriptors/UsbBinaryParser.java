@@ -15,16 +15,17 @@
  */
 package com.android.server.usb.descriptors;
 
+import android.annotation.Hide;
 import android.hardware.usb.UsbDeviceConnection;
 import android.util.Log;
 
 import com.android.server.usb.descriptors.report.UsbStrings;
 
 /**
- * @hide
  * A class that just walks the descriptors and does a hex dump of the contained values.
  * Usefull as a debugging tool.
  */
+@Hide
 public final class UsbBinaryParser {
     private static final String TAG = "UsbBinaryParser";
     private static final boolean LOGGING = false;

@@ -19,6 +19,7 @@ package com.android.server.wm;
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -65,9 +66,8 @@ import java.util.function.Consumer;
 
 /**
  * Window manager local system service interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class WindowManagerInternal {
 
     /**

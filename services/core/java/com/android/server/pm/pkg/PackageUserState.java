@@ -17,6 +17,7 @@
 package com.android.server.pm.pkg;
 
 import android.annotation.CurrentTimeMillisLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -61,223 +62,199 @@ public interface PackageUserState {
 
     // Methods below this comment are not yet exposed as API
 
-    /**
-     * @hide
-     */
+    @Hide
     @NonNull
     PackageUserState DEFAULT = PackageUserStateInternal.DEFAULT;
 
     /**
      * Combination of {@link #getOverlayPaths()} and {@link #getSharedLibraryOverlayPaths()}
-     *
-     * @hide
      */
+    @Hide
     @Immutable.Ignore
     @Nullable
     OverlayPaths getAllOverlayPaths();
 
     /**
      * Credential encrypted /data partition inode.
-     *
-     * @hide
      */
+    @Hide
     long getCeDataInode();
 
     /**
      * Device encrypted /data partition inode.
-     *
-     * @hide
      */
+    @Hide
     long getDeDataInode();
 
     /**
      * Credential encrypted /data partition PCC directory inode.
-     *
-     * @hide
      */
+    @Hide
     long getPccCeDataInode();
 
     /**
      * Device encrypted /data partition PCC directory inode.
-     *
-     * @hide
      */
+    @Hide
     long getPccDeDataInode();
 
     /**
      * Fully qualified class names of components explicitly disabled.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     ArraySet<String> getDisabledComponents();
 
-    /**
-     * @hide
-     */
+    @Hide
     @PackageManager.DistractionRestriction
     int getDistractionFlags();
 
     /**
      * Fully qualified class names of components explicitly enabled.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     ArraySet<String> getEnabledComponents();
 
     /**
      * Retrieve the effective enabled state of the package itself.
-     *
-     * @hide
      */
+    @Hide
     @PackageManager.EnabledState
     int getEnabledState();
 
     /**
-     * @hide
      * @see PackageManager#setHarmfulAppWarning(String, CharSequence)
      */
+    @Hide
     @Nullable
     String getHarmfulAppWarning();
 
-    /**
-     * @hide
-     */
+    @Hide
     @PackageManager.InstallReason
     int getInstallReason();
 
     /**
      * Tracks the last calling package to set a specific enabled state for the package.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     String getLastDisableAppCaller();
 
-    /**
-     * @hide
-     */
+    @Hide
     @Immutable.Ignore
     @Nullable
     OverlayPaths getOverlayPaths();
 
-    /**
-     * @hide
-     */
+    @Hide
     @Immutable.Ignore
     @NonNull
     Map<String, OverlayPaths> getSharedLibraryOverlayPaths();
 
-    /**
-     * @hide
-     */
+    @Hide
     @PackageManager.UninstallReason
     int getUninstallReason();
 
     /**
      * @return whether the given fully qualified class name is explicitly enabled
-     * @hide
      */
+    @Hide
     boolean isComponentEnabled(@NonNull String componentName);
 
     /**
      * @return {@link #isComponentEnabled(String)} but for explicitly disabled
-     * @hide
      */
+    @Hide
     boolean isComponentDisabled(@NonNull String componentName);
 
     /**
-     * @hide
      * @see PackageManager#setApplicationHiddenSettingAsUser(String, boolean, UserHandle)
      */
+    @Hide
     boolean isHidden();
 
     /**
      * @return whether the package is marked as an ephemeral app, which restricts permissions,
      * features, visibility
-     * @hide
      */
+    @Hide
     boolean isInstantApp();
 
     /**
      * @return whether the package has not been launched since being explicitly stopped
-     * @hide
      */
+    @Hide
     boolean isNotLaunched();
 
     /**
      * @return whether the package has been stopped, which can occur if it's force-stopped, data
      * cleared, or just been installed
-     * @hide
      */
+    @Hide
     boolean isStopped();
 
     /**
      * @return whether the package has been suspended, maybe by the device admin, disallowing its
      * launch
-     * @hide
      */
+    @Hide
     boolean isSuspended();
 
     /**
      * Query whether App Lock has been enabled.
-     *
-     * @hide
      */
+    @Hide
     boolean isAppLockEnabled();
 
     /**
      * @return whether the package was installed as a virtual preload, which may be done as part
      * of device infrastructure auto installation outside of the initial device image
-     * @hide
      */
+    @Hide
     boolean isVirtualPreload();
 
     /**
      * @return whether the package is quarantined in order to minimize ad-spam and pop ups
      * when-not-in-use.
-     * @hide
      */
+    @Hide
     boolean isQuarantined();
 
     /**
      * The "package:type/entry" form of the theme resource ID previously set as the splash screen.
-     *
-     * @hide
      * @see android.window.SplashScreen#setSplashScreenTheme(int)
      * @see android.content.res.Resources#getResourceName(int)
      */
+    @Hide
     @Nullable
     String getSplashScreenTheme();
 
     /**
      * @return the min aspect ratio setting of the package which by default is unset
      * unless it has been set by the user
-     * @hide
      */
+    @Hide
     @PackageManager.UserMinAspectRatio
     int getMinAspectRatio();
 
     /**
      * @return the user option for the virtual gamepad feature.
-     * @hide
      */
+    @Hide
     @PackageManager.VirtualGamepadUserOption
     int getVirtualGamepadUserOption();
 
     /**
      * @return the user option for personal context data collection.
-     * @hide
      */
+    @Hide
     @PackageManager.PersonalContextMode
     int getPersonalContextMode();
 
     /**
      * Information about the archived state of an app. Set only if an app is archived.
-     *
-     * @hide
      */
+    @Hide
     @Immutable.Ignore
     @Nullable
     ArchiveState getArchiveState();
@@ -285,8 +262,7 @@ public interface PackageUserState {
     /**
      * @return whether the data dir exists. True when the app is installed for the user, or when the
      * app is uninstalled for the user with {@link PackageManager#DELETE_KEEP_DATA}.
-     *
-     * @hide
      */
+    @Hide
     boolean dataExists();
 }

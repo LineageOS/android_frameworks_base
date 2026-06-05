@@ -16,6 +16,7 @@
 
 package com.android.server.pm.pkg;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.pm.SuspendDialogInfo;
 import android.os.BaseBundle;
@@ -34,8 +35,8 @@ import java.util.Objects;
 
 /**
  * Container to describe suspension parameters.
- * @hide
  */
+@Hide
 public final class SuspendParams {
 
     private static final String LOG_TAG = "FrameworkPackageUserState";

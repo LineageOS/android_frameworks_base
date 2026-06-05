@@ -17,6 +17,7 @@
 package com.android.server.personalcontext.component.client;
 
 import android.annotation.EnforcePermission;
+import android.annotation.Hide;
 import android.annotation.PermissionManuallyEnforced;
 import android.content.Context;
 import android.content.pm.ServiceInfo;
@@ -51,9 +52,8 @@ import java.util.function.Consumer;
 
 /**
  * Client for refiner services.
- *
- * @hide
  */
+@Hide
 public class ServiceClientRefiner extends BaseServiceClientComponent<IRefiner> implements Refiner {
     private static final String TAG = "ServiceClientRefiner";
 

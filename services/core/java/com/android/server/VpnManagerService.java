@@ -23,6 +23,7 @@ import static android.provider.Flags.exposeVpnAppExclusionSettings;
 import static com.android.net.module.util.PermissionUtils.enforceAnyPermissionOf;
 import static com.android.net.module.util.PermissionUtils.enforceNetworkStackPermission;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -77,8 +78,8 @@ import java.util.List;
 
 /**
  * Service that tracks and manages VPNs, and backs the VpnService and VpnManager APIs.
- * @hide
  */
+@Hide
 public class VpnManagerService extends IVpnManager.Stub {
     private static final String TAG = VpnManagerService.class.getSimpleName();
     private static final String CONTEXT_ATTRIBUTION_TAG = "VPN_MANAGER";
@@ -217,9 +218,8 @@ public class VpnManagerService extends IVpnManager.Stub {
      * @param newPackage Package name of the application which should gain control of VPN, or
      *                   {@code null} to disable.
      * @param userId User for whom to prepare the new VPN.
-     *
-     * @hide
      */
+    @Hide
     @Override
     public boolean prepareVpn(@Nullable String oldPackage, @Nullable String newPackage,
             int userId) {
@@ -247,8 +247,8 @@ public class VpnManagerService extends IVpnManager.Stub {
      * @param vpnType The {@link VpnManager.VpnType} constant representing what class of VPN
      *     permissions should be granted. When unauthorizing an app, {@link
      *     VpnManager.TYPE_VPN_NONE} should be used.
-     * @hide
      */
+    @Hide
     @Override
     public void setVpnPackageAuthorization(
             String packageName, int userId, @VpnManager.VpnType int vpnType) {
@@ -267,8 +267,8 @@ public class VpnManagerService extends IVpnManager.Stub {
      * are encoded and opaque to this class. This method is used by VpnBuilder
      * and not available in VpnManager. Permissions are checked in
      * Vpn class.
-     * @hide
      */
+    @Hide
     @Override
     public ParcelFileDescriptor establishVpn(VpnConfig config) {
         int user = UserHandle.getUserId(mDeps.getCallingUid());
@@ -316,8 +316,8 @@ public class VpnManagerService extends IVpnManager.Stub {
      * exclusively by the Settings app, and passed into the platform at startup time.
      *
      * @return {@code true} if user consent has already been granted, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     @Override
     public boolean provisionVpnProfile(@NonNull VpnProfile profile, @NonNull String packageName) {
         final int user = UserHandle.getUserId(mDeps.getCallingUid());
@@ -333,9 +333,8 @@ public class VpnManagerService extends IVpnManager.Stub {
      *
      * <p>This is designed to serve the VpnManager only; settings-based VPN profiles are managed
      * exclusively by the Settings app, and passed into the platform at startup time.
-     *
-     * @hide
      */
+    @Hide
     @Override
     public void deleteVpnProfile(@NonNull String packageName) {
         final int user = UserHandle.getUserId(mDeps.getCallingUid());
@@ -372,8 +371,8 @@ public class VpnManagerService extends IVpnManager.Stub {
      *
      * @return A unique key corresponding to this session.
      * @throws IllegalArgumentException if no profile was found for the given package name.
-     * @hide
      */
+    @Hide
     @Override
     public String startVpnProfile(@NonNull String packageName) {
         final int callingUid = Binder.getCallingUid();
@@ -390,9 +389,8 @@ public class VpnManagerService extends IVpnManager.Stub {
      *
      * <p>This is designed to serve the VpnManager only; settings-based VPN profiles are managed
      * exclusively by the Settings app, and passed into the platform at startup time.
-     *
-     * @hide
      */
+    @Hide
     @Override
     public void stopVpnProfile(@NonNull String packageName) {
         final int callingUid = Binder.getCallingUid();
@@ -408,8 +406,8 @@ public class VpnManagerService extends IVpnManager.Stub {
      *
      * @return the VpnProfileState with current information, or null if there was no profile
      *         provisioned and started by the given package.
-     * @hide
      */
+    @Hide
     @Override
     @Nullable
     public VpnProfileState getProvisionedVpnProfileState(@NonNull String packageName) {
@@ -461,8 +459,8 @@ public class VpnManagerService extends IVpnManager.Stub {
      * Returns the information of the ongoing VPN for {@code userId}. This method is used by
      * VpnDialogs and not available in ConnectivityManager.
      * Permissions are checked in Vpn class.
-     * @hide
      */
+    @Hide
     @Override
     public VpnConfig getVpnConfig(int userId) {
         enforceCrossUserPermission(userId);
@@ -1073,8 +1071,8 @@ public class VpnManagerService extends IVpnManager.Stub {
      * @param name The name of the profile to retrieve.
      * @return the unstructured blob for the matching vpn profile.
      * Returns null if no profile with a matching name was found.
-     * @hide
      */
+    @Hide
     @Override
     @Nullable
     public byte[] getFromVpnProfileStore(@NonNull String name) {
@@ -1093,8 +1091,8 @@ public class VpnManagerService extends IVpnManager.Stub {
      * @param name The name of the profile to put.
      * @param blob The profile.
      * @return true if the profile was successfully added. False otherwise.
-     * @hide
      */
+    @Hide
     @Override
     public boolean putIntoVpnProfileStore(@NonNull String name, @NonNull byte[] blob) {
         // TODO(b/307903113): Replace NETWORK_STACK permission and adopt proper permission
@@ -1110,8 +1108,8 @@ public class VpnManagerService extends IVpnManager.Stub {
      *
      * @param name The name of the profile to be removed.
      * @return true if a profile was removed. False if no profile with a matching name was found.
-     * @hide
      */
+    @Hide
     @Override
     public boolean removeFromVpnProfileStore(@NonNull String name) {
         // TODO(b/307903113): Replace NETWORK_STACK permission and adopt proper permission
@@ -1128,8 +1126,8 @@ public class VpnManagerService extends IVpnManager.Stub {
      * @param prefix The prefix to match.
      * @return an array of strings representing the name suffixes stored in the profile database
      * matching the given prefix. The return value may be empty but never null.
-     * @hide
      */
+    @Hide
     @Override
     @NonNull
     public String[] listFromVpnProfileStore(@NonNull String prefix) {

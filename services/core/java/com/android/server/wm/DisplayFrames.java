@@ -22,6 +22,7 @@ import static android.internal.perfetto.protos.Windowmanagerservice.DisplayFrame
 import static android.view.InsetsSource.createId;
 import static android.view.WindowInsets.Type.displayCutout;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.Rect;
 import android.util.proto.ProtoOutputStream;
@@ -36,8 +37,8 @@ import java.io.PrintWriter;
 
 /**
  * Container class for all the display frames that affect how we do window layout on a display.
- * @hide
  */
+@Hide
 public class DisplayFrames {
 
     private static final int ID_DISPLAY_CUTOUT_LEFT = createId(null, 0, displayCutout());

@@ -15,10 +15,13 @@
  */
 
 package com.android.server;
+import android.annotation.Hide;
+
 
 /**
- * @hide Only for use within the system server.
+ * Only for use within the system server.
  */
+@Hide
 public abstract class DockObserverInternal {
     /** Retrieve the current dock state from DockObserver. */
     public abstract int getActualDockState();

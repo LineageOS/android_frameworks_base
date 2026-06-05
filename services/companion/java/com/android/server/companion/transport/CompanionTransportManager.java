@@ -19,6 +19,7 @@ package com.android.server.companion.transport;
 import static android.companion.CompanionDeviceManager.MESSAGE_REQUEST_PERMISSION_RESTORE;
 import static android.companion.CompanionDeviceManager.MESSAGE_REQUEST_TRUSTED_DEVICE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.companion.AssociationInfo;
@@ -403,9 +404,7 @@ public class CompanionTransportManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void overrideTransportType(int typeOverride) {
         this.mOverriddenTransportType = typeOverride;
     }

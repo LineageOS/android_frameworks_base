@@ -215,6 +215,7 @@ import static org.xmlpull.v1.XmlPullParser.START_TAG;
 
 import android.Manifest;
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -7543,8 +7544,8 @@ final class ActivityRecord extends WindowToken {
 
     /**
      * Returns the reversed configuration orientation.
-     * @hide
      */
+    @Hide
     @Configuration.Orientation
     public static int reverseConfigurationOrientation(@Configuration.Orientation int orientation) {
         switch (orientation) {

@@ -16,6 +16,7 @@
 
 package com.android.server.wm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -58,8 +59,8 @@ import java.util.Set;
 
 /**
  * Activity Task manager local system service interface.
- * @hide Only for use within system server
  */
+@Hide
 public abstract class ActivityTaskManagerInternal implements ActiveUids.Observer {
 
     /**

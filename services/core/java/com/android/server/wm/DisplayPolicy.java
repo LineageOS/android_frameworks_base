@@ -101,6 +101,7 @@ import static com.android.server.wm.WindowManagerDebugConfig.DEBUG_LAYOUT;
 import static com.android.server.wm.WindowManagerDebugConfig.TAG_WITH_CLASS_NAME;
 import static com.android.server.wm.WindowManagerDebugConfig.TAG_WM;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.Px;
@@ -2200,8 +2201,8 @@ public class DisplayPolicy {
              * @param proto      Stream to write the Info object to.
              * @param fieldId    Field Id of the Info as defined in the parent message
              * @param rotation   Rotation index of the Info object in the DecorInsets object
-             * @hide
              */
+            @Hide
             public void dumpDebug(@NonNull ProtoOutputStream proto, long fieldId,
                     int rotation) {
                 final long token = proto.start(fieldId);
@@ -2259,8 +2260,8 @@ public class DisplayPolicy {
          *
          * @param proto      Stream to write the DecorInsets object to.
          * @param fieldId    Field Id of the DecorInsets as defined in the parent message
-         * @hide
          */
+        @Hide
         public void dumpDebug(@NonNull ProtoOutputStream proto, long fieldId) {
             final long token = proto.start(fieldId);
             for (int rotation = 0; rotation < mInfoForRotation.length; rotation++) {
@@ -2636,8 +2637,8 @@ public class DisplayPolicy {
          * @param proto   Stream to write the SystemBarVisibilityOverride object to.
          * @param fieldId Field Id of the SystemBarVisibilityOverride as defined in the
          *                parent message
-         * @hide
          */
+        @Hide
         public void dumpDebug(@NonNull ProtoOutputStream proto, long fieldId) {
             final long token = proto.start(fieldId);
             proto.write(CALLER, mCaller.hashCode());
@@ -3330,8 +3331,8 @@ public class DisplayPolicy {
      *
      * @param proto Stream to write the DisplayPolicy object to.
      * @param fieldId Field Id of the DisplayPolicy as defined in the parent message
-     * @hide
      */
+    @Hide
     public void dumpDebug(@NonNull ProtoOutputStream proto, long fieldId) {
         final long token = proto.start(fieldId);
         mDecorInsets.dumpDebug(proto, DECOR_INSETS);

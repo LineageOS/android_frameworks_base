@@ -19,6 +19,7 @@ package com.android.server.pm.parsing.library;
 import static android.content.pm.ActivityInfo.OVERRIDE_ENABLE_VIRTUAL_GAMEPAD;
 import static android.view.WindowManager.PROPERTY_COMPAT_ALLOW_VIRTUAL_GAMEPAD_OVERRIDE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.app.compat.CompatChanges;
@@ -35,9 +36,8 @@ import java.util.Map;
 /**
  * Updates a package to ensure that the WindowManager Extensions is included as an optional shared
  * library if the app has app compat flags such as {@link OVERRIDE_ENABLE_VIRTUAL_GAMEPAD}.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting
 public class WindowManagerExtensionsUpdater extends PackageSharedLibraryUpdater {
     @VisibleForTesting

@@ -53,6 +53,7 @@ import static com.android.server.pm.PackageManagerServiceUtils.logCriticalInfo;
 
 import android.Manifest;
 import android.annotation.AppIdInt;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -1034,8 +1035,8 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
 
     /**
      * Boost the priority of the thread before holding PM traced lock.
-     * @hide
      */
+    @Hide
     public static void boostPriorityForPackageManagerTracedLockedSection() {
         if (ENABLE_BOOST) {
             sThreadPriorityBooster.boost();
@@ -1044,8 +1045,8 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
 
     /**
      * Restore the priority of the thread after release the PM traced lock.
-     * @hide
      */
+    @Hide
     public static void resetPriorityAfterPackageManagerTracedLockedSection() {
         if (ENABLE_BOOST) {
             sThreadPriorityBooster.reset();
@@ -1083,8 +1084,8 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
 
     /**
      * Invalidate the package info cache, which includes updating the cached computer.
-     * @hide
      */
+    @Hide
     public static void invalidatePackageInfoCache(int invalidationReason) {
         PackageManager.invalidatePackageInfoCache();
         onChanged();
@@ -1094,8 +1095,8 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
 
     /**
      * Invalidate the get packages for UID cache, which includes updating the cached computer.
-     * @hide
      */
+    @Hide
     public static void invalidateGetPackagesForUidCache(int invalidationReason) {
         ApplicationPackageManager.invalidateGetPackagesForUidCache();
         PackageMetrics.reportCacheInvalidationEvent(
@@ -1312,8 +1313,8 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
      * This method is called when the state of PackageManagerService changes so as to
      * invalidate the current snapshot.
      * @param what The {@link Watchable} that reported the change
-     * @hide
      */
+    @Hide
     public static void onChange(@Nullable Watchable what) {
         if (TRACE_SNAPSHOTS) {
             Log.i(TAG, "snapshot: onChange(" + what + ")");
@@ -5900,9 +5901,7 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             }
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @Override
         public int installExistingPackageAsUser(String packageName, int userId, int installFlags,
                 int installReason, List<String> whiteListedPermissions) {
@@ -5956,8 +5955,8 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
 
         /**
          * Logs process start information (including base APK hash) to the security log.
-         * @hide
          */
+        @Hide
         @Override
         public void logAppProcessStartIfNeeded(String packageName, String processName, int uid,
                 String seinfo, String apkFile, int pid) {
@@ -8908,9 +8907,7 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                 || UserHandle.isSameApp(uid, Process.PHONE_UID);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @NonNull
     public Set<String> getAllPlatformRestrictedPermissions() {
         if (sRestrictedPermissions == null) {

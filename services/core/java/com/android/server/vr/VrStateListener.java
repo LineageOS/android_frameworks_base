@@ -14,12 +14,13 @@
  * limitations under the License.
  */
 package com.android.server.vr;
+import android.annotation.Hide;
+
 
 /**
  * Listener for state changes in VrManagerService.
- *
- * @hide Only for use within system server.
  */
+@Hide
 public abstract class VrStateListener {
 
   /**

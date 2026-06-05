@@ -15,12 +15,12 @@
  */
 package com.android.server.usb.descriptors;
 
+import android.annotation.Hide;
+
 import com.android.server.usb.descriptors.report.ReportCanvas;
 import com.android.server.usb.descriptors.report.UsbStrings;
 
-/**
- * @hide
- */
+@Hide
 public abstract class UsbACTerminal extends UsbACInterface {
     private static final String TAG = "UsbACTerminal";
 

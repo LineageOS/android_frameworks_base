@@ -16,6 +16,7 @@
 
 package com.android.server.pm.snapshot;
 
+import android.annotation.Hide;
 import android.content.pm.PackageManagerInternal;
 
 import com.android.server.pm.Computer;
@@ -28,8 +29,7 @@ import com.android.server.pm.PackageManagerService;
  *
  * Usage inside {@link PackageManagerInternal} and related should cast the object instance to
  * a {@link Computer} to access data.
- *
- * @hide
  */
+@Hide
 public interface PackageDataSnapshot {
 }

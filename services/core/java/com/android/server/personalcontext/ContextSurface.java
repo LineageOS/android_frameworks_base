@@ -16,6 +16,7 @@
 
 package com.android.server.personalcontext;
 
+import android.annotation.Hide;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.insight.destination.ContextDestination;
 import android.service.personalcontext.insight.destination.DestinationSpec;
@@ -29,8 +30,8 @@ import java.util.UUID;
  * This can be subclassed to provide additional information, or used directly if no additional
  * information is needed. A {@link RenderToken} can be wrapped into a {@link ContextSurface} using
  * {@link RenderTokenContextSurface}.
- * @hide
  */
+@Hide
 public class ContextSurface  {
     private final UUID mComponentId;
     private final ContextDestination mDestination;

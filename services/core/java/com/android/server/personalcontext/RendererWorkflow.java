@@ -16,6 +16,7 @@
 
 package com.android.server.personalcontext;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.service.personalcontext.RenderToken;
@@ -34,9 +35,8 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * Workflow for taking hints that have been passed in to the system and distributing them to all
  * interested refiners and understanders.
- *
- * @hide
  */
+@Hide
 public final class RendererWorkflow {
     private static final String TAG = "RendererWorkflow";
     private static final AtomicLong FLOW_COUNTER = new AtomicLong(0);
@@ -143,8 +143,8 @@ public final class RendererWorkflow {
 
     /**
      * Provides components needed by a RendererWorkflow.
-     * @hide
      */
+    @Hide
     public interface ComponentProvider {
         /** Gets currently-configured renderers. */
         @NonNull
@@ -157,8 +157,8 @@ public final class RendererWorkflow {
 
     /**
      * Listener interface, for testing / logging purposes.
-     * @hide
      */
+    @Hide
     public interface EventListener {
         /** Called when a workflow is started. */
         default void onRendererWorkflowStarted(long flowId, ContextInsight contextInsight) { }

@@ -21,6 +21,7 @@ import static com.android.server.pm.ShortcutUser.DIRECTORY_LAUNCHERS;
 import static com.android.server.pm.ShortcutUser.DIRECTORY_PACKAGES;
 
 import android.Manifest.permission;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -459,7 +460,7 @@ public class ShortcutService extends IShortcutService.Stub {
     static final int OPERATION_ADD = 1;
     static final int OPERATION_UPDATE = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(value = {
             OPERATION_SET,
             OPERATION_ADD,

@@ -15,13 +15,14 @@
  */
 package com.android.server.usb.descriptors;
 
+import android.annotation.Hide;
 import android.util.Log;
 
 /**
- * @hide
  * A video class-specific Interface.
  * see USB_Video_Class_1.1.pdf, section 3.7.2
  */
+@Hide
 public abstract class UsbVCInterface extends UsbDescriptor {
     private static final String TAG = "UsbVCInterface";
 

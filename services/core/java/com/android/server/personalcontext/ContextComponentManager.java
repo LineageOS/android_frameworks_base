@@ -16,6 +16,7 @@
 
 package com.android.server.personalcontext;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
@@ -51,9 +52,8 @@ import java.util.UUID;
 
 /**
  * Manages the collection of personal context components.
- *
- * @hide
  */
+@Hide
 public class ContextComponentManager
         implements HintProcessingWorkflow.ComponentProvider, RendererWorkflow.ComponentProvider {
     // TODO(b/450089078): Move these actions to Intent.

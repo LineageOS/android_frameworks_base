@@ -29,6 +29,7 @@ import static android.companion.CompanionDeviceManager.MESSAGE_REQUEST_PING;
 import static android.companion.CompanionDeviceManager.MESSAGE_REQUEST_REMOTE_AUTHENTICATION;
 import static android.companion.CompanionDeviceManager.MESSAGE_REQUEST_TRUSTED_DEVICE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.companion.AssociationRequest;
@@ -84,7 +85,7 @@ public abstract class Transport {
 
     protected final MessageQueue mMessageQueue;
 
-    /** @hide */
+    @Hide
     @IntDef(value = {
             SUCCESSFUL_CONNECTION,
             ERROR_UPDATE_REQUIRED,

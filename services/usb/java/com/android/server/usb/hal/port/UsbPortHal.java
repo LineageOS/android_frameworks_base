@@ -15,6 +15,7 @@
  */
 package com.android.server.usb.hal.port;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.hardware.usb.IUsbOperationInternal;
 import android.hardware.usb.UsbManager.UsbHalVersion;
@@ -23,20 +24,19 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.String;
 
-/**
- * @hide
- */
+@Hide
 public interface UsbPortHal {
+
     /**
      * Power role: This USB port can act as a source (provide power).
-     * @hide
      */
+    @Hide
     public static final int HAL_POWER_ROLE_SOURCE = 1;
 
     /**
      * Power role: This USB port can act as a sink (receive power).
-     * @hide
      */
+    @Hide
     public static final int HAL_POWER_ROLE_SINK = 2;
 
     @IntDef(prefix = { "HAL_POWER_ROLE_" }, value = {
@@ -48,14 +48,14 @@ public interface UsbPortHal {
 
     /**
      * Data role: This USB port can act as a host (access data services).
-     * @hide
      */
+    @Hide
     public static final int HAL_DATA_ROLE_HOST = 1;
 
     /**
      * Data role: This USB port can act as a device (offer data services).
-     * @hide
      */
+    @Hide
     public static final int HAL_DATA_ROLE_DEVICE = 2;
 
     @IntDef(prefix = { "HAL_DATA_ROLE_" }, value = {
@@ -67,16 +67,14 @@ public interface UsbPortHal {
 
     /**
      * This USB port can act as a downstream facing port (host).
-     *
-     * @hide
      */
+    @Hide
     public static final int HAL_MODE_UFP = 1;
 
     /**
      * This USB port can act as an upstream facing port (device).
-     *
-     * @hide
      */
+    @Hide
     public static final int HAL_MODE_DFP = 2;
     @IntDef(prefix = { "HAL_MODE_" }, value = {
             HAL_MODE_UFP,

@@ -18,6 +18,7 @@ package com.android.server.personalcontext.component.client;
 
 import static android.service.personalcontext.Flags.debounceComponentServiceUnbind;
 
+import android.annotation.Hide;
 import android.annotation.RequiresNoPermission;
 import android.content.ComponentName;
 import android.content.Context;
@@ -53,8 +54,8 @@ import java.util.concurrent.TimeUnit;
  * Base class for component service clients.
  *
  * @param <C> type of client interface
- * @hide
  */
+@Hide
 public abstract class BaseServiceClientComponent<C> implements Component {
     // TODO(b/484984634): Determine the optimal timeout value for binder connections.
     private static final long BINDER_CONNECTION_TIMEOUT_MS = TimeUnit.SECONDS.toMillis(30);
@@ -396,8 +397,8 @@ public abstract class BaseServiceClientComponent<C> implements Component {
      * Callback interface for calls made on a client.
      *
      * @param <C> type of client interface
-     * @hide
      */
+    @Hide
     public interface RunWithBinderCallback<C> {
         /** Runs the callback with a connected client. */
         void run(C client);
@@ -407,8 +408,8 @@ public abstract class BaseServiceClientComponent<C> implements Component {
      * Callback interface for calls made on a client.
      *
      * @param <C> type of client interface
-     * @hide
      */
+    @Hide
     public interface RunWithScopedBinderCallback<C> {
         /** Runs the callback with a connected client. */
         void run(C client, IOpCallback opCallback);

@@ -17,6 +17,7 @@
 package com.android.server;
 
 import android.Manifest.permission;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.ComponentName;
 import android.content.ContentResolver;
@@ -41,9 +42,8 @@ import java.util.List;
 
 /**
  * Internal class for discovering and managing the network scorer/recommendation application.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting
 public class NetworkScorerAppManager {
     private static final String TAG = "NetworkScorerAppManager";

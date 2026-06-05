@@ -20,6 +20,7 @@ import static android.companion.AssociationRequest.DEVICE_PROFILE_AUTOMOTIVE_PRO
 
 import android.Manifest;
 import android.annotation.ArrayRes;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.app.privatecompute.PccSandboxManager;
 import android.app.role.RoleManager;
@@ -51,9 +52,8 @@ import java.util.Set;
 /**
  * {@link AccessController} is in charge of verifying that a specific component has the access
  * necessary to complete the given operation.
- *
- * @hide
  */
+@Hide
 public class AccessController {
     private static final String TAG = "AccessController";
 

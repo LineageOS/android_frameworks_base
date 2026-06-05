@@ -15,13 +15,15 @@
  */
 package com.android.server.usb.descriptors.tree;
 
+import android.annotation.Hide;
+
 import com.android.server.usb.descriptors.UsbEndpointDescriptor;
 import com.android.server.usb.descriptors.report.ReportCanvas;
 
 /**
- * @hide
  * Represents an endpoint in the descriptors tree.
  */
+@Hide
 public final class UsbDescriptorsEndpointNode extends UsbDescriptorsTreeNode {
     private static final String TAG = "UsbDescriptorsEndpointNode";
 

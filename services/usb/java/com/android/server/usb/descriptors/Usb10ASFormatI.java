@@ -15,13 +15,15 @@
  */
 package com.android.server.usb.descriptors;
 
+import android.annotation.Hide;
+
 import com.android.server.usb.descriptors.report.ReportCanvas;
 
 /**
- * @hide
  * An audio class-specific Format I interface.
  * see Frmts10.pdf section 2.2
  */
+@Hide
 public final class Usb10ASFormatI extends UsbASFormat {
     private static final String TAG = "Usb10ASFormatI";
 

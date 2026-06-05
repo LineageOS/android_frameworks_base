@@ -41,6 +41,7 @@ import static com.android.server.pm.PackageManagerService.STUB_SUFFIX;
 import static com.android.server.pm.PackageManagerService.TAG;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -137,9 +138,8 @@ import java.util.zip.GZIPInputStream;
 
 /**
  * Class containing helper methods for the PackageManagerService.
- *
- * @hide
  */
+@Hide
 public class PackageManagerServiceUtils {
     private static final long MAX_CRITICAL_INFO_DUMP_SIZE = 3 * 1000 * 1000; // 3MB
 

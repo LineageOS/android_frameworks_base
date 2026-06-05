@@ -18,6 +18,7 @@ package com.android.server.pm;
 
 import static android.content.pm.Flags.ignoreMacPermissionsPackage;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.ChangeId;
@@ -57,9 +58,8 @@ import java.util.Set;
  * Centralized access to SELinux MMAC (middleware MAC) implementation. This
  * class is responsible for loading the appropriate mac_permissions.xml file
  * as well as providing an interface for assigning seinfo values to apks.
- *
- * @hide
  */
+@Hide
 public final class SELinuxMMAC {
 
     static final String TAG = "SELinuxMMAC";

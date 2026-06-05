@@ -16,6 +16,7 @@
 
 package com.android.server.personalcontext.notifications;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Notification;
@@ -38,9 +39,8 @@ import java.util.Objects;
 /**
  * A factory for creating {@link android.app.Notification.Action} instances from {@link
  * ActionableInsight}s.
- *
- * @hide
  */
+@Hide
 public class NotificationActionFactory {
     private static final String TAG = "NotifActionFactory";
 

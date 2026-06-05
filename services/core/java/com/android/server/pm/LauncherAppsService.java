@@ -41,6 +41,7 @@ import static com.android.server.pm.PackageArchiver.isArchivingEnabled;
 
 import android.Manifest;
 import android.annotation.AppIdInt;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -206,8 +207,8 @@ public class LauncherAppsService extends SystemService {
 
     /**
      * Local system service interface.
-     * @hide Only for use within system server
      */
+    @Hide
     public abstract static class LauncherAppsServiceInternal {
         /** Same as startShortcut except supports forwarding of caller uid/pid. */
         public abstract boolean startShortcut(int callerUid, int callerPid, String callingPackage,

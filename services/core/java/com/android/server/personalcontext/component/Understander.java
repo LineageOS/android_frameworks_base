@@ -16,6 +16,7 @@
 
 package com.android.server.personalcontext.component;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.ComponentName;
 import android.os.Bundle;
@@ -33,9 +34,8 @@ import java.util.UUID;
 
 /**
  * Interface to abstract away in-process / service-based refiners.
- *
- * @hide
  */
+@Hide
 public interface Understander extends Component {
     /** Gets the ComponentName that this component represents. */
     @Nullable

@@ -15,6 +15,7 @@
  */
 package com.android.server.usb.descriptors;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.hardware.usb.UsbConstants;
 import android.hardware.usb.UsbDeviceConnection;
@@ -27,10 +28,10 @@ import com.android.internal.util.dump.DualDumpOutputStream;
 import java.util.ArrayList;
 
 /**
- * @hide
  * A class to parse Block Descriptors
  * see midi20.pdf section 5.4
  */
+@Hide
 public class UsbMidiBlockParser {
     private static final String TAG = "UsbMidiBlockParser";
 

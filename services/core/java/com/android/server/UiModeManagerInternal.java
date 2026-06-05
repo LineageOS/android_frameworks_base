@@ -16,13 +16,14 @@
 
 package com.android.server;
 
+import android.annotation.Hide;
+
 import java.util.concurrent.Executor;
 
 /**
  * UiModeManager local system service interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class UiModeManagerInternal {
 
     /** Returns whether night mode is enabled on the given display. */

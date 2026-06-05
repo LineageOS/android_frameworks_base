@@ -16,6 +16,7 @@
 
 package com.android.server.personalcontext;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.os.UserHandle;
 
@@ -29,8 +30,8 @@ import java.util.function.Consumer;
 /**
  * {@link PackageMonitorProxy} handles sending package monitor updates to multiple different
  * monitoring destinations.
- * @hide
  */
+@Hide
 public class PackageMonitorProxy extends PackageMonitor {
     interface PackageMonitorProvider {
         Set<PackageMonitor> getProxiesByUid(int uid);

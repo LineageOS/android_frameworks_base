@@ -18,6 +18,7 @@ package com.android.server;
 
 import static android.permission.flags.Flags.ignoreProcessText;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -48,9 +49,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 
-/**
- * @hide
- */
+@Hide
 public abstract class IntentResolver<F, R extends Object> {
     final private static String TAG = "IntentResolver";
     final private static boolean DEBUG = false;

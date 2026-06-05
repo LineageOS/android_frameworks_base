@@ -17,6 +17,7 @@
 package com.android.server.pm.pkg;
 
 import android.annotation.CurrentTimeMillisLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -30,9 +31,8 @@ import java.util.List;
 /**
  * Information about the state of an archived app. All fields are gathered at the time of
  * archival.
- *
- * @hide
  */
+@Hide
 @DataClass(genEqualsHashCode = true, genToString = true)
 public class ArchiveState {
 

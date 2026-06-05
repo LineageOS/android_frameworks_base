@@ -21,6 +21,7 @@ import static android.service.quickaccesswallet.Flags.launchWalletViaSysuiCallba
 
 import static com.android.internal.R.integer.config_defaultMinEmergencyGestureTapDurationMillis;
 
+import android.annotation.Hide;
 import android.app.ActivityManager;
 import android.app.ActivityOptions;
 import android.app.PendingIntent;
@@ -65,9 +66,8 @@ import com.android.server.wm.WindowManagerInternal;
 /**
  * The service that listens for gestures detected in sensor firmware and starts the intent
  * accordingly.
- *
- * @hide
  */
+@Hide
 public class GestureLauncherService extends SystemService {
     private static final boolean DBG = false;
     private static final boolean DBG_CAMERA_LIFT = false;
