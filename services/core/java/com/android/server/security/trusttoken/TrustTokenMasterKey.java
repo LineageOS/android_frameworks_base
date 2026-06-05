@@ -107,15 +107,21 @@ final class TrustTokenMasterKey {
     }
 
     @NonNull
-    byte[] sign(@NonNull TrustTokenKey key, @NonNull byte[] message) {
-        PrivateKey privateKey =
-                mHelper.unwrap(mEncryptionKey, key.getPrivateKey(), key.getPublicKey());
+    byte[] sign(@NonNull TrustTokenKey key, @NonNull byte[] message)
+            throws TrustTokenUnavailableException {
+        PrivateKey privateKey;
+        try {
+            privateKey = mHelper.unwrap(mEncryptionKey, key.getPrivateKey(), key.getPublicKey());
+        } catch (InvalidKeyException e) {
+            throw new TrustTokenUnavailableException(
+                    TrustTokenUnavailableException.ERROR_MASTER_KEY, "master key invalidated", e);
+        }
         return mHelper.sign(privateKey, message);
     }
 
     @NonNull
     Pair<List<TrustTokenKey>, TrustTokenBatchAttestation> generatePerTokenKeys(
-            int num, CancellationSignal cancellation) {
+            int num, CancellationSignal cancellation) throws TrustTokenUnavailableException {
         var keys = new ArrayList<TrustTokenKey>(num);
         MessageDigest digest = mHelper.sha256Digest();
         for (int i = 0; i < num; i += 1) {
@@ -128,7 +134,15 @@ final class TrustTokenMasterKey {
             byte[] publicKey = mHelper.encodePublic(key.getPublic());
             // Use the public key as the AAD so that we can easily verify that the public key and
             // the private key are a pair.
-            byte[] privateKey = mHelper.wrap(mEncryptionKey, key.getPrivate(), publicKey);
+            byte[] privateKey;
+            try {
+                privateKey = mHelper.wrap(mEncryptionKey, key.getPrivate(), publicKey);
+            } catch (InvalidKeyException e) {
+                throw new TrustTokenUnavailableException(
+                        TrustTokenUnavailableException.ERROR_MASTER_KEY,
+                        "master key invalidated",
+                        e);
+            }
             digest.update(publicKey);
             keys.add(new TrustTokenKey(publicKey, privateKey));
         }
@@ -254,7 +268,7 @@ final class TrustTokenMasterKey {
         }
 
         @NonNull
-        byte[] wrap(SecretKey masterKey, PrivateKey toWrap, byte[] aad) {
+        byte[] wrap(SecretKey masterKey, PrivateKey toWrap, byte[] aad) throws InvalidKeyException {
             // Use ENCRYPT_MODE instead of WRAP_MODE so that we can do AEAD.
             Cipher cipher = getCipher(Cipher.ENCRYPT_MODE, masterKey, null);
             cipher.updateAAD(aad);
@@ -281,7 +295,8 @@ final class TrustTokenMasterKey {
         }
 
         @NonNull
-        PrivateKey unwrap(SecretKey masterKey, byte[] wrapped, byte[] aad) {
+        PrivateKey unwrap(SecretKey masterKey, byte[] wrapped, byte[] aad)
+                throws InvalidKeyException {
             EncryptedPrivateKeyInfo encryptedKey;
             try {
                 encryptedKey = new EncryptedPrivateKeyInfo(wrapped);
@@ -408,7 +423,8 @@ final class TrustTokenMasterKey {
 
         @NonNull
         private static Cipher getCipher(
-                int mode, @NonNull SecretKey key, @Nullable AlgorithmParameterSpec params) {
+                int mode, @NonNull SecretKey key, @Nullable AlgorithmParameterSpec params)
+                throws InvalidKeyException {
             Cipher cipher;
             try {
                 cipher = Cipher.getInstance("AES/GCM/NoPadding");
@@ -418,7 +434,7 @@ final class TrustTokenMasterKey {
             }
             try {
                 cipher.init(mode, key, params);
-            } catch (InvalidKeyException | InvalidAlgorithmParameterException e) {
+            } catch (InvalidAlgorithmParameterException e) {
                 throw new IllegalStateException("invalid key", e);
             }
             return cipher;
