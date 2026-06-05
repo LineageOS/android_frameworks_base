@@ -386,6 +386,14 @@ public abstract class ProcessRecordInternal {
     public final boolean isolated;     // true if this is a special isolated process
     public final boolean isSdkSandbox; // true if this is an SDK sandbox process
 
+    /**
+     * Returns the UID to use for cgroup and resource accounting.
+     */
+    public int getCgroupUid() {
+        return uid;
+    }
+
+
     private Observer mObserver;
     private StartedServiceObserver mStartedServiceObserver;
 

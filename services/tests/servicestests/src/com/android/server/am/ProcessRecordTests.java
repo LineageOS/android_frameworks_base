@@ -34,6 +34,10 @@ import static org.mockito.Mockito.spy;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManagerInternal;
+import android.content.pm.ApplicationInfo;
+import android.os.Process;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 
 import androidx.test.filters.FlakyTest;
@@ -47,7 +51,9 @@ import com.android.server.wm.ActivityTaskManagerService;
 import org.junit.AfterClass;
 import org.junit.Before;
 import org.junit.BeforeClass;
+import org.junit.Rule;
 import org.junit.Test;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -66,6 +72,9 @@ public class ProcessRecordTests {
     private ProcessRecord mProcessRecord;
     private ProcessErrorStateRecord mProcessErrorState;
     private ExecutorService mExecutorService;
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @BeforeClass
     public static void setUpOnce() throws Exception {
@@ -232,5 +241,85 @@ public class ProcessRecordTests {
                 null /* parentShortComponentName */, null /* parentProcess */,
                 false /* aboveSystem */, timeoutRecord, mExecutorService, false /* onlyDumpSelf */,
                 false /*isContinuousAnr*/, null);
+    }
+
+    /**
+     * Verify that when isolated_process_accounting flag is DISABLED, getCgroupUid()
+     * returns the isolated process's own isolated UID.
+     */
+    @Test
+    @DisableFlags(com.android.server.am.Flags.FLAG_ISOLATED_PROCESS_ACCOUNTING)
+    public void testGetCgroupUid_isolatedProcessAccounting_disabled() {
+        // Isolated process record
+        final int isolatedUid = Process.FIRST_ISOLATED_UID + 12;
+        final ProcessRecord pr = new ProcessRecord(sService, sContext.getApplicationInfo(),
+                "isolated", isolatedUid);
+
+        // Under disabled flag, should return isolatedUid
+        assertEquals(isolatedUid, pr.getCgroupUid());
+    }
+
+    /**
+     * Verify that when isolated_process_accounting flag is ENABLED:
+     * 1. For normal processes, getCgroupUid() returns the process's own UID.
+     * 2. For isolated processes, getCgroupUid() returns the parent package's UID,
+     *    ensuring they share the parent's cgroup memory limit.
+     */
+    @Test
+    @EnableFlags(com.android.server.am.Flags.FLAG_ISOLATED_PROCESS_ACCOUNTING)
+    public void testGetCgroupUid_isolatedProcessAccounting_enabled() {
+        final ApplicationInfo info = sContext.getApplicationInfo();
+
+        // Normal process record
+        final ProcessRecord prNormal = new ProcessRecord(sService, info,
+                "normal", 12345);
+        assertEquals(12345, prNormal.getCgroupUid());
+
+        // Isolated process record
+        final int isolatedUid = Process.FIRST_ISOLATED_UID + 12;
+        final int parentUid = info.uid;
+        final ProcessRecord prIsolated = new ProcessRecord(sService, info,
+                "isolated", isolatedUid);
+
+        // Under enabled flag, should return parentUid (info.uid)
+        assertEquals(parentUid, prIsolated.getCgroupUid());
+    }
+
+    /**
+     * Verify that when isolated_process_accounting flag is ENABLED but the
+     * process record info (ApplicationInfo) is null, getCgroupUid() safely
+     * falls back to the isolated process's own UID rather than throwing an NPE.
+     */
+    @Test
+    @EnableFlags(com.android.server.am.Flags.FLAG_ISOLATED_PROCESS_ACCOUNTING)
+    public void testGetCgroupUid_isolatedProcessAccounting_enabled_nullInfo() {
+        // Isolated process record with null ApplicationInfo
+        final int isolatedUid = Process.FIRST_ISOLATED_UID + 12;
+        final ProcessRecord prIsolatedNullInfo = new ProcessRecord(sService,
+                sContext.getApplicationInfo(), "isolated_null_info", isolatedUid);
+        prIsolatedNullInfo.info = null;
+
+        // Under enabled flag but null info, should return isolatedUid (defensive NPE check)
+        assertEquals(isolatedUid, prIsolatedNullInfo.getCgroupUid());
+    }
+
+    /**
+     * Verify that when isolated_process_accounting flag is ENABLED but the parent UID
+     * is a system UID (e.g. SYSTEM_UID), getCgroupUid() falls back to the isolated
+     * process's own UID to avoid rooting them under system cgroup.
+     */
+    @Test
+    @EnableFlags(com.android.server.am.Flags.FLAG_ISOLATED_PROCESS_ACCOUNTING)
+    public void testGetCgroupUid_isolatedProcessAccounting_enabled_systemParent() {
+        final ApplicationInfo info = new ApplicationInfo();
+        info.uid = Process.SYSTEM_UID; // System parent UID
+
+        // Isolated process record
+        final int isolatedUid = Process.FIRST_ISOLATED_UID + 12;
+        final ProcessRecord prIsolatedSystemParent = new ProcessRecord(sService, info,
+                "isolated_system", isolatedUid);
+
+        // Under enabled flag but system parent, should return isolatedUid (fallback)
+        assertEquals(isolatedUid, prIsolatedSystemParent.getCgroupUid());
     }
 }

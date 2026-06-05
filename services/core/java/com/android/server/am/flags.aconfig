@@ -410,3 +410,10 @@ flag {
     description: "Add the client package name to the process name for external services."
     bug: "467661746"
 }
+
+flag {
+    name: "isolated_process_accounting"
+    namespace: "system_performance"
+    description: "Root isolated processes under their owner's app UID cgroup for memory accounting."
+    bug: "519026337"
+}
