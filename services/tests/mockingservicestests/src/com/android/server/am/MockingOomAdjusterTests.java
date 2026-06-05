@@ -5149,17 +5149,17 @@ public class MockingOomAdjusterTests {
         }
 
         @Override
-        public void performCompaction(CachedAppOptimizer.CompactProfile action, int pid)
+        public void performCompaction(@CachedAppOptimizer.CompactProfile int action, int pid)
                 throws IOException {}
 
         @Override
         public void performMemcgCompaction(
-                CachedAppOptimizer.CompactProfile action, int uid, int pid
+                @CachedAppOptimizer.CompactProfile int action, int uid, int pid
         )
                 throws IOException {}
 
         @Override
-        public void performNativeCompaction(CachedAppOptimizer.CompactProfile action, int pid)
+        public void performNativeCompaction(@CachedAppOptimizer.CompactProfile int action, int pid)
                 throws IOException {}
     }
 

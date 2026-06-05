@@ -19,9 +19,9 @@ package com.android.server.am.compaction;
 import com.android.server.am.CachedAppOptimizer;
 
 final class AggregatedSourceCompactionStats extends AggregatedCompactionStats {
-    public final CachedAppOptimizer.CompactSource mSourceType;
+    public final @CachedAppOptimizer.CompactSource int mSourceType;
 
-    public AggregatedSourceCompactionStats(CachedAppOptimizer.CompactSource sourceType) {
+    public AggregatedSourceCompactionStats(@CachedAppOptimizer.CompactSource int sourceType) {
         this.mSourceType = sourceType;
     }
 }

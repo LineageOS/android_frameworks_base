@@ -1458,16 +1458,16 @@ final class ActivityManagerShellCommand extends ShellCommand {
                 pw.println("Executing full compaction for " + app.mPid);
                 synchronized (mInternal.mProcLock) {
                     mInternal.getCachedAppOptimizer().compactApp(app,
-                            CachedAppOptimizer.CompactProfile.FULL,
-                            CachedAppOptimizer.CompactSource.SHELL, true);
+                            CachedAppOptimizer.COMPACT_PROFILE_FULL,
+                            CachedAppOptimizer.COMPACT_SOURCE_SHELL, true);
                 }
                 pw.println("Finished full compaction for " + app.mPid);
             } else if (isSomeCompact) {
                 pw.println("Executing some compaction for " + app.mPid);
                 synchronized (mInternal.mProcLock) {
                     mInternal.getCachedAppOptimizer().compactApp(app,
-                            CachedAppOptimizer.CompactProfile.SOME,
-                            CachedAppOptimizer.CompactSource.SHELL, true);
+                            CachedAppOptimizer.COMPACT_PROFILE_SOME,
+                            CachedAppOptimizer.COMPACT_SOURCE_SHELL, true);
                 }
                 pw.println("Finished some compaction for " + app.mPid);
             }
@@ -1491,10 +1491,10 @@ final class ActivityManagerShellCommand extends ShellCommand {
             }
             if (isFullCompact) {
                 mInternal.getCachedAppOptimizer().compactNative(
-                        CachedAppOptimizer.CompactProfile.FULL, pid);
+                        CachedAppOptimizer.COMPACT_PROFILE_FULL, pid);
             } else if (isSomeCompact) {
                 mInternal.getCachedAppOptimizer().compactNative(
-                        CachedAppOptimizer.CompactProfile.SOME, pid);
+                        CachedAppOptimizer.COMPACT_PROFILE_SOME, pid);
             } else {
                 getErrPrintWriter().println("Error: unknown compaction type '" + op + "'");
                 return -1;

@@ -364,9 +364,11 @@ public class CachedAppOptimizer {
     @VisibleForTesting
     interface ProcessDependencies {
         long[] getRss(int pid);
-        void performCompaction(CompactProfile action, int pid) throws IOException; // deprecated
-        void performMemcgCompaction(CompactProfile action, int uid, int pid) throws IOException;
-        void performNativeCompaction(CompactProfile action, int pid) throws IOException;
+        void performCompaction(@CompactProfile int action, int pid)
+                throws IOException; // deprecated
+        void performMemcgCompaction(@CompactProfile int action, int uid, int pid)
+                throws IOException;
+        void performNativeCompaction(@CompactProfile int action, int pid) throws IOException;
     }
 
     /**
@@ -392,17 +394,55 @@ public class CachedAppOptimizer {
     }
 
     // LINT.IfChange(compact_profile)
-    // This indicates the compaction we want to perform
-    public enum CompactProfile {
-        NONE, // No compaction
-        SOME, // File compaction
-        ANON, // Anon compaction
-        FULL // File+anon compaction
+    @IntDef(prefix = { "COMPACT_PROFILE_" }, value = {
+        COMPACT_PROFILE_INVALID,
+        COMPACT_PROFILE_NONE,
+        COMPACT_PROFILE_SOME,
+        COMPACT_PROFILE_ANON,
+        COMPACT_PROFILE_FULL
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface CompactProfile {}
+
+    public static final int COMPACT_PROFILE_INVALID = -1;
+    public static final int COMPACT_PROFILE_NONE = 0;
+    public static final int COMPACT_PROFILE_SOME = 1;
+    public static final int COMPACT_PROFILE_ANON = 2;
+    public static final int COMPACT_PROFILE_FULL = 3;
+    // LINT.ThenChange(
+    //   services/core/jni/com_android_server_am_CachedAppOptimizer.cpp:compact_profile,
+    //   services/core/java/com/android/server/am/CachedAppOptimizer.java:compact_profile_map
+    // )
+
+    public static String compactProfileToString(@CompactProfile int profile) {
+        return switch (profile) {
+            case COMPACT_PROFILE_INVALID -> "INVALID";
+            case COMPACT_PROFILE_NONE -> "NONE";
+            case COMPACT_PROFILE_SOME -> "SOME";
+            case COMPACT_PROFILE_ANON -> "ANON";
+            case COMPACT_PROFILE_FULL -> "FULL";
+            default -> "UNKNOWN (" + profile + ")";
+        };
     }
-    // LINT.ThenChange(services/core/jni/com_android_server_am_CachedAppOptimizer.cpp:compact_profile)
 
     // This indicates who initiated the compaction request
-    public enum CompactSource { APP, SHELL }
+    @IntDef(prefix = { "COMPACT_SOURCE_" }, value = {
+        COMPACT_SOURCE_APP,
+        COMPACT_SOURCE_SHELL
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface CompactSource {}
+
+    public static final int COMPACT_SOURCE_APP = 0;
+    public static final int COMPACT_SOURCE_SHELL = 1;
+
+    public static String compactSourceToString(@CompactSource int source) {
+        return switch (source) {
+            case COMPACT_SOURCE_APP -> "APP";
+            case COMPACT_SOURCE_SHELL -> "SHELL";
+            default -> "UNKNOWN (" + source + ")";
+        };
+    }
 
     public enum CancelCompactReason {
         SCREEN_ON, // screen was turned on which cancels all compactions.
@@ -764,6 +804,7 @@ public class CachedAppOptimizer {
     }
 
     @NeverCompile
+    @SuppressWarnings("GuardedBy")
     void dumpCompact(PrintWriter pw) {
         pw.println("Compaction settings");
         synchronized (mPhenotypeFlagLock) {
@@ -813,6 +854,7 @@ public class CachedAppOptimizer {
     }
 
     @NeverCompile
+    @SuppressWarnings("GuardedBy")
     void dumpFreezer(PrintWriter pw) {
         pw.println("Freezer settings");
         synchronized (mPhenotypeFlagLock) {
@@ -844,12 +886,14 @@ public class CachedAppOptimizer {
     }
 
     @GuardedBy("mProcLock")
+    @SuppressWarnings("GuardedBy")
     boolean compactApp(
-            ProcessRecord app, CompactProfile compactProfile, CompactSource source, boolean force) {
+            ProcessRecord app, @CompactProfile int compactProfile,
+            @CompactSource int source, boolean force) {
         app.mOptRecord.setReqCompactSource(source);
         app.mOptRecord.setReqCompactProfile(compactProfile);
 
-        if(compactProfile == null || compactProfile.equals(CompactProfile.NONE)) {
+        if (compactProfile == COMPACT_PROFILE_NONE) {
             return false;
         }
         if (mCompactionHandler == null) {
@@ -861,8 +905,10 @@ public class CachedAppOptimizer {
         if (!app.mOptRecord.hasPendingCompact()) {
             if (DEBUG_COMPACTION) {
                 Slog.d(TAG_AM,
-                        "compactApp " + app.mOptRecord.getReqCompactSource().name() + " "
-                                + app.mOptRecord.getReqCompactProfile().name() + " " + processName);
+                        "compactApp " + compactSourceToString(
+                                app.mOptRecord.getReqCompactSource()) + " "
+                                + compactProfileToString(app.mOptRecord.getReqCompactProfile())
+                                + " " + processName);
             }
             app.mOptRecord.setHasPendingCompact(true);
             app.mOptRecord.setForceCompact(force);
@@ -876,16 +922,17 @@ public class CachedAppOptimizer {
             Slog.d(TAG_AM,
                     " compactApp Skipped for " + app.processName + " pendingCompact= "
                             + app.mOptRecord.hasPendingCompact() + ". Requested compact profile: "
-                            + app.mOptRecord.getReqCompactProfile().name() + ". Compact source "
-                            + app.mOptRecord.getReqCompactSource().name());
+                            + compactProfileToString(app.mOptRecord.getReqCompactProfile())
+                            + ". Compact source " + compactSourceToString(
+                                    app.mOptRecord.getReqCompactSource()));
         }
         return false;
     }
 
-    void compactNative(CompactProfile compactProfile, int pid) {
+    void compactNative(@CompactProfile int compactProfile, int pid) {
         if (useCompaction()) {
             mCompactionHandler.sendMessage(mCompactionHandler.obtainMessage(
-                    COMPACT_NATIVE_MSG, pid, compactProfile.ordinal()));
+                    COMPACT_NATIVE_MSG, pid, compactProfile));
         }
     }
 
@@ -989,6 +1036,7 @@ public class CachedAppOptimizer {
      * @param enable Enables the freezer if true, disables it if false.
      * @return true if the operation completed successfully, false otherwise.
      */
+    @SuppressWarnings("GuardedBy")
     public synchronized boolean enableFreezer(boolean enable) {
         if (!mUseFreezer) {
             return false;
@@ -1350,6 +1398,7 @@ public class CachedAppOptimizer {
      * @param delayMillis How much to delay freezing by
      */
     @GuardedBy("mProcLock")
+    @SuppressWarnings("GuardedBy")
     private long updateEarliestFreezableTime(ProcessRecord app, long delayMillis) {
         final long now = SystemClock.uptimeMillis();
         app.mOptRecord.setEarliestFreezableTime(
@@ -1359,12 +1408,14 @@ public class CachedAppOptimizer {
 
     // This will ensure app will be out of the freezer for at least mFreezerDebounceTimeout.
     @GuardedBy("mAm")
+    @SuppressWarnings("GuardedBy")
     void unfreezeTemporarily(ProcessRecord app, @UnfreezeReason int reason) {
         unfreezeTemporarily(app, reason, mFreezerDebounceTimeout);
     }
 
     // This will ensure app will be out of the freezer for at least mFreezerDebounceTimeout.
     @GuardedBy("mAm")
+    @SuppressWarnings("GuardedBy")
     void unfreezeTemporarily(ProcessRecord app, @UnfreezeReason int reason, long delayMillis) {
         if (mUseFreezer) {
             synchronized (mProcLock) {
@@ -1406,6 +1457,7 @@ public class CachedAppOptimizer {
     }
 
     @GuardedBy({"mAm", "mProcLock"})
+    @SuppressWarnings("GuardedBy")
     private void freezeAppAsyncInternalLSP(ProcessRecord app, @UptimeMillisLong long delayMillis,
             boolean force) {
         final ProcessCachedOptimizerRecord opt = app.mOptRecord;
@@ -1459,6 +1511,7 @@ public class CachedAppOptimizer {
      * notifications.  Instead call unfreezeAppLSP().
      */
     @GuardedBy({"mAm", "mProcLock", "mFreezerLock"})
+    @SuppressWarnings("GuardedBy")
     private boolean unfreezeAppInternalLSP(ProcessRecord app, @UnfreezeReason int reason,
             boolean force) {
         final int pid = app.getPid();
@@ -1577,6 +1630,7 @@ public class CachedAppOptimizer {
     }
 
     @GuardedBy({"mAm", "mProcLock"})
+    @SuppressWarnings("GuardedBy")
     void unfreezeAppLSP(ProcessRecord app, @UnfreezeReason int reason, boolean force) {
         final boolean shouldDispatch;
         synchronized (mFreezerLock) {
@@ -1588,6 +1642,7 @@ public class CachedAppOptimizer {
     }
 
     @GuardedBy({"mAm", "mProcLock"})
+    @SuppressWarnings("GuardedBy")
     void unfreezeAppLSP(ProcessRecord app, @UnfreezeReason int reason) {
         unfreezeAppLSP(app, reason, false);
     }
@@ -1639,6 +1694,7 @@ public class CachedAppOptimizer {
      * To be called when the given app is killed.
      */
     @GuardedBy({"mAm", "mProcLock"})
+    @SuppressWarnings("GuardedBy")
     void onCleanupApplicationRecordLocked(ProcessRecord app) {
         if (mUseFreezer) {
             final ProcessCachedOptimizerRecord opt = app.mOptRecord;
@@ -1688,6 +1744,7 @@ public class CachedAppOptimizer {
     }
 
     @GuardedBy("mProcLock")
+    @SuppressWarnings("GuardedBy")
     void cancelCompactionForProcess(ProcessRecord app, CancelCompactReason cancelReason) {
         boolean cancelled = false;
         if (mPendingCompactionProcesses.contains(app)) {
@@ -1729,7 +1786,7 @@ public class CachedAppOptimizer {
             synchronized (mProcLock) {
                 // only full-compact if process is cached
                 if (frozenProc.getSetAdj() >= mCompactThrottleMinOomAdj) {
-                    compactApp(frozenProc, CompactProfile.FULL, CompactSource.APP, false);
+                    compactApp(frozenProc, COMPACT_PROFILE_FULL, COMPACT_SOURCE_APP, false);
                 }
             }
         }
@@ -1747,30 +1804,31 @@ public class CachedAppOptimizer {
      * Computes the final compaction profile to be used which depends on compaction
      * features enabled and swap usage.
      */
-    CompactProfile resolveCompactionProfile(CompactProfile profile) {
-        if (profile == CompactProfile.FULL) {
+    @CompactProfile int resolveCompactionProfile(@CompactProfile int profile) {
+        if (profile == COMPACT_PROFILE_FULL) {
             double swapFreePercent = getFreeSwapPercent();
             // Downgrade compaction under swap memory pressure
             if (swapFreePercent < COMPACT_DOWNGRADE_FREE_SWAP_THRESHOLD) {
-                profile = CompactProfile.SOME;
+                profile = COMPACT_PROFILE_SOME;
                 mCompactStatsManager.logCompactionDowngrade();
                 if (DEBUG_COMPACTION) {
                     Slog.d(TAG_AM,
-                            "Downgraded compaction to "+ profile +" due to low swap."
-                                    + " Swap Free% " + swapFreePercent);
+                            "Downgraded compaction to " + compactProfileToString(profile)
+                                    + " due to low swap. Swap Free% " + swapFreePercent);
                 }
             }
         }
 
         if (!ENABLE_SHARED_AND_CODE_COMPACT) {
-            if (profile == CompactProfile.SOME) {
-                profile = CompactProfile.NONE;
-            } else if (profile == CompactProfile.FULL) {
-                profile = CompactProfile.ANON;
+            if (profile == COMPACT_PROFILE_SOME) {
+                profile = COMPACT_PROFILE_NONE;
+            } else if (profile == COMPACT_PROFILE_FULL) {
+                profile = COMPACT_PROFILE_ANON;
             }
             if (DEBUG_COMPACTION) {
                 Slog.d(TAG_AM,
-                        "Final compaction profile "+ profile +" due to file compact disabled");
+                        "Final compaction profile " + compactProfileToString(profile)
+                                + " due to file compact disabled");
             }
         }
 
@@ -1806,12 +1864,12 @@ public class CachedAppOptimizer {
         mKernelAllocationStats = provider;
     }
 
-    private static int getCompactionFlags(CompactProfile profile) {
-        if (profile == CompactProfile.FULL) {
+    private static int getCompactionFlags(@CompactProfile int profile) {
+        if (profile == COMPACT_PROFILE_FULL) {
             return COMPACT_ACTION_FILE_FLAG | COMPACT_ACTION_ANON_FLAG;
-        } else if (profile == CompactProfile.SOME) {
+        } else if (profile == COMPACT_PROFILE_SOME) {
             return COMPACT_ACTION_FILE_FLAG;
-        } else if (profile == CompactProfile.ANON) {
+        } else if (profile == COMPACT_PROFILE_ANON) {
             return COMPACT_ACTION_ANON_FLAG;
         }
         return 0;
@@ -2040,12 +2098,12 @@ public class CachedAppOptimizer {
             super(mCachedAppOptimizerThread.getLooper());
         }
 
-        private boolean shouldOomAdjThrottleCompaction(ProcessRecord proc) {
+        private boolean shouldOomAdjThrottleCompaction(ProcessRecord proc, int setAdj) {
             final String name = proc.processName;
 
             // don't compact if the process has returned to perceptible
             // and this is only a cached/home/prev compaction
-            if (proc.getSetAdj() <= PERCEPTIBLE_APP_ADJ) {
+            if (setAdj <= PERCEPTIBLE_APP_ADJ) {
                 if (DEBUG_COMPACTION) {
                     Slog.d(TAG_AM,
                             "Skipping compaction as process " + name + " is "
@@ -2057,13 +2115,10 @@ public class CachedAppOptimizer {
             return false;
         }
 
-        private boolean shouldTimeThrottleCompaction(ProcessRecord proc, long start,
-                CompactProfile pendingProfile, CompactSource source) {
-            final ProcessCachedOptimizerRecord opt = proc.mOptRecord;
-            final String name = proc.processName;
-
-            CompactProfile lastCompactProfile = opt.getLastCompactProfile();
-            long lastCompactTime = opt.getLastCompactTime();
+        @SuppressWarnings("GuardedBy")
+        private boolean shouldTimeThrottleCompaction(String name, long start,
+                @CompactProfile int pendingProfile, @CompactSource int source,
+                @CompactProfile int lastCompactProfile, long lastCompactTime) {
 
             // basic throttling
             // use the Phenotype flag knobs to determine whether current/previous
@@ -2072,11 +2127,11 @@ public class CachedAppOptimizer {
             // should very seldom change, and taking the risk of using the wrong action is
             // preferable to taking the lock for every single compaction action.
             if (lastCompactTime != 0) {
-                if (source == CompactSource.APP) {
-                    if (pendingProfile == CompactProfile.SOME) {
-                        if ((lastCompactProfile == CompactProfile.SOME
+                if (source == COMPACT_SOURCE_APP) {
+                    if (pendingProfile == COMPACT_PROFILE_SOME) {
+                        if ((lastCompactProfile == COMPACT_PROFILE_SOME
                                     && (start - lastCompactTime < mCompactThrottleSomeSome))
-                                || (lastCompactProfile == CompactProfile.FULL
+                                || (lastCompactProfile == COMPACT_PROFILE_FULL
                                         && (start - lastCompactTime < mCompactThrottleSomeFull))) {
                             if (DEBUG_COMPACTION) {
                                 Slog.d(TAG_AM,
@@ -2087,10 +2142,10 @@ public class CachedAppOptimizer {
                             }
                             return true;
                         }
-                    } else if (pendingProfile == CompactProfile.FULL) {
-                        if ((lastCompactProfile == CompactProfile.SOME
+                    } else if (pendingProfile == COMPACT_PROFILE_FULL) {
+                        if ((lastCompactProfile == COMPACT_PROFILE_SOME
                                     && (start - lastCompactTime < mCompactThrottleFullSome))
-                                || (lastCompactProfile == CompactProfile.FULL
+                                || (lastCompactProfile == COMPACT_PROFILE_FULL
                                         && (start - lastCompactTime < mCompactThrottleFullFull))) {
                             if (DEBUG_COMPACTION) {
                                 Slog.d(TAG_AM,
@@ -2108,6 +2163,7 @@ public class CachedAppOptimizer {
             return false;
         }
 
+        @SuppressWarnings("GuardedBy")
         private boolean shouldThrottleMiscCompaction(ProcessRecord proc, int procState) {
             if (mProcStateThrottle.contains(procState)) {
                 if (DEBUG_COMPACTION) {
@@ -2122,8 +2178,9 @@ public class CachedAppOptimizer {
             return false;
         }
 
+        @SuppressWarnings("GuardedBy")
         private boolean shouldRssThrottleCompaction(
-                CompactProfile profile, int pid, String name, long[] rssBefore) {
+                @CompactProfile int profile, int pid, String name, long[] rssBefore) {
             long anonRssBefore = rssBefore[RSS_ANON_INDEX];
             SingleCompactionStats lastCompactionStats =
                     mCompactStatsManager.getLastCompactionStats(pid);
@@ -2138,7 +2195,7 @@ public class CachedAppOptimizer {
                 return true;
             }
 
-            if (profile == CompactProfile.FULL) {
+            if (profile == COMPACT_PROFILE_FULL) {
                 if (mFullAnonRssThrottleKb > 0L && anonRssBefore < mFullAnonRssThrottleKb) {
                     if (DEBUG_COMPACTION) {
                         Slog.d(TAG_AM,
@@ -2167,22 +2224,29 @@ public class CachedAppOptimizer {
             return false;
         }
 
-        private EnumMap<CompactProfile, Boolean> mProfileValidForMemcgMap =
-                new EnumMap<>(CompactProfile.class);
+        // LINT.IfChange(compact_profile_map)
+        private final Boolean[] mProfileValidForMemcgMap = new Boolean[4];
+        // LINT.ThenChange(
+        //   services/core/java/com/android/server/am/CachedAppOptimizer.java:compact_profile
+        // )
 
-        private boolean profileValidForMemcg(CompactProfile profile) {
-            Boolean valid = mProfileValidForMemcgMap.get(profile);
+        private boolean profileValidForMemcg(@CompactProfile int profile) {
+            if (profile < 0 || profile >= mProfileValidForMemcgMap.length) {
+                return false;
+            }
+            Boolean valid = mProfileValidForMemcgMap[profile];
 
             if (valid == null) {
                 // Use JNI only once
                 valid = compactionFlagsValidForMemcg(getCompactionFlags(profile));
-                mProfileValidForMemcgMap.put(profile, valid);
+                mProfileValidForMemcgMap[profile] = valid;
             }
 
             return valid.booleanValue();
         }
 
         @Override
+        @SuppressWarnings("GuardedBy")
         public void handleMessage(Message msg) {
             switch (msg.what) {
                 case COMPACT_PROCESS_MSG: {
@@ -2193,15 +2257,16 @@ public class CachedAppOptimizer {
                     int pid;
                     final String name;
                     final String packageName;
-                    CompactProfile lastCompactProfile;
+                    @CompactProfile int lastCompactProfile;
                     long lastCompactTime;
                     int newOomAdj = msg.arg1;
                     int procState = msg.arg2;
                     boolean forceCompaction;
-                    CompactSource compactSource;
-                    CompactProfile requestedProfile;
+                    @CompactSource int compactSource;
+                    @CompactProfile int requestedProfile;
                     int oomAdjReason;
                     boolean hasActivities;
+                    int setAdj;
                     synchronized (mProcLock) {
                         if (mPendingCompactionProcesses.isEmpty()) {
                             if (DEBUG_COMPACTION) {
@@ -2224,6 +2289,7 @@ public class CachedAppOptimizer {
                         lastCompactTime = opt.getLastCompactTime();
                         oomAdjReason = opt.getLastOomAdjChangeReason();
                         hasActivities = proc.hasActivities();
+                        setAdj = proc.getSetAdj();
                     }
 
                     long[] rssBefore;
@@ -2239,14 +2305,15 @@ public class CachedAppOptimizer {
                     }
 
                     if (!forceCompaction) {
-                        if (shouldOomAdjThrottleCompaction(proc)) {
+                        if (shouldOomAdjThrottleCompaction(proc, setAdj)) {
                             mCompactStatsManager.logCompactionThrottled(
                                     CompactionStatsManager.COMPACT_THROTTLE_REASON_OOM_ADJ,
                                     compactSource, name);
                             return;
                         }
                         if (shouldTimeThrottleCompaction(
-                                    proc, start, requestedProfile, compactSource)) {
+                                    name, start, requestedProfile, compactSource,
+                                    lastCompactProfile, lastCompactTime)) {
                             mCompactStatsManager.logCompactionThrottled(
                                     CompactionStatsManager.COMPACT_THROTTLE_REASON_TIME_TOO_SOON,
                                     compactSource, name);
@@ -2272,22 +2339,22 @@ public class CachedAppOptimizer {
                         }
                     }
 
-                    CompactProfile resolvedProfile =
+                    @CompactProfile int resolvedProfile =
                             resolveCompactionProfile(requestedProfile);
-                    if (resolvedProfile == CompactProfile.NONE) {
+                    if (resolvedProfile == COMPACT_PROFILE_NONE) {
                         // No point on issuing compaction call as we don't want to compact.
                         if (DEBUG_COMPACTION) {
                             Slog.d(TAG_AM, "Resolved no compaction for "+ name +
-                                    " requested profile="+requestedProfile);
+                                    " requested profile="+compactProfileToString(requestedProfile));
                         }
                         return;
                     }
 
                     try {
                         Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER,
-                                "Compact " + resolvedProfile.name() + ": " + name
+                                "Compact " + compactProfileToString(resolvedProfile) + ": " + name
                                         + " lastOomAdjReason: " + oomAdjReason
-                                        + " source: " + compactSource.name());
+                                        + " source: " + compactSourceToString(compactSource));
                         long zramUsedKbBefore = getUsedZramMemory();
                         long startCpuTime = threadCpuTimeNs();
 
@@ -2313,12 +2380,12 @@ public class CachedAppOptimizer {
                                 hasActivities);
                         sendMessageDelayed(obtainMessage(ZRAM_WRITEBACK_MSG, data),
                                 mZramWritebackWaitSeconds * 1000);
-                        switch (opt.getReqCompactProfile()) {
-                            case SOME:
+                        switch (requestedProfile) {
+                            case COMPACT_PROFILE_SOME:
                                 mCompactStatsManager.logSomeCompactionPerformed(compactSource,
                                     name);
                                 break;
-                            case FULL:
+                            case COMPACT_PROFILE_FULL:
                                 long anonRssSavings = -deltaAnonRss;
                                 long zramConsumed = zramUsedKbAfter - zramUsedKbBefore;
                                 long memFreed = anonRssSavings - zramConsumed;
@@ -2337,10 +2404,11 @@ public class CachedAppOptimizer {
                                 return;
                         }
                         EventLog.writeEvent(EventLogTags.AM_COMPACT, pid, name,
-                                resolvedProfile.name(), rssBefore[RSS_TOTAL_INDEX],
+                                compactProfileToString(resolvedProfile), rssBefore[RSS_TOTAL_INDEX],
                                 rssBefore[RSS_FILE_INDEX], rssBefore[RSS_ANON_INDEX],
                                 rssBefore[RSS_SWAP_INDEX], deltaTotalRss, deltaFileRss,
-                                deltaAnonRss, deltaSwapRss, time, lastCompactProfile.name(),
+                                deltaAnonRss, deltaSwapRss, time,
+                                compactProfileToString(lastCompactProfile),
                                 lastCompactTime, newOomAdj, procState, zramUsedKbBefore,
                                 zramUsedKbBefore - zramUsedKbAfter);
                         synchronized (mProcLock) {
@@ -2373,10 +2441,10 @@ public class CachedAppOptimizer {
                 }
                 case COMPACT_NATIVE_MSG: {
                     int pid = msg.arg1;
-                    CompactProfile compactProfile = CompactProfile.values()[msg.arg2];
+                    @CompactProfile int compactProfile = msg.arg2;
                     Slog.d(TAG_AM,
                             "Performing native compaction for pid=" + pid
-                                    + " type=" + compactProfile.name());
+                                    + " type=" + compactProfileToString(compactProfile));
                     Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "compactNative");
                     try {
                         if (Flags.useMemcgForCompaction()) {
@@ -2436,6 +2504,7 @@ public class CachedAppOptimizer {
         }
 
         @Override
+        @SuppressWarnings("GuardedBy")
         public void handleMessage(Message msg) {
             switch (msg.what) {
                 case SET_FROZEN_PROCESS_MSG: {
@@ -2500,6 +2569,7 @@ public class CachedAppOptimizer {
         }
 
         @GuardedBy({"mAm", "mProcLock"})
+        @SuppressWarnings("GuardedBy")
         private void handleBinderFreezerFailure(final ProcessRecord proc, final String reason) {
             if (!mFreezerBinderEnabled) {
                 // Just reschedule indefinitely.
@@ -2562,6 +2632,7 @@ public class CachedAppOptimizer {
          * @param proc process to be frozen
          */
         @GuardedBy({"mAm"})
+        @SuppressWarnings("GuardedBy")
         private void freezeProcess(final ProcessRecord proc) {
             final int pid;
             final String name = proc.processName;
@@ -2769,20 +2840,20 @@ public class CachedAppOptimizer {
 
         // Compact process.
         @Override
-        public void performCompaction(CompactProfile profile, int pid) throws IOException {
+        public void performCompaction(@CompactProfile int profile, int pid) throws IOException {
             mPidCompacting = pid;
-            if (profile == CompactProfile.FULL) {
+            if (profile == COMPACT_PROFILE_FULL) {
                 compactProcess(pid, COMPACT_ACTION_FILE_FLAG | COMPACT_ACTION_ANON_FLAG);
-            } else if (profile == CompactProfile.SOME) {
+            } else if (profile == COMPACT_PROFILE_SOME) {
                 compactProcess(pid, COMPACT_ACTION_FILE_FLAG);
-            } else if (profile == CompactProfile.ANON) {
+            } else if (profile == COMPACT_PROFILE_ANON) {
                 compactProcess(pid, COMPACT_ACTION_ANON_FLAG);
             }
             mPidCompacting = -1;
         }
 
         @Override
-        public void performMemcgCompaction(CompactProfile profile, int uid, int pid)
+        public void performMemcgCompaction(@CompactProfile int profile, int uid, int pid)
                 throws IOException {
             int compactionFlags = getCompactionFlags(profile);
             mPidCompacting = pid;
@@ -2801,7 +2872,7 @@ public class CachedAppOptimizer {
         // An alternative would be to reclaim the adbd cgroup, but this would compact *all* shells
         // (and any running commands under them) which could be more than just the specified pid.
         @Override
-        public void performNativeCompaction(CompactProfile profile, int pid)
+        public void performNativeCompaction(@CompactProfile int profile, int pid)
                 throws IOException {
             int compactionFlags = getCompactionFlags(profile);
             mPidCompacting = pid;
