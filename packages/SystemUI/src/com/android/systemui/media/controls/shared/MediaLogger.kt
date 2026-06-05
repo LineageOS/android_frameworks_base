@@ -34,7 +34,7 @@ interface MediaLogger {
 
     fun logMediaRemoved(instanceId: InstanceId, reason: String)
 
-    fun logMediaCarouselSize(size: Int)
+    fun logMediaCarouselInfo(currentIndex: Int, size: Int)
 
     fun logDuplicateMediaNotification(key: String)
 
@@ -47,7 +47,8 @@ interface MediaLogger {
 
 /** A buffered log for media loading events. */
 @SysUISingleton
-class MediaLoggerImpl @Inject constructor(@param:MediaLog private val buffer: LogBuffer) : MediaLogger {
+class MediaLoggerImpl @Inject constructor(@param:MediaLog private val buffer: LogBuffer) :
+    MediaLogger {
 
     override fun logMediaNotificationEnteredPipeline(packageName: String, title: CharSequence?) {
         buffer.log(
@@ -107,8 +108,16 @@ class MediaLoggerImpl @Inject constructor(@param:MediaLog private val buffer: Lo
         )
     }
 
-    override fun logMediaCarouselSize(size: Int) {
-        buffer.log(TAG, LogLevel.DEBUG, { int1 = size }, { "media carousel size: $int1 " })
+    override fun logMediaCarouselInfo(currentIndex: Int, size: Int) {
+        buffer.log(
+            TAG,
+            LogLevel.DEBUG,
+            {
+                int1 = currentIndex
+                int2 = size
+            },
+            { "media carousel currentIndex: $int1, size: $int2 " },
+        )
     }
 
     override fun logDuplicateMediaNotification(key: String) {

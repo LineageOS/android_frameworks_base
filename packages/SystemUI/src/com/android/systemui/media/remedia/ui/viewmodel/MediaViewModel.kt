@@ -392,7 +392,7 @@ constructor(
             .let {
                 if (isVisible()) {
                     if (latestVersion.size != it.size) {
-                        mediaLogger.logMediaCarouselSize(it.size)
+                        mediaLogger.logMediaCarouselInfo(currentIndex, it.size)
                     }
                     latestVersion = it
                 }
