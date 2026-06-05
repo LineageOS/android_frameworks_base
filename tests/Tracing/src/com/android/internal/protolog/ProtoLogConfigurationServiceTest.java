@@ -30,7 +30,6 @@ import android.os.IBinder;
 import android.os.RemoteException;
 import android.platform.test.annotations.Presubmit;
 import android.tools.Tag;
-import android.tools.io.TraceType;
 import android.tools.traces.io.ResultReader;
 import android.tools.traces.io.ResultWriter;
 import android.tools.traces.monitors.PerfettoTraceMonitor;
@@ -172,7 +171,7 @@ public class ProtoLogConfigurationServiceTest {
         traceMonitor.start();
         traceMonitor.stop(mWriter);
         final ResultReader reader = new ResultReader(mWriter.write());
-        final byte[] traceData = reader.readBytes(TraceType.PERFETTO, Tag.ALL);
+        final byte[] traceData = reader.readBytes(Tag.ALL);
 
         final Trace trace = Trace.parseFrom(traceData);
 

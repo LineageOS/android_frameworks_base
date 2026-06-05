@@ -22,7 +22,6 @@ import static android.tracing.perfetto.TestUtils.createTempWriter;
 import static perfetto.protos.TracePacketOuterClass.TracePacket.SequenceFlags.SEQ_NEEDS_INCREMENTAL_STATE;
 
 import android.tools.Tag;
-import android.tools.io.TraceType;
 import android.tools.traces.io.ResultReader;
 import android.tools.traces.monitors.PerfettoTraceMonitor;
 import android.tracing.perfetto.DataSourceParams;
@@ -123,7 +122,7 @@ public class UnprocessedPerfettoProtoLogImplTest {
         }
 
         final ResultReader reader = new ResultReader(writer.write());
-        final var traceBytes = reader.readBytes(TraceType.PERFETTO, Tag.ALL);
+        final var traceBytes = reader.readBytes(Tag.ALL);
         final var trace = Trace.parseFrom(traceBytes);
 
         final var targetViewerConfigs = trace.getPacketList().stream()
