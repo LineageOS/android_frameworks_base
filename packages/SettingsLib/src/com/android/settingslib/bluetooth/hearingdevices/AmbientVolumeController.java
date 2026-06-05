@@ -117,6 +117,9 @@ public class AmbientVolumeController implements LocalBluetoothProfileManager.Ser
      * @param device the remote device
      */
     public void unregisterCallback(@NonNull BluetoothDevice device) {
+        synchronized (mDeviceAmbientControlsMap) {
+            mDeviceAmbientControlsMap.remove(device);
+        }
         AmbientCallback ambientCallback;
         synchronized (mDeviceCallbackMap) {
             ambientCallback = mDeviceCallbackMap.remove(device);

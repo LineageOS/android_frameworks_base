@@ -919,6 +919,76 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             verifyNotificationText(notification, expectedFeedback)
         }
 
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun deviceConnected_ambientNotAvailable_vcpCallbackNotRegistered() =
+        kosmos.runTest {
+            stubPresetSupported(false)
+            stubAmbientSupported(false)
+
+            underTest.start()
+            runAllReady()
+
+            verify(ambientVolumeController, never()).registerCallback(any(), any())
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun deviceConnected_ambientAvailableLater_vcpCallbackRegistered() =
+        kosmos.runTest {
+            stubPresetSupported(false)
+            stubAmbientSupported(false)
+
+            underTest.start()
+            runAllReady()
+
+            verify(ambientVolumeController, never()).registerCallback(any(), any())
+
+            stubAmbientSupported(true)
+            underTest.onDeviceAttributesChanged()
+            runAllReady()
+
+            verify(ambientVolumeController).registerCallback(eq(fakeExecutor), eq(leftDevice))
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun deviceConnected_ambientAvailable_multipleAttributeChanges_vcpCallbackRegisteredOnce() =
+        kosmos.runTest {
+            stubPresetSupported(false)
+            stubAmbientSupported(true)
+
+            underTest.start()
+            runAllReady()
+
+            verify(ambientVolumeController, times(1))
+                .registerCallback(eq(fakeExecutor), eq(leftDevice))
+
+            underTest.onDeviceAttributesChanged()
+            runAllReady()
+
+            verify(ambientVolumeController, times(1))
+                .registerCallback(eq(fakeExecutor), eq(leftDevice))
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun deviceDisconnected_vcpCallbackUnregistered() =
+        kosmos.runTest {
+            stubPresetSupported(false)
+            stubAmbientSupported(true)
+
+            underTest.start()
+            runAllReady()
+
+            verify(ambientVolumeController).registerCallback(eq(fakeExecutor), eq(leftDevice))
+
+            bluetoothRepository.setConnectedDevices(emptyList())
+            runAllReady()
+
+            verify(ambientVolumeController).unregisterCallback(eq(leftDevice))
+        }
+
     private fun getDismissIntent(): Intent {
         return Intent("com.android.systemui.accessibility.hearingaid.DISMISS_NOTIFICATION").apply {
             putExtra("device_address", TEST_DEVICE_ADDRESS)
