@@ -241,7 +241,9 @@ private fun QuickSettingsPanelLayout(
             ) {
                 brightness()
                 tiles()
-                media()
+                if (showMedia) {
+                    media()
+                }
             }
         }
     }
@@ -267,15 +269,17 @@ fun OrderedQuickSettingsLayoutContent(
             // Include padding under the component if it's visible AND has any visible components
             // following it
             val includeBottomPadding = index < lastVisibleIndex && component.isVisible(showMedia)
-            key(component) {
-                when (component) {
-                    QsShadeComponent.MEDIA -> media()
-                    QsShadeComponent.BRIGHTNESS -> sliders()
-                    QsShadeComponent.TILES_GRID -> tiles()
-                }
+            if (component.isVisible(showMedia)) {
+                key(component) {
+                    when (component) {
+                        QsShadeComponent.MEDIA -> media()
+                        QsShadeComponent.BRIGHTNESS -> sliders()
+                        QsShadeComponent.TILES_GRID -> tiles()
+                    }
 
-                if (includeBottomPadding) {
-                    VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
+                    if (includeBottomPadding) {
+                        VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
+                    }
                 }
             }
         }

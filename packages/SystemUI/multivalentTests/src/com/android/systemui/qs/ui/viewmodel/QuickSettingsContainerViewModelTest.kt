@@ -16,11 +16,14 @@
 
 package com.android.systemui.qs.ui.viewmodel
 
+import android.content.mockPackageManager
+import android.content.pm.PackageManager
 import android.testing.TestableLooper
 import android.view.Display
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.desktop.domain.interactor.enableUsingDesktopStatusBar
 import com.android.systemui.display.data.repository.displayRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
@@ -38,6 +41,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
+import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -56,6 +61,16 @@ class QuickSettingsContainerViewModelTest : SysuiTestCase() {
 
     @Before
     fun setUp() {
+        mContext.setMockPackageManager(kosmos.mockPackageManager)
+        whenever(
+                kosmos.mockPackageManager.getApplicationInfoAsUser(
+                    any<String>(),
+                    any<Int>(),
+                    any<Int>(),
+                )
+            )
+            .thenThrow(PackageManager.NameNotFoundException())
+
         underTest.activateIn(testScope)
         kosmos.setDisplayType(Display.DEFAULT_DISPLAY, Display.TYPE_INTERNAL)
     }
@@ -96,6 +111,36 @@ class QuickSettingsContainerViewModelTest : SysuiTestCase() {
             mediaPipelineRepository.addCurrentUserMediaEntry(userMedia)
 
             assertThat(underTest.showMedia).isTrue()
+        }
+
+    @Test
+    fun addMedia_whenUsingDesktopStatusBar_mediaVisibilityIsFalse() =
+        kosmos.runTest {
+            enableUsingDesktopStatusBar()
+
+            val userMedia = MediaData(active = true)
+
+            assertThat(underTest.showMedia).isFalse()
+
+            mediaPipelineRepository.addCurrentUserMediaEntry(userMedia)
+
+            assertThat(underTest.showMedia).isFalse()
+        }
+
+    @Test
+    fun addMedia_whenUsingDesktopStatusBar_initialValueIsFalse() =
+        kosmos.runTest {
+            enableUsingDesktopStatusBar()
+
+            val vm =
+                kosmos.quickSettingsContainerViewModelFactory.create(
+                    supportsBrightnessMirroring = false
+                )
+
+            assertThat(vm.showMedia).isFalse()
+
+            vm.activateIn(testScope)
+            assertThat(vm.showMedia).isFalse()
         }
 
     @Test

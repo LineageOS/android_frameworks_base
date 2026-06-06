@@ -17,6 +17,7 @@
 package com.android.systemui.qs.ui.viewmodel
 
 import com.android.systemui.brightness.ui.viewmodel.brightnessSliderViewModelFactory
+import com.android.systemui.desktop.domain.interactor.desktopInteractor
 import com.android.systemui.display.domain.interactor.shadeDisplayTypeRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.media.controls.domain.pipeline.interactor.mediaCarouselInteractor
@@ -48,6 +49,7 @@ val Kosmos.quickSettingsContainerViewModelFactory by
                     shadeDisplayTypeRepository = shadeDisplayTypeRepository,
                     shadeComponentsViewModelFactory = qsShadeComponentsViewModelFactory,
                     scrimViewModel = notificationScrimViewModel,
+                    desktopInteractor = desktopInteractor,
                 )
             }
         }

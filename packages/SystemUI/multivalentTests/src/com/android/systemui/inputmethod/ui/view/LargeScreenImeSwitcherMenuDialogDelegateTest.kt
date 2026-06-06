@@ -63,7 +63,8 @@ class LargeScreenImeSwitcherMenuDialogDelegateTest : SysuiTestCase() {
     private val kosmos = testKosmos()
     private val viewModelFactory: (context: Context) -> ImeSwitcherMenuViewModel = mock()
 
-    private val dialogFactory = kosmos.largeScreenImeSwitcherMenuDialogDelegateFactory
+    private val dialogFactory
+        get() = kosmos.largeScreenImeSwitcherMenuDialogDelegateFactory
 
     /** Dialog instance to dismiss at the end of the test, if present. */
     private var toDismiss: SystemUIDialog? = null
