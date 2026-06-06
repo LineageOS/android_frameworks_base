@@ -38,8 +38,11 @@ flag {
 }
 
 flag {
-    name: "enable_pcc_audit_log_binder_sending_side"
+    name: "enable_pcc_audit_log_binder_sender"
     namespace: "private_compute"
     description: "Enable PCC Audit Log in Binder sending side"
     bug: "520392957"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
